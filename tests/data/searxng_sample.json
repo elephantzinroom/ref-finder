@@ -1,0 +1,45 @@
+{
+  "query": "Glock 17 Gen 4",
+  "number_of_results": 0,
+  "results": [
+    {
+      "url": "https://www.example-forum.test/threads/glock-17-gen4.123/",
+      "title": "Glock 17 Gen4 left side",
+      "img_src": "https://cdn.example-forum.test/attach/glock17_left.jpg",
+      "thumbnail_src": "https://tse1.mm.bing.net/th?id=abc",
+      "resolution": "2048 x 1365",
+      "img_format": "jpeg",
+      "engine": "bing images",
+      "category": "images"
+    },
+    {
+      "url": "https://smugmug.com/gallery/n-abc/i-123",
+      "title": "G17",
+      "img_src": "https://photos.smugmug.com/photos/i-123/0/X3/i-123-X3.jpg",
+      "resolution": "3000×2000",
+      "engine": "google images",
+      "category": "images"
+    },
+    {
+      "url": "https://www.pinterest.com/pin/999/",
+      "title": "no resolution reported",
+      "img_src": "https://i.pinimg.com/originals/aa/bb/glock.jpg",
+      "engine": "duckduckgo images",
+      "category": "images"
+    },
+    {
+      "url": "https://example.test/data-uri",
+      "title": "inline image, unusable",
+      "img_src": "data:image/jpeg;base64,/9j/4AAQ",
+      "engine": "bing images",
+      "category": "images"
+    },
+    {
+      "title": "no img_src at all",
+      "url": "https://example.test/none",
+      "engine": "startpage images",
+      "category": "images"
+    }
+  ],
+  "unresponsive_engines": [["yandex images", "CAPTCHA"]]
+}

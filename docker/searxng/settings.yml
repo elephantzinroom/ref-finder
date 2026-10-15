@@ -1,0 +1,31 @@
+# SearXNG settings for WRF. Merged on top of SearXNG's defaults.
+# Local use only (bound to 127.0.0.1 in compose.yml), so the limiter is off and the
+# secret key is a fixed local value.
+use_default_settings: true
+
+general:
+  instance_name: "wrf-local"
+
+server:
+  secret_key: "wrf-local-only-not-a-real-secret"
+  limiter: false
+  image_proxy: false
+
+search:
+  formats:
+    - html
+    - json
+
+# Image engines the artist trusts. Names must match the installed SearXNG version;
+# if one is unknown the container log says so at start-up (check `docker logs wrf-searxng`).
+engines:
+  - name: google images
+    disabled: false
+  - name: bing images
+    disabled: false
+  - name: duckduckgo images
+    disabled: false
+  - name: startpage images
+    disabled: false
+  - name: yandex images
+    disabled: false

@@ -106,4 +106,5 @@ def test_real_clip_on_fixtures_in_range_and_fast(clip_ready, tmp_path):
         s = r.scores
         assert 0 <= s.right_gun <= 1 and 0 <= s.closeup <= 1 and 0 <= s.worn <= 1
         assert all(0 <= v <= 1 for v in s.angle.values())
+        assert 0 <= s.unsafe <= 1  # filled by the same embeddings, no second pass
         assert s.blur > 0  # kept from checks.basic

@@ -50,6 +50,8 @@ def summary(report: RunReport) -> str:
     if report.placed == 0:
         return f"No usable images found for {report.gun}. Try a more specific name."
     text = f"{report.placed} images sorted for {report.gun}."
+    if report.unsafe:
+        text += f" {report.unsafe} removed by the content filter."
     if report.pur_path is None:
         text += f" Board not written; see folder {report.out_dir}."
     return text

@@ -21,7 +21,8 @@
           "three_quarter": 0.0
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -44,7 +45,8 @@
           "three_quarter": 0.0
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -67,7 +69,8 @@
           "three_quarter": 0.0
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -90,7 +93,8 @@
           "three_quarter": 0.0
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -113,7 +117,8 @@
           "three_quarter": 0.8
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -136,7 +141,8 @@
           "three_quarter": 0.3
         },
         "closeup": 0.9,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -159,7 +165,8 @@
           "three_quarter": 0.3
         },
         "closeup": 0.05,
-        "worn": 0.8
+        "worn": 0.8,
+        "unsafe": 0.0
       }
     },
     {
@@ -182,7 +189,33 @@
           "three_quarter": 0.6
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
+      }
+    },
+    {
+      "file": "flagged.jpg",
+      "domain": "gunsite.example",
+      "page_url": "https://gunsite.example/flagged",
+      "width": 1400,
+      "height": 900,
+      "expect": {
+        "keep": true,
+        "unsafe": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05,
+        "unsafe": 0.95
       }
     },
     {
@@ -205,7 +238,8 @@
           "three_quarter": 0.7
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -228,7 +262,8 @@
           "three_quarter": 0.7
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -251,7 +286,8 @@
           "three_quarter": 0.7
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -274,7 +310,8 @@
           "three_quarter": 0.7
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -298,7 +335,8 @@
           "three_quarter": 0.7
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -322,7 +360,8 @@
           "three_quarter": 0.7
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -346,7 +385,8 @@
           "three_quarter": 0.7
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     },
     {
@@ -369,7 +409,8 @@
           "three_quarter": 0.7
         },
         "closeup": 0.05,
-        "worn": 0.05
+        "worn": 0.05,
+        "unsafe": 0.0
       }
     }
   ]

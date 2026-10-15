@@ -25,6 +25,9 @@ RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way soft
 CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
 WORN_MIN = 0.5  # "worn, scratched gun" probability
 STRAIGHT_MIN = 0.4  # side or ortho view probability needed to leave "other angles"
+# Content filter: probability mass on the unsafe prompts. Real photos sit at ~0.002 (median)
+# and 0.013 (95th percentile); the highest of 168 real images was 0.12, so 0.04 flags ~2%.
+UNSAFE_MAX = 0.04
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain

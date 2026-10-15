@@ -1,7 +1,7 @@
 import csv
 
 from wrf import __main__ as cli
-from wrf import config, pipeline
+from wrf import config, download, pipeline
 from wrf.config import Site, SiteList
 from wrf.models import Candidate
 from wrf.providers.fixtures import FixturesProvider, fixture_scorer
@@ -87,10 +87,11 @@ def test_fixtures_run_end_to_end(tmp_path):
         output_root=tmp_path / "output",
         score_fn=fixture_scorer(),
     )
-    assert report.found == 16 and report.skipped_small == 2  # small_a/b: size known up front
-    assert report.candidates == 14 and report.downloaded == 14 and report.download_failed == 0
+    assert report.found == 17 and report.skipped_small == 2  # small_a/b: size known up front
+    assert report.candidates == 15 and report.downloaded == 15 and report.download_failed == 0
     assert report.dropped == {"blurry": 2, "broken": 1}
     assert report.duplicates == 3
+    assert report.unsafe == 1  # flagged.jpg: content filter
     assert report.wrong_gun == 1
     assert report.sections == {"side": 2, "orthos": 2, "angles": 1, "closeups": 1, "wear": 1}
     out = tmp_path / "output" / "glock-17"
@@ -100,6 +101,13 @@ def test_fixtures_run_end_to_end(tmp_path):
     with open(out / "sources.csv", newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     assert len(rows) == report.placed == 7
+    # the flagged image is never saved anywhere: not in cache, folders, csv or board
+    flagged_uri = (FixturesProvider().dir / "flagged.jpg").resolve().as_uri()
+    assert download.cached_path(flagged_uri, tmp_path / "cache") is None
+    assert not any("flagged" in p.name for p in (tmp_path / "output").rglob("*"))
+    assert all(r["image_url"] != flagged_uri for r in rows)
+    assert not any(p.stat().st_size == (FixturesProvider().dir / "flagged.jpg").stat().st_size
+                   for p in (tmp_path / "output").rglob("*.jpg"))
     assert report.pur_path == out / "glock-17.pur" and report.pur_path.stat().st_size > 10_000
     assert report.pur_error is None
     # listed high-priority sites outrank unlisted ones in the same section
@@ -119,7 +127,7 @@ def test_unknown_size_is_still_downloaded_and_checked(tmp_path):
         "Glock 17", NoSizes(), sites=SiteList(),
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(),
     )
-    assert report.skipped_small == 0 and report.candidates == 16
+    assert report.skipped_small == 0 and report.candidates == 17
     assert report.dropped == {"small": 2, "blurry": 2, "broken": 1}  # caught after download
 
 
@@ -144,6 +152,7 @@ def test_cli_fixtures_prints_report_and_writes_output(tmp_path, monkeypatch, cap
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
     text = capsys.readouterr().out
     assert "7 images placed" in text and "sections: side 2, orthos 2" in text
+    assert "removed by content filter: 1" in text
     assert (tmp_path / "output" / "glock-17" / "sources.csv").is_file()
     assert opened == [tmp_path / "output" / "glock-17" / "glock-17.pur"]
 

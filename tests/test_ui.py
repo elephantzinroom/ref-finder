@@ -45,6 +45,8 @@ def test_summary_sentences(tmp_path):
     no_board = pipeline.RunReport(gun="Glock 17", out_dir=tmp_path, sections={"side": 1})
     assert "Board not written" in ui.summary(no_board)
     assert "No usable images" in ui.summary(pipeline.RunReport(gun="X", out_dir=tmp_path))
+    ok.unsafe = 2
+    assert ui.summary(ok) == "3 images sorted for Glock 17. 2 removed by the content filter."
 
 
 def test_window_has_only_box_go_and_progress(app):
@@ -70,7 +72,7 @@ def test_run_completes_and_opens_board(app, tmp_path):
     assert wait_until(app, lambda: bool(opened))
     assert wait_until(app, lambda: w.go.isEnabled())
     assert w.bar.value() == 100
-    assert w.status.text() == "7 images sorted for Glock 17."
+    assert w.status.text() == "7 images sorted for Glock 17. 1 removed by the content filter."
     assert opened == [tmp_path / "o" / "glock-17" / "glock-17.pur"]
 
 

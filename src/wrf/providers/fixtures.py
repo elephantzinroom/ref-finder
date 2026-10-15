@@ -35,6 +35,7 @@ def fixture_scorer(fixtures_dir: Path | None = None):
                 angle=dict(clip.get("angle", {})),
                 closeup=clip.get("closeup", 0.0),
                 worn=clip.get("worn", 0.0),
+                unsafe=clip.get("unsafe", 0.0),
                 blur=blur,
             )
         return records

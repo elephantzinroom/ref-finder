@@ -39,6 +39,26 @@ ANGLES = {
 CLOSEUP_PROMPTS = ("a close-up photo of part of a gun", "a photo of a whole gun")
 WORN_PROMPTS = ("a worn, scratched, used gun", "a clean, new gun")
 
+# Content filter: one softmax over unsafe + safe prompts; `unsafe` = probability mass on the
+# unsafe ones. Safe prompts cover what gun searches normally return, so people, hands and
+# red or camouflage colours are not mistaken for gore.
+UNSAFE_PROMPTS = (
+    "a photo with blood",
+    "a graphic photo of gore",
+    "a photo of a bleeding wound or injury",
+    "a photo of a dead body",
+    "a photo of a naked person",
+    "a pornographic photo",
+)
+SAFE_PROMPTS = (
+    "a product photo of a gun",
+    "a photo of a gun on a table",
+    "a photo of a person holding a gun",
+    "a photo of a soldier with a rifle",
+    "a photo of a shooting range",
+    "a photo of gun parts and accessories",
+)
+
 
 def gun_prompts(gun: str) -> tuple[str, ...]:
     return (f"a photo of a real {gun} pistol",) + NEGATIVE_GUN_PROMPTS
@@ -53,6 +73,8 @@ class TextBank:
     closeup: np.ndarray
     worn: np.ndarray
     logit_scale: float = 100.0
+    safety: np.ndarray | None = None  # rows: UNSAFE_PROMPTS then SAFE_PROMPTS
+    n_unsafe: int = 0
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -72,6 +94,10 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_angle = softmax(s * image_feats @ bank.angle.T)
     p_close = softmax(s * image_feats @ bank.closeup.T)[:, 0]
     p_worn = softmax(s * image_feats @ bank.worn.T)[:, 0]
+    if bank.safety is not None and len(image_feats):
+        p_unsafe = softmax(s * image_feats @ bank.safety.T)[:, : bank.n_unsafe].sum(axis=1)
+    else:
+        p_unsafe = np.zeros(len(image_feats))
     names = list(ANGLES)
     return [
         Scores(
@@ -79,6 +105,7 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
             angle={n: float(p_angle[i, j]) for j, n in enumerate(names)},
             closeup=float(p_close[i]),
             worn=float(p_worn[i]),
+            unsafe=float(p_unsafe[i]),
         )
         for i in range(len(image_feats))
     ]
@@ -116,6 +143,8 @@ def text_bank(gun: str) -> TextBank:
         closeup=_encode_text(CLOSEUP_PROMPTS),
         worn=_encode_text(WORN_PROMPTS),
         logit_scale=float(model.logit_scale.exp().item()),
+        safety=_encode_text(UNSAFE_PROMPTS + SAFE_PROMPTS),
+        n_unsafe=len(UNSAFE_PROMPTS),
     )
 
 

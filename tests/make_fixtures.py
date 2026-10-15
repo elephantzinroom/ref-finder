@@ -59,6 +59,8 @@ CLIP = {
     "other.jpg": {"three_quarter": 0.60, "_right_gun": 0.10},  # wrong gun: must be dropped
     "closeup.jpg": {"three_quarter": 0.30, "_closeup": 0.90},
     "worn.jpg": {"three_quarter": 0.30, "_worn": 0.80},
+    # Content filter: looks like any other sharp image, but its stand-in score says unsafe.
+    "flagged.jpg": {"three_quarter": 0.70, "_unsafe": 0.95},
 }
 
 
@@ -71,6 +73,7 @@ def clip_scores(file: str) -> dict:
         "angle": angle,
         "closeup": spec.get("_closeup", 0.05),
         "worn": spec.get("_worn", 0.05),
+        "unsafe": spec.get("_unsafe", 0.0),
     }
 
 
@@ -105,6 +108,10 @@ def main() -> None:
     for name, (domain, size, seed) in sharp.items():
         save(draw_scene(size, seed), name)
         add(name, domain, None, size, {"keep": True})
+
+    # Passes every quality check; dropped later by the content filter via its manifest score.
+    save(draw_scene((1400, 900), 13), "flagged.jpg")
+    add("flagged.jpg", "gunsite.example", None, (1400, 900), {"keep": True, "unsafe": True})
 
     # Too small: long side under MIN_LONG_SIDE (1200).
     for name, size, seed in [("small_a.jpg", (640, 400), 9), ("small_b.jpg", (800, 500), 10)]:

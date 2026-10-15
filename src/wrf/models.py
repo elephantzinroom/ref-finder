@@ -26,6 +26,7 @@ class Scores:
     angle: dict[str, float] = field(default_factory=dict)  # view name -> probability
     closeup: float = 0.0
     worn: float = 0.0
+    unsafe: float = 0.0  # blood / gore / injury / dead body / nudity (content filter)
     blur: float = 0.0  # raw Laplacian variance, not normalised
 
 

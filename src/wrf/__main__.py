@@ -39,7 +39,8 @@ def print_report(r: RunReport) -> None:
     print(f"  queries {r.queries} | found {r.found} (skipped small {r.skipped_small})"
           f" | downloaded {r.downloaded} of {r.candidates} (failed {r.download_failed})")
     drops = ", ".join(f"{k} {v}" for k, v in sorted(r.dropped.items())) or "none"
-    print(f"  dropped by checks: {drops} | duplicates: {r.duplicates} | wrong gun: {r.wrong_gun}")
+    print(f"  dropped by checks: {drops} | duplicates: {r.duplicates} | wrong gun: {r.wrong_gun}"
+          f" | removed by content filter: {r.unsafe}")
     print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))
     if r.pur_path:
         print(f"  board: {r.pur_path}")

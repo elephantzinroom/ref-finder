@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from wrf import checks, config, dedupe, download, export, pur
+from wrf import checks, config, dedupe, download, export, pur, safety
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
@@ -29,6 +29,7 @@ class RunReport:
     dropped: dict[str, int] = field(default_factory=dict)  # checks reason -> count
     duplicates: int = 0
     wrong_gun: int = 0
+    unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
     sections: dict[str, int] = field(default_factory=dict)
     pur_path: Path | None = None  # PureRef board, if it could be written
     pur_error: str | None = None  # why not (folders + CSV are still there)
@@ -135,6 +136,10 @@ def run(
 
     progress(f"classifying {len(unique)} images")
     scored = score_fn(unique, gun)
+
+    scored, flagged = safety.split_unsafe(scored)
+    safety.discard_files(flagged)  # never keep flagged images on disk
+    report.unsafe = len(flagged)
 
     progress("sorting")
     board = sort_records(scored, sites)

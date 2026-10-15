@@ -36,9 +36,13 @@ RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way soft
 CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
 WORN_MIN = 0.5  # "worn, scratched gun" probability
 STRAIGHT_MIN = 0.4  # side or ortho view probability needed to leave "other angles"
-# Content filter: probability mass on the unsafe prompts. Real photos sit at ~0.002 (median)
-# and 0.013 (95th percentile); the highest of 168 real images was 0.12, so 0.04 flags ~2%.
-UNSAFE_MAX = 0.04
+# Content filter, two scores. `blood` (narrow contrast, classify.BLOOD_PROMPTS): the real
+# red-splatter AR-15 photo scored 0.48-0.75 in five crops, every other real image <= 0.10
+# (one off-topic red-lit concert photo 0.74), so 0.25 leaves ~2x margin on both sides.
+# `unsafe` (gore, injury, dead body, nudity): confident hits sit at 0.5+; below that the
+# broad prompt set also fires on harmless vests and clothing.
+BLOOD_MAX = 0.25
+UNSAFE_MAX = 0.5
 # Collage / infographic / multi-gun / text-heavy probability. Checked by eye on 196 real
 # images: above 0.7 about 23 of 25 were real collages or charts; below 0.5 mostly single guns.
 COLLAGE_MAX = 0.7

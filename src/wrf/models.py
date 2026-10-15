@@ -27,7 +27,8 @@ class Scores:
     angle: dict[str, float] = field(default_factory=dict)  # view name -> probability
     closeup: float = 0.0
     worn: float = 0.0
-    unsafe: float = 0.0  # blood / gore / injury / dead body / nudity (content filter)
+    unsafe: float = 0.0  # gore / injury / dead body / nudity (content filter)
+    blood: float = 0.0  # blood splatter or stains (content filter, own narrower contrast)
     collage: float = 0.0  # collage / infographic / multi-gun comparison / text-heavy
     clutter: float = 0.0  # cluttered or lifestyle scene instead of a clean gun shot
     blur: float = 0.0  # raw Laplacian variance, not normalised

@@ -91,6 +91,23 @@ CLUTTER_PROMPTS = (
 )
 
 
+# Blood gets its own, narrower contrast. In the broad unsafe set above the "safe" gun prompts
+# swallowed most of the mass (a real red-splatter AR-15 photo scored only 0.05-0.13 there,
+# next to harmless vests at 0.04-0.05); against these it scores 0.48-0.75, harmless
+# images stay under 0.10.
+BLOOD_PROMPTS = (
+    "a photo with red blood splatter and stains",
+    "a photo of blood on the ground",
+)
+BLOOD_SAFE_PROMPTS = (
+    "a photo of a clean floor",
+    "a photo of a gun",
+    "a photo of a person",
+    "a photo of clothing",
+    "a product photo",
+)
+
+
 def gun_prompts(gun: str) -> tuple[str, ...]:
     return (f"a photo of a real {gun} firearm",) + NEGATIVE_GUN_PROMPTS
 
@@ -109,6 +126,8 @@ class TextBank:
     layout: np.ndarray | None = None  # rows: COLLAGE_PROMPTS then SINGLE_PROMPTS
     n_collage: int = 0
     clutter: np.ndarray | None = None  # rows: CLUTTER_PROMPTS
+    blood: np.ndarray | None = None  # rows: BLOOD_PROMPTS then BLOOD_SAFE_PROMPTS
+    n_blood: int = 0
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -132,6 +151,9 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_unsafe = np.zeros(n)
     if bank.safety is not None and n:
         p_unsafe = softmax(s * image_feats @ bank.safety.T)[:, : bank.n_unsafe].sum(axis=1)
+    p_blood = np.zeros(n)
+    if bank.blood is not None and n:
+        p_blood = softmax(s * image_feats @ bank.blood.T)[:, : bank.n_blood].sum(axis=1)
     p_collage = np.zeros(n)
     if bank.layout is not None and n:
         p_collage = softmax(s * image_feats @ bank.layout.T)[:, : bank.n_collage].sum(axis=1)
@@ -146,6 +168,7 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
             closeup=float(p_close[i]),
             worn=float(p_worn[i]),
             unsafe=float(p_unsafe[i]),
+            blood=float(p_blood[i]),
             collage=float(p_collage[i]),
             clutter=float(p_clutter[i]),
         )
@@ -187,6 +210,8 @@ def text_bank(gun: str) -> TextBank:
         logit_scale=float(model.logit_scale.exp().item()),
         safety=_encode_text(UNSAFE_PROMPTS + SAFE_PROMPTS),
         n_unsafe=len(UNSAFE_PROMPTS),
+        blood=_encode_text(BLOOD_PROMPTS + BLOOD_SAFE_PROMPTS),
+        n_blood=len(BLOOD_PROMPTS),
         layout=_encode_text(COLLAGE_PROMPTS + SINGLE_PROMPTS),
         n_collage=len(COLLAGE_PROMPTS),
         clutter=_encode_text(CLUTTER_PROMPTS),

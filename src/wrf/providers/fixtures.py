@@ -37,6 +37,7 @@ def fixture_scorer(fixtures_dir: Path | None = None):
                 worn=clip.get("worn", 0.0),
                 unsafe=clip.get("unsafe", 0.0),
                 blood=clip.get("blood", 0.0),
+                oblique=clip.get("oblique", 0.0),
                 collage=clip.get("collage", 0.0),
                 clutter=clip.get("clutter", 0.0),
                 blur=blur,

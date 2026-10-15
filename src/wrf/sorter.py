@@ -20,9 +20,10 @@ BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 # `size` (real pixels) carries 15-20%: big originals beat small ones, MIN_LONG_SIDE is the floor.
 WEIGHTS: dict[str, dict[str, float]] = {
     # profile sections also reward `tidy`: a clean shot beats a gun lying on gear (SPEC "Background")
-    "side": {"angle": 0.30, "whole": 0.15, "clean": 0.05, "tidy": 0.15, "detail": 0.05, "gun": 0.05, "site": 0.10, "size": 0.15},
+    # `flat` (1 - oblique) lifts true profiles; in `angles` the more oblique shot ranks higher
+    "side": {"angle": 0.25, "whole": 0.10, "clean": 0.05, "tidy": 0.15, "flat": 0.10, "detail": 0.05, "gun": 0.05, "site": 0.10, "size": 0.15},
     "orthos": {"angle": 0.30, "whole": 0.15, "clean": 0.05, "tidy": 0.15, "detail": 0.05, "gun": 0.05, "site": 0.10, "size": 0.15},
-    "angles": {"angle": 0.00, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.25, "site": 0.10, "size": 0.20},
+    "angles": {"angle": 0.00, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.15, "oblique": 0.10, "site": 0.10, "size": 0.20},
     "closeups": {"angle": 0.00, "macro": 0.35, "worn": 0.10, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
     "wear": {"angle": 0.00, "macro": 0.10, "worn": 0.35, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
 }
@@ -49,10 +50,14 @@ def assign_section(s: Scores) -> str:
         return "wear"
     side, ortho = side_prob(s), ortho_prob(s)
     three_q = s.angle.get("three_quarter", 0.0)
+    if ortho >= config.ORTHO_MIN and ortho > side and ortho >= three_q:
+        return "orthos"  # confident front/rear/top only
+    if s.oblique >= config.OBLIQUE_MIN or (
+        three_q >= config.THREE_QUARTER_MIN and three_q >= config.THREE_QUARTER_RATIO * side
+    ):
+        return "angles"  # clearly oblique or three-quarter: texturing / form reference
     if side >= config.STRAIGHT_MIN and side >= ortho and side >= three_q:
-        return "side"
-    if ortho >= config.STRAIGHT_MIN and ortho > side and ortho >= three_q:
-        return "orthos"
+        return "side"  # strict: confident and not oblique
     return "angles"
 
 
@@ -77,6 +82,8 @@ def rank_score(s: Scores, section: str, site: float, size: float = 0.5) -> float
         "macro": s.closeup,
         "clean": 1.0 - s.worn,
         "tidy": 1.0 - s.clutter,
+        "flat": 1.0 - s.oblique,
+        "oblique": s.oblique,
         "worn": s.worn,
         "detail": s.blur / (s.blur + BLUR_HALF) if s.blur > 0 else 0.0,
         "gun": s.right_gun,

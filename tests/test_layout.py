@@ -42,6 +42,16 @@ def test_collage_and_clutter_scores_from_toy_embeddings():
     assert out[2].clutter > 0.99  # image 2 matches a cluttered prompt
 
 
+def test_oblique_score_from_toy_embeddings():
+    e = np.eye(4, dtype=np.float32)
+    bank = classify.TextBank(
+        right_gun=e[:2], angle=np.stack([e[0]] * len(classify.ANGLES)), closeup=e[:2], worn=e[:2],
+        oblique=e[:2],  # row 0 = flat, row 1 = oblique
+    )
+    out = classify.score_features(np.stack([e[0], e[1]]), bank)
+    assert out[0].oblique < 0.01 and out[1].oblique > 0.99
+
+
 def test_missing_banks_score_zero():
     e = np.eye(2, dtype=np.float32)
     angle = np.stack([e[0]] * len(classify.ANGLES))

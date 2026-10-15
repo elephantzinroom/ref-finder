@@ -35,7 +35,13 @@ SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)
 CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
 WORN_MIN = 0.5  # "worn, scratched gun" probability
-STRAIGHT_MIN = 0.4  # side or ortho view probability needed to leave "other angles"
+# Angle sections (checked by eye on 92 real whole-gun images, see DECISIONS):
+STRAIGHT_MIN = 0.45  # side-profile probability needed for `side` (strict)
+ORTHO_MIN = 0.6  # front/rear/top probability needed for `orthos` (strict; "front" fires on
+# any foreshortened or diagonal shot, so below this the image is an other-angle)
+OBLIQUE_MIN = 0.65  # flat-vs-oblique contrast: at or above this a shot is never a side profile
+THREE_QUARTER_MIN = 0.2  # three-quarter probability that, with the ratio below, means angles
+THREE_QUARTER_RATIO = 0.7  # ...when it is at least this fraction of the side probability
 # Content filter, two scores. `blood` (narrow contrast, classify.BLOOD_PROMPTS): the real
 # red-splatter AR-15 photo scored 0.48-0.75 in five crops, every other real image <= 0.10
 # (one off-topic red-lit concert photo 0.74), so 0.25 leaves ~2x margin on both sides.

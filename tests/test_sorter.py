@@ -39,13 +39,42 @@ def test_side_wins_when_it_is_the_best_and_clear_enough():
 def test_orthos_use_the_best_single_direction_not_a_sum():
     """front+rear+top used to be summed, which let three weak guesses beat one real view."""
     assert sorter.assign_section(scores(front=0.3, rear=0.3, top=0.3, three_quarter=0.1)) == "angles"
-    assert sorter.assign_section(scores(front=0.5, rear=0.2, top=0.2, three_quarter=0.1)) == "orthos"
+    assert sorter.assign_section(scores(front=0.7, rear=0.1, top=0.1, three_quarter=0.1)) == "orthos"
 
 
 def test_orthos_for_front_rear_top():
-    assert sorter.assign_section(scores(front=0.5, rear=0.2, top=0.1, three_quarter=0.2)) == "orthos"
-    assert sorter.assign_section(scores(rear=0.45, three_quarter=0.2)) == "orthos"
-    assert sorter.assign_section(scores(top=0.45, three_quarter=0.2)) == "orthos"
+    assert sorter.assign_section(scores(front=0.7, rear=0.2, top=0.1, three_quarter=0.1)) == "orthos"
+    assert sorter.assign_section(scores(rear=0.65, three_quarter=0.1)) == "orthos"
+    assert sorter.assign_section(scores(top=0.65, three_quarter=0.1)) == "orthos"
+    # "front" fires on any foreshortened shot, so a middling front score is an other-angle
+    assert sorter.assign_section(scores(front=0.5, rear=0.2, top=0.1, three_quarter=0.1)) == "angles"
+
+
+def test_clear_three_quarter_shots_land_in_angles_not_side():
+    # a decent side score does not keep a clearly three-quarter shot out of `angles`
+    assert sorter.assign_section(scores(side=0.40, three_quarter=0.30)) == "angles"
+    assert sorter.assign_section(scores(side=0.50, three_quarter=0.35)) == "angles"  # 0.35 >= 0.7*0.5
+    # ...but a weak three-quarter signal next to a strong side profile stays a side profile
+    assert sorter.assign_section(scores(side=0.70, three_quarter=0.15)) == "side"
+
+
+def test_oblique_shots_are_never_side_profiles():
+    s = scores(side=0.80, three_quarter=0.05)
+    s.oblique = 0.64
+    assert sorter.assign_section(s) == "side"  # just below the line: still a profile
+    s.oblique = 0.65
+    assert sorter.assign_section(s) == "angles"
+    # confident orthos are not taken over by the oblique rule
+    o = scores(front=0.8, three_quarter=0.05)
+    o.oblique = 0.9
+    assert sorter.assign_section(o) == "orthos"
+
+
+def test_flat_profiles_rank_above_less_flat_in_side_and_more_oblique_in_angles():
+    flat, tilted = scores(side=0.8), scores(side=0.8)
+    tilted.oblique = 0.6
+    assert sorter.rank_score(flat, "side", 0.5) > sorter.rank_score(tilted, "side", 0.5)
+    assert sorter.rank_score(tilted, "angles", 0.5) > sorter.rank_score(flat, "angles", 0.5)
 
 
 def test_three_quarter_and_unsure_go_to_angles():
@@ -56,8 +85,10 @@ def test_three_quarter_and_unsure_go_to_angles():
 def test_threshold_edges():
     assert sorter.assign_section(scores(closeup=0.5)) == "closeups"
     assert sorter.assign_section(scores(closeup=0.49, worn=0.5)) == "wear"
-    assert sorter.assign_section(scores(side=0.4)) == "side"
-    assert sorter.assign_section(scores(side=0.39)) == "angles"
+    assert sorter.assign_section(scores(side=0.45)) == "side"
+    assert sorter.assign_section(scores(side=0.44)) == "angles"
+    assert sorter.assign_section(scores(front=0.6, side=0.1, three_quarter=0.1)) == "orthos"
+    assert sorter.assign_section(scores(front=0.59, side=0.1, three_quarter=0.1)) == "angles"
 
 
 # ---- ranking rules ----------------------------------------------------------------

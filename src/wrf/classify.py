@@ -42,6 +42,14 @@ ANGLES = {
     "gun, seeing the sights and rail",
     "three_quarter": "a three-quarter view of a gun from an angle",
 }
+# Flat vs oblique, asked on its own (index 1 = oblique). In the 5-way angle softmax the
+# three-quarter prompt never won; a direct two-way contrast ranks rifles lying or held at a
+# diagonal first and clean flat profiles last (checked by eye on 92 real whole-gun images).
+OBLIQUE_PROMPTS = (
+    "a gun photographed from the side, perfectly flat, a straight side profile silhouette",
+    "a gun photographed from an oblique angle, foreshortened, with the muzzle pointing toward "
+    "the camera",
+)
 CLOSEUP_PROMPTS = ("a close-up photo of part of a gun", "a photo of a whole gun")
 WORN_PROMPTS = ("a worn, scratched, used gun", "a clean, new gun")
 
@@ -128,6 +136,7 @@ class TextBank:
     clutter: np.ndarray | None = None  # rows: CLUTTER_PROMPTS
     blood: np.ndarray | None = None  # rows: BLOOD_PROMPTS then BLOOD_SAFE_PROMPTS
     n_blood: int = 0
+    oblique: np.ndarray | None = None  # rows: OBLIQUE_PROMPTS (flat, oblique)
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -154,6 +163,9 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_blood = np.zeros(n)
     if bank.blood is not None and n:
         p_blood = softmax(s * image_feats @ bank.blood.T)[:, : bank.n_blood].sum(axis=1)
+    p_oblique = np.zeros(n)
+    if bank.oblique is not None and n:
+        p_oblique = softmax(s * image_feats @ bank.oblique.T)[:, 1]
     p_collage = np.zeros(n)
     if bank.layout is not None and n:
         p_collage = softmax(s * image_feats @ bank.layout.T)[:, : bank.n_collage].sum(axis=1)
@@ -169,6 +181,7 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
             worn=float(p_worn[i]),
             unsafe=float(p_unsafe[i]),
             blood=float(p_blood[i]),
+            oblique=float(p_oblique[i]),
             collage=float(p_collage[i]),
             clutter=float(p_clutter[i]),
         )
@@ -212,6 +225,7 @@ def text_bank(gun: str) -> TextBank:
         n_unsafe=len(UNSAFE_PROMPTS),
         blood=_encode_text(BLOOD_PROMPTS + BLOOD_SAFE_PROMPTS),
         n_blood=len(BLOOD_PROMPTS),
+        oblique=_encode_text(OBLIQUE_PROMPTS),
         layout=_encode_text(COLLAGE_PROMPTS + SINGLE_PROMPTS),
         n_collage=len(COLLAGE_PROMPTS),
         clutter=_encode_text(CLUTTER_PROMPTS),

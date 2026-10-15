@@ -1,0 +1,183 @@
+"""Polite image downloader: cache by sha1(url), size cap, per-domain delay.
+
+http(s) URLs go through httpx; file:// URLs (used by the fixtures provider) are copied
+straight from disk into the same cache so the rest of the pipeline treats them alike.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import shutil
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
+
+import httpx
+
+from wrf import config
+from wrf.models import Candidate, ImageRecord
+
+_CONTENT_TYPE_EXT = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/bmp": ".bmp",
+    "image/tiff": ".tif",
+}
+_URL_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
+
+
+@dataclass
+class FetchResult:
+    candidate: Candidate
+    path: Path | None = None
+    error: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.path is not None
+
+
+def cache_key(url: str) -> str:
+    return hashlib.sha1(url.encode("utf-8")).hexdigest()
+
+
+def guess_ext(url: str, content_type: str | None = None) -> str:
+    """Pick a file extension from Content-Type, else the URL, else .jpg."""
+    if content_type:
+        ext = _CONTENT_TYPE_EXT.get(content_type.split(";")[0].strip().lower())
+        if ext:
+            return ext
+    suffix = Path(urlparse(url).path).suffix.lower()
+    if suffix in _URL_EXTS:
+        return ".jpg" if suffix == ".jpeg" else suffix
+    return ".jpg"
+
+
+def cached_path(url: str, cache_dir: Path) -> Path | None:
+    """Return the cached file for `url` if a finished download exists."""
+    for p in cache_dir.glob(cache_key(url) + ".*"):
+        if p.suffix != ".part":
+            return p
+    return None
+
+
+class DomainThrottle:
+    """Make sure requests to one host are at least `delay` seconds apart."""
+
+    def __init__(self, delay: float):
+        self.delay = delay
+        self._locks: dict[str, asyncio.Lock] = {}
+        self._last: dict[str, float] = {}
+
+    async def wait(self, host: str) -> None:
+        lock = self._locks.setdefault(host, asyncio.Lock())
+        async with lock:
+            gap = self._last.get(host, float("-inf")) + self.delay - time.monotonic()
+            if gap > 0:
+                await asyncio.sleep(gap)
+            self._last[host] = time.monotonic()
+
+
+def _copy_local(url: str, cache_dir: Path, max_bytes: int) -> Path:
+    src = Path(url2pathname(urlparse(url).path))
+    if not src.is_file():
+        raise FileNotFoundError(f"local file not found: {src}")
+    if src.stat().st_size > max_bytes:
+        raise ValueError("file too large")
+    dest = cache_dir / (cache_key(url) + guess_ext(url))
+    shutil.copyfile(src, dest)
+    return dest
+
+
+async def _fetch_http(
+    client: httpx.AsyncClient, url: str, cache_dir: Path, max_bytes: int
+) -> Path:
+    async with client.stream("GET", url) as resp:
+        resp.raise_for_status()
+        ctype = resp.headers.get("content-type", "")
+        if ctype.lower().startswith("text/"):
+            raise ValueError(f"not an image ({ctype})")
+        length = resp.headers.get("content-length")
+        if length and length.isdigit() and int(length) > max_bytes:
+            raise ValueError("file too large")
+        part = cache_dir / (cache_key(url) + ".part")
+        size = 0
+        try:
+            with open(part, "wb") as fh:
+                async for chunk in resp.aiter_bytes():
+                    size += len(chunk)
+                    if size > max_bytes:
+                        raise ValueError("file too large")
+                    fh.write(chunk)
+        except BaseException:
+            part.unlink(missing_ok=True)
+            raise
+    dest = cache_dir / (cache_key(url) + guess_ext(url, ctype))
+    part.replace(dest)
+    return dest
+
+
+async def _fetch_one(
+    client: httpx.AsyncClient,
+    cand: Candidate,
+    cache_dir: Path,
+    throttle: DomainThrottle,
+    sem: asyncio.Semaphore,
+    max_bytes: int,
+) -> FetchResult:
+    url = cand.image_url
+    hit = cached_path(url, cache_dir)
+    if hit:
+        return FetchResult(cand, path=hit)
+    scheme = urlparse(url).scheme.lower()
+    try:
+        if scheme == "file":
+            return FetchResult(cand, path=_copy_local(url, cache_dir, max_bytes))
+        if scheme not in ("http", "https"):
+            raise ValueError(f"unsupported URL scheme {scheme!r}")
+        async with sem:
+            await throttle.wait(urlparse(url).hostname or "")
+            return FetchResult(cand, path=await _fetch_http(client, url, cache_dir, max_bytes))
+    except Exception as exc:  # one bad image must never stop the run
+        return FetchResult(cand, error=f"{type(exc).__name__}: {exc}")
+
+
+async def fetch_all_async(
+    candidates: list[Candidate],
+    cache_dir: Path,
+    *,
+    delay: float = config.DOMAIN_DELAY,
+    max_bytes: int = config.MAX_BYTES,
+    concurrency: int = 8,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> list[FetchResult]:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    throttle = DomainThrottle(delay)
+    sem = asyncio.Semaphore(concurrency)
+    async with httpx.AsyncClient(
+        headers={"User-Agent": config.USER_AGENT},
+        timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
+        follow_redirects=True,
+        transport=transport,
+    ) as client:
+        return await asyncio.gather(
+            *(_fetch_one(client, c, cache_dir, throttle, sem, max_bytes) for c in candidates)
+        )
+
+
+def fetch_all(candidates: list[Candidate], cache_dir: Path | None = None, **kwargs) -> list[FetchResult]:
+    """Download (or cache-hit) every candidate. Results keep the input order."""
+    return asyncio.run(
+        fetch_all_async(candidates, cache_dir or config.CACHE_DIR / "images", **kwargs)
+    )
+
+
+def to_records(results: list[FetchResult]) -> list[ImageRecord]:
+    """Keep only the successful downloads, as ImageRecords for the next stage."""
+    return [ImageRecord(candidate=r.candidate, path=r.path) for r in results if r.ok]

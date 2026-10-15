@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from wrf import checks, config, dedupe, download, export, originals, pur, safety
+from wrf import checks, config, dedupe, download, export, layout, originals, pur, safety
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
@@ -33,6 +33,7 @@ class RunReport:
     duplicates: int = 0
     wrong_gun: int = 0
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
+    collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy
     sections: dict[str, int] = field(default_factory=dict)
     section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
     pur_path: Path | None = None  # PureRef board, if it could be written
@@ -182,6 +183,9 @@ def run(
     scored, flagged = safety.split_unsafe(scored)
     safety.discard_files(flagged)  # never keep flagged images on disk
     report.unsafe = len(flagged)
+
+    scored, collages = layout.split_collages(scored)
+    report.collages = len(collages)
 
     progress("sorting")
     board = sort_records(scored, sites)

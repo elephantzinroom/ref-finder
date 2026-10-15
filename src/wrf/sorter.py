@@ -19,8 +19,9 @@ BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 # Weights per section; each row sums to 1. Terms are explained in rank_score().
 # `size` (real pixels) carries 15-20%: big originals beat small ones, MIN_LONG_SIDE is the floor.
 WEIGHTS: dict[str, dict[str, float]] = {
-    "side": {"angle": 0.35, "whole": 0.15, "clean": 0.10, "detail": 0.10, "gun": 0.05, "site": 0.10, "size": 0.15},
-    "orthos": {"angle": 0.35, "whole": 0.15, "clean": 0.10, "detail": 0.10, "gun": 0.05, "site": 0.10, "size": 0.15},
+    # profile sections also reward `tidy`: a clean shot beats a gun lying on gear (SPEC "Background")
+    "side": {"angle": 0.30, "whole": 0.15, "clean": 0.05, "tidy": 0.15, "detail": 0.05, "gun": 0.05, "site": 0.10, "size": 0.15},
+    "orthos": {"angle": 0.30, "whole": 0.15, "clean": 0.05, "tidy": 0.15, "detail": 0.05, "gun": 0.05, "site": 0.10, "size": 0.15},
     "angles": {"angle": 0.00, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.25, "site": 0.10, "size": 0.20},
     "closeups": {"angle": 0.00, "macro": 0.35, "worn": 0.10, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
     "wear": {"angle": 0.00, "macro": 0.10, "worn": 0.35, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
@@ -28,11 +29,12 @@ WEIGHTS: dict[str, dict[str, float]] = {
 
 
 def side_prob(s: Scores) -> float:
-    return s.angle.get("left_side", 0.0) + s.angle.get("right_side", 0.0)
+    return s.angle.get("side", 0.0)
 
 
 def ortho_prob(s: Scores) -> float:
-    return sum(s.angle.get(k, 0.0) for k in ("front", "rear", "top"))
+    """Best single straight-on direction (not a sum, which let three weak guesses win)."""
+    return max((s.angle.get(k, 0.0) for k in ("front", "rear", "top")), default=0.0)
 
 
 def is_right_gun(s: Scores, minimum: float = config.RIGHT_GUN_MIN) -> bool:
@@ -65,6 +67,7 @@ def rank_score(s: Scores, section: str, site: float, size: float = 0.5) -> float
     angle  how straight-on the view is (side/ortho group probability)
     whole  whole gun in frame (1 - closeup)        macro  close/macro preferred
     clean  not worn (profile sections)             worn   worn preferred
+    tidy   plain background, no clutter, hands or holster (1 - clutter, profile sections)
     detail sharpness (Laplacian, saturating)       gun    CLIP "right gun" confidence
     site   domain score from sites.py              size   real pixel size (size_score)
     """
@@ -73,6 +76,7 @@ def rank_score(s: Scores, section: str, site: float, size: float = 0.5) -> float
         "whole": 1.0 - s.closeup,
         "macro": s.closeup,
         "clean": 1.0 - s.worn,
+        "tidy": 1.0 - s.clutter,
         "worn": s.worn,
         "detail": s.blur / (s.blur + BLUR_HALF) if s.blur > 0 else 0.0,
         "gun": s.right_gun,

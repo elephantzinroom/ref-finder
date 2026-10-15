@@ -1,4 +1,4 @@
-import pytest
+﻿import pytest
 
 from wrf import sorter
 from wrf.config import Site, SiteList
@@ -8,7 +8,7 @@ SITES = SiteList(sites=[Site("forum.example", "high")], mainstream=["pinterest.c
 
 
 def angles(**kw):
-    base = {k: 0.0 for k in ("left_side", "right_side", "front", "rear", "top", "three_quarter")}
+    base = {k: 0.0 for k in ("side", "front", "rear", "top", "three_quarter")}
     base.update(kw)
     return base
 
@@ -24,32 +24,40 @@ def rec(name, sc, domain="gunsite.example"):
 # ---- section assignment: SPEC order ---------------------------------------------
 
 def test_order_closeup_beats_worn_and_angle():
-    s = scores(closeup=0.8, worn=0.9, left_side=0.9)
+    s = scores(closeup=0.8, worn=0.9, side=0.9)
     assert sorter.assign_section(s) == "closeups"
 
 
 def test_order_worn_beats_angle():
-    assert sorter.assign_section(scores(worn=0.7, left_side=0.9)) == "wear"
+    assert sorter.assign_section(scores(worn=0.7, side=0.9)) == "wear"
 
 
-def test_side_uses_left_plus_right():
-    assert sorter.assign_section(scores(left_side=0.3, right_side=0.3, three_quarter=0.2)) == "side"
+def test_side_wins_when_it_is_the_best_and_clear_enough():
+    assert sorter.assign_section(scores(side=0.5, front=0.2, three_quarter=0.2)) == "side"
+
+
+def test_orthos_use_the_best_single_direction_not_a_sum():
+    """front+rear+top used to be summed, which let three weak guesses beat one real view."""
+    assert sorter.assign_section(scores(front=0.3, rear=0.3, top=0.3, three_quarter=0.1)) == "angles"
+    assert sorter.assign_section(scores(front=0.5, rear=0.2, top=0.2, three_quarter=0.1)) == "orthos"
 
 
 def test_orthos_for_front_rear_top():
-    assert sorter.assign_section(scores(front=0.3, rear=0.2, top=0.1, three_quarter=0.2)) == "orthos"
+    assert sorter.assign_section(scores(front=0.5, rear=0.2, top=0.1, three_quarter=0.2)) == "orthos"
+    assert sorter.assign_section(scores(rear=0.45, three_quarter=0.2)) == "orthos"
+    assert sorter.assign_section(scores(top=0.45, three_quarter=0.2)) == "orthos"
 
 
 def test_three_quarter_and_unsure_go_to_angles():
-    assert sorter.assign_section(scores(three_quarter=0.7, left_side=0.2)) == "angles"
-    assert sorter.assign_section(scores(left_side=0.15, front=0.15, three_quarter=0.15)) == "angles"
+    assert sorter.assign_section(scores(three_quarter=0.7, side=0.2)) == "angles"
+    assert sorter.assign_section(scores(side=0.15, front=0.15, three_quarter=0.15)) == "angles"
 
 
 def test_threshold_edges():
     assert sorter.assign_section(scores(closeup=0.5)) == "closeups"
     assert sorter.assign_section(scores(closeup=0.49, worn=0.5)) == "wear"
-    assert sorter.assign_section(scores(left_side=0.4)) == "side"
-    assert sorter.assign_section(scores(left_side=0.39)) == "angles"
+    assert sorter.assign_section(scores(side=0.4)) == "side"
+    assert sorter.assign_section(scores(side=0.39)) == "angles"
 
 
 # ---- ranking rules ----------------------------------------------------------------
@@ -60,14 +68,14 @@ def test_weights_sum_to_one():
 
 
 def test_profile_prefers_straighter_clean_whole_sharp():
-    straight = scores(left_side=0.9)
-    skewed = scores(left_side=0.5, three_quarter=0.4)
+    straight = scores(side=0.9)
+    skewed = scores(side=0.5, three_quarter=0.4)
     assert sorter.rank_score(straight, "side", 0.5) > sorter.rank_score(skewed, "side", 0.5)
-    worn = scores(left_side=0.9, worn=0.45)
+    worn = scores(side=0.9, worn=0.45)
     assert sorter.rank_score(straight, "side", 0.5) > sorter.rank_score(worn, "side", 0.5)
-    soft = scores(left_side=0.9, blur=50)
+    soft = scores(side=0.9, blur=50)
     assert sorter.rank_score(straight, "side", 0.5) > sorter.rank_score(soft, "side", 0.5)
-    tight = scores(left_side=0.9, closeup=0.45)
+    tight = scores(side=0.9, closeup=0.45)
     assert sorter.rank_score(straight, "side", 0.5) > sorter.rank_score(tight, "side", 0.5)
 
 
@@ -81,8 +89,27 @@ def test_closeups_prefer_more_macro_and_wear_prefers_more_worn():
 
 
 def test_site_score_lifts_otherwise_equal_images():
-    s = scores(left_side=0.8)
+    s = scores(side=0.8)
     assert sorter.rank_score(s, "side", 1.0) > sorter.rank_score(s, "side", 0.15)
+
+
+def test_clean_shot_ranks_above_cluttered_in_profile_sections_only():
+    clean = scores(side=0.8)
+    cluttered = scores(side=0.8)
+    cluttered.clutter = 0.9
+    for section in ("side", "orthos"):
+        assert sorter.rank_score(clean, section, 0.5) > sorter.rank_score(cluttered, section, 0.5)
+    # the other sections do not care about clutter
+    for section in ("closeups", "wear", "angles"):
+        assert sorter.rank_score(clean, section, 0.5) == sorter.rank_score(cluttered, section, 0.5)
+
+
+def test_cluttered_ranks_below_clean_through_sort_records():
+    clean = rec("clean", scores(side=0.8))
+    messy = rec("messy", scores(side=0.85))  # slightly straighter, but cluttered
+    messy.scores.clutter = 0.95
+    board = sorter.sort_records([messy, clean], SITES)
+    assert [r.candidate.image_url for r in board["side"]] == ["clean", "messy"]
 
 
 def test_size_score_floor_ceiling_and_linear():
@@ -98,14 +125,14 @@ def test_size_score_floor_ceiling_and_linear():
 
 
 def test_bigger_original_ranks_above_otherwise_equal_smaller():
-    s = scores(left_side=0.8)
+    s = scores(side=0.8)
     for section in ("side", "closeups", "wear", "angles"):
         assert sorter.rank_score(s, section, 0.5, size=1.0) > sorter.rank_score(s, section, 0.5, size=0.0)
 
 
 def test_sort_uses_real_pixel_size():
-    small = rec("small", scores(left_side=0.8))
-    big = rec("big", scores(left_side=0.8))
+    small = rec("small", scores(side=0.8))
+    big = rec("big", scores(side=0.8))
     small.width, small.height = 1300, 900
     big.width, big.height = 3600, 2400
     board = sorter.sort_records([small, big], SITES)
@@ -114,14 +141,14 @@ def test_sort_uses_real_pixel_size():
 
 def test_rank_score_in_unit_range():
     for section in sorter.SECTIONS:
-        v = sorter.rank_score(scores(left_side=1.0, closeup=1.0, worn=1.0, blur=1e9), section, 1.0)
+        v = sorter.rank_score(scores(side=1.0, closeup=1.0, worn=1.0, blur=1e9), section, 1.0)
         assert 0 <= v <= 1.0001
 
 
 # ---- sort_records -----------------------------------------------------------------
 
 def test_wrong_gun_is_dropped_not_placed():
-    bad = rec("bad", scores(gun=0.1, left_side=0.9))
+    bad = rec("bad", scores(gun=0.1, side=0.9))
     board = sorter.sort_records([bad], SITES)
     assert all(not v for v in board.values())
     assert bad.placement is None
@@ -129,8 +156,8 @@ def test_wrong_gun_is_dropped_not_placed():
 
 def test_sections_fixed_order_exactly_one_each_and_ranks_contiguous():
     recs = [
-        rec("a", scores(left_side=0.9)),
-        rec("b", scores(left_side=0.6, three_quarter=0.3)),
+        rec("a", scores(side=0.9)),
+        rec("b", scores(side=0.6, three_quarter=0.3)),
         rec("c", scores(front=0.8)),
         rec("d", scores(closeup=0.9)),
         rec("e", scores(worn=0.8)),
@@ -147,18 +174,18 @@ def test_sections_fixed_order_exactly_one_each_and_ranks_contiguous():
 
 
 def test_site_priority_breaks_a_near_tie():
-    mainstream = rec("m", scores(left_side=0.8), domain="pinterest.com")
-    forum = rec("f", scores(left_side=0.8), domain="forum.example")
+    mainstream = rec("m", scores(side=0.8), domain="pinterest.com")
+    forum = rec("f", scores(side=0.8), domain="forum.example")
     board = sorter.sort_records([mainstream, forum], SITES)
     assert [r.candidate.image_url for r in board["side"]] == ["f", "m"]
 
 
 def test_mainstream_is_ranked_down_never_blocked():
-    only = rec("m", scores(left_side=0.8), domain="pinterest.com")
+    only = rec("m", scores(side=0.8), domain="pinterest.com")
     assert sorter.sort_records([only], SITES)["side"] == [only]
 
 
 def test_ties_keep_input_order_and_empty_input():
-    a, b = rec("a", scores(left_side=0.8)), rec("b", scores(left_side=0.8))
+    a, b = rec("a", scores(side=0.8)), rec("b", scores(side=0.8))
     assert [r.candidate.image_url for r in sorter.sort_records([a, b], SITES)["side"]] == ["a", "b"]
     assert all(v == [] for v in sorter.sort_records([], SITES).values())

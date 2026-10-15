@@ -1,4 +1,4 @@
-import csv
+﻿import csv
 
 from wrf import __main__ as cli
 from wrf import config, download, pipeline
@@ -116,11 +116,12 @@ def test_fixtures_run_end_to_end(tmp_path):
         output_root=tmp_path / "output",
         score_fn=fixture_scorer(),
     )
-    assert report.found == 17 and report.skipped_small == 2  # small_a/b: size known up front
-    assert report.candidates == 15 and report.downloaded == 15 and report.download_failed == 0
+    assert report.found == 18 and report.skipped_small == 2  # small_a/b: size known up front
+    assert report.candidates == 16 and report.downloaded == 16 and report.download_failed == 0
     assert report.dropped == {"blurry": 2, "broken": 1}
     assert report.duplicates == 3
     assert report.unsafe == 1  # flagged.jpg: content filter
+    assert report.collages == 1  # collage.jpg: layout filter
     assert report.wrong_gun == 1
     assert report.sections == {"side": 2, "orthos": 2, "angles": 1, "closeups": 1, "wear": 1}
     out = tmp_path / "output" / "glock-17"
@@ -224,7 +225,7 @@ def test_unknown_size_is_still_downloaded_and_checked(tmp_path):
         "Glock 17", NoSizes(), sites=SiteList(),
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(),
     )
-    assert report.skipped_small == 0 and report.candidates == 17
+    assert report.skipped_small == 0 and report.candidates == 18
     assert report.dropped == {"small": 2, "blurry": 2, "broken": 1}  # caught after download
 
 
@@ -249,7 +250,7 @@ def test_cli_fixtures_prints_report_and_writes_output(tmp_path, monkeypatch, cap
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
     text = capsys.readouterr().out
     assert "7 images placed" in text and "sections: side 2, orthos 2" in text
-    assert "removed by content filter: 1" in text
+    assert "removed by content filter: 1" in text and "collages/text: 1" in text
     assert (tmp_path / "output" / "glock-17" / "sources.csv").is_file()
     assert opened == [tmp_path / "output" / "glock-17" / "glock-17.pur"]
 

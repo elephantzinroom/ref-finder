@@ -27,6 +27,8 @@ class Scores:
     closeup: float = 0.0
     worn: float = 0.0
     unsafe: float = 0.0  # blood / gore / injury / dead body / nudity (content filter)
+    collage: float = 0.0  # collage / infographic / multi-gun comparison / text-heavy
+    clutter: float = 0.0  # cluttered or lifestyle scene instead of a clean gun shot
     blur: float = 0.0  # raw Laplacian variance, not normalised
 
 

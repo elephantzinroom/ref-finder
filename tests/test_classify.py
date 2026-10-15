@@ -32,7 +32,7 @@ def test_softmax_sums_to_one_and_is_stable():
 
 def test_gun_prompts_use_name_and_negatives():
     prompts = classify.gun_prompts("CZ 75")
-    assert prompts[0] == "a photo of a real CZ 75 pistol"
+    assert prompts[0] == "a photo of a real CZ 75 firearm"  # generic: rifles are not pistols
     assert len(prompts) == 1 + len(classify.NEGATIVE_GUN_PROMPTS)
 
 
@@ -107,4 +107,5 @@ def test_real_clip_on_fixtures_in_range_and_fast(clip_ready, tmp_path):
         assert 0 <= s.right_gun <= 1 and 0 <= s.closeup <= 1 and 0 <= s.worn <= 1
         assert all(0 <= v <= 1 for v in s.angle.values())
         assert 0 <= s.unsafe <= 1  # filled by the same embeddings, no second pass
+        assert 0 <= s.collage <= 1 and 0 <= s.clutter <= 1
         assert s.blur > 0  # kept from checks.basic

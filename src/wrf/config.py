@@ -33,6 +33,9 @@ STRAIGHT_MIN = 0.4  # side or ortho view probability needed to leave "other angl
 # Content filter: probability mass on the unsafe prompts. Real photos sit at ~0.002 (median)
 # and 0.013 (95th percentile); the highest of 168 real images was 0.12, so 0.04 flags ~2%.
 UNSAFE_MAX = 0.04
+# Collage / infographic / multi-gun / text-heavy probability. Checked by eye on 196 real
+# images: above 0.7 about 23 of 25 were real collages or charts; below 0.5 mostly single guns.
+COLLAGE_MAX = 0.7
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain

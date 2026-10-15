@@ -26,15 +26,21 @@ NEGATIVE_GUN_PROMPTS = (
     "a toy gun",
     "a 3D render of a gun",
     "a video game screenshot",
-    "a different pistol",
+    "a different gun model",
 )
+# Generic "gun" (not "pistol") so rifles and shotguns are described correctly. A gun lying
+# flat and photographed from above shows its side, so that is a side profile; "top" is only
+# looking down onto the top of the slide/receiver (sights and rail), e.g. a gun held upright.
 ANGLES = {
-    "left_side": "a left side view of a pistol, photographed straight on",
-    "right_side": "a right side view of a pistol, photographed straight on",
-    "front": "a front view of a pistol, photographed straight on",
-    "rear": "a rear view of a pistol, photographed straight on",
-    "top": "a top view of a pistol, photographed straight on",
-    "three_quarter": "a three-quarter view of a pistol",
+    # One side prompt: CLIP cannot tell left from right, and two near-identical prompts would
+    # split the probability and then be summed, unfairly beating the single-prompt views.
+    "side": "a side profile view of a gun, photographed straight on, or a gun lying flat on "
+    "its side seen from directly above",
+    "front": "a front view of a gun looking straight at the muzzle",
+    "rear": "a rear view of a gun looking straight at the back of the gun",
+    "top": "a view looking straight down onto the top of the slide or receiver of an upright "
+    "gun, seeing the sights and rail",
+    "three_quarter": "a three-quarter view of a gun from an angle",
 }
 CLOSEUP_PROMPTS = ("a close-up photo of part of a gun", "a photo of a whole gun")
 WORN_PROMPTS = ("a worn, scratched, used gun", "a clean, new gun")
@@ -60,8 +66,33 @@ SAFE_PROMPTS = (
 )
 
 
+# Layout: collages, infographics, comparisons and text-heavy images are dropped. `collage`
+# = probability mass on the bad prompts (first group) versus ordinary single-gun photos.
+COLLAGE_PROMPTS = (
+    "a collage of several photos",
+    "an infographic with text and diagrams",
+    "a side by side comparison of several guns",
+    "a photo of many guns arranged together",
+    "a screenshot of a web page with a lot of text",
+)
+SINGLE_PROMPTS = (
+    "a photo of one single gun",
+    "a product photo of a gun on a plain background",
+    "a close-up photo of part of a gun",
+    "a photo of a person holding a gun",
+)
+# Clutter: index 0 is the clean shot; everything else counts as cluttered / lifestyle.
+CLUTTER_PROMPTS = (
+    "a gun on a plain, clean background",
+    "a gun on a cluttered table or floor with gear and accessories",
+    "a gun held in a hand",
+    "a gun in a holster",
+    "a gun in a lifestyle scene with people or scenery",
+)
+
+
 def gun_prompts(gun: str) -> tuple[str, ...]:
-    return (f"a photo of a real {gun} pistol",) + NEGATIVE_GUN_PROMPTS
+    return (f"a photo of a real {gun} firearm",) + NEGATIVE_GUN_PROMPTS
 
 
 @dataclass
@@ -75,6 +106,9 @@ class TextBank:
     logit_scale: float = 100.0
     safety: np.ndarray | None = None  # rows: UNSAFE_PROMPTS then SAFE_PROMPTS
     n_unsafe: int = 0
+    layout: np.ndarray | None = None  # rows: COLLAGE_PROMPTS then SINGLE_PROMPTS
+    n_collage: int = 0
+    clutter: np.ndarray | None = None  # rows: CLUTTER_PROMPTS
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -94,18 +128,26 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_angle = softmax(s * image_feats @ bank.angle.T)
     p_close = softmax(s * image_feats @ bank.closeup.T)[:, 0]
     p_worn = softmax(s * image_feats @ bank.worn.T)[:, 0]
-    if bank.safety is not None and len(image_feats):
+    n = len(image_feats)
+    p_unsafe = np.zeros(n)
+    if bank.safety is not None and n:
         p_unsafe = softmax(s * image_feats @ bank.safety.T)[:, : bank.n_unsafe].sum(axis=1)
-    else:
-        p_unsafe = np.zeros(len(image_feats))
+    p_collage = np.zeros(n)
+    if bank.layout is not None and n:
+        p_collage = softmax(s * image_feats @ bank.layout.T)[:, : bank.n_collage].sum(axis=1)
+    p_clutter = np.zeros(n)
+    if bank.clutter is not None and n:
+        p_clutter = 1.0 - softmax(s * image_feats @ bank.clutter.T)[:, 0]
     names = list(ANGLES)
     return [
         Scores(
             right_gun=float(p_gun[i]),
-            angle={n: float(p_angle[i, j]) for j, n in enumerate(names)},
+            angle={n_: float(p_angle[i, j]) for j, n_ in enumerate(names)},
             closeup=float(p_close[i]),
             worn=float(p_worn[i]),
             unsafe=float(p_unsafe[i]),
+            collage=float(p_collage[i]),
+            clutter=float(p_clutter[i]),
         )
         for i in range(len(image_feats))
     ]
@@ -145,6 +187,9 @@ def text_bank(gun: str) -> TextBank:
         logit_scale=float(model.logit_scale.exp().item()),
         safety=_encode_text(UNSAFE_PROMPTS + SAFE_PROMPTS),
         n_unsafe=len(UNSAFE_PROMPTS),
+        layout=_encode_text(COLLAGE_PROMPTS + SINGLE_PROMPTS),
+        n_collage=len(COLLAGE_PROMPTS),
+        clutter=_encode_text(CLUTTER_PROMPTS),
     )
 
 

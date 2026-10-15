@@ -13,8 +13,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.85,
-          "right_side": 0.0,
+          "side": 0.85,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -22,7 +21,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -37,8 +38,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.7,
+          "side": 0.7,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -46,7 +46,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -61,8 +63,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.8,
           "rear": 0.0,
           "top": 0.0,
@@ -70,7 +71,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -85,8 +88,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.75,
@@ -94,7 +96,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.8
       }
     },
     {
@@ -109,8 +113,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -118,7 +121,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -133,8 +138,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -142,7 +146,9 @@
         },
         "closeup": 0.9,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -157,8 +163,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -166,7 +171,9 @@
         },
         "closeup": 0.05,
         "worn": 0.8,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -181,8 +188,7 @@
       "clip": {
         "right_gun": 0.1,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -190,7 +196,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -206,8 +214,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -215,7 +222,35 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.95
+        "unsafe": 0.95,
+        "collage": 0.0,
+        "clutter": 0.1
+      }
+    },
+    {
+      "file": "collage.jpg",
+      "domain": "gunsite.example",
+      "page_url": "https://gunsite.example/collage",
+      "width": 1500,
+      "height": 1000,
+      "expect": {
+        "keep": true,
+        "collage": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05,
+        "unsafe": 0.0,
+        "collage": 0.9,
+        "clutter": 0.1
       }
     },
     {
@@ -230,8 +265,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -239,7 +273,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -254,8 +290,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -263,7 +298,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -278,8 +315,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -287,7 +323,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -302,8 +340,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -311,7 +348,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -327,8 +366,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -336,7 +374,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -352,8 +392,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -361,7 +400,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -377,8 +418,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -386,7 +426,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     },
     {
@@ -401,8 +443,7 @@
       "clip": {
         "right_gun": 0.9,
         "angle": {
-          "left_side": 0.0,
-          "right_side": 0.0,
+          "side": 0.0,
           "front": 0.0,
           "rear": 0.0,
           "top": 0.0,
@@ -410,7 +451,9 @@
         },
         "closeup": 0.05,
         "worn": 0.05,
-        "unsafe": 0.0
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "clutter": 0.1
       }
     }
   ]

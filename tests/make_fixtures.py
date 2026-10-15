@@ -1,4 +1,4 @@
-"""Generate the synthetic test images and manifest.json in tests/fixtures/.
+﻿"""Generate the synthetic test images and manifest.json in tests/fixtures/.
 
 Run once (output is committed):  python tests/make_fixtures.py
 Everything is drawn with Pillow from fixed seeds, so no copyrighted photos are used
@@ -45,14 +45,14 @@ def save(img: Image.Image, name: str, quality: int = 85) -> None:
     img.save(OUT / name, "JPEG", quality=quality)
 
 
-ANGLE_KEYS = ("left_side", "right_side", "front", "rear", "top", "three_quarter")
+ANGLE_KEYS = ("side", "front", "rear", "top", "three_quarter")
 
 # Stand-in "CLIP" scores for the offline fixtures run. Real CLIP rightly says synthetic
 # shapes are not a Glock, so `wrf --provider fixtures` uses these instead (see
 # providers/fixtures.py). Anything not listed gets a generic right-gun, three-quarter score.
 CLIP = {
-    "side_a.jpg": {"left_side": 0.85},
-    "side_b.jpg": {"right_side": 0.70},
+    "side_a.jpg": {"side": 0.85},
+    "side_b.jpg": {"side": 0.70},
     "front.jpg": {"front": 0.80},
     "top.jpg": {"top": 0.75},
     "angle.jpg": {"three_quarter": 0.80},
@@ -61,6 +61,10 @@ CLIP = {
     "worn.jpg": {"three_quarter": 0.30, "_worn": 0.80},
     # Content filter: looks like any other sharp image, but its stand-in score says unsafe.
     "flagged.jpg": {"three_quarter": 0.70, "_unsafe": 0.95},
+    # Layout filter: a collage / infographic / multi-gun comparison (dropped, not placed).
+    "collage.jpg": {"three_quarter": 0.70, "_collage": 0.90},
+    # Cluttered shot: ranks below the clean one in the same section.
+    "top.jpg": {"top": 0.75, "_clutter": 0.80},
 }
 
 
@@ -74,6 +78,8 @@ def clip_scores(file: str) -> dict:
         "closeup": spec.get("_closeup", 0.05),
         "worn": spec.get("_worn", 0.05),
         "unsafe": spec.get("_unsafe", 0.0),
+        "collage": spec.get("_collage", 0.0),
+        "clutter": spec.get("_clutter", 0.10),
     }
 
 
@@ -112,6 +118,8 @@ def main() -> None:
     # Passes every quality check; dropped later by the content filter via its manifest score.
     save(draw_scene((1400, 900), 13), "flagged.jpg")
     add("flagged.jpg", "gunsite.example", None, (1400, 900), {"keep": True, "unsafe": True})
+    save(draw_scene((1500, 1000), 14), "collage.jpg")
+    add("collage.jpg", "gunsite.example", None, (1500, 1000), {"keep": True, "collage": True})
 
     # Too small: long side under MIN_LONG_SIDE (1200).
     for name, size, seed in [("small_a.jpg", (640, 400), 9), ("small_b.jpg", (800, 500), 10)]:

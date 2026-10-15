@@ -100,21 +100,21 @@ airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strik
 en = [
   "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
   "bb gun", "bb guns", "toy gun", "toy guns", "prop gun", "prop guns", "cosplay",
-  "3d printed", "nerf", "non-firing", "non firing", "dummy", "rubber gun", "rubber guns",
+  "3d printed", "nerf", "rubber gun", "rubber guns",
 ]
 ru = [
   "страйкбол", "страйкбола", "страйкболе", "страйкбольный", "страйкбольная", "страйкбольное",
   "страйкбольные", "реплика", "реплики", "муляж", "муляжи", "игрушечный", "игрушечная",
-  "игрушечное", "игрушечные", "косплей", "нерф", "нестреляющий", "резиновый пистолет",
+  "игрушечное", "игрушечные", "косплей", "нерф", "резиновый пистолет",
 ]
 cs = [
   "airsoft", "airsoftová", "airsoftové", "airsoftový", "airsoftové zbraně", "replika",
   "repliky", "softair", "atrapa", "atrapy", "hračka", "hračky", "cosplay", "kostýmní",
-  "gumová zbraň", "nefunkční",
+  "gumová zbraň",
 ]
 de = [
   "airsoft", "softair", "replika", "replik", "replikat", "attrappe", "attrappen", "atrappe",
-  "dekowaffe", "dekowaffen", "spielzeugpistole", "spielzeugwaffe", "spielzeug", "cosplay",
+  "spielzeugpistole", "spielzeugwaffe", "spielzeug", "cosplay",
   "gelblaster", "kostümwaffe", "gummipistole",
 ]
 pl = [
@@ -122,3 +122,18 @@ pl = [
   "atrapa", "atrapy", "zabawka", "zabawki", "zabawkowy", "rekwizyt", "rekwizyty", "cosplay",
   "kostiumowy", "gumowy pistolet",
 ]
+
+
+[blocked.allow]
+# Deactivated, training and cutaway guns are REAL guns (often the best reference photos), so
+# these words override the airsoft/replica/toy TEXT rule above (not stock sites, watermarks
+# or airsoft shop domains). Same matching rules: whole words, case-insensitive.
+en = ["deactivated", "deact", "training weapon", "training weapons", "cutaway"]
+ru = [
+  "охолощенное", "охолощённое", "охолощенный", "охолощённый", "охолощенная", "охолощённая",
+  "охолощенные", "охолощённые", "учебное", "учебный", "учебная", "учебные", "ммг", "схп",
+  "макет массо-габаритный", "макет массогабаритный", "макеты массо-габаритные",
+]
+cs = ["deaktivovaná", "deaktivované", "deaktivovaný", "deaktivované zbraně"]
+de = ["dekowaffe", "dekowaffen", "deaktiviert"]
+pl = ["broń pozbawiona cech użytkowych"]

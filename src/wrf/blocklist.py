@@ -32,6 +32,7 @@ class Blocklist:
     domain_stems: tuple[str, ...]
     watermark: tuple[re.Pattern, ...]
     terms: tuple[re.Pattern, ...]
+    allow: tuple[re.Pattern, ...] = ()  # deactivated/training/cutaway: overrides `terms` only
 
 
 def _term_pattern(term: str) -> re.Pattern:
@@ -49,12 +50,17 @@ def build(data: dict) -> Blocklist:
     for words in blocked.get("terms", {}).values():
         terms += words
     patterns = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in terms))
+    allowed: list[str] = []
+    for words in blocked.get("allow", {}).values():
+        allowed += words
+    allow = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in allowed))
     return Blocklist(
         stock_domains=stock,
         airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])),
         domain_stems=tuple(s.lower() for s in blocked.get("airsoft_domain_stems", [])),
         watermark=tuple(re.compile(p, re.IGNORECASE) for p in blocked.get("watermark_patterns", [])),
         terms=patterns,
+        allow=allow,
     )
 
 
@@ -98,6 +104,10 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     text = " ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])
     text = text.casefold()
     if any(p.search(text) for p in bl.terms):
+        # Deactivated / training / cutaway guns are real guns: the allow-list wins over the
+        # text terms (but never over stock sites, watermarks or airsoft shop domains).
+        if any(p.search(text) for p in bl.allow):
+            return None
         return AIRSOFT_TEXT
     return None
 

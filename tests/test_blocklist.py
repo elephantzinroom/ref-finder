@@ -72,10 +72,10 @@ def test_harmless_urls_are_not_marked(url):
     "M4A1 Airsoft AEG", "Glock 17 REPLICA", "Softair Glock 17", "Gel blaster AR-15",
     "gel-blaster rifle", "BB gun AR-15", "bb-gun pistol", "Toy gun for kids", "Prop gun M16",
     "Cosplay AK-74", "3D printed Glock 17", "3d-printed lower", "Nerf Elite rifle",
-    "Non-firing display AR-15", "non firing M16", "Dummy AK-74", "Rubber gun pistol",
+    "Rubber gun pistol",
     "Страйкбол AK-74", "Страйкбольный пистолет WE Glock", "Реплика АК-74", "Муляж автомата",
     "Airsoftová zbraň Glock", "Replika AK-74", "Atrapa pistole", "Softair Pistole Glock 17",
-    "Dekowaffe Glock", "Replika pistoletu", "Atrapa karabinu",
+    "Replika pistoletu", "Atrapa karabinu",
 ])
 def test_text_terms_in_title_across_languages(title):
     assert blocklist.check(cand(title=title)) == blocklist.AIRSOFT_TEXT
@@ -91,14 +91,9 @@ def test_terms_match_in_image_page_urls_and_domain_with_separators():
 
 
 def test_whole_words_only_so_real_guns_are_left_alone():
-    for title in ("Glock 17 Gen 4 field strip", "Replicate the build", "Dummy-proof cleaning guide ok",
+    for title in ("Glock 17 Gen 4 field strip", "Replicate the build", "Dummy-proof cleaning guide",
                   "Colt AR-15 SP1 original", "Smith & Wesson M&P15", "Autocannon", "Airsoftware"):
-        c = cand(title=title)
-        r = blocklist.check(c)
-        if "Dummy-proof" in title:  # "dummy" IS a listed word, so this one is blocked on purpose
-            assert r == blocklist.AIRSOFT_TEXT
-        else:
-            assert r is None, title
+        assert blocklist.check(cand(title=title)) is None, title
 
 
 def test_airsoft_shop_domains_and_stems():
@@ -151,3 +146,77 @@ def test_fake_image_layer_threshold_and_split():
     assert [x.scores.fake for x in real] == [0.1, config.FAKE_MAX - 0.001]
     assert [x.scores.fake for x in fake] == [config.FAKE_MAX, 0.99]
     assert fakes.split_fakes([]) == ([], [])
+
+
+# ---- deactivated / training / cutaway guns are REAL guns ----------------------------------
+
+@pytest.mark.parametrize("title", [
+    "Dummy AK-74", "Non-firing AR-15 display", "non firing M16", "Dummy rounds for AR-15",
+    "Нестреляющий макет", "Nefunkční pistole",  # translations of the removed words are free too
+])
+def test_dummy_and_non_firing_are_no_longer_blocked(title):
+    assert blocklist.check(cand(title=title)) is None
+
+
+@pytest.mark.parametrize("title", [
+    "Deactivated AK-74",
+    "DEACTIVATED AK-74 replica",  # allow word beats the replica word
+    "Deact Glock 17 airsoft style",
+    "Training weapon M4 replica",
+    "Cutaway Glock 17 replica",
+    "Охолощенное оружие АК-74",
+    "Охолощённый АК-74 реплика",
+    "Учебное оружие АК-74 муляж",
+    "ММГ АК-74 страйкбольный",
+    "СХП АК-74 реплика",
+    "Макет массо-габаритный АК-74",
+    "Deaktivovaná zbraň CZ 75 replika",
+    "Deaktivované zbraně airsoftová",
+    "Dekowaffe Glock 17",
+    "Dekowaffen Replika Softair",
+    "Deaktiviert Glock 17 Replik",
+    "Broń pozbawiona cech użytkowych replika",
+])
+def test_allow_list_overrides_the_text_terms(title):
+    assert blocklist.check(cand(title=title)) is None
+
+
+def test_allow_words_in_urls_count_too():
+    c = cand(image="https://shop.test/p/deactivated-ak74-replica.jpg")
+    assert blocklist.check(c) is None
+    c = cand(page="https://shop.test/ohologchennoe/%D0%BE%D1%85%D0%BE%D0%BB%D0%BE%D1%89%D0%B5%D0%BD%D0%BD%D0%BE%D0%B5-replika")
+    assert blocklist.check(c) is None  # percent-encoded "охолощенное"
+
+
+def test_allow_list_never_overrides_stock_watermark_or_airsoft_shops():
+    stock = cand(page="https://www.shutterstock.com/x", domain="shutterstock.com", title="Deactivated AK-74")
+    assert blocklist.check(stock) == blocklist.STOCK
+    wm = cand(image="https://x.test/deactivated-ak74-watermark.jpg", title="Deactivated AK-74")
+    assert blocklist.check(wm) == blocklist.WATERMARK
+    shop = cand(page="https://evike.com/p/1", domain="evike.com", title="Deactivated AK-74")
+    assert blocklist.check(shop) == blocklist.AIRSOFT_DOMAIN
+    stem = cand(page="https://airsoftdeals.example/p", domain="airsoftdeals.example", title="Training weapon")
+    assert blocklist.check(stem) == blocklist.AIRSOFT_DOMAIN
+
+
+def test_allow_words_are_whole_words_and_the_real_fakes_stay_blocked():
+    # not whole words: no override
+    assert blocklist.check(cand(title="Undeactivated airsoft rifle")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(title="Airsoft M4 dummyммгx")) == blocklist.AIRSOFT_TEXT
+    # still blocked without any allow word
+    for title in ("Airsoft AK-74", "Replica AK-74", "Страйкбольный АК-74", "Softair Glock"):
+        assert blocklist.check(cand(title=title)) == blocklist.AIRSOFT_TEXT
+
+
+def test_allow_and_removed_words_in_regions_toml():
+    import tomllib
+
+    with open(blocklist.DATA_FILE, "rb") as fh:
+        blocked = tomllib.load(fh)["blocked"]
+    terms = {w.casefold() for words in blocked["terms"].values() for w in words}
+    assert not terms & {"dummy", "non-firing", "non firing", "dekowaffe", "dekowaffen"}
+    allow = {w.casefold() for words in blocked["allow"].values() for w in words}
+    required = {"deactivated", "deact", "training weapon", "cutaway", "охолощенное", "учебное", "ммг",
+                "схп", "макет массо-габаритный", "deaktivovaná", "deaktivované zbraně", "dekowaffe",
+                "dekowaffen", "deaktiviert", "broń pozbawiona cech użytkowych"}
+    assert required <= allow

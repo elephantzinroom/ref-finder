@@ -19,7 +19,11 @@ langs = ["ru", "en"]
 engines = [
   { provider = "searxng", engines = "yandex images", language = "ru" },
 ]
-seeds = []   # add verified Russian-language forums/shops here
+seeds = [
+  # Moscow shop: deactivated and training military weapons from private collections, many photos
+  # per item. NOT verified yet: see docs/SOURCE_CANDIDATES.md before flipping to true.
+  { domain = "osob.store", verified = false, note = "Moscow shop, deactivated/training military weapons, many photos per item" },
+]
 
 [regions.cz]
 langs = ["cs", "en"]

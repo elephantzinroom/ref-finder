@@ -35,6 +35,18 @@ def test_parse_results_sample():
     assert (cands[2].width, cands[2].height) == (None, None)
 
 
+def test_parse_real_response_sample():
+    """Trimmed copy of a real localhost SearXNG reply (Glock 17 Gen 4, 2026-10-15)."""
+    real = json.loads(
+        (Path(__file__).parent / "data" / "searxng_real_sample.json").read_text(encoding="utf-8")
+    )
+    cands = parse_results(real)
+    assert len(cands) == len(real["results"]) >= 4
+    assert all(c.image_url.startswith("http") and c.domain for c in cands)
+    assert any(c.width and c.height for c in cands)
+    assert real["unresponsive_engines"]  # real engines do fail; we must tolerate it
+
+
 def make_provider(handler, **kw):
     return SearXNGProvider("http://searx.test", transport=httpx.MockTransport(handler), **kw)
 

@@ -1,0 +1,74 @@
+{
+ "query": "Glock 17 Gen 4",
+ "results": [
+  {
+   "url": "https://www.indiamart.com/proddetail/umarex-glock-17-generation-4-co2-177cal-4-5mm-bb-air-pistol-2849633984262.html",
+   "title": "Umarex Glock 17 Generation 4 CO2 .177cal, 4.5mm BB Air Pistol at R…",
+   "img_src": "https://5.imimg.com/data5/SELLER/Default/2023/1/OY/HD/ZQ/101706220/umarex-glock-17-generation-4-co2-177cal-4-5mm-bb-air-pistol-1000x1000.jpg",
+   "thumbnail_src": "https://ts2.mm.bing.net/th?id=OIP.1p3ARQupn4lWroRtNRQnrgHaFj&pid=15.1",
+   "resolution": "1000×750",
+   "img_format": "JPG",
+   "engine": "bing images",
+   "category": "images",
+   "template": "images.html"
+  },
+  {
+   "url": "https://sr.wikipedia.org/wiki/%D0%94%D0%B0%D1%82%D0%BE%D1%82%D0%B5%D0%BA%D0%B0:GLOCK_17_Gen_4_Pistol_MOD_45160305.jpg",
+   "title": "Датотека:GLOCK 17 Gen 4 Pistol MOD 45160305.jpg — Википедија",
+   "img_src": "https://upload.wikimedia.org/wikipedia/commons/7/7b/GLOCK_17_Gen_4_Pistol_MOD_45160305.jpg",
+   "thumbnail_src": "https://encrypted-tbn0.gstatic.com/images?q=tbn%3AANd9GcRg5wFyvcITpNujH-Uc3ncNyVxB3wZ96ZyYhcLVm5L-Vlt4nHSO6LCmmw",
+   "resolution": "3780x2996",
+   "img_format": "jpeg",
+   "engine": "google cse images",
+   "category": "images",
+   "template": "images.html"
+  },
+  {
+   "url": "https://www.shoot-club.de/Glock-17-Generation-4-9mm-Luger",
+   "title": "Glock 17 Generation 4 - 9mm Luger",
+   "img_src": "https://www.shoot-club.de/$WS/shoot-club/websale8_shop-shoot-club/produkte/medien/bilder/gross/Glock-17-Generation-4-9mm-Luger-_-12868.jpg",
+   "thumbnail_src": "https://tse4.mm.bing.net/th/id/OIP.oaHPK_4CHzE37-SNHI6EPwHaHa?r=0&pid=Api",
+   "resolution": "1000 x 1000",
+   "img_format": "JPG",
+   "engine": "duckduckgo images",
+   "category": "images",
+   "template": "images.html"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=h9P9XWEHM8k",
+   "title": "Glock 17 Gen 4 - YouTube",
+   "img_src": "https://pic.rtbcdn.ru/video/2024-11-29/7b/83/7b833c8a880f3d45c1566036bf3b7b7f.jpg",
+   "thumbnail_src": "//avatars.mds.yandex.net/i?id=7c29af6c2d4ab9b3c029f3e33131f90bf97108ef-4120598-images-thumbs&n=13",
+   "resolution": "1280 x 720",
+   "img_format": "JPG",
+   "engine": "yandex images",
+   "category": "images",
+   "template": "images.html"
+  },
+  {
+   "url": "https://www.pinterest.com/pin/389913280247720348/",
+   "title": "GLOCK 17",
+   "img_src": "https://i.pinimg.com/originals/af/66/b4/af66b4d5c257be6c41cd6d587b456912.jpg",
+   "thumbnail_src": "https://i.pinimg.com/236x/af/66/b4/af66b4d5c257be6c41cd6d587b456912.jpg",
+   "resolution": "900x900",
+   "img_format": "JPG",
+   "engine": "pinterest",
+   "category": "images",
+   "template": "images.html"
+  }
+ ],
+ "unresponsive_engines": [
+  [
+   "brave.images",
+   "unexpected crash"
+  ],
+  [
+   "google images",
+   "access denied"
+  ],
+  [
+   "wikicommons.images",
+   "too many requests"
+  ]
+ ]
+}

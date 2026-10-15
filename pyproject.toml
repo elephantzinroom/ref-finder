@@ -20,9 +20,14 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+# Optional window. PySide6 is LGPL, so it is kept out of the core dependencies.
+ui = ["PySide6-Essentials>=6.6"]
 
 [project.scripts]
 wrf = "wrf.__main__:main"
+
+[project.gui-scripts]
+wrf-gui = "wrf.ui:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

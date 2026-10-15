@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from wrf import checks, config, dedupe, download, export
+from wrf import checks, config, dedupe, download, export, pur
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
@@ -28,6 +28,8 @@ class RunReport:
     duplicates: int = 0
     wrong_gun: int = 0
     sections: dict[str, int] = field(default_factory=dict)
+    pur_path: Path | None = None  # PureRef board, if it could be written
+    pur_error: str | None = None  # why not (folders + CSV are still there)
 
     @property
     def placed(self) -> int:
@@ -107,4 +109,13 @@ def run(
     report.wrong_gun = len(scored) - report.placed
 
     export.export_all(board, out_dir)
+
+    progress("writing PureRef board")
+    pur_file = out_dir / f"{export.slugify(gun)}.pur"
+    try:
+        pur.write_board(board, pur_file)
+        report.pur_path = pur_file
+    except Exception as exc:  # the folders are the fallback, never fail the run
+        pur_file.unlink(missing_ok=True)
+        report.pur_error = f"{type(exc).__name__}: {exc}"
     return report

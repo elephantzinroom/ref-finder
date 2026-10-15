@@ -57,6 +57,8 @@ def test_fixtures_run_end_to_end(tmp_path):
     with open(out / "sources.csv", newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     assert len(rows) == report.placed == 7
+    assert report.pur_path == out / "glock-17.pur" and report.pur_path.stat().st_size > 10_000
+    assert report.pur_error is None
     # listed high-priority sites outrank unlisted ones in the same section
     side = [r for r in rows if r["section"] == "side"]
     assert side[0]["domain"] == "smugmug.com"
@@ -78,10 +80,26 @@ def test_max_images_caps_candidates(tmp_path):
 def test_cli_fixtures_prints_report_and_writes_output(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(config, "OUTPUT_DIR", tmp_path / "output")
     monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
+    opened = []
+    monkeypatch.setattr(cli.launch, "open_board", lambda p: opened.append(p) or True)
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
     text = capsys.readouterr().out
     assert "7 images placed" in text and "sections: side 2, orthos 2" in text
     assert (tmp_path / "output" / "glock-17" / "sources.csv").is_file()
+    assert opened == [tmp_path / "output" / "glock-17" / "glock-17.pur"]
+
+
+def test_board_failure_keeps_folders(tmp_path, monkeypatch):
+    def boom(board, path):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(pipeline.pur, "write_board", boom)
+    report = pipeline.run(
+        "Glock 17", FixturesProvider(), sites=SiteList(),
+        cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(),
+    )
+    assert report.pur_path is None and "disk full" in report.pur_error
+    assert (tmp_path / "o" / "glock-17" / "sources.csv").is_file()
 
 
 def test_cli_reports_errors_plainly(monkeypatch, capsys):

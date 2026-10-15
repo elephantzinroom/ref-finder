@@ -3,6 +3,7 @@
 import argparse
 import sys
 
+from wrf import launch
 from wrf.pipeline import RunReport, run
 
 
@@ -40,6 +41,10 @@ def print_report(r: RunReport) -> None:
     drops = ", ".join(f"{k} {v}" for k, v in sorted(r.dropped.items())) or "none"
     print(f"  dropped by checks: {drops} | duplicates: {r.duplicates} | wrong gun: {r.wrong_gun}")
     print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))
+    if r.pur_path:
+        print(f"  board: {r.pur_path}")
+    elif r.pur_error:
+        print(f"  board not written ({r.pur_error}); use the folders in {r.out_dir}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -57,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrf: {exc}", file=sys.stderr)
         return 1
     print_report(report)
+    if report.pur_path and not launch.open_board(report.pur_path):
+        print("  (could not open the board automatically; open the .pur file yourself)")
     return 0
 
 

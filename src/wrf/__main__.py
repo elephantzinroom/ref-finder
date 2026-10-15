@@ -20,6 +20,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="where candidate images come from (fixtures = offline test images, no network)",
     )
     parser.add_argument("--max", type=int, default=None, help="cap on images to process")
+    parser.add_argument(
+        "--video",
+        action="store_true",
+        help="optional: also mine video frames (needs the [video] extra and ffmpeg; "
+        "YouTube terms restrict downloading, see docs/DECISIONS.md)",
+    )
     return parser
 
 
@@ -32,6 +38,25 @@ def make_provider(name: str):
     from wrf.providers.searxng import SearXNGProvider
 
     return SearXNGProvider(), None
+
+
+def collect_video_frames(gun: str, provider, progress):
+    """Optional --video step. Returns (frame candidates, one-line note). Raises with a plain
+    message if the optional pieces are missing, so the user knows what to install."""
+    from wrf import config, video
+
+    if not hasattr(provider, "search_videos"):
+        raise RuntimeError("--video needs the searxng provider (not the offline fixtures)")
+    problem = video.check_extras()
+    if problem:
+        raise RuntimeError(problem)
+    if not video.ffmpeg_available():
+        progress("ffmpeg not found; using OpenCV for frame extraction (install ffmpeg for more formats)")
+    result = video.collect(gun, provider, config.CACHE_DIR / "video", progress=progress)
+    note = f"{result.found} found, {result.downloaded} downloaded, {result.frames} frames kept"
+    if result.errors:
+        note += f" ({len(result.errors)} failed: {result.errors[0]})"
+    return result.candidates, note
 
 
 def print_report(r: RunReport) -> None:
@@ -54,19 +79,28 @@ def print_report(r: RunReport) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    def progress(msg: str) -> None:
+        print(f"... {msg}", flush=True)
+
     try:
         provider, score_fn = make_provider(args.provider)
+        frames, video_note = [], None
+        if args.video:
+            frames, video_note = collect_video_frames(args.gun, provider, progress)
         report = run(
             args.gun,
             provider,
             max_images=args.max,
             score_fn=score_fn,
-            progress=lambda msg: print(f"... {msg}", flush=True),
+            extra_candidates=frames,
+            progress=progress,
         )
     except Exception as exc:  # show a plain message instead of a traceback
         print(f"wrf: {exc}", file=sys.stderr)
         return 1
     print_report(report)
+    if video_note:
+        print(f"  video: {video_note}")
     if report.pur_path and not launch.open_board(report.pur_path):
         print("  (could not open the board automatically; open the .pur file yourself)")
     return 0

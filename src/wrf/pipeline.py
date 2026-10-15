@@ -22,7 +22,8 @@ class RunReport:
     gun: str
     out_dir: Path
     queries: int = 0
-    found: int = 0  # unique candidates the search returned
+    found: int = 0  # unique candidates the search returned (including extras)
+    extra: int = 0  # candidates supplied by an optional module (video frames)
     skipped_small: int = 0  # reported too small, never downloaded
     candidates: int = 0  # sent to download
     downloaded: int = 0
@@ -121,6 +122,7 @@ def run(
     score_fn: Callable[[list[ImageRecord], str], list[ImageRecord]] | None = None,
     download_kwargs: dict | None = None,
     upgrade_originals: bool | None = None,  # None = on, except for the offline fixtures
+    extra_candidates: list[Candidate] | None = None,  # e.g. video frames (optional module)
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
     sites = sites if sites is not None else config.load_sites()
@@ -135,6 +137,9 @@ def run(
     report.queries = len(queries)
     progress(f"searching ({len(queries)} queries)")
     per_query = gather(provider, queries)
+    if extra_candidates:  # joins as one more "query" so the cap stays evenly split
+        per_query.append(list(extra_candidates))
+        report.extra = len(extra_candidates)
     report.found = sum(len(lst) for lst in per_query)
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
@@ -161,7 +166,11 @@ def run(
 
     # Thumbnails (reported small, or small once downloaded): follow the source page for
     # the full-size original, then judge the originals like any other image.
-    thumbnails += [d.record.candidate for d in dropped if d.reason == "small"]
+    # (video frames have no "original": their source page is a watch page, not a photo page)
+    thumbnails += [
+        d.record.candidate for d in dropped
+        if d.reason == "small" and d.record.candidate.timestamp is None
+    ]
     if upgrade_originals is None:  # offline fixtures have made-up page URLs: never fetch them
         upgrade_originals = getattr(provider, "name", "") != "fixtures"
     if thumbnails and upgrade_originals:

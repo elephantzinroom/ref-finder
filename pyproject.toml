@@ -22,6 +22,9 @@ dependencies = [
 dev = ["pytest>=8.0"]
 # Optional window. PySide6 is LGPL, so it is kept out of the core dependencies.
 ui = ["PySide6-Essentials>=6.6"]
+# Optional video-frame module (`wrf "<gun>" --video`); also needs the ffmpeg program installed.
+# yt-dlp is Unlicense, PySceneDetect is BSD-3. YouTube's terms restrict downloading (DECISIONS).
+video = ["yt-dlp>=2024.1", "scenedetect>=0.6.4"]  # OpenCV is already a core dependency
 
 [project.scripts]
 wrf = "wrf.__main__:main"

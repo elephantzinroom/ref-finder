@@ -16,6 +16,7 @@ class Candidate:
     width: int | None
     height: int | None
     source: str  # provider name
+    timestamp: float | None = None  # seconds into the video, for frames (page_url = the video)
 
 
 @dataclass

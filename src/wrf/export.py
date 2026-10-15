@@ -14,7 +14,9 @@ from pathlib import Path
 from wrf.models import ImageRecord
 from wrf.sorter import SECTIONS
 
-CSV_COLUMNS = ["file", "section", "rank", "score", "image_url", "page_url", "domain"]
+CSV_COLUMNS = [
+    "file", "section", "rank", "score", "image_url", "page_url", "domain", "video_url", "timestamp",
+]  # video_url + timestamp (seconds) are filled only for frames taken from a video
 
 
 def slugify(name: str) -> str:
@@ -47,15 +49,19 @@ def export_folders(board: dict[str, list[ImageRecord]], out_dir: Path) -> list[d
             rel = Path(name) / file_name(rec.placement.rank, rec.candidate.domain, src)
             (out_dir / name).mkdir(exist_ok=True)
             shutil.copyfile(src, out_dir / rel)
+            cand = rec.candidate
+            is_frame = cand.timestamp is not None
             rows.append(
                 {
                     "file": rel.as_posix(),
                     "section": name,
                     "rank": rec.placement.rank,
                     "score": rec.placement.score,
-                    "image_url": rec.candidate.image_url,
-                    "page_url": rec.candidate.page_url or "",
-                    "domain": rec.candidate.domain,
+                    "image_url": cand.image_url,
+                    "page_url": cand.page_url or "",
+                    "domain": cand.domain,
+                    "video_url": cand.page_url if is_frame else "",
+                    "timestamp": round(cand.timestamp, 1) if is_frame else "",
                 }
             )
     return rows

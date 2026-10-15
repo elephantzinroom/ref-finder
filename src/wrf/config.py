@@ -23,6 +23,12 @@ QUERY_DELAY = 1.0  # seconds between search queries (engines suspend us when ham
 # Extra queries aimed at detail shots, appended to the gun name (spread over MAX_QUERIES).
 DETAIL_TERMS = ("close up", "receiver markings", "macro", "left side", "field strip")
 MAX_UPGRADES = 25  # source pages followed per run to find full-size originals
+# Optional video module (`--video`)
+VIDEO_MAX_VIDEOS = 3  # videos downloaded per run
+VIDEO_MAX_SECONDS = 1200  # skip videos longer than this
+VIDEO_MAX_BYTES = 400 * 1024 * 1024  # skip downloads larger than this
+VIDEO_MAX_SCENES = 40  # scenes sampled per video
+VIDEO_FILL_MIN = 0.5  # CLIP "gun fills the frame" probability needed to keep a frame
 SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 
 # Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).

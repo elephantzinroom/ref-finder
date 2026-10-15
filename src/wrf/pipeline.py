@@ -8,7 +8,19 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from wrf import checks, config, dedupe, download, export, layout, originals, pur, safety
+from wrf import (
+    blocklist,
+    checks,
+    config,
+    dedupe,
+    download,
+    export,
+    fakes,
+    layout,
+    originals,
+    pur,
+    safety,
+)
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
@@ -35,6 +47,9 @@ class RunReport:
     wrong_gun: int = 0
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
     collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy
+    blocked_stock: int = 0  # stock photo sites and watermark/preview URLs (never downloaded)
+    blocked_text: int = 0  # airsoft/replica/toy/prop by title, URL or domain (never downloaded)
+    fake_image: int = 0  # airsoft/toy look, dropped by the image layer
     sections: dict[str, int] = field(default_factory=dict)
     section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
     pur_path: Path | None = None  # PureRef board, if it could be written
@@ -141,6 +156,15 @@ def run(
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
     report.found = sum(len(lst) for lst in per_query)
+
+    # Hard text/domain filters, before anything is downloaded: stock photo sites and
+    # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
+    for n, lst in enumerate(per_query):
+        per_query[n], counts = blocklist.filter_candidates(lst)
+        report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)
+        report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(
+            blocklist.AIRSOFT_TEXT, 0
+        )
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
@@ -178,6 +202,8 @@ def run(
         polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
         originals_ = originals.upgrade(thumbnails, images_dir, **polite)
         report.upgrade_tried = len(originals_)
+        allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_])[0]}
+        originals_ = [r for r in originals_ if r.candidate.image_url in allowed]  # no stock CDNs
         better, _ = checks.basic(originals_)
         report.upgraded = len(better)
         kept += better
@@ -195,6 +221,9 @@ def run(
 
     scored, collages = layout.split_collages(scored)
     report.collages = len(collages)
+
+    scored, fakes_ = fakes.split_fakes(scored)  # image layer of the airsoft/replica filter
+    report.fake_image = len(fakes_)
 
     progress("sorting")
     board = sort_records(scored, sites)

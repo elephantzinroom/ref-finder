@@ -58,3 +58,67 @@ seeds = [
 "vz. 58" = { origin = "CS", cs = "Samopal vzor 58" }
 "cz 75" = { origin = "CS", cs = "CZ 75" }
 "glock 17" = { origin = "AT", de = "Glock 17" }
+
+# ---------------------------------------------------------------------------------------
+# Hard filters (INTERNAL). Matching rules are in src/wrf/blocklist.py: domains match the
+# domain itself and every subdomain; text terms match whole words, case-insensitive, in the
+# title, image URL, page URL and domain ("_" "-" "." "/" count as separators).
+# ---------------------------------------------------------------------------------------
+[blocked]
+# Stock photo sites: dropped completely (watermarks). Other mainstream sites
+# (Pinterest, Wikimedia, ...) are only ranked low via config/sites.toml.
+stock_domains = [
+  "shutterstock.com", "istockphoto.com", "gettyimages.com", "gettyimages.co.uk",
+  "alamy.com", "dreamstime.com", "123rf.com", "depositphotos.com", "stock.adobe.com",
+  "agefotostock.com", "pond5.com", "bigstockphoto.com", "canstockphoto.com", "fotolia.com",
+  "vecteezy.com", "freepik.com", "pixta.jp", "colourbox.com", "superstock.com",
+  "masterfile.com", "eyeem.com",
+]
+# CDN hosts that serve stock images from a domain that does not carry the brand name.
+stock_cdn_domains = ["picdn.net", "shutterstock.net"]
+# Patterns in image/page URLs that mark watermarked or preview images (regex, applied to the
+# decoded, lower-cased URL).
+watermark_patterns = [
+  "watermark",
+  "(?<![^\\W_])wm(?![^\\W_])",
+  "(?<![^\\W_])preview(?![^\\W_])",
+  "stock[-_ ]?photos?",
+]
+# Airsoft / replica / toy shops and forums (domain match). Add more as they turn up.
+airsoft_domains = [
+  "evike.com", "airsoftgi.com", "redwolfairsoft.com", "airsoftmegastore.com",
+  "airsoftstation.com", "airsoftsociety.com", "airsoftnation.net", "airsplat.com",
+  "airsoftatlanta.com", "popularairsoft.com", "airsoft.com", "airsoftzone.com",
+  "cybergun.com", "specna-arms.com", "krytac.com", "gunfire.com", "tokyomarui.co.jp",
+  "kjworks.com", "airgundepot.com",
+]
+# Any domain label starting with one of these is blocked (airsoftmegastore, softair-shop, ...).
+airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strikball"]
+
+[blocked.terms]
+# Whole words / phrases; a space in a phrase also matches "-" or "_".
+en = [
+  "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
+  "bb gun", "bb guns", "toy gun", "toy guns", "prop gun", "prop guns", "cosplay",
+  "3d printed", "nerf", "non-firing", "non firing", "dummy", "rubber gun", "rubber guns",
+]
+ru = [
+  "страйкбол", "страйкбола", "страйкболе", "страйкбольный", "страйкбольная", "страйкбольное",
+  "страйкбольные", "реплика", "реплики", "муляж", "муляжи", "игрушечный", "игрушечная",
+  "игрушечное", "игрушечные", "косплей", "нерф", "нестреляющий", "резиновый пистолет",
+]
+cs = [
+  "airsoft", "airsoftová", "airsoftové", "airsoftový", "airsoftové zbraně", "replika",
+  "repliky", "softair", "atrapa", "atrapy", "hračka", "hračky", "cosplay", "kostýmní",
+  "gumová zbraň", "nefunkční",
+]
+de = [
+  "airsoft", "softair", "replika", "replik", "replikat", "attrappe", "attrappen", "atrappe",
+  "dekowaffe", "dekowaffen", "spielzeugpistole", "spielzeugwaffe", "spielzeug", "cosplay",
+  "gelblaster", "kostümwaffe", "gummipistole",
+]
+pl = [
+  "airsoft", "airsoftowa", "airsoftowy", "airsoftowe", "asg", "replika", "repliki",
+  "atrapa", "atrapy", "zabawka", "zabawki", "zabawkowy", "rekwizyt", "rekwizyty", "cosplay",
+  "kostiumowy", "gumowy pistolet",
+]

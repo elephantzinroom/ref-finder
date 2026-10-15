@@ -23,6 +23,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -48,6 +49,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -73,6 +75,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -98,6 +101,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.8
       }
     },
@@ -123,6 +127,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -148,6 +153,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -173,6 +179,7 @@
         "worn": 0.8,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -198,6 +205,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -224,6 +232,7 @@
         "worn": 0.05,
         "unsafe": 0.95,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -250,6 +259,89 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.9,
+        "fake": 0.0,
+        "clutter": 0.1
+      }
+    },
+    {
+      "file": "stock_site.jpg",
+      "domain": "shutterstock.com",
+      "page_url": "https://shutterstock.com/stock_site",
+      "width": 1500,
+      "height": 1000,
+      "expect": {
+        "keep": true,
+        "blocked": "stock"
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05,
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "fake": 0.0,
+        "clutter": 0.1
+      }
+    },
+    {
+      "file": "airsoft_titled.jpg",
+      "domain": "gunsite.example",
+      "page_url": "https://gunsite.example/airsoft_titled",
+      "width": 1500,
+      "height": 1000,
+      "expect": {
+        "keep": true,
+        "blocked": "airsoft_text"
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05,
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "fake": 0.0,
+        "clutter": 0.1
+      },
+      "title": "M4A1 Airsoft AEG replica rifle"
+    },
+    {
+      "file": "fake_look.jpg",
+      "domain": "gunsite.example",
+      "page_url": "https://gunsite.example/fake_look",
+      "width": 1500,
+      "height": 1000,
+      "expect": {
+        "keep": true,
+        "fake": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05,
+        "unsafe": 0.0,
+        "collage": 0.0,
+        "fake": 0.95,
         "clutter": 0.1
       }
     },
@@ -275,6 +367,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -300,6 +393,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -325,6 +419,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -350,6 +445,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -376,6 +472,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -402,6 +499,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -428,6 +526,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     },
@@ -453,6 +552,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
+        "fake": 0.0,
         "clutter": 0.1
       }
     }

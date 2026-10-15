@@ -18,9 +18,9 @@ note = "High-res photos of used guns, good for wear section"
 # note = "Add your forums here"
 
 # Mainstream domains ranked down by default (not blocked).
+# Stock photo sites (shutterstock, getty, alamy, ...) are no longer listed here: they are
+# blocked completely by an internal list (watermarks), see docs/DECISIONS.md.
 [mainstream]
 domains = [
-  "pinterest.com", "wikimedia.org", "wikipedia.org", "flickr.com",
-  "shutterstock.com", "istockphoto.com", "gettyimages.com", "alamy.com",
-  "dreamstime.com", "123rf.com", "depositphotos.com", "adobe.com",
+  "pinterest.com", "wikimedia.org", "wikipedia.org", "flickr.com", "adobe.com",
 ]

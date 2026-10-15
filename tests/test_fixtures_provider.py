@@ -9,7 +9,7 @@ from wrf.providers.fixtures import DEFAULT_DIR, FixturesProvider
 def test_manifest_has_12_to_20_images_all_present():
     manifest = json.loads((DEFAULT_DIR / "manifest.json").read_text(encoding="utf-8"))
     files = [e["file"] for e in manifest["images"]]
-    assert 12 <= len(files) <= 20
+    assert 12 <= len(files) <= 30
     assert all((DEFAULT_DIR / f).is_file() for f in files)
 
 

@@ -86,7 +86,7 @@ def rank_score(s: Scores, section: str, site: float, size: float = 0.5) -> float
         "oblique": s.oblique,
         "worn": s.worn,
         "detail": s.blur / (s.blur + BLUR_HALF) if s.blur > 0 else 0.0,
-        "gun": s.right_gun,
+        "gun": s.right_gun * (1.0 - s.fake),  # likely airsoft/toy looks rank down too
         "site": site,
         "size": size,
     }

@@ -39,6 +39,7 @@ def fixture_scorer(fixtures_dir: Path | None = None):
                 blood=clip.get("blood", 0.0),
                 oblique=clip.get("oblique", 0.0),
                 collage=clip.get("collage", 0.0),
+                fake=clip.get("fake", 0.0),
                 clutter=clip.get("clutter", 0.0),
                 blur=blur,
             )
@@ -74,6 +75,7 @@ class FixturesProvider:
                     width=entry.get("width"),
                     height=entry.get("height"),
                     source=self.name,
+                    title=entry.get("title", ""),
                 )
             )
         return out[:limit]

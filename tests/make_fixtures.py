@@ -65,6 +65,8 @@ CLIP = {
     "collage.jpg": {"three_quarter": 0.70, "_collage": 0.90},
     # Cluttered shot: ranks below the clean one in the same section.
     "top.jpg": {"top": 0.75, "_clutter": 0.80},
+    # Image layer of the airsoft/toy filter: looks fake to CLIP.
+    "fake_look.jpg": {"three_quarter": 0.70, "_fake": 0.95},
 }
 
 
@@ -79,6 +81,7 @@ def clip_scores(file: str) -> dict:
         "worn": spec.get("_worn", 0.05),
         "unsafe": spec.get("_unsafe", 0.0),
         "collage": spec.get("_collage", 0.0),
+        "fake": spec.get("_fake", 0.0),
         "clutter": spec.get("_clutter", 0.10),
     }
 
@@ -87,19 +90,20 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     entries: list[dict] = []
 
-    def add(file, domain, page, size, expect, claimed=None):
+    def add(file, domain, page, size, expect, claimed=None, title=""):
         w, h = claimed or size
-        entries.append(
-            {
-                "file": file,
-                "domain": domain,
-                "page_url": f"https://{domain}/{Path(file).stem}",
-                "width": w,
-                "height": h,
-                "expect": expect,
-                "clip": clip_scores(file),
-            }
-        )
+        entry = {
+            "file": file,
+            "domain": domain,
+            "page_url": f"https://{domain}/{Path(file).stem}",
+            "width": w,
+            "height": h,
+            "expect": expect,
+            "clip": clip_scores(file),
+        }
+        if title:
+            entry["title"] = title
+        entries.append(entry)
 
     sharp = {
         "side_a.jpg": ("smugmug.com", (1600, 1000), 1),
@@ -120,6 +124,16 @@ def main() -> None:
     add("flagged.jpg", "gunsite.example", None, (1400, 900), {"keep": True, "unsafe": True})
     save(draw_scene((1500, 1000), 14), "collage.jpg")
     add("collage.jpg", "gunsite.example", None, (1500, 1000), {"keep": True, "collage": True})
+
+    # Hard filters. The first two are dropped by the text layer before download, the third by
+    # the image layer (stand-in `fake` score). All three would otherwise pass every check.
+    save(draw_scene((1500, 1000), 15), "stock_site.jpg")
+    add("stock_site.jpg", "shutterstock.com", None, (1500, 1000), {"keep": True, "blocked": "stock"})
+    save(draw_scene((1500, 1000), 16), "airsoft_titled.jpg")
+    add("airsoft_titled.jpg", "gunsite.example", None, (1500, 1000),
+        {"keep": True, "blocked": "airsoft_text"}, title="M4A1 Airsoft AEG replica rifle")
+    save(draw_scene((1500, 1000), 17), "fake_look.jpg")
+    add("fake_look.jpg", "gunsite.example", None, (1500, 1000), {"keep": True, "fake": True})
 
     # Too small: long side under MIN_LONG_SIDE (1200).
     for name, size, seed in [("small_a.jpg", (640, 400), 9), ("small_b.jpg", (800, 500), 10)]:

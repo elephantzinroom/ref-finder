@@ -1,0 +1,153 @@
+import pytest
+
+from wrf import blocklist, config, fakes
+from wrf.models import Candidate, ImageRecord, Scores
+
+STOCK_SITES = [
+    "shutterstock.com", "istockphoto.com", "gettyimages.com", "alamy.com", "dreamstime.com",
+    "123rf.com", "depositphotos.com", "stock.adobe.com", "agefotostock.com", "pond5.com",
+    "bigstockphoto.com", "canstockphoto.com", "fotolia.com", "vecteezy.com", "freepik.com",
+    "pixta.jp", "colourbox.com", "superstock.com", "masterfile.com", "eyeem.com",
+]
+
+
+def cand(image="https://img.example/a.jpg", page="https://page.example/a", domain="page.example", title=""):
+    return Candidate(image, page, domain, None, None, "t", title=title)
+
+
+# ---- A: stock sites --------------------------------------------------------------------
+
+@pytest.mark.parametrize("site", STOCK_SITES)
+def test_every_listed_stock_site_is_blocked_by_page_or_image_domain(site):
+    assert blocklist.check(cand(page=f"https://{site}/photo/123", domain=site)) == blocklist.STOCK
+    assert blocklist.check(cand(image=f"https://cdn.{site}/p.jpg")) == blocklist.STOCK
+    assert blocklist.check(cand(domain=f"www.{site}")) == blocklist.STOCK  # www / subdomains
+
+
+def test_stock_image_hosted_on_a_stock_cdn_under_a_non_stock_page():
+    """A real case: a Wikipedia file page whose image is served from Alamy."""
+    c = cand(image="https://c8.alamy.com/comp/KKGDJG/ak-74.jpg",
+             page="https://en.wikipedia.org/wiki/File:AK-74.jpg", domain="en.wikipedia.org")
+    assert blocklist.check(c) == blocklist.STOCK
+
+
+def test_lookalike_domains_and_other_mainstream_sites_are_not_blocked():
+    for domain in ("notshutterstock.com", "shutterstock.com.evil.test", "mygetty.example",
+                   "pinterest.com", "wikimedia.org", "flickr.com", "adobe.com", "smugmug.com"):
+        assert blocklist.check(cand(page=f"https://{domain}/x", domain=domain,
+                                    image=f"https://{domain}/i.jpg")) is None, domain
+
+
+def test_adobe_stock_blocked_but_plain_adobe_is_not():
+    assert blocklist.check(cand(page="https://stock.adobe.com/images/ar15/1", domain="stock.adobe.com"))
+    assert blocklist.check(cand(page="https://www.adobe.com/products/photoshop", domain="adobe.com")) is None
+
+
+@pytest.mark.parametrize("url", [
+    "https://x.test/images/ar15-watermark.jpg",
+    "https://x.test/WATERMARKED/ar15.jpg",
+    "https://x.test/img/preview/ar15.jpg",
+    "https://x.test/img/ar15_preview.jpg",
+    "https://x.test/img/ar15-wm.jpg",
+    "https://x.test/stock-photo-ar15-rifle.jpg",
+    "https://x.test/stockphotos/ar15.jpg",
+])
+def test_watermark_and_preview_markers_in_image_urls(url):
+    assert blocklist.check(cand(image=url)) == blocklist.WATERMARK
+
+
+@pytest.mark.parametrize("url", [
+    "https://x.test/images/ar15-side.jpg",
+    "https://x.test/images/ar15-previewing-notes.jpg",  # not the whole word "preview"
+    "https://x.test/images/swim-wear.jpg",  # "wm" only as a whole token counts
+    "https://x.test/images/stockpile.jpg",
+])
+def test_harmless_urls_are_not_marked(url):
+    assert blocklist.check(cand(image=url)) is None
+
+
+# ---- B: airsoft / replica / toy / prop, text layer ---------------------------------------
+
+@pytest.mark.parametrize("title", [
+    "M4A1 Airsoft AEG", "Glock 17 REPLICA", "Softair Glock 17", "Gel blaster AR-15",
+    "gel-blaster rifle", "BB gun AR-15", "bb-gun pistol", "Toy gun for kids", "Prop gun M16",
+    "Cosplay AK-74", "3D printed Glock 17", "3d-printed lower", "Nerf Elite rifle",
+    "Non-firing display AR-15", "non firing M16", "Dummy AK-74", "Rubber gun pistol",
+    "Страйкбол AK-74", "Страйкбольный пистолет WE Glock", "Реплика АК-74", "Муляж автомата",
+    "Airsoftová zbraň Glock", "Replika AK-74", "Atrapa pistole", "Softair Pistole Glock 17",
+    "Dekowaffe Glock", "Replika pistoletu", "Atrapa karabinu",
+])
+def test_text_terms_in_title_across_languages(title):
+    assert blocklist.check(cand(title=title)) == blocklist.AIRSOFT_TEXT
+
+
+def test_terms_match_in_image_page_urls_and_domain_with_separators():
+    assert blocklist.check(cand(image="https://x.test/gallery/replica_ak74.jpg")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(page="https://x.test/shop/bb-gun/glock-17")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(image="https://x.test/%D1%80%D0%B5%D0%BF%D0%BB%D0%B8%D0%BA%D0%B0.jpg")) \
+        == blocklist.AIRSOFT_TEXT  # percent-encoded "реплика"
+    assert blocklist.check(cand(domain="replica-guns.example", page="https://replica-guns.example/a")) \
+        == blocklist.AIRSOFT_TEXT
+
+
+def test_whole_words_only_so_real_guns_are_left_alone():
+    for title in ("Glock 17 Gen 4 field strip", "Replicate the build", "Dummy-proof cleaning guide ok",
+                  "Colt AR-15 SP1 original", "Smith & Wesson M&P15", "Autocannon", "Airsoftware"):
+        c = cand(title=title)
+        r = blocklist.check(c)
+        if "Dummy-proof" in title:  # "dummy" IS a listed word, so this one is blocked on purpose
+            assert r == blocklist.AIRSOFT_TEXT
+        else:
+            assert r is None, title
+
+
+def test_airsoft_shop_domains_and_stems():
+    for domain in ("evike.com", "www.airsoftgi.com", "shop.redwolfairsoft.com", "airgundepot.com",
+                   "airsoftmegastore.com", "gunfire.com"):
+        assert blocklist.check(cand(page=f"https://{domain}/p", domain=domain)) == blocklist.AIRSOFT_DOMAIN
+    # compound shop names are caught by the stem rule
+    assert blocklist.check(cand(page="https://airsoftpalace.example/a", domain="airsoftpalace.example")) \
+        == blocklist.AIRSOFT_DOMAIN
+    assert blocklist.check(cand(page="https://best-softair-shop.example/a", domain="softairshop.example")) \
+        == blocklist.AIRSOFT_DOMAIN
+
+
+def test_first_rule_wins_and_filter_counts():
+    cands = [
+        cand(title="Colt AR-15"),
+        cand(page="https://shutterstock.com/x", domain="shutterstock.com", title="Airsoft"),  # stock first
+        cand(title="Airsoft M4"),
+        cand(image="https://x.test/a-watermark.jpg"),
+        cand(title="Glock 17"),
+    ]
+    kept, counts = blocklist.filter_candidates(cands)
+    assert [c.title for c in kept] == ["Colt AR-15", "Glock 17"]
+    assert counts == {"stock": 1, "airsoft_text": 1, "watermark": 1}
+    assert blocklist.filter_candidates([]) == ([], {})
+
+
+def test_lists_live_in_regions_toml_and_nothing_user_facing():
+    import tomllib
+
+    with open(blocklist.DATA_FILE, "rb") as fh:
+        data = tomllib.load(fh)
+    assert set(STOCK_SITES) <= set(data["blocked"]["stock_domains"])
+    assert {"en", "ru", "cs", "de", "pl"} <= set(data["blocked"]["terms"])
+    sites_text = open(config.SITES_FILE, encoding="utf-8").read()
+    assert "[blocked" not in sites_text  # the hard lists are internal, not user-editable
+    sites = config.load_sites()
+    assert not set(STOCK_SITES) & set(sites.mainstream)  # stock sites are blocked, not "ranked low"
+    assert {"pinterest.com", "wikimedia.org"} <= set(sites.mainstream)  # others stay ranked low
+
+
+# ---- B: image layer ---------------------------------------------------------------------
+
+def test_fake_image_layer_threshold_and_split():
+    def r(fake):
+        return ImageRecord(candidate=cand(), scores=Scores(fake=fake))
+
+    recs = [r(0.1), r(config.FAKE_MAX), r(config.FAKE_MAX - 0.001), r(0.99)]
+    real, fake = fakes.split_fakes(recs)
+    assert [x.scores.fake for x in real] == [0.1, config.FAKE_MAX - 0.001]
+    assert [x.scores.fake for x in fake] == [config.FAKE_MAX, 0.99]
+    assert fakes.split_fakes([]) == ([], [])

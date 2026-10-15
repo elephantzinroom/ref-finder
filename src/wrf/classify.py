@@ -116,6 +116,16 @@ BLOOD_SAFE_PROMPTS = (
 )
 
 
+# Fakes: airsoft, toys, replicas, props. `fake` = probability of the fake prompt versus the
+# real one. This is the image layer of the airsoft/replica filter (the text layer is
+# blocklist.py); above FAKE_MAX the image is dropped, below it the score only lowers rank.
+# Measured on 59 airsoft-search images vs 232 real-gun images: this plain pair was the best
+# of 7 formulations (AUC 0.71); bigger prompt groups were biased by their size (AUC 0.58-0.61).
+# CLIP simply cannot see most airsoft guns apart from real ones: the text layer does the work.
+FAKE_PROMPTS = ("an airsoft gun",)
+REAL_PROMPTS = ("a real firearm",)
+
+
 def gun_prompts(gun: str) -> tuple[str, ...]:
     return (f"a photo of a real {gun} firearm",) + NEGATIVE_GUN_PROMPTS
 
@@ -137,6 +147,8 @@ class TextBank:
     blood: np.ndarray | None = None  # rows: BLOOD_PROMPTS then BLOOD_SAFE_PROMPTS
     n_blood: int = 0
     oblique: np.ndarray | None = None  # rows: OBLIQUE_PROMPTS (flat, oblique)
+    fake: np.ndarray | None = None  # rows: FAKE_PROMPTS then REAL_PROMPTS
+    n_fake: int = 0
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -163,6 +175,9 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_blood = np.zeros(n)
     if bank.blood is not None and n:
         p_blood = softmax(s * image_feats @ bank.blood.T)[:, : bank.n_blood].sum(axis=1)
+    p_fake = np.zeros(n)
+    if bank.fake is not None and n:
+        p_fake = softmax(s * image_feats @ bank.fake.T)[:, : bank.n_fake].sum(axis=1)
     p_oblique = np.zeros(n)
     if bank.oblique is not None and n:
         p_oblique = softmax(s * image_feats @ bank.oblique.T)[:, 1]
@@ -182,6 +197,7 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
             unsafe=float(p_unsafe[i]),
             blood=float(p_blood[i]),
             oblique=float(p_oblique[i]),
+            fake=float(p_fake[i]),
             collage=float(p_collage[i]),
             clutter=float(p_clutter[i]),
         )
@@ -226,6 +242,8 @@ def text_bank(gun: str) -> TextBank:
         blood=_encode_text(BLOOD_PROMPTS + BLOOD_SAFE_PROMPTS),
         n_blood=len(BLOOD_PROMPTS),
         oblique=_encode_text(OBLIQUE_PROMPTS),
+        fake=_encode_text(FAKE_PROMPTS + REAL_PROMPTS),
+        n_fake=len(FAKE_PROMPTS),
         layout=_encode_text(COLLAGE_PROMPTS + SINGLE_PROMPTS),
         n_collage=len(COLLAGE_PROMPTS),
         clutter=_encode_text(CLUTTER_PROMPTS),

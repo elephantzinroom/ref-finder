@@ -1,0 +1,118 @@
+"""Hard text/domain filters: stock photo sites, watermark markers, airsoft/replica/toy terms.
+
+The lists live in src/wrf/data/regions.toml under [blocked] (internal, not user-facing).
+This is the "text layer"; the image layer (CLIP `fake` score) is in classify.py/safety rules.
+Everything here is pure and cheap, so it runs before anything is downloaded.
+"""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+from wrf.models import Candidate
+
+DATA_FILE = Path(__file__).parent / "data" / "regions.toml"
+
+# Verdict reasons
+STOCK = "stock"  # stock photo site (domain) or CDN
+WATERMARK = "watermark"  # watermark / preview marker in a URL
+AIRSOFT_DOMAIN = "airsoft_domain"
+AIRSOFT_TEXT = "airsoft_text"  # airsoft/replica/toy/prop term in title, URL or domain
+
+
+@dataclass(frozen=True)
+class Blocklist:
+    stock_domains: tuple[str, ...]
+    airsoft_domains: tuple[str, ...]
+    domain_stems: tuple[str, ...]
+    watermark: tuple[re.Pattern, ...]
+    terms: tuple[re.Pattern, ...]
+
+
+def _term_pattern(term: str) -> re.Pattern:
+    """Whole word/phrase, case-insensitive. Letters/digits are word characters; everything
+    else (space, "-", "_", ".", "/") separates, and inside a phrase they are interchangeable."""
+    words = [re.escape(w) for w in re.split(r"[\s\-_]+", term.casefold()) if w]
+    body = r"[\s\-_.]+".join(words)
+    return re.compile(rf"(?<![^\W_]){body}(?![^\W_])", re.IGNORECASE)
+
+
+def build(data: dict) -> Blocklist:
+    blocked = data.get("blocked", {})
+    stock = tuple(d.lower() for d in blocked.get("stock_domains", []) + blocked.get("stock_cdn_domains", []))
+    terms: list[str] = []
+    for words in blocked.get("terms", {}).values():
+        terms += words
+    patterns = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in terms))
+    return Blocklist(
+        stock_domains=stock,
+        airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])),
+        domain_stems=tuple(s.lower() for s in blocked.get("airsoft_domain_stems", [])),
+        watermark=tuple(re.compile(p, re.IGNORECASE) for p in blocked.get("watermark_patterns", [])),
+        terms=patterns,
+    )
+
+
+@lru_cache(maxsize=1)
+def load(path: Path | None = None) -> Blocklist:
+    with open(path or DATA_FILE, "rb") as fh:
+        return build(tomllib.load(fh))
+
+
+def domain_matches(domain: str, listed: str) -> bool:
+    """The domain itself or any subdomain of it (cdn.shutterstock.com ~ shutterstock.com)."""
+    d = domain.lower().strip(".")
+    return d == listed or d.endswith("." + listed)
+
+
+def host_of(url: str | None) -> str:
+    return (urlparse(url or "").hostname or "").lower()
+
+
+def _flat(url: str | None) -> str:
+    """Decoded URL ready for term matching."""
+    return unquote(url or "").casefold()
+
+
+def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
+    """Reason this candidate must be dropped, or None. First matching rule wins."""
+    bl = bl or load()
+    hosts = {h for h in (host_of(cand.image_url), host_of(cand.page_url), cand.domain.lower()) if h}
+    for host in hosts:
+        if any(domain_matches(host, d) for d in bl.stock_domains):
+            return STOCK
+    for url in (cand.image_url, cand.page_url):
+        flat = _flat(url)
+        if any(p.search(flat) for p in bl.watermark):
+            return WATERMARK
+    for host in hosts:
+        if any(domain_matches(host, d) for d in bl.airsoft_domains):
+            return AIRSOFT_DOMAIN
+        if any(label.startswith(stem) for label in host.split(".") for stem in bl.domain_stems):
+            return AIRSOFT_DOMAIN
+    text = " ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])
+    text = text.casefold()
+    if any(p.search(text) for p in bl.terms):
+        return AIRSOFT_TEXT
+    return None
+
+
+def filter_candidates(
+    cands: list[Candidate], bl: Blocklist | None = None
+) -> tuple[list[Candidate], dict[str, int]]:
+    """Split off blocked candidates. Returns (kept in input order, {reason: count})."""
+    bl = bl or load()
+    kept: list[Candidate] = []
+    counts: dict[str, int] = {}
+    for c in cands:
+        reason = check(c, bl)
+        if reason is None:
+            kept.append(c)
+        else:
+            counts[reason] = counts.get(reason, 0) + 1
+    return kept, counts

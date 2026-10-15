@@ -52,6 +52,10 @@ UNSAFE_MAX = 0.5
 # Collage / infographic / multi-gun / text-heavy probability. Checked by eye on 196 real
 # images: above 0.7 about 23 of 25 were real collages or charts; below 0.5 mostly single guns.
 COLLAGE_MAX = 0.7
+# Airsoft/toy/replica look (CLIP image layer). On 59 airsoft-search vs 232 real-gun images:
+# 0.85 caught 27% of airsoft and wrongly dropped 5.6% of real guns; 0.9 caught 8% / 3.0%.
+# The text layer (blocklist.py) catches ~73% of airsoft results, so this is a backstop.
+FAKE_MAX = 0.85
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain

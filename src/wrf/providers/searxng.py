@@ -47,7 +47,9 @@ def parse_results(data: dict, source: str = "searxng") -> list[Candidate]:
         if domain.startswith("www."):
             domain = domain[4:]
         w, h = parse_resolution(item.get("resolution"))
-        out.append(Candidate(img, page, domain.lower(), w, h, source))
+        out.append(
+            Candidate(img, page, domain.lower(), w, h, source, title=str(item.get("title") or ""))
+        )
     return out
 
 

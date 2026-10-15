@@ -116,8 +116,10 @@ def test_fixtures_run_end_to_end(tmp_path):
         output_root=tmp_path / "output",
         score_fn=fixture_scorer(),
     )
-    assert report.found == 18 and report.skipped_small == 2  # small_a/b: size known up front
-    assert report.candidates == 16 and report.downloaded == 16 and report.download_failed == 0
+    assert report.found == 21 and report.skipped_small == 2  # small_a/b: size known up front
+    # hard filters run before download: stock site + airsoft title never leave the search stage
+    assert report.blocked_stock == 1 and report.blocked_text == 1 and report.fake_image == 1
+    assert report.candidates == 17 and report.downloaded == 17 and report.download_failed == 0
     assert report.dropped == {"blurry": 2, "broken": 1}
     assert report.duplicates == 3
     assert report.unsafe == 1  # flagged.jpg: content filter
@@ -134,6 +136,10 @@ def test_fixtures_run_end_to_end(tmp_path):
     # the flagged image is never saved anywhere: not in cache, folders, csv or board
     flagged_uri = (FixturesProvider().dir / "flagged.jpg").resolve().as_uri()
     assert download.cached_path(flagged_uri, tmp_path / "cache") is None
+    for blocked in ("stock_site.jpg", "airsoft_titled.jpg"):  # text layer: never even downloaded
+        uri = (FixturesProvider().dir / blocked).resolve().as_uri()
+        assert download.cached_path(uri, tmp_path / "cache") is None
+        assert all(r["image_url"] != uri for r in rows)
     assert not any("flagged" in p.name for p in (tmp_path / "output").rglob("*"))
     assert all(r["image_url"] != flagged_uri for r in rows)
     assert not any(p.stat().st_size == (FixturesProvider().dir / "flagged.jpg").stat().st_size
@@ -225,7 +231,7 @@ def test_unknown_size_is_still_downloaded_and_checked(tmp_path):
         "Glock 17", NoSizes(), sites=SiteList(),
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(),
     )
-    assert report.skipped_small == 0 and report.candidates == 18
+    assert report.skipped_small == 0 and report.candidates == 19  # 21 minus 2 blocked by text
     assert report.dropped == {"small": 2, "blurry": 2, "broken": 1}  # caught after download
 
 
@@ -251,6 +257,7 @@ def test_cli_fixtures_prints_report_and_writes_output(tmp_path, monkeypatch, cap
     text = capsys.readouterr().out
     assert "7 images placed" in text and "sections: side 2, orthos 2" in text
     assert "removed by content filter: 1" in text and "collages/text: 1" in text
+    assert "stock/watermark 1 | airsoft/replica by text 1, by image 1" in text
     assert (tmp_path / "output" / "glock-17" / "sources.csv").is_file()
     assert opened == [tmp_path / "output" / "glock-17" / "glock-17.pur"]
 

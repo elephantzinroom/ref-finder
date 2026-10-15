@@ -1,0 +1,110 @@
+"""The whole run, stage by stage. Each stage is a plain function from earlier modules."""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from wrf import checks, config, dedupe, download, export
+from wrf.config import SiteList
+from wrf.models import Candidate, ImageRecord
+from wrf.providers.base import Provider
+from wrf.sorter import SECTIONS, sort_records
+
+_PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+@dataclass
+class RunReport:
+    gun: str
+    out_dir: Path
+    queries: int = 0
+    candidates: int = 0
+    downloaded: int = 0
+    download_failed: int = 0
+    dropped: dict[str, int] = field(default_factory=dict)  # checks reason -> count
+    duplicates: int = 0
+    wrong_gun: int = 0
+    sections: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def placed(self) -> int:
+        return sum(self.sections.values())
+
+
+def build_queries(gun: str, sites: SiteList, max_queries: int) -> list[tuple[str, str | None]]:
+    """The gun name plain, then one site-restricted query per listed site (high first)."""
+    queries: list[tuple[str, str | None]] = [(gun, None)]
+    ordered = sorted(sites.sites, key=lambda s: _PRIORITY_ORDER[s.priority])
+    queries += [(gun, s.domain) for s in ordered]
+    return queries[: max(1, max_queries)]
+
+
+def gather(provider: Provider, queries: list[tuple[str, str | None]]) -> list[Candidate]:
+    """Run every query; merge results, first sighting of an image URL wins."""
+    seen: set[str] = set()
+    out: list[Candidate] = []
+    for query, site in queries:
+        for cand in provider.search(query, site=site):
+            if cand.image_url not in seen:
+                seen.add(cand.image_url)
+                out.append(cand)
+    return out
+
+
+def run(
+    gun: str,
+    provider: Provider,
+    *,
+    sites: SiteList | None = None,
+    max_images: int | None = None,
+    cache_dir: Path | None = None,
+    output_root: Path | None = None,
+    score_fn: Callable[[list[ImageRecord], str], list[ImageRecord]] | None = None,
+    download_kwargs: dict | None = None,
+    progress: Callable[[str], None] = lambda msg: None,
+) -> RunReport:
+    sites = sites if sites is not None else config.load_sites()
+    if score_fn is None:
+        from wrf import classify  # heavy import (torch): only when really scoring
+
+        score_fn = classify.score
+    out_dir = (output_root or config.OUTPUT_DIR) / export.slugify(gun)
+    report = RunReport(gun=gun, out_dir=out_dir)
+
+    queries = build_queries(gun, sites, config.MAX_QUERIES)
+    report.queries = len(queries)
+    progress(f"searching ({len(queries)} queries)")
+    candidates = gather(provider, queries)
+    if max_images:
+        candidates = candidates[:max_images]
+    report.candidates = len(candidates)
+
+    progress(f"downloading {len(candidates)} images")
+    results = download.fetch_all(
+        candidates, cache_dir or config.CACHE_DIR / "images", **(download_kwargs or {})
+    )
+    records = download.to_records(results)
+    report.downloaded = len(records)
+    report.download_failed = len(results) - len(records)
+
+    progress("checking quality")
+    kept, dropped = checks.basic(records)
+    report.dropped = dict(Counter(d.reason for d in dropped))
+
+    progress("removing duplicates")
+    unique, dup_map = dedupe.collapse(kept)
+    report.duplicates = len(dup_map)
+
+    progress(f"classifying {len(unique)} images")
+    scored = score_fn(unique, gun)
+
+    progress("sorting")
+    board = sort_records(scored, sites)
+    report.sections = {name: len(board[name]) for name in SECTIONS}
+    report.wrong_gun = len(scored) - report.placed
+
+    export.export_all(board, out_dir)
+    return report

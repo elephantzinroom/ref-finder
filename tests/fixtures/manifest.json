@@ -9,6 +9,19 @@
       "height": 1000,
       "expect": {
         "keep": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.85,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.0
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -19,6 +32,19 @@
       "height": 900,
       "expect": {
         "keep": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.7,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.0
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -29,6 +55,19 @@
       "height": 1000,
       "expect": {
         "keep": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.8,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.0
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -39,6 +78,19 @@
       "height": 800,
       "expect": {
         "keep": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.75,
+          "three_quarter": 0.0
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -49,6 +101,19 @@
       "height": 1200,
       "expect": {
         "keep": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.8
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -59,6 +124,19 @@
       "height": 1400,
       "expect": {
         "keep": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.3
+        },
+        "closeup": 0.9,
+        "worn": 0.05
       }
     },
     {
@@ -69,6 +147,19 @@
       "height": 1000,
       "expect": {
         "keep": true
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.3
+        },
+        "closeup": 0.05,
+        "worn": 0.8
       }
     },
     {
@@ -79,6 +170,19 @@
       "height": 1000,
       "expect": {
         "keep": true
+      },
+      "clip": {
+        "right_gun": 0.1,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.6
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -89,6 +193,19 @@
       "height": 400,
       "expect": {
         "drop": "small"
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -99,6 +216,19 @@
       "height": 500,
       "expect": {
         "drop": "small"
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -109,6 +239,19 @@
       "height": 1000,
       "expect": {
         "drop": "blurry"
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -119,6 +262,19 @@
       "height": 900,
       "expect": {
         "drop": "blurry"
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -130,6 +286,19 @@
       "expect": {
         "duplicate_of": "side_a.jpg",
         "keep": false
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -141,6 +310,19 @@
       "expect": {
         "duplicate_of": "side_b.jpg",
         "keep": false
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -152,6 +334,19 @@
       "expect": {
         "duplicate_of": "angle.jpg",
         "keep": false
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     },
     {
@@ -162,6 +357,19 @@
       "height": 1000,
       "expect": {
         "drop": "broken"
+      },
+      "clip": {
+        "right_gun": 0.9,
+        "angle": {
+          "left_side": 0.0,
+          "right_side": 0.0,
+          "front": 0.0,
+          "rear": 0.0,
+          "top": 0.0,
+          "three_quarter": 0.7
+        },
+        "closeup": 0.05,
+        "worn": 0.05
       }
     }
   ]

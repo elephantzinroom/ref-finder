@@ -45,6 +45,35 @@ def save(img: Image.Image, name: str, quality: int = 85) -> None:
     img.save(OUT / name, "JPEG", quality=quality)
 
 
+ANGLE_KEYS = ("left_side", "right_side", "front", "rear", "top", "three_quarter")
+
+# Stand-in "CLIP" scores for the offline fixtures run. Real CLIP rightly says synthetic
+# shapes are not a Glock, so `wrf --provider fixtures` uses these instead (see
+# providers/fixtures.py). Anything not listed gets a generic right-gun, three-quarter score.
+CLIP = {
+    "side_a.jpg": {"left_side": 0.85},
+    "side_b.jpg": {"right_side": 0.70},
+    "front.jpg": {"front": 0.80},
+    "top.jpg": {"top": 0.75},
+    "angle.jpg": {"three_quarter": 0.80},
+    "other.jpg": {"three_quarter": 0.60, "_right_gun": 0.10},  # wrong gun: must be dropped
+    "closeup.jpg": {"three_quarter": 0.30, "_closeup": 0.90},
+    "worn.jpg": {"three_quarter": 0.30, "_worn": 0.80},
+}
+
+
+def clip_scores(file: str) -> dict:
+    spec = CLIP.get(file, {"three_quarter": 0.70})
+    angle = {k: 0.0 for k in ANGLE_KEYS}
+    angle.update({k: v for k, v in spec.items() if k in ANGLE_KEYS})
+    return {
+        "right_gun": spec.get("_right_gun", 0.90),
+        "angle": angle,
+        "closeup": spec.get("_closeup", 0.05),
+        "worn": spec.get("_worn", 0.05),
+    }
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     entries: list[dict] = []
@@ -59,6 +88,7 @@ def main() -> None:
                 "width": w,
                 "height": h,
                 "expect": expect,
+                "clip": clip_scores(file),
             }
         )
 

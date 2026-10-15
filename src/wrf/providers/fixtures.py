@@ -9,9 +9,37 @@ import json
 from pathlib import Path
 
 from wrf.config import PROJECT_ROOT
-from wrf.models import Candidate
+from wrf.models import Candidate, Scores
 
 DEFAULT_DIR = PROJECT_ROOT / "tests" / "fixtures"
+
+
+def fixture_scorer(fixtures_dir: Path | None = None):
+    """Return a score_fn that reads CLIP-style scores from the manifest (no torch).
+
+    Used by `wrf --provider fixtures`: the synthetic images are not real guns, so real
+    CLIP would reject all of them. Images without a `clip` block score as wrong gun.
+    """
+    directory = Path(fixtures_dir or DEFAULT_DIR)
+
+    def score(records, gun):
+        entries = {
+            e["file"]: e.get("clip")
+            for e in json.loads((directory / "manifest.json").read_text(encoding="utf-8"))["images"]
+        }
+        for rec in records:
+            clip = entries.get(rec.candidate.image_url.rsplit("/", 1)[-1]) or {}
+            blur = rec.scores.blur
+            rec.scores = Scores(
+                right_gun=clip.get("right_gun", 0.0),
+                angle=dict(clip.get("angle", {})),
+                closeup=clip.get("closeup", 0.0),
+                worn=clip.get("worn", 0.0),
+                blur=blur,
+            )
+        return records
+
+    return score
 
 
 class FixturesProvider:

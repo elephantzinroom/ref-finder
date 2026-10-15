@@ -1,7 +1,9 @@
-"""Command line entry: wrf "<gun>" [--provider fixtures|serpapi] [--max N]."""
+"""Command line entry: wrf "<gun>" [--provider fixtures|searxng] [--max N]."""
 
 import argparse
 import sys
+
+from wrf.pipeline import RunReport, run
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -12,17 +14,49 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("gun", help='gun name, e.g. "Glock 17 Gen 4"')
     parser.add_argument(
         "--provider",
-        choices=["fixtures", "serpapi"],
-        default="serpapi",
-        help="where candidate images come from (fixtures = offline, no API cost)",
+        choices=["searxng", "fixtures"],
+        default="searxng",
+        help="where candidate images come from (fixtures = offline test images, no network)",
     )
     parser.add_argument("--max", type=int, default=None, help="cap on images to process")
     return parser
 
 
+def make_provider(name: str):
+    """Return (provider, score_fn). score_fn None means the real CLIP classifier."""
+    if name == "fixtures":
+        from wrf.providers.fixtures import FixturesProvider, fixture_scorer
+
+        return FixturesProvider(), fixture_scorer()
+    from wrf.providers.searxng import SearXNGProvider
+
+    return SearXNGProvider(), None
+
+
+def print_report(r: RunReport) -> None:
+    print(f"\n{r.gun}: {r.placed} images placed -> {r.out_dir}")
+    print(f"  queries {r.queries} | candidates {r.candidates} | downloaded {r.downloaded}"
+          f" (failed {r.download_failed})")
+    drops = ", ".join(f"{k} {v}" for k, v in sorted(r.dropped.items())) or "none"
+    print(f"  dropped by checks: {drops} | duplicates: {r.duplicates} | wrong gun: {r.wrong_gun}")
+    print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    print(f"wrf: pipeline not built yet (gun={args.gun!r}, provider={args.provider})")
+    try:
+        provider, score_fn = make_provider(args.provider)
+        report = run(
+            args.gun,
+            provider,
+            max_images=args.max,
+            score_fn=score_fn,
+            progress=lambda msg: print(f"... {msg}", flush=True),
+        )
+    except Exception as exc:  # show a plain message instead of a traceback
+        print(f"wrf: {exc}", file=sys.stderr)
+        return 1
+    print_report(report)
     return 0
 
 

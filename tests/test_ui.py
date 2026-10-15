@@ -31,6 +31,7 @@ def wait_until(app, cond, timeout=60.0):
 def test_stage_percent_is_monotonic_and_known():
     msgs = [
         "searching (3 queries)", "downloading 40 images", "checking quality",
+        "looking for full-size originals (12 pages)",
         "removing duplicates", "classifying 17 images", "sorting", "writing PureRef board",
     ]
     values = [ui.stage_percent(m) for m in msgs]

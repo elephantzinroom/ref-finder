@@ -49,20 +49,31 @@ def is_sharp(variance: float, threshold: float = config.BLUR_THRESHOLD) -> bool:
     return variance >= threshold
 
 
+def split_reported_size(
+    candidates: list[Candidate], min_long_side: int = config.MIN_LONG_SIDE
+) -> tuple[list[Candidate], list[Candidate]]:
+    """Split candidates into (big enough or unknown size, reported too small).
+
+    Only counts as small when both sides are reported; unknown size is downloaded and
+    checked for real in `basic`. Both lists keep input order.
+    """
+    kept: list[Candidate] = []
+    small: list[Candidate] = []
+    for c in candidates:
+        too_small = c.width and c.height and not is_big_enough(c.width, c.height, min_long_side)
+        (small if too_small else kept).append(c)
+    return kept, small
+
+
 def prefilter_reported_size(
     candidates: list[Candidate], min_long_side: int = config.MIN_LONG_SIDE
 ) -> tuple[list[Candidate], int]:
     """Skip candidates the search engine already says are too small, before downloading.
 
-    Only skips when both sides are reported; unknown size is downloaded and checked for
-    real in `basic`. Returns (kept in input order, number skipped).
+    Returns (kept in input order, number skipped).
     """
-    kept = [
-        c
-        for c in candidates
-        if not (c.width and c.height and not is_big_enough(c.width, c.height, min_long_side))
-    ]
-    return kept, len(candidates) - len(kept)
+    kept, small = split_reported_size(candidates, min_long_side)
+    return kept, len(small)
 
 
 def basic(

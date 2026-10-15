@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import time
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from wrf import checks, config, dedupe, download, export, pur, safety
+from wrf import checks, config, dedupe, download, export, originals, pur, safety
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
@@ -27,10 +28,13 @@ class RunReport:
     downloaded: int = 0
     download_failed: int = 0
     dropped: dict[str, int] = field(default_factory=dict)  # checks reason -> count
+    upgrade_tried: int = 0  # originals fetched from source pages
+    upgraded: int = 0  # of those, big enough and sharp enough to use
     duplicates: int = 0
     wrong_gun: int = 0
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
     sections: dict[str, int] = field(default_factory=dict)
+    section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
     pur_path: Path | None = None  # PureRef board, if it could be written
     pur_error: str | None = None  # why not (folders + CSV are still there)
 
@@ -39,24 +43,46 @@ class RunReport:
         return sum(self.sections.values())
 
 
+def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
+    """(min, median, max) of long-side pixel sizes; (0, 0, 0) for an empty list."""
+    if not long_sides:
+        return (0, 0, 0)
+    ordered = sorted(long_sides)
+    return (ordered[0], ordered[len(ordered) // 2], ordered[-1])
+
+
 def build_queries(gun: str, sites: SiteList, max_queries: int) -> list[tuple[str, str | None]]:
-    """The gun name plain, then one site-restricted query per listed site (high first)."""
-    queries: list[tuple[str, str | None]] = [(gun, None)]
+    """Plain name, high-priority sites, detail queries, then the remaining sites.
+
+    Detail queries ("<gun> close up", "<gun> macro", ...) fish for close-ups and markings.
+    The list is cut at `max_queries`, so earlier entries win when the budget is small.
+    """
     ordered = sorted(sites.sites, key=lambda s: _PRIORITY_ORDER[s.priority])
-    queries += [(gun, s.domain) for s in ordered]
+    high = [s for s in ordered if s.priority == "high"]
+    rest = [s for s in ordered if s.priority != "high"]
+    queries: list[tuple[str, str | None]] = [(gun, None)]
+    queries += [(gun, s.domain) for s in high]
+    queries += [(f"{gun} {term}", None) for term in config.DETAIL_TERMS]
+    queries += [(gun, s.domain) for s in rest]
     return queries[: max(1, max_queries)]
 
 
 def gather(
-    provider: Provider, queries: list[tuple[str, str | None]]
+    provider: Provider,
+    queries: list[tuple[str, str | None]],
+    sleep: Callable[[float], None] = time.sleep,
 ) -> list[list[Candidate]]:
     """Run every query; one result list per query, in query order.
 
     An image URL appears only in the first query that returned it, so lists never overlap.
+    Providers may set `query_delay` (seconds) to pause between queries.
     """
+    delay = getattr(provider, "query_delay", 0.0)
     seen: set[str] = set()
     per_query: list[list[Candidate]] = []
-    for query, site in queries:
+    for n, (query, site) in enumerate(queries):
+        if n and delay > 0:
+            sleep(delay)
         fresh: list[Candidate] = []
         for cand in provider.search(query, site=site):
             if cand.image_url not in seen:
@@ -93,6 +119,7 @@ def run(
     output_root: Path | None = None,
     score_fn: Callable[[list[ImageRecord], str], list[ImageRecord]] | None = None,
     download_kwargs: dict | None = None,
+    upgrade_originals: bool | None = None,  # None = on, except for the offline fixtures
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
     sites = sites if sites is not None else config.load_sites()
@@ -109,19 +136,20 @@ def run(
     per_query = gather(provider, queries)
     report.found = sum(len(lst) for lst in per_query)
     filtered = []
+    thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
-        kept_q, skipped = checks.prefilter_reported_size(lst)
+        kept_q, small_q = checks.split_reported_size(lst)
         filtered.append(kept_q)
-        report.skipped_small += skipped
+        thumbnails += small_q
+    report.skipped_small = len(thumbnails)
     # cap after the prefilter, split evenly across queries, so --max counts images worth
     # downloading and the plain query cannot crowd out the site-restricted ones
     candidates = interleave(filtered, max_images)
     report.candidates = len(candidates)
 
+    images_dir = cache_dir or config.CACHE_DIR / "images"
     progress(f"downloading {len(candidates)} images")
-    results = download.fetch_all(
-        candidates, cache_dir or config.CACHE_DIR / "images", **(download_kwargs or {})
-    )
+    results = download.fetch_all(candidates, images_dir, **(download_kwargs or {}))
     records = download.to_records(results)
     report.downloaded = len(records)
     report.download_failed = len(results) - len(records)
@@ -129,6 +157,20 @@ def run(
     progress("checking quality")
     kept, dropped = checks.basic(records)
     report.dropped = dict(Counter(d.reason for d in dropped))
+
+    # Thumbnails (reported small, or small once downloaded): follow the source page for
+    # the full-size original, then judge the originals like any other image.
+    thumbnails += [d.record.candidate for d in dropped if d.reason == "small"]
+    if upgrade_originals is None:  # offline fixtures have made-up page URLs: never fetch them
+        upgrade_originals = getattr(provider, "name", "") != "fixtures"
+    if thumbnails and upgrade_originals:
+        progress(f"looking for full-size originals ({min(len(thumbnails), config.MAX_UPGRADES)} pages)")
+        polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
+        originals_ = originals.upgrade(thumbnails, images_dir, **polite)
+        report.upgrade_tried = len(originals_)
+        better, _ = checks.basic(originals_)
+        report.upgraded = len(better)
+        kept += better
 
     progress("removing duplicates")
     unique, dup_map = dedupe.collapse(kept)
@@ -145,6 +187,11 @@ def run(
     board = sort_records(scored, sites)
     report.sections = {name: len(board[name]) for name in SECTIONS}
     report.wrong_gun = len(scored) - report.placed
+    report.section_sizes = {
+        name: size_summary([max(r.width, r.height) for r in board[name]])
+        for name in SECTIONS
+        if board[name]
+    }
 
     export.export_all(board, out_dir)
 

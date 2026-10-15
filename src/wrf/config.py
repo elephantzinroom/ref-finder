@@ -19,6 +19,11 @@ OUTPUT_DIR = PROJECT_ROOT / "output"
 MIN_LONG_SIDE = 1200  # px, long side of the image
 BLUR_THRESHOLD = 100.0  # Laplacian variance at 800 px long side; below = blurry (untuned on real photos)
 MAX_QUERIES = 12  # search budget per run (SearXNG is free; engines still get rate-limited)
+QUERY_DELAY = 1.0  # seconds between search queries (engines suspend us when hammered)
+# Extra queries aimed at detail shots, appended to the gun name (spread over MAX_QUERIES).
+DETAIL_TERMS = ("close up", "receiver markings", "macro", "left side", "field strip")
+MAX_UPGRADES = 25  # source pages followed per run to find full-size originals
+SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 
 # Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)

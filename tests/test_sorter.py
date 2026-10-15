@@ -85,6 +85,33 @@ def test_site_score_lifts_otherwise_equal_images():
     assert sorter.rank_score(s, "side", 1.0) > sorter.rank_score(s, "side", 0.15)
 
 
+def test_size_score_floor_ceiling_and_linear():
+    from wrf import config
+
+    assert sorter.size_score(config.MIN_LONG_SIDE, 800) == 0.0
+    assert sorter.size_score(500, 600) == 0.0  # below the floor never goes negative
+    assert sorter.size_score(config.SIZE_FULL_SIDE, 100) == 1.0
+    assert sorter.size_score(9000, 6000) == 1.0
+    mid = (config.MIN_LONG_SIDE + config.SIZE_FULL_SIDE) / 2
+    assert sorter.size_score(int(mid), 100) == pytest.approx(0.5, abs=0.01)
+    assert sorter.size_score(100, int(mid)) == sorter.size_score(int(mid), 100)  # long side counts
+
+
+def test_bigger_original_ranks_above_otherwise_equal_smaller():
+    s = scores(left_side=0.8)
+    for section in ("side", "closeups", "wear", "angles"):
+        assert sorter.rank_score(s, section, 0.5, size=1.0) > sorter.rank_score(s, section, 0.5, size=0.0)
+
+
+def test_sort_uses_real_pixel_size():
+    small = rec("small", scores(left_side=0.8))
+    big = rec("big", scores(left_side=0.8))
+    small.width, small.height = 1300, 900
+    big.width, big.height = 3600, 2400
+    board = sorter.sort_records([small, big], SITES)
+    assert [r.candidate.image_url for r in board["side"]] == ["big", "small"]
+
+
 def test_rank_score_in_unit_range():
     for section in sorter.SECTIONS:
         v = sorter.rank_score(scores(left_side=1.0, closeup=1.0, worn=1.0, blur=1e9), section, 1.0)

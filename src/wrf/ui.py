@@ -28,6 +28,7 @@ _STAGES = (
     ("searching", 5),
     ("downloading", 20),
     ("checking", 55),
+    ("looking", 60),
     ("removing", 65),
     ("classifying", 70),
     ("sorting", 90),

@@ -12,16 +12,44 @@ SITES = SiteList(
 
 
 def test_build_queries_order_and_cap():
-    q = pipeline.build_queries("Glock 17", SITES, 10)
+    q = pipeline.build_queries("Glock 17", SITES, 20)
     assert q == [
         ("Glock 17", None),
         ("Glock 17", "high.example"),
+        ("Glock 17 close up", None),
+        ("Glock 17 receiver markings", None),
+        ("Glock 17 macro", None),
+        ("Glock 17 left side", None),
+        ("Glock 17 field strip", None),
         ("Glock 17", "mid.example"),
         ("Glock 17", "low.example"),
     ]
-    assert pipeline.build_queries("Glock 17", SITES, 2) == q[:2]
+    assert pipeline.build_queries("Glock 17", SITES, 2) == q[:2]  # cap keeps the earliest
     assert pipeline.build_queries("Glock 17", SITES, 0) == q[:1]  # always at least the plain query
-    assert pipeline.build_queries("x", SiteList(), 6) == [("x", None)]
+    only_plain_and_details = pipeline.build_queries("x", SiteList(), 12)
+    assert len(only_plain_and_details) == 6 and only_plain_and_details[0] == ("x", None)
+
+
+def test_default_budget_fits_plain_details_and_sites():
+    many = SiteList(sites=[Site(f"s{i}.example", "high") for i in range(3)])
+    q = pipeline.build_queries("X", many, config.MAX_QUERIES)
+    assert len(q) == 1 + 3 + len(config.DETAIL_TERMS) <= config.MAX_QUERIES
+
+
+def test_gather_pauses_between_queries_only():
+    class Slow:
+        name = "slow"
+        query_delay = 0.7
+
+        def search(self, query, site=None, limit=50):
+            return []
+
+    pauses = []
+    pipeline.gather(Slow(), [("a", None), ("b", None), ("c", None)], sleep=pauses.append)
+    assert pauses == [0.7, 0.7]  # between queries, never before the first
+    pauses.clear()
+    pipeline.gather(FixturesProvider(), [("a", None), ("b", None)], sleep=pauses.append)
+    assert pauses == []  # providers without a delay are not slowed down
 
 
 def test_gather_merges_and_dedupes_by_image_url():
@@ -69,7 +97,8 @@ def test_plain_query_cannot_crowd_out_site_queries(tmp_path):
         "X", Skewed(), sites=sites, max_images=9,
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=lambda r, g: r,
     )
-    assert report.queries == 3 and report.candidates == 9
+    # plain + 2 high sites + 5 detail queries (details return nothing new in this fake)
+    assert report.queries == 8 and report.candidates == 9
     # all 9 were attempted (and failed to download: files do not exist), 3 from each query
     assert report.download_failed == 9
 
@@ -110,9 +139,77 @@ def test_fixtures_run_end_to_end(tmp_path):
                    for p in (tmp_path / "output").rglob("*.jpg"))
     assert report.pur_path == out / "glock-17.pur" and report.pur_path.stat().st_size > 10_000
     assert report.pur_error is None
+    # offline fixtures never follow (made-up) source pages
+    assert report.upgrade_tried == 0 and report.upgraded == 0
+    # per-section long-side pixel sizes: (min, median, max)
+    assert report.section_sizes["side"] == (1500, 1600, 1600)
+    assert set(report.section_sizes) == {"side", "orthos", "angles", "closeups", "wear"}
     # listed high-priority sites outrank unlisted ones in the same section
     side = [r for r in rows if r["section"] == "side"]
     assert side[0]["domain"] == "smugmug.com"
+
+
+def test_thumbnail_is_replaced_by_the_source_pages_original(tmp_path):
+    import io
+
+    import httpx
+    from PIL import Image
+
+    class Engine:
+        name = "engine"
+
+        def search(self, query, site=None, limit=50):
+            if query != "X":
+                return []
+            return [
+                # engine says 400x300: a thumbnail, never downloaded; page has the original
+                Candidate("http://t.test/thumb1.jpg", "http://page.test/one", "page.test", 400, 300, "e"),
+                # no size reported, downloads small, page has the original too
+                Candidate("http://t.test/thumb2.jpg", "http://page.test/two", "page.test", None, None, "e"),
+            ]
+
+    def jpeg(size):
+        buf = io.BytesIO()
+        Image.new("RGB", size, (90, 40, 40)).save(buf, "JPEG")
+        return buf.getvalue()
+
+    def handler(req):
+        if req.url.host == "page.test":
+            n = req.url.path.strip("/")
+            return httpx.Response(
+                200, text=f'<meta property="og:image" content="http://big.test/{n}.jpg">',
+                headers={"content-type": "text/html"},
+            )
+        if req.url.path.startswith("/thumb"):
+            return httpx.Response(200, content=jpeg((400, 300)), headers={"content-type": "image/jpeg"})
+        # two different originals so dedupe keeps both
+        from PIL import ImageDraw
+
+        im = Image.new("RGB", (1800, 1200), (20, 20, 20))
+        d = ImageDraw.Draw(im)
+        for k in range(60):
+            x = (k * 53 + (0 if req.url.path == "/one.jpg" else 400)) % 1700
+            d.rectangle([x, k * 15 % 1100, x + 90, k * 15 % 1100 + 70], fill=(255 - k * 3, k * 4, 128))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG")
+        return httpx.Response(200, content=buf.getvalue(), headers={"content-type": "image/jpeg"})
+
+    def score(recs, gun):
+        for r in recs:
+            r.scores.right_gun = 0.9
+            r.scores.angle = {"three_quarter": 0.7}
+        return recs
+
+    report = pipeline.run(
+        "X", Engine(), sites=SiteList(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
+        score_fn=score, upgrade_originals=True,
+        download_kwargs={"delay": 0, "transport": httpx.MockTransport(handler)},
+    )
+    assert report.skipped_small == 1 and report.dropped == {"small": 1}
+    assert report.upgrade_tried == 2 and report.upgraded == 2
+    assert report.placed == 2
+    sizes = [v for v in report.section_sizes.values()]
+    assert all(s[2] == 1800 for s in sizes)  # real pixel size of the originals, not thumbnails
 
 
 def test_unknown_size_is_still_downloaded_and_checked(tmp_path):

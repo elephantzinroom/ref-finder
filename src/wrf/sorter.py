@@ -17,12 +17,13 @@ SECTIONS = ("side", "orthos", "angles", "closeups", "wear")  # fixed board order
 BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 
 # Weights per section; each row sums to 1. Terms are explained in rank_score().
+# `size` (real pixels) carries 15-20%: big originals beat small ones, MIN_LONG_SIDE is the floor.
 WEIGHTS: dict[str, dict[str, float]] = {
-    "side": {"angle": 0.40, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.05, "site": 0.10},
-    "orthos": {"angle": 0.40, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.05, "site": 0.10},
-    "angles": {"angle": 0.00, "whole": 0.25, "clean": 0.15, "detail": 0.20, "gun": 0.30, "site": 0.10},
-    "closeups": {"angle": 0.00, "macro": 0.40, "worn": 0.15, "detail": 0.25, "gun": 0.05, "site": 0.15},
-    "wear": {"angle": 0.00, "macro": 0.15, "worn": 0.40, "detail": 0.25, "gun": 0.05, "site": 0.15},
+    "side": {"angle": 0.35, "whole": 0.15, "clean": 0.10, "detail": 0.10, "gun": 0.05, "site": 0.10, "size": 0.15},
+    "orthos": {"angle": 0.35, "whole": 0.15, "clean": 0.10, "detail": 0.10, "gun": 0.05, "site": 0.10, "size": 0.15},
+    "angles": {"angle": 0.00, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.25, "site": 0.10, "size": 0.20},
+    "closeups": {"angle": 0.00, "macro": 0.35, "worn": 0.10, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
+    "wear": {"angle": 0.00, "macro": 0.10, "worn": 0.35, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
 }
 
 
@@ -53,13 +54,19 @@ def assign_section(s: Scores) -> str:
     return "angles"
 
 
-def rank_score(s: Scores, section: str, site: float) -> float:
+def size_score(width: int, height: int, floor: int = config.MIN_LONG_SIDE) -> float:
+    """0 at the MIN_LONG_SIDE floor, 1 at SIZE_FULL_SIDE and above (linear in between)."""
+    span = max(1, config.SIZE_FULL_SIDE - floor)
+    return min(1.0, max(0.0, (max(width, height) - floor) / span))
+
+
+def rank_score(s: Scores, section: str, site: float, size: float = 0.5) -> float:
     """Weighted 0-1 score. Terms (all 0-1):
     angle  how straight-on the view is (side/ortho group probability)
     whole  whole gun in frame (1 - closeup)        macro  close/macro preferred
     clean  not worn (profile sections)             worn   worn preferred
     detail sharpness (Laplacian, saturating)       gun    CLIP "right gun" confidence
-    site   domain score from sites.py
+    site   domain score from sites.py              size   real pixel size (size_score)
     """
     terms = {
         "angle": side_prob(s) if section == "side" else ortho_prob(s) if section == "orthos" else 0.0,
@@ -70,6 +77,7 @@ def rank_score(s: Scores, section: str, site: float) -> float:
         "detail": s.blur / (s.blur + BLUR_HALF) if s.blur > 0 else 0.0,
         "gun": s.right_gun,
         "site": site,
+        "size": size,
     }
     return sum(w * terms[name] for name, w in WEIGHTS[section].items())
 
@@ -91,7 +99,8 @@ def sort_records(
             continue
         section = assign_section(rec.scores)
         site = domain_score(rec.candidate.domain, sites, learned)
-        out[section].append((rank_score(rec.scores, section, site), i, rec))
+        size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
+        out[section].append((rank_score(rec.scores, section, site, size), i, rec))
     board: dict[str, list[ImageRecord]] = {}
     for name in SECTIONS:
         ranked = sorted(out[name], key=lambda t: (-t[0], t[1]))

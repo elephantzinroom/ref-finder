@@ -45,6 +45,7 @@ def parse_results(data: dict, source: str = "searxng") -> list[Candidate]:
 
 class SearXNGProvider:
     name = "searxng"
+    query_delay = config.QUERY_DELAY  # pipeline.gather pauses this long between queries
 
     def __init__(
         self,

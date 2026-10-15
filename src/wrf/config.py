@@ -19,6 +19,12 @@ OUTPUT_DIR = PROJECT_ROOT / "output"
 MIN_LONG_SIDE = 1200  # px, long side of the image
 BLUR_THRESHOLD = 100.0  # Laplacian variance at 800 px long side; below = blurry (untuned on real photos)
 MAX_QUERIES = 6  # search budget per run (keeps API cost bounded)
+
+# Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).
+RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)
+CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
+WORN_MIN = 0.5  # "worn, scratched gun" probability
+STRAIGHT_MIN = 0.4  # side or ortho view probability needed to leave "other angles"
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain

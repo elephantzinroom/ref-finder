@@ -1,0 +1,101 @@
+"""Section assignment and in-section ranking (SPEC "Board sections", "Ranking inside sections").
+
+An image goes into exactly one section, decided in this order:
+close-up -> wear -> side -> orthos -> angles. Inside a section images are ranked by a
+weighted score of the SPEC ranking rules, with the site score as a tie-leaning bonus.
+"""
+
+from __future__ import annotations
+
+from wrf import config
+from wrf.config import SiteList
+from wrf.models import ImageRecord, Placement, Scores
+from wrf.sites import domain_score
+
+SECTIONS = ("side", "orthos", "angles", "closeups", "wear")  # fixed board order
+
+BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
+
+# Weights per section; each row sums to 1. Terms are explained in rank_score().
+WEIGHTS: dict[str, dict[str, float]] = {
+    "side": {"angle": 0.40, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.05, "site": 0.10},
+    "orthos": {"angle": 0.40, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.05, "site": 0.10},
+    "angles": {"angle": 0.00, "whole": 0.25, "clean": 0.15, "detail": 0.20, "gun": 0.30, "site": 0.10},
+    "closeups": {"angle": 0.00, "macro": 0.40, "worn": 0.15, "detail": 0.25, "gun": 0.05, "site": 0.15},
+    "wear": {"angle": 0.00, "macro": 0.15, "worn": 0.40, "detail": 0.25, "gun": 0.05, "site": 0.15},
+}
+
+
+def side_prob(s: Scores) -> float:
+    return s.angle.get("left_side", 0.0) + s.angle.get("right_side", 0.0)
+
+
+def ortho_prob(s: Scores) -> float:
+    return sum(s.angle.get(k, 0.0) for k in ("front", "rear", "top"))
+
+
+def is_right_gun(s: Scores, minimum: float = config.RIGHT_GUN_MIN) -> bool:
+    return s.right_gun >= minimum
+
+
+def assign_section(s: Scores) -> str:
+    """SPEC order: close-up, then worn whole gun, then side, then orthos, else angles."""
+    if s.closeup >= config.CLOSEUP_MIN:
+        return "closeups"
+    if s.worn >= config.WORN_MIN:
+        return "wear"
+    side, ortho = side_prob(s), ortho_prob(s)
+    three_q = s.angle.get("three_quarter", 0.0)
+    if side >= config.STRAIGHT_MIN and side >= ortho and side >= three_q:
+        return "side"
+    if ortho >= config.STRAIGHT_MIN and ortho > side and ortho >= three_q:
+        return "orthos"
+    return "angles"
+
+
+def rank_score(s: Scores, section: str, site: float) -> float:
+    """Weighted 0-1 score. Terms (all 0-1):
+    angle  how straight-on the view is (side/ortho group probability)
+    whole  whole gun in frame (1 - closeup)        macro  close/macro preferred
+    clean  not worn (profile sections)             worn   worn preferred
+    detail sharpness (Laplacian, saturating)       gun    CLIP "right gun" confidence
+    site   domain score from sites.py
+    """
+    terms = {
+        "angle": side_prob(s) if section == "side" else ortho_prob(s) if section == "orthos" else 0.0,
+        "whole": 1.0 - s.closeup,
+        "macro": s.closeup,
+        "clean": 1.0 - s.worn,
+        "worn": s.worn,
+        "detail": s.blur / (s.blur + BLUR_HALF) if s.blur > 0 else 0.0,
+        "gun": s.right_gun,
+        "site": site,
+    }
+    return sum(w * terms[name] for name, w in WEIGHTS[section].items())
+
+
+def sort_records(
+    records: list[ImageRecord],
+    sites: SiteList,
+    learned: dict[str, float] | None = None,
+) -> dict[str, list[ImageRecord]]:
+    """Drop wrong-gun images, assign sections, rank, and set `placement` on every kept record.
+
+    Returns {section: ranked records} with all five sections present (maybe empty), in
+    SPEC order. Ties keep input order.
+    """
+    out: dict[str, list[tuple[float, int, ImageRecord]]] = {name: [] for name in SECTIONS}
+    for i, rec in enumerate(records):
+        if not is_right_gun(rec.scores):
+            rec.placement = None
+            continue
+        section = assign_section(rec.scores)
+        site = domain_score(rec.candidate.domain, sites, learned)
+        out[section].append((rank_score(rec.scores, section, site), i, rec))
+    board: dict[str, list[ImageRecord]] = {}
+    for name in SECTIONS:
+        ranked = sorted(out[name], key=lambda t: (-t[0], t[1]))
+        for rank, (score, _, rec) in enumerate(ranked, start=1):
+            rec.placement = Placement(section=name, rank=rank, score=round(score, 4))
+        board[name] = [rec for _, _, rec in ranked]
+    return board

@@ -35,6 +35,7 @@ class Placement:
 
     section: str  # side | orthos | angles | closeups | wear
     rank: int  # 1-based inside the section
+    score: float = 0.0  # ranking score inside the section (0-1)
 
 
 @dataclass

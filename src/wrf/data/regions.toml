@@ -1,0 +1,59 @@
+# INTERNAL routing data. Bundled with the app, not shown or editable in the UI.
+# Seeds marked verified=false must be checked before use (open the site, confirm it
+# has listing photos and allows access), then flip to true.
+
+[routing]
+# bloc -> ordered list of [region, share of query budget]
+eastern = [["ru", 0.45], ["cz", 0.25], ["dach", 0.15], ["us", 0.15]]
+western = [["us", 0.45], ["dach", 0.25], ["cz", 0.20], ["ru", 0.10]]
+both    = [["cz", 0.30], ["us", 0.25], ["dach", 0.25], ["ru", 0.20]]
+
+[origin_to_bloc]
+eastern = ["RU", "SU", "UA", "BY", "KZ", "RS", "YU", "BG", "RO", "HU", "DD", "CN", "KP"]
+both    = ["CZ", "CS", "SK", "PL"]
+# anything else -> western
+
+[regions.ru]
+langs = ["ru", "en"]
+engines = [
+  { provider = "serpapi", engine = "yandex_images", yandex_domain = "yandex.ru" },
+]
+seeds = []   # add verified Russian-language forums/shops here
+
+[regions.cz]
+langs = ["cs", "en"]
+engines = [
+  { provider = "serpapi", engine = "google_images", gl = "cz", hl = "cs" },
+  { provider = "serpapi", engine = "yandex_images", yandex_domain = "yandex.com" },
+]
+seeds = []   # artist to supply Czech marketplaces/forums
+
+[regions.dach]
+langs = ["de", "en"]
+engines = [
+  { provider = "serpapi", engine = "google_images", gl = "de", hl = "de" },
+]
+seeds = [
+  { domain = "egun.de", verified = true, note = "German gun marketplace" },
+  { domain = "swisswaffen.com", verified = true, note = "Swiss reference site, tracks ad listings" },
+  { domain = "luckyshoot.eu", verified = true, note = "Austrian online gun auction since 2020" },
+]
+
+[regions.us]
+langs = ["en"]
+engines = [
+  { provider = "serpapi", engine = "google_images", gl = "us", hl = "en" },
+  { provider = "serpapi", engine = "yandex_images", yandex_domain = "yandex.com" },
+]
+seeds = [
+  { domain = "rockislandauction.com", verified = true, note = "Auction, high-res used guns" },
+]
+
+# Fallback aliases when Wikidata misses. key = lowercase name fragment.
+[aliases]
+"ak-74" = { origin = "SU", ru = "АК-74" }
+"akm" = { origin = "SU", ru = "АКМ" }
+"pm makarov" = { origin = "SU", ru = "пистолет Макарова" }
+"vz. 58" = { origin = "CS", cs = "Samopal vzor 58" }
+"cz 75" = { origin = "CS", cs = "CZ 75" }
+"glock 17" = { origin = "AT", de = "Glock 17" }

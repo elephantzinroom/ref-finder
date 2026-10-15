@@ -1,0 +1,26 @@
+# Sites searched directly with site-restricted queries.
+# priority: high | medium | low   (affects ranking, never blocks)
+# Add forums and obscure sites here as you find them.
+
+[[site]]
+domain = "smugmug.com"
+priority = "high"
+note = "Own search removed; public galleries indexed by search engines"
+
+[[site]]
+domain = "rockislandauction.com"
+priority = "high"
+note = "High-res photos of used guns, good for wear section"
+
+# [[site]]
+# domain = "example-forum.com"
+# priority = "high"
+# note = "Add your forums here"
+
+# Mainstream domains ranked down by default (not blocked).
+[mainstream]
+domains = [
+  "pinterest.com", "wikimedia.org", "wikipedia.org", "flickr.com",
+  "shutterstock.com", "istockphoto.com", "gettyimages.com", "alamy.com",
+  "dreamstime.com", "123rf.com", "depositphotos.com", "adobe.com",
+]

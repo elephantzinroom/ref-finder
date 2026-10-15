@@ -1,0 +1,49 @@
+"""Plain data containers passed between pipeline stages."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass
+class Candidate:
+    """One image a provider found, before anything is downloaded."""
+
+    image_url: str
+    page_url: str | None
+    domain: str
+    width: int | None
+    height: int | None
+    source: str  # provider name
+
+
+@dataclass
+class Scores:
+    """CLIP and quality scores, all in [0, 1] unless noted."""
+
+    right_gun: float = 0.0
+    angle: dict[str, float] = field(default_factory=dict)  # view name -> probability
+    closeup: float = 0.0
+    worn: float = 0.0
+    blur: float = 0.0  # raw Laplacian variance, not normalised
+
+
+@dataclass
+class Placement:
+    """Where an image ended up on the board."""
+
+    section: str  # side | orthos | angles | closeups | wear
+    rank: int  # 1-based inside the section
+
+
+@dataclass
+class ImageRecord:
+    """A downloaded image moving through checks, scoring and sorting."""
+
+    candidate: Candidate
+    path: Path | None = None  # cached file on disk
+    width: int = 0
+    height: int = 0
+    scores: Scores = field(default_factory=Scores)
+    placement: Placement | None = None

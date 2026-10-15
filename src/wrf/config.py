@@ -1,0 +1,69 @@
+"""Constants, .env loading and the user-editable site list."""
+
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import dotenv_values
+
+# Repo root when running from a source checkout (src/wrf/config.py -> repo).
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+SITES_FILE = PROJECT_ROOT / "config" / "sites.toml"
+ENV_FILE = PROJECT_ROOT / ".env"
+CACHE_DIR = PROJECT_ROOT / "cache"
+OUTPUT_DIR = PROJECT_ROOT / "output"
+
+# Quality and download limits (tune on fixtures / real runs).
+MIN_LONG_SIDE = 1200  # px, long side of the image
+BLUR_THRESHOLD = 100.0  # variance of Laplacian; below this = blurry
+MAX_QUERIES = 6  # search budget per run (keeps API cost bounded)
+MAX_BYTES = 25 * 1024 * 1024  # download size cap
+REQUEST_TIMEOUT = 20.0  # seconds
+DOMAIN_DELAY = 1.0  # seconds between requests to the same domain
+USER_AGENT = "WeaponRefFinder/0.1 (reference-photo tool for 3D artists)"
+
+PRIORITIES = ("high", "medium", "low")
+
+
+@dataclass(frozen=True)
+class Site:
+    domain: str
+    priority: str = "medium"
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class SiteList:
+    sites: list[Site] = field(default_factory=list)
+    mainstream: list[str] = field(default_factory=list)
+
+
+def load_env(path: Path | None = None) -> dict[str, str]:
+    """Read a .env file into a dict without touching os.environ.
+
+    Missing file or empty values are simply absent from the result.
+    """
+    values = dotenv_values(path or ENV_FILE)
+    return {k: v for k, v in values.items() if v}
+
+
+def load_sites(path: Path | None = None) -> SiteList:
+    """Load config/sites.toml. Unknown priorities raise ValueError."""
+    with open(path or SITES_FILE, "rb") as fh:
+        data = tomllib.load(fh)
+    sites = []
+    for entry in data.get("site", []):
+        priority = entry.get("priority", "medium")
+        if priority not in PRIORITIES:
+            raise ValueError(f"bad priority {priority!r} for {entry.get('domain')!r}")
+        sites.append(
+            Site(
+                domain=entry["domain"].lower(),
+                priority=priority,
+                note=entry.get("note", ""),
+            )
+        )
+    mainstream = [d.lower() for d in data.get("mainstream", {}).get("domains", [])]
+    return SiteList(sites=sites, mainstream=mainstream)

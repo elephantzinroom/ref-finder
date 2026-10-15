@@ -1,4 +1,5 @@
 # INTERNAL routing data. Bundled with the app, not shown or editable in the UI.
+# Engine names must match the installed SearXNG settings.yml; missing engines are skipped.
 # Seeds marked verified=false must be checked before use (open the site, confirm it
 # has listing photos and allows access), then flip to true.
 
@@ -16,22 +17,22 @@ both    = ["CZ", "CS", "SK", "PL"]
 [regions.ru]
 langs = ["ru", "en"]
 engines = [
-  { provider = "serpapi", engine = "yandex_images", yandex_domain = "yandex.ru" },
+  { provider = "searxng", engines = "yandex images", language = "ru" },
 ]
 seeds = []   # add verified Russian-language forums/shops here
 
 [regions.cz]
 langs = ["cs", "en"]
 engines = [
-  { provider = "serpapi", engine = "google_images", gl = "cz", hl = "cs" },
-  { provider = "serpapi", engine = "yandex_images", yandex_domain = "yandex.com" },
+  { provider = "searxng", engines = "google images,startpage images", language = "cs" },
+  { provider = "searxng", engines = "yandex images", language = "cs" },
 ]
 seeds = []   # artist to supply Czech marketplaces/forums
 
 [regions.dach]
 langs = ["de", "en"]
 engines = [
-  { provider = "serpapi", engine = "google_images", gl = "de", hl = "de" },
+  { provider = "searxng", engines = "google images,startpage images", language = "de" },
 ]
 seeds = [
   { domain = "egun.de", verified = true, note = "German gun marketplace" },
@@ -42,8 +43,8 @@ seeds = [
 [regions.us]
 langs = ["en"]
 engines = [
-  { provider = "serpapi", engine = "google_images", gl = "us", hl = "en" },
-  { provider = "serpapi", engine = "yandex_images", yandex_domain = "yandex.com" },
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "en" },
+  { provider = "searxng", engines = "yandex images", language = "en" },
 ]
 seeds = [
   { domain = "rockislandauction.com", verified = true, note = "Auction, high-res used guns" },

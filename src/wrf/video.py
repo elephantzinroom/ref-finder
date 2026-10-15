@@ -29,7 +29,12 @@ FILL_PROMPTS = (
     "a gun small in the frame in a large scene",
     "a person or a room with no gun in view",
 )
-SAMPLE_POSITIONS = (0.25, 0.5, 0.75)  # where inside each scene frames are tried
+SAMPLE_POSITIONS = (0.25, 0.5, 0.75)  # minimum samples per scene (3)
+SAMPLE_EVERY = 6.0  # seconds: long scenes get one sample per this much footage
+SAMPLES_MAX = 24  # samples per scene, upper bound
+PICK_EVERY = 20.0  # seconds of footage per frame a scene may contribute
+PICKS_MAX = 6  # frames kept per scene, upper bound
+MIN_GAP = 5.0  # seconds between frames kept from the same scene
 
 FillFn = Callable[[list[Path]], list[float]]
 
@@ -59,30 +64,56 @@ def with_timestamp(url: str, seconds: float) -> str:
 def sample_times(
     scenes: list[tuple[float, float]], max_scenes: int = config.VIDEO_MAX_SCENES
 ) -> list[list[float]]:
-    """Per scene, the timestamps to try. Scenes are thinned evenly if there are too many."""
+    """Per scene, the timestamps to try: 3 for a short scene, one per ~6 s for a long one
+    (a single 150 s demonstration shot must not be judged from 3 frames), at most 24.
+    Scenes are thinned evenly if there are too many."""
+    return [scene_samples(s, e) for s, e in thin_scenes(scenes, max_scenes)]
+
+
+def thin_scenes(
+    scenes: list[tuple[float, float]], max_scenes: int = config.VIDEO_MAX_SCENES
+) -> list[tuple[float, float]]:
+    """Keep at most `max_scenes`, spread evenly over the video."""
     if max_scenes > 0 and len(scenes) > max_scenes:
         step = len(scenes) / max_scenes
-        scenes = [scenes[int(i * step)] for i in range(max_scenes)]
-    out = []
-    for start, end in scenes:
-        span = max(0.0, end - start)
-        out.append([round(start + span * p, 3) for p in SAMPLE_POSITIONS])
-    return out
+        return [scenes[int(i * step)] for i in range(max_scenes)]
+    return list(scenes)
 
 
-def pick_frame(
-    times: list[float], blur: list[float], fill: list[float],
+def scene_samples(start: float, end: float) -> list[float]:
+    span = max(0.0, end - start)
+    n = min(SAMPLES_MAX, max(len(SAMPLE_POSITIONS), -(-int(span * 1000) // int(SAMPLE_EVERY * 1000))))
+    return [round(start + span * (i + 0.5) / n, 3) for i in range(n)]
+
+
+def picks_for_scene(span: float) -> int:
+    """How many frames a scene of `span` seconds may contribute: 1 per ~20 s, 1 to 6."""
+    return min(PICKS_MAX, max(1, round(span / PICK_EVERY)))
+
+
+def pick_frames(
+    times: list[float], blur: list[float], fill: list[float], limit: int = 1,
     blur_min: float = config.BLUR_THRESHOLD, fill_min: float = config.VIDEO_FILL_MIN,
-) -> int | None:
-    """Index of the best frame of one scene, or None. Sharp enough AND gun fills the frame;
-    among those the one with the highest fill, ties to the sharper frame."""
-    best: int | None = None
-    for i in range(len(times)):
-        if blur[i] < blur_min or fill[i] < fill_min:
-            continue
-        if best is None or (fill[i], blur[i]) > (fill[best], blur[best]):
-            best = i
-    return best
+    min_gap: float = MIN_GAP,
+) -> list[int]:
+    """Indexes of up to `limit` frames of one scene. A frame must be sharp enough AND have
+    the gun filling the frame; best fill first (ties: sharper), and picks are at least
+    `min_gap` seconds apart so one moment is not taken five times."""
+    ok = [i for i in range(len(times)) if blur[i] >= blur_min and fill[i] >= fill_min]
+    ok.sort(key=lambda i: (fill[i], blur[i]), reverse=True)
+    chosen: list[int] = []
+    for i in ok:
+        if len(chosen) >= limit:
+            break
+        if all(abs(times[i] - times[j]) >= min_gap for j in chosen):
+            chosen.append(i)
+    return sorted(chosen)
+
+
+def pick_frame(times: list[float], blur: list[float], fill: list[float], **kw) -> int | None:
+    """The single best frame of a scene, or None (see pick_frames)."""
+    picked = pick_frames(times, blur, fill, limit=1, **kw)
+    return picked[0] if picked else None
 
 
 # -- external tools ----------------------------------------------------------------
@@ -182,7 +213,8 @@ def frames_from_video(
     """Pick at most one good frame per scene and return them as Candidates."""
     domain = (urlparse(video_url).hostname or "video").lower().removeprefix("www.")
     out: list[Candidate] = []
-    for times in sample_times(find_scenes(path), max_scenes):
+    for start, end in thin_scenes(find_scenes(path), max_scenes):
+        times = scene_samples(start, end)
         files: list[Path] = []
         kept_times: list[float] = []
         for t in times:
@@ -197,8 +229,7 @@ def frames_from_video(
             img = cv2.imread(str(f), cv2.IMREAD_GRAYSCALE)
             blur.append(checks.laplacian_variance(img) if img is not None else 0.0)
         fill = fill_fn(files)
-        best = pick_frame(kept_times, blur, fill)
-        if best is not None:
+        for best in pick_frames(kept_times, blur, fill, limit=picks_for_scene(end - start)):
             out.append(Candidate(files[best].resolve().as_uri(), video_url, domain,
                                  None, None, "video", timestamp=kept_times[best]))
     return out

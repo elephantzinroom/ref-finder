@@ -43,13 +43,38 @@ def test_with_timestamp():
     assert video.with_timestamp("https://vimeo.com/1", 5) == "https://vimeo.com/1"
 
 
-def test_sample_times_positions_and_thinning():
-    assert video.sample_times([(10.0, 14.0)]) == [[11.0, 12.0, 13.0]]
+def test_sample_times_short_scenes_get_three_long_scenes_get_more():
+    short = video.sample_times([(10.0, 14.0)])[0]
+    assert len(short) == 3 and 10.0 < short[0] < short[1] < short[2] < 14.0
+    long_ = video.sample_times([(0.0, 150.0)])[0]
+    assert len(long_) == video.SAMPLES_MAX == 24  # a 150 s shot is not judged from 3 frames
+    mid = video.sample_times([(0.0, 30.0)])[0]
+    assert len(mid) == 5  # one per ~6 s
+    assert all(0.0 < t < 30.0 for t in mid) and mid == sorted(mid)
+
+
+def test_sample_times_thinning_and_empty():
     many = [(float(i), i + 1.0) for i in range(100)]
     thinned = video.sample_times(many, max_scenes=10)
     assert len(thinned) == 10
-    assert thinned[0][1] == 0.5 and thinned[-1][1] > 90  # spread over the whole video
+    assert thinned[0][1] < 1.0 and thinned[-1][1] > 90  # spread over the whole video
     assert video.sample_times([]) == []
+    assert video.scene_samples(5.0, 5.0) == [5.0, 5.0, 5.0]  # zero-length scene still safe
+
+
+def test_picks_per_scene_scale_with_length():
+    assert [video.picks_for_scene(s) for s in (0.5, 3, 20, 60, 150, 900)] == [1, 1, 1, 3, 6, 6]
+
+
+def test_pick_frames_respects_limit_gap_and_quality():
+    t = [10.0, 11.0, 20.0, 30.0, 31.0]
+    blur = [500, 500, 500, 50, 500]
+    fill = [0.9, 0.95, 0.8, 0.99, 0.7]
+    # frame 3 is blurry; 0 and 1 are 1 s apart so only the better (1) is taken
+    assert video.pick_frames(t, blur, fill, limit=3, min_gap=5.0) == [1, 2, 4]
+    assert video.pick_frames(t, blur, fill, limit=1) == [1]
+    assert video.pick_frames(t, blur, fill, limit=5, min_gap=0.0) == [0, 1, 2, 4]
+    assert video.pick_frames([], [], [], limit=3) == []
 
 
 def test_pick_frame_needs_sharp_and_filled_then_best_fill():
@@ -88,6 +113,14 @@ def test_extract_frame_with_and_without_ffmpeg(clip, tmp_path, monkeypatch, use_
     img = cv2.imread(str(dest))
     assert img is not None and img.shape[:2] == (720, 1280)
     assert not video.extract_frame(clip.with_name("missing.mp4"), 1.0, tmp_path / "x.jpg")
+
+
+def test_long_single_shot_yields_several_frames(tmp_path):
+    long_clip = make_video(tmp_path / "long.mp4", scenes=1, seconds=60, fps=2, size=(1280, 720))
+    cands = video.frames_from_video(long_clip, URL, tmp_path / "fr", fill_fn=lambda p: [0.9] * len(p))
+    assert 2 <= len(cands) <= video.PICKS_MAX
+    times = sorted(c.timestamp for c in cands)
+    assert all(b - a >= video.MIN_GAP for a, b in zip(times, times[1:]))  # not the same moment
 
 
 def test_frames_from_video_keeps_one_good_frame_per_scene(clip, tmp_path):

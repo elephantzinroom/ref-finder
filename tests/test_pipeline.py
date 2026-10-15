@@ -33,7 +33,49 @@ def test_gather_merges_and_dedupes_by_image_url():
             return [Candidate(u, None, "d", None, None, "fake") for u in urls]
 
     got = pipeline.gather(Fake(), [("q", None), ("q", "s.example")])
-    assert [c.image_url for c in got] == ["u1", "u2", "u3"]
+    # one list per query; u2 appears only in the first query that returned it
+    assert [[c.image_url for c in lst] for lst in got] == [["u1", "u2"], ["u3"]]
+
+
+def _cands(prefix, n):
+    return [Candidate(f"{prefix}{i}", None, "d", None, None, "t") for i in range(n)]
+
+
+def test_interleave_splits_cap_evenly_and_hands_back_unused_share():
+    plain, site_a, site_b = _cands("p", 10), _cands("a", 3), _cands("b", 1)
+    even = pipeline.interleave([plain, site_a, site_b], cap=6)
+    assert [c.image_url for c in even] == ["p0", "a0", "b0", "p1", "a1", "p2"]
+    # site_b ran dry after one image: its share went to the others, order stays fair
+    everything = pipeline.interleave([plain, site_a, site_b])
+    assert len(everything) == 14
+    assert [c.image_url for c in everything[:3]] == ["p0", "a0", "b0"]
+    assert pipeline.interleave([], cap=5) == []
+    assert pipeline.interleave([[], []], cap=5) == []
+
+
+def test_plain_query_cannot_crowd_out_site_queries(tmp_path):
+    class Skewed:
+        name = "skewed"
+
+        def search(self, query, site=None, limit=50):
+            n = 30 if site is None else 3
+            return [
+                Candidate(f"file:///nowhere/{site}_{i}.jpg", None, site or "plain.example", None, None, "t")
+                for i in range(n)
+            ]
+
+    sites = SiteList(sites=[Site("a.example", "high"), Site("b.example", "high")])
+    report = pipeline.run(
+        "X", Skewed(), sites=sites, max_images=9,
+        cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=lambda r, g: r,
+    )
+    assert report.queries == 3 and report.candidates == 9
+    # all 9 were attempted (and failed to download: files do not exist), 3 from each query
+    assert report.download_failed == 9
+
+
+def test_default_query_budget_is_twelve():
+    assert config.MAX_QUERIES == 12
 
 
 def test_fixtures_run_end_to_end(tmp_path):

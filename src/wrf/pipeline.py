@@ -46,15 +46,39 @@ def build_queries(gun: str, sites: SiteList, max_queries: int) -> list[tuple[str
     return queries[: max(1, max_queries)]
 
 
-def gather(provider: Provider, queries: list[tuple[str, str | None]]) -> list[Candidate]:
-    """Run every query; merge results, first sighting of an image URL wins."""
+def gather(
+    provider: Provider, queries: list[tuple[str, str | None]]
+) -> list[list[Candidate]]:
+    """Run every query; one result list per query, in query order.
+
+    An image URL appears only in the first query that returned it, so lists never overlap.
+    """
     seen: set[str] = set()
-    out: list[Candidate] = []
+    per_query: list[list[Candidate]] = []
     for query, site in queries:
+        fresh: list[Candidate] = []
         for cand in provider.search(query, site=site):
             if cand.image_url not in seen:
                 seen.add(cand.image_url)
-                out.append(cand)
+                fresh.append(cand)
+        per_query.append(fresh)
+    return per_query
+
+
+def interleave(per_query: list[list[Candidate]], cap: int | None = None) -> list[Candidate]:
+    """Round-robin across queries so each gets an even share of the cap.
+
+    Takes the best-ranked unused result of each query in turn; a query that runs dry
+    simply hands its share to the others. With no cap this is just a fair ordering.
+    """
+    out: list[Candidate] = []
+    depth = max((len(lst) for lst in per_query), default=0)
+    for i in range(depth):
+        for lst in per_query:
+            if i < len(lst):
+                out.append(lst[i])
+                if cap and len(out) >= cap:
+                    return out
     return out
 
 
@@ -81,11 +105,16 @@ def run(
     queries = build_queries(gun, sites, config.MAX_QUERIES)
     report.queries = len(queries)
     progress(f"searching ({len(queries)} queries)")
-    candidates = gather(provider, queries)
-    report.found = len(candidates)
-    candidates, report.skipped_small = checks.prefilter_reported_size(candidates)
-    if max_images:  # cap after the prefilter so --max counts images worth downloading
-        candidates = candidates[:max_images]
+    per_query = gather(provider, queries)
+    report.found = sum(len(lst) for lst in per_query)
+    filtered = []
+    for lst in per_query:
+        kept_q, skipped = checks.prefilter_reported_size(lst)
+        filtered.append(kept_q)
+        report.skipped_small += skipped
+    # cap after the prefilter, split evenly across queries, so --max counts images worth
+    # downloading and the plain query cannot crowd out the site-restricted ones
+    candidates = interleave(filtered, max_images)
     report.candidates = len(candidates)
 
     progress(f"downloading {len(candidates)} images")

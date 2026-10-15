@@ -18,7 +18,7 @@ OUTPUT_DIR = PROJECT_ROOT / "output"
 # Quality and download limits (tune on fixtures / real runs).
 MIN_LONG_SIDE = 1200  # px, long side of the image
 BLUR_THRESHOLD = 100.0  # Laplacian variance at 800 px long side; below = blurry (untuned on real photos)
-MAX_QUERIES = 6  # search budget per run (keeps API cost bounded)
+MAX_QUERIES = 12  # search budget per run (SearXNG is free; engines still get rate-limited)
 
 # Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)

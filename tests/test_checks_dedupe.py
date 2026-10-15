@@ -32,6 +32,24 @@ def test_size_and_sharpness_boundaries():
     assert not checks.is_sharp(99.9, 100.0)
 
 
+def test_prefilter_reported_size():
+    def c(name, w, h):
+        return Candidate(name, None, "d", w, h, "t")
+
+    cands = [
+        c("big", 2000, 1000),
+        c("small", 640, 400),
+        c("tall_ok", 800, 1200),  # long side exactly at the limit
+        c("unknown", None, None),  # never skipped: checked after download
+        c("half_known", 640, None),
+        c("zero", 0, 0),
+    ]
+    kept, skipped = checks.prefilter_reported_size(cands, 1200)
+    assert [x.image_url for x in kept] == ["big", "tall_ok", "unknown", "half_known", "zero"]
+    assert skipped == 1
+    assert checks.prefilter_reported_size([], 1200) == ([], 0)
+
+
 def test_laplacian_variance_sharp_vs_flat():
     rng = np.random.default_rng(0)
     noisy = rng.integers(0, 255, (400, 600), dtype=np.uint8)

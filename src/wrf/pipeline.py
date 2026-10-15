@@ -21,7 +21,9 @@ class RunReport:
     gun: str
     out_dir: Path
     queries: int = 0
-    candidates: int = 0
+    found: int = 0  # unique candidates the search returned
+    skipped_small: int = 0  # reported too small, never downloaded
+    candidates: int = 0  # sent to download
     downloaded: int = 0
     download_failed: int = 0
     dropped: dict[str, int] = field(default_factory=dict)  # checks reason -> count
@@ -80,7 +82,9 @@ def run(
     report.queries = len(queries)
     progress(f"searching ({len(queries)} queries)")
     candidates = gather(provider, queries)
-    if max_images:
+    report.found = len(candidates)
+    candidates, report.skipped_small = checks.prefilter_reported_size(candidates)
+    if max_images:  # cap after the prefilter so --max counts images worth downloading
         candidates = candidates[:max_images]
     report.candidates = len(candidates)
 

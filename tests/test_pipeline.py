@@ -45,8 +45,9 @@ def test_fixtures_run_end_to_end(tmp_path):
         output_root=tmp_path / "output",
         score_fn=fixture_scorer(),
     )
-    assert report.candidates == 16 and report.downloaded == 16 and report.download_failed == 0
-    assert report.dropped == {"small": 2, "blurry": 2, "broken": 1}
+    assert report.found == 16 and report.skipped_small == 2  # small_a/b: size known up front
+    assert report.candidates == 14 and report.downloaded == 14 and report.download_failed == 0
+    assert report.dropped == {"blurry": 2, "broken": 1}
     assert report.duplicates == 3
     assert report.wrong_gun == 1
     assert report.sections == {"side": 2, "orthos": 2, "angles": 1, "closeups": 1, "wear": 1}
@@ -62,6 +63,22 @@ def test_fixtures_run_end_to_end(tmp_path):
     # listed high-priority sites outrank unlisted ones in the same section
     side = [r for r in rows if r["section"] == "side"]
     assert side[0]["domain"] == "smugmug.com"
+
+
+def test_unknown_size_is_still_downloaded_and_checked(tmp_path):
+    class NoSizes(FixturesProvider):
+        def search(self, query, site=None, limit=50):
+            out = super().search(query, site, limit)
+            for c in out:
+                c.width = c.height = None
+            return out
+
+    report = pipeline.run(
+        "Glock 17", NoSizes(), sites=SiteList(),
+        cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(),
+    )
+    assert report.skipped_small == 0 and report.candidates == 16
+    assert report.dropped == {"small": 2, "blurry": 2, "broken": 1}  # caught after download
 
 
 def test_max_images_caps_candidates(tmp_path):

@@ -36,8 +36,8 @@ def make_provider(name: str):
 
 def print_report(r: RunReport) -> None:
     print(f"\n{r.gun}: {r.placed} images placed -> {r.out_dir}")
-    print(f"  queries {r.queries} | candidates {r.candidates} | downloaded {r.downloaded}"
-          f" (failed {r.download_failed})")
+    print(f"  queries {r.queries} | found {r.found} (skipped small {r.skipped_small})"
+          f" | downloaded {r.downloaded} of {r.candidates} (failed {r.download_failed})")
     drops = ", ".join(f"{k} {v}" for k, v in sorted(r.dropped.items())) or "none"
     print(f"  dropped by checks: {drops} | duplicates: {r.duplicates} | wrong gun: {r.wrong_gun}")
     print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))

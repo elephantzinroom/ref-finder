@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 from wrf import config
-from wrf.models import ImageRecord
+from wrf.models import Candidate, ImageRecord
 
 # Sharpness is measured on a copy scaled to this long side, so a big photo and a small
 # photo of equal quality get comparable scores.
@@ -47,6 +47,22 @@ def is_big_enough(width: int, height: int, min_long_side: int = config.MIN_LONG_
 
 def is_sharp(variance: float, threshold: float = config.BLUR_THRESHOLD) -> bool:
     return variance >= threshold
+
+
+def prefilter_reported_size(
+    candidates: list[Candidate], min_long_side: int = config.MIN_LONG_SIDE
+) -> tuple[list[Candidate], int]:
+    """Skip candidates the search engine already says are too small, before downloading.
+
+    Only skips when both sides are reported; unknown size is downloaded and checked for
+    real in `basic`. Returns (kept in input order, number skipped).
+    """
+    kept = [
+        c
+        for c in candidates
+        if not (c.width and c.height and not is_big_enough(c.width, c.height, min_long_side))
+    ]
+    return kept, len(candidates) - len(kept)
 
 
 def basic(

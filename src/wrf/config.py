@@ -17,7 +17,7 @@ OUTPUT_DIR = PROJECT_ROOT / "output"
 
 # Quality and download limits (tune on fixtures / real runs).
 MIN_LONG_SIDE = 1200  # px, long side of the image
-BLUR_THRESHOLD = 100.0  # variance of Laplacian; below this = blurry
+BLUR_THRESHOLD = 100.0  # Laplacian variance at 800 px long side; below = blurry (untuned on real photos)
 MAX_QUERIES = 6  # search budget per run (keeps API cost bounded)
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds

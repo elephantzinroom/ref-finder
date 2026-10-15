@@ -1,0 +1,80 @@
+"""Base quality checks: decodable, big enough, sharp enough (SPEC "Base checks")."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from wrf import config
+from wrf.models import ImageRecord
+
+# Sharpness is measured on a copy scaled to this long side, so a big photo and a small
+# photo of equal quality get comparable scores.
+BLUR_MEASURE_SIDE = 800
+
+
+@dataclass
+class Dropped:
+    record: ImageRecord
+    reason: str  # "missing" | "broken" | "small" | "blurry"
+
+
+def load_gray(path: Path) -> tuple[np.ndarray, int, int]:
+    """Decode with Pillow (raises on broken files); return grayscale array and size."""
+    with Image.open(path) as im:
+        im.load()
+        width, height = im.size
+        gray = np.asarray(im.convert("L"))
+    return gray, width, height
+
+
+def laplacian_variance(gray: np.ndarray, measure_side: int = BLUR_MEASURE_SIDE) -> float:
+    """Variance of the Laplacian after scaling the long side down to `measure_side`."""
+    h, w = gray.shape
+    scale = measure_side / max(h, w)
+    if scale < 1:
+        gray = cv2.resize(gray, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
+    return float(cv2.Laplacian(gray, cv2.CV_64F).var())
+
+
+def is_big_enough(width: int, height: int, min_long_side: int = config.MIN_LONG_SIDE) -> bool:
+    return max(width, height) >= min_long_side
+
+
+def is_sharp(variance: float, threshold: float = config.BLUR_THRESHOLD) -> bool:
+    return variance >= threshold
+
+
+def basic(
+    records: list[ImageRecord],
+    min_long_side: int = config.MIN_LONG_SIDE,
+    blur_threshold: float = config.BLUR_THRESHOLD,
+) -> tuple[list[ImageRecord], list[Dropped]]:
+    """Fill width/height/blur on each record; split into (kept, dropped with reason).
+
+    Input order is preserved in `kept`.
+    """
+    kept: list[ImageRecord] = []
+    dropped: list[Dropped] = []
+    for rec in records:
+        if rec.path is None or not Path(rec.path).is_file():
+            dropped.append(Dropped(rec, "missing"))
+            continue
+        try:
+            gray, rec.width, rec.height = load_gray(Path(rec.path))
+        except Exception:  # Pillow raises many different errors on bad files
+            dropped.append(Dropped(rec, "broken"))
+            continue
+        if not is_big_enough(rec.width, rec.height, min_long_side):
+            dropped.append(Dropped(rec, "small"))
+            continue
+        rec.scores.blur = laplacian_variance(gray)
+        if not is_sharp(rec.scores.blur, blur_threshold):
+            dropped.append(Dropped(rec, "blurry"))
+            continue
+        kept.append(rec)
+    return kept, dropped

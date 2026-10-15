@@ -88,9 +88,9 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
 def _load_model():
     """Load CLIP once per process (first call downloads the weights if not cached)."""
     import open_clip
-    import torch
 
-    torch.set_grad_enabled(False)
+    # Gradient tracking is a per-thread setting, so it is switched off inside each encode
+    # call below (the window runs every search on a fresh worker thread).
     model, _, preprocess = open_clip.create_model_and_transforms(MODEL_NAME, pretrained=PRETRAINED)
     model.eval()
     return model, preprocess, open_clip.get_tokenizer(MODEL_NAME)
@@ -100,8 +100,9 @@ def _encode_text(prompts: tuple[str, ...]) -> np.ndarray:
     import torch
 
     model, _, tokenizer = _load_model()
-    feats = model.encode_text(tokenizer(list(prompts)))
-    feats = feats / feats.norm(dim=-1, keepdim=True)
+    with torch.no_grad():
+        feats = model.encode_text(tokenizer(list(prompts)))
+        feats = feats / feats.norm(dim=-1, keepdim=True)
     return feats.cpu().numpy().astype(np.float32)
 
 
@@ -130,8 +131,10 @@ def encode_images(paths: list[Path], batch_size: int = BATCH_SIZE) -> np.ndarray
         for p in paths[start : start + batch_size]:
             with Image.open(p) as im:
                 batch.append(preprocess(im.convert("RGB")))
-        feats = model.encode_image(torch.stack(batch))
-        out.append((feats / feats.norm(dim=-1, keepdim=True)).cpu().numpy().astype(np.float32))
+        with torch.no_grad():
+            feats = model.encode_image(torch.stack(batch))
+            feats = feats / feats.norm(dim=-1, keepdim=True)
+        out.append(feats.cpu().numpy().astype(np.float32))
     return np.concatenate(out) if out else np.zeros((0, 512), dtype=np.float32)
 
 

@@ -67,6 +67,30 @@ def clip_ready():
         pytest.skip(f"CLIP weights unavailable: {exc}")
 
 
+def test_scoring_works_on_a_fresh_thread(clip_ready):
+    """Regression: the window runs each search on a new thread, where torch grad mode is
+    back on. Scoring there used to fail with "Can't call numpy() on Tensor that requires grad"."""
+    import threading
+
+    cands = FixturesProvider().search("Glock 17")[:2]
+    recs = [
+        ImageRecord(candidate=c, path=DEFAULT_DIR / c.image_url.rsplit("/", 1)[-1]) for c in cands
+    ]
+    errors: list[BaseException] = []
+
+    def work():
+        try:
+            classify.score(recs, "A Brand New Gun Name")  # new name: also needs fresh text embeddings
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    t = threading.Thread(target=work)
+    t.start()
+    t.join()
+    assert errors == []
+    assert all(0 <= r.scores.right_gun <= 1 for r in recs)
+
+
 def test_real_clip_on_fixtures_in_range_and_fast(clip_ready, tmp_path):
     cands = FixturesProvider().search("Glock 17")
     recs = [

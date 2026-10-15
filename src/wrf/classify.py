@@ -1,0 +1,146 @@
+"""CLIP zero-shot scoring: right gun, view angle, close-up, worn (ARCHITECTURE "CLIP prompts").
+
+The model (ViT-B-32, OpenAI weights, MIT) is loaded once per process; text embeddings
+are cached per prompt set. `score_features` is pure numpy so it is testable without torch.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+from wrf.models import ImageRecord, Scores
+
+# The OpenAI weights were trained with QuickGELU; plain "ViT-B-32" would load them into
+# the wrong activation and quietly lose accuracy (open_clip warns about this).
+MODEL_NAME = "ViT-B-32-quickgelu"
+PRETRAINED = "openai"
+BATCH_SIZE = 16
+
+# Everything that is NOT the real gun; index 0 of each set is the thing we want.
+NEGATIVE_GUN_PROMPTS = (
+    "an airsoft gun",
+    "a toy gun",
+    "a 3D render of a gun",
+    "a video game screenshot",
+    "a different pistol",
+)
+ANGLES = {
+    "left_side": "a left side view of a pistol, photographed straight on",
+    "right_side": "a right side view of a pistol, photographed straight on",
+    "front": "a front view of a pistol, photographed straight on",
+    "rear": "a rear view of a pistol, photographed straight on",
+    "top": "a top view of a pistol, photographed straight on",
+    "three_quarter": "a three-quarter view of a pistol",
+}
+CLOSEUP_PROMPTS = ("a close-up photo of part of a gun", "a photo of a whole gun")
+WORN_PROMPTS = ("a worn, scratched, used gun", "a clean, new gun")
+
+
+def gun_prompts(gun: str) -> tuple[str, ...]:
+    return (f"a photo of a real {gun} pistol",) + NEGATIVE_GUN_PROMPTS
+
+
+@dataclass
+class TextBank:
+    """Normalised text embeddings, one (n_prompts, dim) array per question."""
+
+    right_gun: np.ndarray
+    angle: np.ndarray  # rows follow list(ANGLES)
+    closeup: np.ndarray
+    worn: np.ndarray
+    logit_scale: float = 100.0
+
+
+def softmax(logits: np.ndarray) -> np.ndarray:
+    z = logits - logits.max(axis=-1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=-1, keepdims=True)
+
+
+def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
+    """Image embeddings (N, dim, L2-normalised) -> one Scores per image, values in [0, 1].
+
+    Each question is a softmax over its own prompt set, so scores are "this prompt vs
+    its alternatives", not absolute similarity. `blur` is left at 0 (set by checks).
+    """
+    s = bank.logit_scale
+    p_gun = softmax(s * image_feats @ bank.right_gun.T)[:, 0]
+    p_angle = softmax(s * image_feats @ bank.angle.T)
+    p_close = softmax(s * image_feats @ bank.closeup.T)[:, 0]
+    p_worn = softmax(s * image_feats @ bank.worn.T)[:, 0]
+    names = list(ANGLES)
+    return [
+        Scores(
+            right_gun=float(p_gun[i]),
+            angle={n: float(p_angle[i, j]) for j, n in enumerate(names)},
+            closeup=float(p_close[i]),
+            worn=float(p_worn[i]),
+        )
+        for i in range(len(image_feats))
+    ]
+
+
+@lru_cache(maxsize=1)
+def _load_model():
+    """Load CLIP once per process (first call downloads the weights if not cached)."""
+    import open_clip
+    import torch
+
+    torch.set_grad_enabled(False)
+    model, _, preprocess = open_clip.create_model_and_transforms(MODEL_NAME, pretrained=PRETRAINED)
+    model.eval()
+    return model, preprocess, open_clip.get_tokenizer(MODEL_NAME)
+
+
+def _encode_text(prompts: tuple[str, ...]) -> np.ndarray:
+    import torch
+
+    model, _, tokenizer = _load_model()
+    feats = model.encode_text(tokenizer(list(prompts)))
+    feats = feats / feats.norm(dim=-1, keepdim=True)
+    return feats.cpu().numpy().astype(np.float32)
+
+
+@lru_cache(maxsize=32)
+def text_bank(gun: str) -> TextBank:
+    """Text embeddings for one gun name (cached, so repeat runs/queries cost nothing)."""
+    model, _, _ = _load_model()
+    return TextBank(
+        right_gun=_encode_text(gun_prompts(gun)),
+        angle=_encode_text(tuple(ANGLES.values())),
+        closeup=_encode_text(CLOSEUP_PROMPTS),
+        worn=_encode_text(WORN_PROMPTS),
+        logit_scale=float(model.logit_scale.exp().item()),
+    )
+
+
+def encode_images(paths: list[Path], batch_size: int = BATCH_SIZE) -> np.ndarray:
+    """CLIP image embeddings (N, dim), L2-normalised, batched on CPU."""
+    import torch
+    from PIL import Image
+
+    model, preprocess, _ = _load_model()
+    out = []
+    for start in range(0, len(paths), batch_size):
+        batch = []
+        for p in paths[start : start + batch_size]:
+            with Image.open(p) as im:
+                batch.append(preprocess(im.convert("RGB")))
+        feats = model.encode_image(torch.stack(batch))
+        out.append((feats / feats.norm(dim=-1, keepdim=True)).cpu().numpy().astype(np.float32))
+    return np.concatenate(out) if out else np.zeros((0, 512), dtype=np.float32)
+
+
+def score(records: list[ImageRecord], gun: str, batch_size: int = BATCH_SIZE) -> list[ImageRecord]:
+    """Fill CLIP scores on each record in place (blur is kept) and return the list."""
+    if not records:
+        return records
+    feats = encode_images([Path(r.path) for r in records], batch_size)
+    for rec, sc in zip(records, score_features(feats, text_bank(gun))):
+        sc.blur = rec.scores.blur
+        rec.scores = sc
+    return records

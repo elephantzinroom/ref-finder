@@ -1,0 +1,46 @@
+"""Offline provider: serves the synthetic images from tests/fixtures/manifest.json.
+
+No network and no API cost. Image URLs are file:// URIs, which download.py can read.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from wrf.config import PROJECT_ROOT
+from wrf.models import Candidate
+
+DEFAULT_DIR = PROJECT_ROOT / "tests" / "fixtures"
+
+
+class FixturesProvider:
+    name = "fixtures"
+
+    def __init__(self, fixtures_dir: Path | None = None):
+        self.dir = Path(fixtures_dir or DEFAULT_DIR)
+
+    def _load(self) -> list[dict]:
+        manifest = self.dir / "manifest.json"
+        if not manifest.is_file():
+            raise FileNotFoundError(f"fixtures manifest not found: {manifest}")
+        return json.loads(manifest.read_text(encoding="utf-8"))["images"]
+
+    def search(self, query: str, site: str | None = None, limit: int = 50) -> list[Candidate]:
+        """The query is ignored (offline); `site` filters by domain like a real engine."""
+        out: list[Candidate] = []
+        for entry in self._load():
+            domain = entry["domain"]
+            if site and domain != site and not domain.endswith("." + site):
+                continue
+            out.append(
+                Candidate(
+                    image_url=(self.dir / entry["file"]).resolve().as_uri(),
+                    page_url=entry.get("page_url"),
+                    domain=domain,
+                    width=entry.get("width"),
+                    height=entry.get("height"),
+                    source=self.name,
+                )
+            )
+        return out[:limit]

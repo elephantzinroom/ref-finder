@@ -1,0 +1,168 @@
+{
+  "gun": "Glock 17",
+  "images": [
+    {
+      "file": "side_a.jpg",
+      "domain": "smugmug.com",
+      "page_url": "https://smugmug.com/side_a",
+      "width": 1600,
+      "height": 1000,
+      "expect": {
+        "keep": true
+      }
+    },
+    {
+      "file": "side_b.jpg",
+      "domain": "rockislandauction.com",
+      "page_url": "https://rockislandauction.com/side_b",
+      "width": 1500,
+      "height": 900,
+      "expect": {
+        "keep": true
+      }
+    },
+    {
+      "file": "front.jpg",
+      "domain": "forum.example",
+      "page_url": "https://forum.example/front",
+      "width": 1400,
+      "height": 1000,
+      "expect": {
+        "keep": true
+      }
+    },
+    {
+      "file": "top.jpg",
+      "domain": "forum.example",
+      "page_url": "https://forum.example/top",
+      "width": 1300,
+      "height": 800,
+      "expect": {
+        "keep": true
+      }
+    },
+    {
+      "file": "angle.jpg",
+      "domain": "gunsite.example",
+      "page_url": "https://gunsite.example/angle",
+      "width": 1800,
+      "height": 1200,
+      "expect": {
+        "keep": true
+      }
+    },
+    {
+      "file": "closeup.jpg",
+      "domain": "smugmug.com",
+      "page_url": "https://smugmug.com/closeup",
+      "width": 1400,
+      "height": 1400,
+      "expect": {
+        "keep": true
+      }
+    },
+    {
+      "file": "worn.jpg",
+      "domain": "rockislandauction.com",
+      "page_url": "https://rockislandauction.com/worn",
+      "width": 1600,
+      "height": 1000,
+      "expect": {
+        "keep": true
+      }
+    },
+    {
+      "file": "other.jpg",
+      "domain": "gunsite.example",
+      "page_url": "https://gunsite.example/other",
+      "width": 1500,
+      "height": 1000,
+      "expect": {
+        "keep": true
+      }
+    },
+    {
+      "file": "small_a.jpg",
+      "domain": "forum.example",
+      "page_url": "https://forum.example/small_a",
+      "width": 640,
+      "height": 400,
+      "expect": {
+        "drop": "small"
+      }
+    },
+    {
+      "file": "small_b.jpg",
+      "domain": "forum.example",
+      "page_url": "https://forum.example/small_b",
+      "width": 800,
+      "height": 500,
+      "expect": {
+        "drop": "small"
+      }
+    },
+    {
+      "file": "blurry_a.jpg",
+      "domain": "gunsite.example",
+      "page_url": "https://gunsite.example/blurry_a",
+      "width": 1600,
+      "height": 1000,
+      "expect": {
+        "drop": "blurry"
+      }
+    },
+    {
+      "file": "blurry_b.jpg",
+      "domain": "gunsite.example",
+      "page_url": "https://gunsite.example/blurry_b",
+      "width": 1400,
+      "height": 900,
+      "expect": {
+        "drop": "blurry"
+      }
+    },
+    {
+      "file": "dup_exact.jpg",
+      "domain": "pinterest.com",
+      "page_url": "https://pinterest.com/dup_exact",
+      "width": 1600,
+      "height": 1000,
+      "expect": {
+        "duplicate_of": "side_a.jpg",
+        "keep": false
+      }
+    },
+    {
+      "file": "dup_resized.jpg",
+      "domain": "pinterest.com",
+      "page_url": "https://pinterest.com/dup_resized",
+      "width": 1250,
+      "height": 750,
+      "expect": {
+        "duplicate_of": "side_b.jpg",
+        "keep": false
+      }
+    },
+    {
+      "file": "dup_lowq.jpg",
+      "domain": "wikimedia.org",
+      "page_url": "https://wikimedia.org/dup_lowq",
+      "width": 1800,
+      "height": 1200,
+      "expect": {
+        "duplicate_of": "angle.jpg",
+        "keep": false
+      }
+    },
+    {
+      "file": "broken.jpg",
+      "domain": "forum.example",
+      "page_url": "https://forum.example/broken",
+      "width": 1600,
+      "height": 1000,
+      "expect": {
+        "drop": "broken"
+      }
+    }
+  ]
+}

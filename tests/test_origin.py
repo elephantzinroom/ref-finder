@@ -1,209 +1,244 @@
-"""Origin lookup tests. No network: a small stand-in for the Wikidata API serves responses in
-the documented Wikibase JSON shape (wbsearchentities / wbgetentities). Country QIDs are real
-(Q159 Russia, Q15180 Soviet Union, Q40 Austria, Q33946 Czechoslovakia, Q30 USA); the gun items
-use made-up ids (Q9xxxxx). Replace with a captured real response once WRF_CONTACT is set."""
+"""Origin lookup: bundled offline table -> regions.toml aliases -> Cyrillic -> both.
+
+Most tests run against the REAL bundled table (src/wrf/data/origins.json, built from Wikidata),
+a few use tiny hand-made tables to pin down the matching rules. No network anywhere."""
 
 import json
+import re
+from pathlib import Path
 
-import httpx
 import pytest
 
 from wrf import origin
 
 REGIONS = origin.load_regions()
+ROOT = Path(__file__).resolve().parents[1]
 
 
-def label(text):
-    return {"language": "x", "value": text}
+def tiny(*entries) -> origin.Table:
+    return origin.Table({"entries": list(entries)})
 
 
-def ent(qid, en, desc="", labels=None, **claims):
-    def claim(prop, value):
-        if isinstance(value, str) and value.startswith("Q"):
-            dv = {"value": {"entity-type": "item", "id": value}, "type": "wikibase-entityid"}
-        else:
-            dv = {"value": value, "type": "string"}
-        return {"mainsnak": {"snaktype": "value", "property": prop, "datavalue": dv}, "rank": "normal"}
-
-    out_claims = {}
-    for prop, values in claims.items():
-        out_claims[prop.upper()] = [claim(prop.upper(), v) for v in (values if isinstance(values, list) else [values])]
-    lab = {"en": label(en)}
-    lab.update({k: label(v) for k, v in (labels or {}).items()})
-    return {"type": "item", "id": qid, "labels": lab, "descriptions": {"en": label(desc)}, "claims": out_claims}
+def entry(q, names, c=None, mc=None, m=None, l=None):
+    rec = {"q": q, "n": names}
+    if c:
+        rec["c"] = c
+    if mc:
+        rec["mc"] = mc
+    if m:
+        rec["m"] = m
+    if l:
+        rec["l"] = l
+    return rec
 
 
-DB = {e["id"]: e for e in [
-    ent("Q159", "Russia", "country", P297="RU"),
-    ent("Q15180", "Soviet Union", "former country"),  # no ISO code: HISTORIC_CODES covers it
-    ent("Q40", "Austria", "country", P297="AT"),
-    ent("Q33946", "Czechoslovakia", "former country"),
-    ent("Q30", "United States", "country", P297="US"),
-    ent("Q900101", "Glock Ges.m.b.H.", "firearms manufacturer", P17="Q40"),
-    ent("Q900001", "AK-74", "assault rifle", labels={"ru": "АК-74", "de": "AK-74"}, P495="Q15180"),
-    ent("Q900002", "AK-74", "village in Poland"),  # same name, not a gun, no origin
-    ent("Q900003", "Glock 17", "pistol", labels={"de": "Glock 17", "cs": "Glock 17"}, P176="Q900101"),
-    ent("Q900004", "CZ 75", "semi-automatic pistol", labels={"cs": "CZ 75", "ru": "ЧЗ 75"}, P495="Q33946"),
-    ent("Q900005", "Joint Rifle", "rifle", P495=["Q159", "Q30"]),
-    ent("Q900006", "Mystery Gun", "firearm"),  # no origin and no maker
-]}
-SEARCH_ORDER = {  # label -> ids, decoys first so the description ranking matters
-    "ak-74": ["Q900002", "Q900001"],
-    "glock 17": ["Q900003"],
-    "cz 75": ["Q900004"],
-    "joint rifle": ["Q900005"],
-    "mystery gun": ["Q900006"],
-}
+# ---- the three required checks, on the real bundled table ----------------------------
+
+def test_ak74_is_soviet_eastern():
+    got = origin.lookup("AK-74")
+    assert (got.bloc, got.source) == ("eastern", "table")
+    assert got.country == "SU"
+    assert got.labels.get("ru")  # a Russian name for local-language queries
 
 
-class FakeWikidata:
-    def __init__(self, status=200):
-        self.calls = []
-        self.status = status
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.calls.append(dict(request.url.params))
-        self.ua = request.headers.get("user-agent", "")
-        if self.status != 200:
-            return httpx.Response(self.status, text="Please respect our robot policy")
-        p = request.url.params
-        if p["action"] == "wbsearchentities":
-            ids = SEARCH_ORDER.get(p["search"].casefold(), [])
-            hits = [{"id": i, "label": DB[i]["labels"]["en"]["value"],
-                     "description": DB[i]["descriptions"]["en"]["value"]} for i in ids]
-            return httpx.Response(200, json={"search": hits, "success": 1})
-        if p["action"] == "wbgetentities":
-            ids = p["ids"].split("|")
-            return httpx.Response(200, json={"entities": {i: DB[i] for i in ids if i in DB}, "success": 1})
-        return httpx.Response(400)
+def test_glock17_is_austrian_western():
+    got = origin.lookup("Glock 17")
+    assert (got.country, got.bloc, got.source) == ("AT", "western", "table")
+    assert got.manufacturer and "Glock" in got.manufacturer
 
 
-def run(query, tmp_path, fake=None, contact="test@example.invalid", **kw):
-    fake = fake or FakeWikidata()
-    got = origin.lookup(query, contact=contact, transport=httpx.MockTransport(fake),
-                        cache_path=tmp_path / "origin.json", regions=REGIONS, **kw)
-    return got, fake
+def test_cz75_is_czech_both():
+    got = origin.lookup("CZ 75")
+    assert got.bloc == "both" and got.source == "table"
+    assert got.country in ("CS", "CZ")
 
 
-# ---- the three required checks ------------------------------------------------------
+# ---- more real-table behaviour --------------------------------------------------------
 
-def test_ak74_is_soviet_eastern(tmp_path):
-    got, fake = run("AK-74", tmp_path)
-    assert (got.country, got.bloc, got.source) == ("SU", "eastern", "wikidata")
-    assert got.wikidata_id == "Q900001"  # the gun, not the same-named village listed first
-    assert got.labels["ru"] == "АК-74"
-    assert "test@example.invalid" in fake.ua  # Wikimedia robot policy: contact in the UA
-
-
-def test_glock17_is_austrian_western_via_the_maker(tmp_path):
-    got, _ = run("Glock 17", tmp_path)
-    assert (got.country, got.bloc, got.source) == ("AT", "western", "wikidata")
-    assert got.manufacturer == "Glock Ges.m.b.H."
-    assert got.labels["de"] == "Glock 17" and got.labels["cs"] == "Glock 17"
-
-
-def test_cz75_is_czechoslovak_both(tmp_path):
-    got, _ = run("CZ 75", tmp_path)
-    assert (got.country, got.bloc, got.source) == ("CS", "both", "wikidata")
-    assert got.labels["cs"] == "CZ 75" and got.labels["ru"] == "ЧЗ 75"
-
-
-# ---- search behaviour -----------------------------------------------------------------
-
-def test_longer_query_falls_back_to_shorter_prefix(tmp_path):
-    got, fake = run("Glock 17 Gen 4", tmp_path)
-    assert got.country == "AT" and got.source == "wikidata"
-    searches = [c["search"] for c in fake.calls if c["action"] == "wbsearchentities"]
-    assert searches == ["Glock 17 Gen 4", "Glock 17 Gen", "Glock 17"]
+@pytest.mark.parametrize("query, bloc, code", [
+    ("Glock 17 Gen 4", "western", "AT"),
+    ("glock 17 gen4 mos", "western", "AT"),
+    ("Beretta 92", "western", "IT"),
+    ("M1911", "western", "US"),
+    ("Remington 870", "western", "US"),
+    ("Walther PPK", "western", "DE"),
+    ("Colt AR-15 SP1", "western", "US"),
+    ("vz. 58", "both", "CS"),
+    ("Makarov PM", "eastern", "SU"),
+    ("Mosin Nagant", "eastern", "RU"),
+    ("AK-47", "eastern", "SU"),
+    ("AK-74M", "eastern", "SU"),
+    ("SKS", "eastern", "SU"),
+])
+def test_known_guns(query, bloc, code):
+    got = origin.lookup(query)
+    assert got.bloc == bloc, (query, got)
+    assert got.country == code, (query, got)
 
 
-def test_several_countries_of_origin_that_disagree_give_both(tmp_path):
-    got, _ = run("Joint Rifle", tmp_path)
-    assert got.bloc == "both" and got.source == "wikidata"
+def test_cyrillic_names_match_the_table_too():
+    got = origin.lookup("автомат Калашникова")
+    assert got.bloc == "eastern" and got.source in ("table", "alias", "cyrillic")
 
 
-def test_item_without_origin_falls_through_to_defaults(tmp_path):
-    got, _ = run("Mystery Gun", tmp_path)
-    assert got.source == "default" and got.bloc == "both"
-
-
-# ---- fallbacks ------------------------------------------------------------------------
-
-def test_without_contact_no_request_is_made_and_alias_is_used(tmp_path):
-    def boom(request):
-        raise AssertionError("no network allowed without WRF_CONTACT")
-
-    got = origin.lookup("AK-74M", contact="", transport=httpx.MockTransport(boom),
-                        cache_path=tmp_path / "o.json", regions=REGIONS)
-    assert (got.source, got.bloc, got.country) == ("alias", "eastern", "SU")
-    assert got.labels["ru"] == "АК-74"
-
-
-def test_blocked_or_offline_falls_back_and_is_not_cached(tmp_path):
-    got, _ = run("CZ 75", tmp_path, fake=FakeWikidata(status=403))
-    assert (got.source, got.bloc, got.country) == ("alias", "both", "CS")
-    assert not (tmp_path / "origin.json").exists()
-
-    def offline(request):
-        raise httpx.ConnectError("no network")
-
-    got = origin.lookup("Glock 17", contact="x@example.invalid", transport=httpx.MockTransport(offline),
-                        cache_path=tmp_path / "origin.json", regions=REGIONS)
-    assert got.source == "alias" and got.country == "AT" and got.bloc == "western"
-
-
-def test_cyrillic_query_without_any_other_hint_is_eastern(tmp_path):
-    got = origin.lookup("Автомат Калашникова", contact="", cache_path=tmp_path / "o.json", regions=REGIONS)
+def test_unknown_gun_is_both_and_unknown_russian_is_eastern():
+    assert (origin.lookup("Foobar 9000").bloc, origin.lookup("Foobar 9000").source) == ("both", "default")
+    got = origin.lookup("Редкое ружьё Иванова")
     assert (got.bloc, got.source) == ("eastern", "cyrillic")
 
 
-def test_unknown_gun_is_both(tmp_path):
-    got = origin.lookup("Foobar 9000", contact="", cache_path=tmp_path / "o.json", regions=REGIONS)
-    assert (got.bloc, got.source, got.country) == ("both", "default", None)
+def test_lookup_needs_no_network_and_no_credentials(monkeypatch):
+    import socket
+
+    def boom(*a, **k):
+        raise AssertionError("origin lookup must not touch the network")
+
+    monkeypatch.setattr(socket, "create_connection", boom)
+    monkeypatch.setattr(socket.socket, "connect", boom)
+    assert origin.lookup("Glock 17").country == "AT"
+    source = (ROOT / "src" / "wrf" / "origin.py").read_text(encoding="utf-8")
+    assert "httpx" not in source and "WRF_CONTACT" not in source and "urllib.request" not in source
 
 
-# ---- cache ----------------------------------------------------------------------------
+# ---- matching rules on tiny tables ----------------------------------------------------
 
-def test_second_lookup_comes_from_the_cache(tmp_path):
-    first, fake = run("AK-74", tmp_path)
-    assert fake.calls
-    stored = json.loads((tmp_path / "origin.json").read_text(encoding="utf-8"))
-    assert "ak-74" in stored and stored["ak-74"]["country"] == "SU"
-
-    def boom(request):
-        raise AssertionError("cache should answer")
-
-    again = origin.lookup("  ak-74 ", contact="x@example.invalid", transport=httpx.MockTransport(boom),
-                          cache_path=tmp_path / "origin.json", regions=REGIONS)
-    assert (again.country, again.bloc, again.labels) == (first.country, first.bloc, first.labels)
+def test_longest_name_wins_and_label_beats_alias():
+    t = tiny(
+        entry("Q1", ["Model 7", "AR-7"], c=["US"]),
+        entry("Q2", ["Survival rifle", "AR 7 Explorer"], c=["GB"]),
+        entry("Q3", ["AR 7 Explorer Deluxe"], c=["CH"]),
+    )
+    assert origin.lookup("AR-7 Explorer Deluxe", table=t, regions=REGIONS).country == "CH"
+    assert origin.lookup("AR-7 Explorer", table=t, regions=REGIONS).country == "GB"
+    assert origin.lookup("AR-7", table=t, regions=REGIONS).country == "US"
 
 
-# ---- pure helpers + real regions.toml --------------------------------------------------
-
-def test_bloc_mapping_uses_regions_toml():
-    assert origin.bloc_for_country("RU", REGIONS) == "eastern"
-    assert origin.bloc_for_country("su", REGIONS) == "eastern"
-    assert origin.bloc_for_country("CZ", REGIONS) == "both"
-    assert origin.bloc_for_country("PL", REGIONS) == "both"
-    assert origin.bloc_for_country("AT", REGIONS) == "western"
-    assert origin.bloc_for_country(None, REGIONS) == "western"
+def test_label_match_preferred_over_alias_match_of_another_entry():
+    t = tiny(
+        entry("Q1", ["Rifle X", "Nova"], c=["DE"]),
+        entry("Q2", ["Nova", "Rifle Y"], c=["FR"]),  # same word, but as the label
+    )
+    assert origin.lookup("Nova", table=t, regions=REGIONS).country == "FR"
 
 
-def test_combine_blocs_and_variants_and_cyrillic():
-    assert origin.combine_blocs(["eastern", "eastern"]) == "eastern"
-    assert origin.combine_blocs(["eastern", "western"]) == "both"
-    assert origin.query_variants("Glock 17 Gen 4") == ["Glock 17 Gen 4", "Glock 17 Gen", "Glock 17", "Glock"]
-    assert origin.has_cyrillic("АК-74") and not origin.has_cyrillic("AK-74")
+def test_normalisation_ignores_case_accents_and_punctuation():
+    t = tiny(entry("Q1", ["Kalašnikov AK-74"], c=["SU"]))
+    for q in ("kalasnikov ak 74", "KALAŠNIKOV  AK_74", "kalašnikov, ak-74!"):
+        assert origin.lookup(q, table=t, regions=REGIONS).country == "SU", q
 
 
-def test_alias_matches_longest_fragment_inside_a_longer_name():
-    got = origin.from_alias("Glock 17 Gen 4 MOS", REGIONS)
-    assert got and got.country == "AT" and got.source == "alias"
-    assert origin.from_alias("Totally unknown", REGIONS) is None
-    assert origin.from_alias("CZ 75 SP-01 Shadow", REGIONS).bloc == "both"
+def test_generic_words_alone_do_not_match():
+    t = tiny(entry("Q1", ["Rifle", "Gun", "Pistol"], c=["US"]))
+    assert origin.lookup("rifle", table=t, regions=REGIONS).source == "default"
+    assert origin.lookup("pistol", table=t, regions=REGIONS).source == "default"
 
 
-@pytest.mark.parametrize("status", [403, 429, 500])
-def test_http_errors_never_raise(tmp_path, status):
-    got, _ = run("AK-74", tmp_path, fake=FakeWikidata(status=status))
-    assert got.source == "alias"
+def test_fuzzy_match_needs_high_similarity():
+    t = tiny(entry("Q1", ["Sturmgewehr 44"], c=["DE"]))
+    assert origin.lookup("Sturmgewer 44", table=t, regions=REGIONS).country == "DE"  # one typo
+    assert origin.lookup("Sturm 4", table=t, regions=REGIONS).source == "default"
+
+
+def test_several_countries_that_disagree_give_both_and_agreeing_ones_do_not():
+    t = tiny(
+        entry("Q1", ["Joint Rifle"], c=["RU", "US"]),
+        entry("Q2", ["Soviet Rifle"], c=["SU", "RU"]),
+    )
+    assert origin.lookup("Joint Rifle", table=t, regions=REGIONS).bloc == "both"
+    assert origin.lookup("Soviet Rifle", table=t, regions=REGIONS).bloc == "eastern"
+
+
+def test_maker_country_is_the_fallback_and_entries_without_any_country_are_skipped():
+    t = tiny(
+        entry("Q1", ["Maker Pistol"], mc=["AT"], m="Maker GmbH"),
+        entry("Q2", ["Mystery Gun"]),  # no origin, no maker country
+    )
+    got = origin.lookup("Maker Pistol", table=t, regions=REGIONS)
+    assert (got.country, got.bloc, got.manufacturer) == ("AT", "western", "Maker GmbH")
+    assert origin.lookup("Mystery Gun", table=t, regions=REGIONS).source == "default"
+
+
+def test_alias_list_is_used_when_the_table_has_nothing():
+    got = origin.lookup("AK-74M", table=tiny(), regions=REGIONS)
+    assert (got.source, got.bloc, got.country) == ("alias", "eastern", "SU")
+    assert got.labels["ru"]
+    assert origin.lookup("CZ 75 SP-01 Shadow", table=tiny(), regions=REGIONS).bloc == "both"
+
+
+def test_missing_or_broken_table_file_degrades_gracefully(tmp_path, monkeypatch):
+    origin.bundled_table.cache_clear()
+    monkeypatch.setattr(origin, "TABLE_FILE", tmp_path / "nope.json")
+    try:
+        assert origin.lookup("AK-74M").source == "alias"
+        origin.bundled_table.cache_clear()
+        broken = tmp_path / "broken.json"
+        broken.write_text("{not json", encoding="utf-8")
+        monkeypatch.setattr(origin, "TABLE_FILE", broken)
+        assert origin.lookup("Foobar").source == "default"
+    finally:
+        origin.bundled_table.cache_clear()
+
+
+# ---- the shipped table itself ---------------------------------------------------------
+
+def test_bundled_table_shape_and_licence_and_size():
+    path = origin.TABLE_FILE
+    assert path.is_file() and path.stat().st_size < 1_500_000  # compact
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["version"] == 1 and "CC0" in data["source"] and data["count"] == len(data["entries"])
+    assert len(data["entries"]) > 1000
+    codes = re.compile(r"^[A-Z]{2}$")
+    for e in data["entries"][:3000]:
+        assert e["n"] and re.match(r"^Q\d+$", e["q"])
+        for c in e.get("c", []) + e.get("mc", []):
+            assert codes.match(c), (e["q"], c)
+        assert e.get("c") or e.get("mc")
+
+
+def test_bundled_table_contains_no_personal_data():
+    text = origin.TABLE_FILE.read_text(encoding="utf-8").lower()
+    for word in ("@gmail", "@protonmail", "mailto:", "api_key", "password"):
+        assert word not in text
+
+
+def test_table_is_packaged_with_the_app():
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "data/*.json" in pyproject and "data/*.toml" in pyproject
+
+
+# ---- the developer-only builder (pure parts; never run against the network here) -----
+
+def load_builder():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_origin_table", ROOT / "tools" / "build_origin_table.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_builder_helpers():
+    b = load_builder()
+    ent = {
+        "claims": {
+            "P495": [{"mainsnak": {"datavalue": {"value": {"id": "Q159"}}}}],
+            "P297": [{"mainsnak": {"datavalue": {"value": "ru"}}}],
+        },
+        "labels": {"mul": {"value": "AK-74"}, "ru": {"value": "АК-74"}},
+        "aliases": {"en": [{"value": "AK&#160;74"}, {"value": "ak-74"}], "ru": [{"value": "Калаш"}]},
+    }
+    assert b.claim_ids(ent, "P495") == ["Q159"]
+    assert b.claim_string(ent, "P297") == "ru"
+    assert b.country_code(ent, "Q159") == "RU"
+    assert b.country_code({}, "Q15180") == "SU"  # former state without an ISO code
+    assert b.country_code({}, "Q99999999") is None
+    names, labels = b.names_of(ent)
+    # language by language (mul, en, ru ...); entity decoded, case-duplicates folded
+    assert names == ["AK-74", "AK 74", "АК-74", "Калаш"]
+    assert labels == {"ru": "АК-74"}
+
+
+def test_builder_identifies_itself_without_personal_info():
+    b = load_builder()
+    assert "WeaponRefFinder" in b.UA and "http" in b.UA and "@" not in b.UA
+    assert b.OUT == origin.TABLE_FILE

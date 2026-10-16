@@ -1,12 +1,10 @@
-"""Where does this gun come from? Wikidata -> country -> bloc (eastern | western | both).
+"""Where does this gun come from? bundled table -> country -> bloc (eastern | western | both).
 
-Order (SOURCES "Layer 4"): cache -> Wikidata (country of origin P495, else the maker's
-country via P176 -> P17) -> alias list in regions.toml -> Cyrillic text -> "both".
-Also returns the gun's names in ru/cs/de/pl, used later to build local-language queries.
-
-Wikimedia's robot policy requires contact information in the User-Agent, so Wikidata is only
-queried when `WRF_CONTACT` is set in `.env` (an email or URL). Without it the alias list,
-Cyrillic detection and the "both" default still work. Nothing here is user-facing.
+Fully offline (project rule: no runtime API calls, no keys/contact details). Order:
+bundled origins table (src/wrf/data/origins.json, built from Wikidata by the developer-only
+tools/build_origin_table.py and refreshed with app releases) -> alias list in regions.toml
+-> Cyrillic text -> "both". Also returns the gun's names in ru/cs/de/pl for local-language
+queries. Nothing here is user-facing.
 """
 
 from __future__ import annotations
@@ -14,25 +12,22 @@ from __future__ import annotations
 import json
 import re
 import tomllib
-from dataclasses import asdict, dataclass, field
+import unicodedata
+from dataclasses import dataclass, field
+from difflib import SequenceMatcher
+from functools import lru_cache
 from pathlib import Path
 
-import httpx
-
-from wrf import config
-
-API = "https://www.wikidata.org/w/api.php"
+DATA_DIR = Path(__file__).parent / "data"
+TABLE_FILE = DATA_DIR / "origins.json"
+REGIONS_FILE = DATA_DIR / "regions.toml"
 LANGS = ("ru", "cs", "de", "pl")
-REGIONS_FILE = Path(__file__).parent / "data" / "regions.toml"
-
-# Well-known former states, for entities whose ISO code is missing in Wikidata.
-HISTORIC_CODES = {"Q15180": "SU", "Q33946": "CS", "Q16957": "DD", "Q36704": "YU"}
-_GUNISH = re.compile(
-    r"pistol|rifle|firearm|gun|carbine|revolver|shotgun|submachine|machine gun|handgun|"
-    r"assault|sniper|weapon|пистолет|винтовк|автомат|puška|pistole|karabin|strzelb|pistolet",
-    re.IGNORECASE,
-)
+MAX_NGRAM = 6  # longest run of query words tried against the table
+FUZZY_MIN = 0.88  # similarity needed for an approximate name match
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")
+_TOKEN = re.compile(r"[^\W_]+", re.UNICODE)
+GENERIC = {"gun", "guns", "rifle", "pistol", "revolver", "shotgun", "carbine", "machine", "model",
+           "the", "a", "of", "and", "mk", "mark", "no", "type"}
 
 
 @dataclass
@@ -42,7 +37,7 @@ class Origin:
     country: str | None = None  # ISO-like code, e.g. SU, AT, CS
     manufacturer: str | None = None
     labels: dict[str, str] = field(default_factory=dict)  # lang -> local name (ru/cs/de/pl)
-    source: str = "default"  # wikidata | alias | cyrillic | default
+    source: str = "default"  # table | alias | cyrillic | default
     wikidata_id: str | None = None
 
 
@@ -50,6 +45,13 @@ class Origin:
 
 def has_cyrillic(text: str) -> bool:
     return bool(_CYRILLIC.search(text))
+
+
+def normalise(text: str) -> str:
+    """casefold, accents folded, punctuation -> single spaces: 'AK-74M' -> 'ak 74m'."""
+    folded = unicodedata.normalize("NFKD", text.casefold())
+    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    return " ".join(_TOKEN.findall(folded))
 
 
 def load_regions(path: Path | None = None) -> dict:
@@ -73,19 +75,9 @@ def combine_blocs(blocs: list[str]) -> str:
     return unique.pop() if len(unique) == 1 else "both"
 
 
-def normalise_query(query: str) -> str:
-    return " ".join(query.casefold().split())
-
-
-def query_variants(query: str) -> list[str]:
-    """The query, then shorter prefixes: 'Glock 17 Gen 4' -> '... Gen' -> 'Glock 17' -> 'Glock'."""
-    words = query.split()
-    return [" ".join(words[:n]) for n in range(len(words), 0, -1)]
-
-
 def from_alias(query: str, regions: dict) -> Origin | None:
     """Longest alias key contained in the query (case-insensitive)."""
-    q = normalise_query(query)
+    q = " ".join(query.casefold().split())
     best: tuple[str, dict] | None = None
     for key, value in regions.get("aliases", {}).items():
         if key in q and (best is None or len(key) > len(best[0])):
@@ -98,147 +90,92 @@ def from_alias(query: str, regions: dict) -> Origin | None:
     return Origin(query, bloc_for_country(code, regions), code, None, labels, "alias")
 
 
-# -- Wikidata ------------------------------------------------------------------------
+# -- the bundled table ---------------------------------------------------------------
 
-def _entity_ids(claims: dict, prop: str) -> list[str]:
-    out = []
-    for claim in claims.get(prop, []):
-        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value")
-        if isinstance(value, dict) and "id" in value:
-            out.append(value["id"])
-    return out
+class Table:
+    """origins.json with a name index. Built once; lookups are dictionary hits."""
 
+    def __init__(self, data: dict):
+        self.entries: list[dict] = data.get("entries", [])
+        self.by_name: dict[str, list[tuple[int, int]]] = {}  # name -> [(entry, rank)] rank 0 = label
+        self.by_token: dict[str, set[int]] = {}
+        for i, entry in enumerate(self.entries):
+            for rank, name in enumerate(entry.get("n", [])):
+                key = normalise(name)
+                if not key:
+                    continue
+                self.by_name.setdefault(key, []).append((i, min(rank, 1)))
+                for tok in key.split():
+                    if len(tok) >= 2 and tok not in GENERIC:
+                        self.by_token.setdefault(tok, set()).add(i)
 
-def _string_value(claims: dict, prop: str) -> str | None:
-    for claim in claims.get(prop, []):
-        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value")
-        if isinstance(value, str):
-            return value
-    return None
+    @staticmethod
+    def _quality(entry: dict, rank: int) -> tuple:
+        # label before alias; entries that carry an origin; more names = better documented
+        return (-rank, 1 if entry.get("c") else 0, len(entry.get("n", [])))
 
-
-class _Wikidata:
-    def __init__(self, contact: str, transport: httpx.BaseTransport | None = None):
-        self.client = httpx.Client(
-            headers={"User-Agent": f"{config.USER_AGENT} ({contact})"},
-            timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
-            transport=transport,
-        )
-
-    def get(self, **params) -> dict:
-        params["format"] = "json"
-        resp = self.client.get(API, params=params)
-        resp.raise_for_status()
-        return resp.json()
-
-    def search(self, text: str) -> list[dict]:
-        data = self.get(action="wbsearchentities", search=text, language="en", type="item", limit=5)
-        return data.get("search", [])
-
-    def entities(self, ids: list[str], props: str = "claims|labels") -> dict[str, dict]:
-        ids = [i for i in dict.fromkeys(ids) if i]
-        if not ids:
-            return {}
-        data = self.get(action="wbgetentities", ids="|".join(ids), props=props,
-                        languages="|".join(("en",) + LANGS))
-        return data.get("entities", {})
-
-    def country_codes(self, country_ids: list[str]) -> dict[str, str]:
-        found = self.entities(country_ids, props="claims")
-        out: dict[str, str] = {}
-        for qid in country_ids:
-            code = _string_value(found.get(qid, {}).get("claims", {}), "P297")
-            code = code or HISTORIC_CODES.get(qid)
-            if code:
-                out[qid] = code.upper()
-        return out
-
-
-def _labels(entity: dict) -> dict[str, str]:
-    labels = entity.get("labels", {})
-    return {lang: labels[lang]["value"] for lang in LANGS if lang in labels}
+    def find(self, query: str) -> dict | None:
+        tokens = normalise(query).split()
+        if not tokens:
+            return None
+        # 1) the longest run of query words that is a known name (anywhere in the query)
+        for size in range(min(len(tokens), MAX_NGRAM), 0, -1):
+            hits: list[tuple[int, int]] = []
+            for start in range(len(tokens) - size + 1):
+                gram = tokens[start:start + size]
+                if size == 1 and (len(gram[0]) < 3 or gram[0] in GENERIC or gram[0].isdigit()):
+                    continue
+                hits += self.by_name.get(" ".join(gram), [])
+            if hits:
+                idx, rank = max(hits, key=lambda h: self._quality(self.entries[h[0]], h[1]))
+                return self.entries[idx]
+        # 2) approximate: only entries sharing a meaningful word with the query
+        pool: set[int] = set()
+        for tok in tokens:
+            pool |= self.by_token.get(tok, set())
+        if not pool:
+            return None
+        q = " ".join(tokens)
+        best, best_score = None, FUZZY_MIN
+        for i in pool:
+            for name in self.entries[i].get("n", []):
+                score = SequenceMatcher(None, q, normalise(name)).ratio()
+                if score > best_score:
+                    best, best_score = self.entries[i], score
+        return best
 
 
-def lookup_wikidata(query: str, regions: dict, wd: _Wikidata) -> Origin | None:
-    """Best matching gun item with a country of origin (or a maker with a country), else None."""
-    for variant in query_variants(query):
-        hits = wd.search(variant)
-        if not hits:
-            continue
-        gunish = [h for h in hits if _GUNISH.search(h.get("description") or "")]
-        ordered = (gunish + [h for h in hits if h not in gunish])[:3]
-        items = wd.entities([h["id"] for h in ordered])
-        for hit in ordered:
-            item = items.get(hit["id"])
-            if not item:
-                continue
-            claims = item.get("claims", {})
-            origin_ids = _entity_ids(claims, "P495")
-            makers = _entity_ids(claims, "P176")
-            maker_name = None
-            if not origin_ids and makers:
-                maker = wd.entities(makers[:1]).get(makers[0], {})
-                maker_name = maker.get("labels", {}).get("en", {}).get("value")
-                origin_ids = _entity_ids(maker.get("claims", {}), "P17")
-            if not origin_ids:
-                continue
-            codes = wd.country_codes(origin_ids)
-            if not codes:
-                continue
-            code_list = [codes[i] for i in origin_ids if i in codes]
-            bloc = combine_blocs([bloc_for_country(c, regions) for c in code_list])
-            if makers and maker_name is None:
-                maker_name = wd.entities(makers[:1]).get(makers[0], {}).get("labels", {}).get(
-                    "en", {}).get("value")
-            return Origin(query, bloc, code_list[0], maker_name, _labels(item), "wikidata", hit["id"])
-    return None
-
-
-# -- cache + entry point -------------------------------------------------------------
-
-def _load_cache(path: Path) -> dict:
+@lru_cache(maxsize=1)
+def bundled_table() -> Table:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return Table(json.loads(TABLE_FILE.read_text(encoding="utf-8")))
     except (OSError, ValueError):
-        return {}
+        return Table({})  # no table shipped: aliases, Cyrillic and "both" still work
 
 
-def lookup(
-    query: str,
-    *,
-    contact: str | None = None,
-    transport: httpx.BaseTransport | None = None,
-    cache_path: Path | None = None,
-    regions: dict | None = None,
-) -> Origin:
-    """Decide the bloc for `query`. Never raises: any failure falls through to the next rule."""
+def _from_entry(query: str, entry: dict, regions: dict) -> Origin:
+    codes = entry.get("c") or entry.get("mc") or []
+    bloc = combine_blocs([bloc_for_country(c, regions) for c in codes]) if codes else "both"
+    return Origin(
+        query=query,
+        bloc=bloc,
+        country=codes[0] if codes else None,
+        manufacturer=entry.get("m"),
+        labels={k: v for k, v in entry.get("l", {}).items() if k in LANGS},
+        source="table",
+        wikidata_id=entry.get("q"),
+    )
+
+
+# -- entry point ---------------------------------------------------------------------
+
+def lookup(query: str, *, regions: dict | None = None, table: Table | None = None) -> Origin:
+    """Decide the bloc for `query`. Pure and offline; never raises."""
     regions = regions if regions is not None else load_regions()
-    cache_path = cache_path or config.CACHE_DIR / "origin.json"
-    key = normalise_query(query)
-    cache = _load_cache(cache_path)
-    if key in cache:
-        data = cache[key]
-        return Origin(**{**data, "query": query})
-
-    contact = contact if contact is not None else config.load_env().get("WRF_CONTACT")
-    if contact:
-        try:
-            wd = _Wikidata(contact, transport)
-            try:
-                found = lookup_wikidata(query, regions, wd)
-            finally:
-                wd.client.close()
-        except (httpx.HTTPError, ValueError, KeyError):
-            found = None  # offline or blocked: use the fallbacks, and do not cache that
-        if found:
-            cache[key] = asdict(found)
-            try:
-                cache_path.parent.mkdir(parents=True, exist_ok=True)
-                cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
-            except OSError:
-                pass
-            return found
-
+    table = table if table is not None else bundled_table()
+    entry = table.find(query)
+    if entry is not None and (entry.get("c") or entry.get("mc")):
+        return _from_entry(query, entry, regions)
     alias = from_alias(query, regions)
     if alias:
         return alias

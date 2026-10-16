@@ -34,9 +34,9 @@ def test_sites_bad_priority(tmp_path):
 
 def test_env_loads_fake_file(tmp_path):
     f = tmp_path / ".env"
-    f.write_text("SERPAPI_KEY=fake-key-123\nBRAVE_API_KEY=\n", encoding="utf-8")
+    f.write_text("SEARXNG_URL=http://localhost:9999\nSOMETHING_ELSE=\n", encoding="utf-8")
     env = config.load_env(f)
-    assert env == {"SERPAPI_KEY": "fake-key-123"}
+    assert env == {"SEARXNG_URL": "http://localhost:9999"}
 
 
 def test_env_missing_file(tmp_path):

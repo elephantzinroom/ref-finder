@@ -157,3 +157,33 @@ def test_a_dropped_connection_is_retried_once_then_the_engine_is_skipped():
     q = provider(dead, engines=("yandex",))
     assert q.search("Glock 17 pistol", pages=1) == []
     assert q.health()["yandex"].startswith("skipped for this run: unreachable (RemoteProtocolError)")
+
+
+def test_relevance_ignores_hyphens_spaces_and_case_in_model_names():
+    from wrf.models import Candidate
+
+    def items(*titles):
+        return [Candidate(f"https://x/{i}.jpg", None, "x", None, None, "t", title=t) for i, t in enumerate(titles)]
+
+    assert builtin.relevant(items("Автомат АК-74М фото", "ak 74 rifle"), "АК74 автомат")
+    assert builtin.relevant(items("CZ-75 B pistol", "cz75 sp-01"), "CZ75 pistol")
+    assert not builtin.relevant(items("Harris Beach sunset", "Oregon coast"), "АК74 автомат")
+
+
+def test_short_model_names_and_site_words_do_not_cause_false_blocks():
+    from wrf.models import Candidate
+
+    def items(*titles):
+        return [Candidate(f"https://x/{i}.jpg", None, "x", None, None, "t", title=t) for i, t in enumerate(titles)]
+
+    assert builtin.query_words("AK-74 close up") >= {"ak74", "close"}
+    assert builtin.relevant(items("АК-74 - Википедия", "АК74М: ТТХ"), "AK-74 close up") is False  # Latin vs Cyrillic letters differ
+    assert builtin.relevant(items("AK-74 rifle photo", "AK74M"), "AK-74 close up")
+
+    def handler(request):
+        return httpx.Response(200, text=YANDEX)
+
+    p = provider(handler, engines=("yandex",))
+    # a site-targeted query: the domain word must not be required in the results
+    assert p.search("Glock 17 pistol", site="museum-arms.ru", pages=1)
+    assert p.health()["yandex"].startswith("ok")

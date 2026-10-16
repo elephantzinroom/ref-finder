@@ -37,8 +37,20 @@ class Blocked(Exception):
     """The engine showed a captcha / refused us / answered with unrelated results."""
 
 
+def squash(text: str) -> str:
+    """Letters and digits only, lower-case: 'АК-74' and 'ak 74' compare equal to 'ак74' / 'ak74'."""
+    return re.sub(r"[\W_]+", "", text.casefold())
+
+
 def query_words(query: str) -> set[str]:
-    return {w for w in normalise(query).split() if len(w) >= 3 and not w.isdigit()}
+    """Words to look for in results: every word of 3+ letters, plus short model names joined with their number
+    (the tokens 'ak' '74' become 'ak74'), so a gun name is always among them."""
+    tokens = normalise(query).split()
+    words = {squash(t) for t in tokens if len(squash(t)) >= 3 and not t.isdigit()}
+    for a_, b_ in zip(tokens, tokens[1:]):
+        if (len(a_) < 3 or a_.isdigit() or len(b_) < 3 or b_.isdigit()) and len(squash(a_ + b_)) >= 3:
+            words.add(squash(a_ + b_))
+    return words
 
 
 def relevant(items: list[Candidate], query: str, top: int = 10) -> bool:
@@ -47,7 +59,7 @@ def relevant(items: list[Candidate], query: str, top: int = 10) -> bool:
     head = items[:top]
     if not words or not head:
         return True
-    hits = sum(1 for c in head if words & set(normalise(f"{c.title} {c.page_url or ''} {c.image_url}").split()))
+    hits = sum(1 for c in head if any(w in squash(f"{c.title} {c.page_url or ''} {c.image_url}") for w in words))
     return hits / len(head) >= MIN_RELEVANT
 
 
@@ -126,7 +138,8 @@ class BuiltinProvider:
             time.sleep(gap)
         self._last[engine] = time.monotonic()
 
-    def _fetch(self, engine: str, query: str, page: int, language: str | None) -> list[Candidate]:
+    def _fetch(self, engine: str, query: str, page: int, language: str | None, check_query: str = "") -> list[Candidate]:
+        check_query = check_query or query
         label, url, params, parse, blocked = ENGINES[engine]
         self._wait(engine)
         r = None
@@ -144,7 +157,7 @@ class BuiltinProvider:
         if blocked(r):
             raise Blocked(f"captcha or block (HTTP {r.status_code})")
         items = parse(r.text)
-        if page == 1 and items and not relevant(items, query):
+        if page == 1 and items and not relevant(items, check_query):
             raise Blocked("answered with results unrelated to the search (quiet block)")
         return items
 
@@ -160,7 +173,7 @@ class BuiltinProvider:
             got: list[Candidate] = []
             try:
                 for page in range(1, (pages or self.max_pages) + 1):
-                    items = self._fetch(engine, q, page, language)
+                    items = self._fetch(engine, q, page, language, check_query=query)  # relevance without the site word
                     fresh = [c for c in items if c.image_url not in {g.image_url for g in got}]
                     if not fresh:
                         break

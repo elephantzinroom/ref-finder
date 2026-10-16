@@ -366,3 +366,11 @@ def test_unlawful_text_for_page_heads_and_the_guard_blocks_such_domains():
     assert not blocklist.unlawful_text("Weapons museum")
     assert "unlawful" in guard.page_trips("<title>Illegal weapons for sale</title>")
     assert guard.images_trip([("https://x/a.jpg", "https://t.me/s/x", "homemade gun photos")]) == "image unlawful"
+
+
+def test_mod_means_ministry_of_defence_in_host_names_but_still_game_mod_in_titles():
+    assert blocklist.check(cand(page="https://www.mod.gov.rs/eng/arhiva/69", domain="www.mod.gov.rs",
+                                image="https://www.mod.gov.rs/multimedia/slike/a.jpg")) is None
+    assert blocklist.check(cand(page="https://www.gov.uk/mod.html", domain="mod.uk")) is None
+    assert blocklist.check(cand(title="Makarov pistol mod for Skyrim")) == blocklist.GAME_TEXT
+    assert blocklist.check(cand(title="Zastava M70 Mod. 91 rifle")) is None

@@ -47,6 +47,10 @@ seeds = [
   { domain = "muzeumcl.cz", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): firearms from the VMG collection" },
   { domain = "muzeumtr.cz", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Muzeum Vysociny, 4608 px photos" },
   { domain = "muzeumzbrani.sk", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Slovak weapons museum, index median 2560 px" },
+  { domain = "starezbrane.cz", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): deactivated guns and wrecks, index median 1208 px" },
+  { domain = "zbrane.cz", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): guns incl. deactivated bazaar, index median 1280 px" },
+  { domain = "afg-defense.eu", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): deactivated rifles and pistols (same company as afg-obrana.cz)" },
+  { domain = "livebid.cz", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): online auction of antique weapons, 1600 px lots" },
 ]
 # more candidates (starezbrane.cz, afg-defense.eu, livebid.cz): docs/SOURCE_CANDIDATES.md
 
@@ -62,6 +66,9 @@ seeds = [
   { domain = "luckyshoot.eu", verified = true, note = "Austrian online gun auction since 2020" },
   { domain = "kotte-zeller.de", verified = true, note = "Dekowaffen shop, median 1300 px, plain light backgrounds" },
   { domain = "waffen-niedermeier.de", verified = true, note = "Gunsmith shop incl. deactivated guns, median 1600 px" },
+  { domain = "zib-militaria.de", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): militaria, Dekowaffen, film guns; index median 1440 px" },
+  { domain = "mareg.net", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): Dekowaffen and historic items; index median 1400 px" },
+  { domain = "4komma5.de", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): Dekowaffen shop; index median 1600 px, plain backgrounds" },
 ]
 
 [regions.pl]
@@ -439,7 +446,7 @@ terms = [
 # regex, applied like the terms (decoded, lower-cased text; "_" and "-" are separators)
 regex = [
   # "mod"/"mods" (game mods) but NOT model names like "Mod. 91", "Mod 70", "mod.38"
-  "(?<![^\\W_])mods?(?![^\\W_])(?!\\.?\\s*\\d)",
+  "(?<![^\\W_])mods?(?![^\\W_])(?!\\.?\\s*\\d)(?!\\.[^\\W\\d_])",  # not "Mod. 91", not a host name like mod.gov.rs
 ]
 # only for partial domains (imfdb.org): also these words
 partial_terms = ["game", "games", "gaming"]
@@ -551,6 +558,13 @@ note = "Museum Wales collections online, ~1370 px"
 "muzeumcl.cz" = "(c) Muzeum Ceska Lipa, no open licence stated: personal reference"
 "muzeumtr.cz" = "(c) Muzeum Vysociny Trebic, no open licence stated: personal reference"
 "muzeumzbrani.sk" = "(c) Muzeum zbrani, no open licence stated: personal reference"
+"starezbrane.cz" = "(c) the shop, no open licence: personal reference"
+"zbrane.cz" = "(c) the shop, no open licence: personal reference"
+"afg-defense.eu" = "(c) AFG Defense, no open licence: personal reference"
+"livebid.cz" = "(c) the auction house, no open licence: personal reference"
+"zib-militaria.de" = "(c) the shop, no open licence: personal reference"
+"mareg.net" = "(c) the shop, no open licence: personal reference"
+"4komma5.de" = "(c) the shop, no open licence: personal reference"
 "dvidshub.net" = "public domain (US government work; see the page)"
 "waralbum.ru" = "no licence stated: personal reference"
 "kalashnikov.ru" = "(c) Kalashnikov Concern, no open licence: personal reference"

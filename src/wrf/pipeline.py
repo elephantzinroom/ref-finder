@@ -62,7 +62,6 @@ class RunReport:
     blocked_text: int = 0  # airsoft/replica/toy/prop by title, URL or domain (never downloaded)
     game_image: int = 0  # video game / 3D render look, dropped by the image layer
     fake_image: int = 0  # airsoft/toy look, dropped by the image layer
-    capped_mainstream: int = 0  # mainstream-group images removed to keep it at <= 5% of the board
     learned_queries: int = 0  # queries aimed at domains learned from earlier runs (T15)
     board_size: int | None = None  # images allowed on the board (None = no limit)
     board_cut: int = 0  # good images beyond the board size, saved in the extra folder
@@ -266,10 +265,8 @@ def run(
     report.fake_image = len(fakes_)
 
     progress("sorting")
-    capped: list[ImageRecord] = []
-    board = sort_records(scored, sites, dropped=capped)
-    report.capped_mainstream = len(capped)
-    report.wrong_gun = len(scored) - sum(len(v) for v in board.values()) - len(capped)
+    board = sort_records(scored, sites)
+    report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
     report.board_size = board_size or None
     board, extras = select_board(board, board_size)
     report.board_cut = sum(len(v) for v in extras.values())

@@ -60,9 +60,6 @@ FAKE_MAX = 0.85
 # Video game / 3D render look (CLIP image layer, classify.GAME_PROMPTS). On 143 game-search vs 236
 # real-gun images: 0.9 caught 72 of 143; the 11 real-set images it flagged were renders as well.
 GAME_MAX = 0.9
-# Mainstream group (Pinterest, Wikimedia, Reddit/Imgur hosts, wallpaper sites ...): together at most
-# this share of the final board; the best-ranked ones are kept (sorter.mainstream_allowance).
-MAINSTREAM_SHARE = 0.05
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain

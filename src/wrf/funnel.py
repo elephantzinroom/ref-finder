@@ -48,7 +48,6 @@ def build(report) -> list[Step]:
     drop("video game or 3D render look (image)", _n(report, "game_image"))
     drop("airsoft or toy look (image)", _n(report, "fake_image"))
     drop("not the right gun", _n(report, "wrong_gun"))
-    drop("mainstream-site cap", _n(report, "capped_mainstream"))
     cut = _n(report, "board_cut")
     drop("over the board size (saved in the extra folder)", cut)
     steps.append(Step("on the board", left))

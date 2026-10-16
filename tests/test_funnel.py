@@ -7,7 +7,7 @@ def report(**kw):
     base = dict(found=200, blocked_stock=20, blocked_text=30, blocked_games=0, game_image=0, skipped_small=40,
                 candidates=110,
                 download_failed=10, dropped={"small": 5, "blurry": 5, "broken": 2}, upgraded=3, duplicates=8,
-                unsafe=2, collages=6, fake_image=1, wrong_gun=7, capped_mainstream=0, board_cut=0)
+                unsafe=2, collages=6, fake_image=1, wrong_gun=7, board_cut=0)
     base.update(kw)
     return SimpleNamespace(**base)
 

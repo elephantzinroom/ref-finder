@@ -93,21 +93,6 @@ def rank_score(s: Scores, section: str, site: float, size: float = 0.5) -> float
     return sum(w * terms[name] for name, w in WEIGHTS[section].items())
 
 
-def mainstream_allowance(others: int, mainstream: int, share: float = config.MAINSTREAM_SHARE) -> int:
-    """How many mainstream images may stay so they are at most `share` of the final board.
-
-    With `others` non-mainstream images on the board, m kept ones satisfy m <= share * (others + m),
-    i.e. m <= others * share / (1 - share). At least one is always allowed, and when there is
-    nothing else to show (others == 0) the cap is not applied: an all-mainstream board beats an
-    empty one.
-    """
-    if mainstream <= 0:
-        return 0
-    if others <= 0:
-        return mainstream
-    return min(mainstream, max(1, int(others * share / (1.0 - share))))
-
-
 def select_board(
     board: dict[str, list[ImageRecord]], size: int | None
 ) -> tuple[dict[str, list[ImageRecord]], dict[str, list[ImageRecord]]]:
@@ -145,16 +130,14 @@ def sort_records(
     records: list[ImageRecord],
     sites: SiteList,
     learned: dict[str, float] | None = None,
-    dropped: list[ImageRecord] | None = None,
 ) -> dict[str, list[ImageRecord]]:
     """Drop wrong-gun images, assign sections, rank, and set `placement` on every kept record.
 
     Returns {section: ranked records} with all five sections present (maybe empty), in
-    SPEC order. Ties keep input order. The mainstream group is capped at MAINSTREAM_SHARE of
-    the board: the lowest-scoring mainstream images are removed and, if `dropped` is given,
-    appended to it.
+    SPEC order. Ties keep input order. Mainstream-group images (Pinterest ...) are never removed
+    but rank below every other site's image in every section, whatever their scores.
     """
-    out: dict[str, list[tuple[float, int, ImageRecord]]] = {name: [] for name in SECTIONS}
+    out: dict[str, list[tuple[bool, float, int, ImageRecord]]] = {name: [] for name in SECTIONS}
     for i, rec in enumerate(records):
         if not is_right_gun(rec.scores):
             rec.placement = None
@@ -162,28 +145,13 @@ def sort_records(
         section = assign_section(rec.scores)
         site = domain_score(rec.candidate.domain, sites, learned)
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
-        out[section].append((rank_score(rec.scores, section, site, size), i, rec))
-
-    main = [
-        (score, i, rec, name)
-        for name, items in out.items()
-        for score, i, rec in items
-        if candidate_is_mainstream(rec.candidate, sites)
-    ]
-    others = sum(len(items) for items in out.values()) - len(main)
-    keep = mainstream_allowance(others, len(main))
-    if keep < len(main):
-        main.sort(key=lambda t: (-t[0], t[1]))
-        for score, i, rec, name in main[keep:]:
-            out[name] = [t for t in out[name] if t[2] is not rec]
-            rec.placement = None
-            if dropped is not None:
-                dropped.append(rec)
+        main = candidate_is_mainstream(rec.candidate, sites)
+        out[section].append((main, rank_score(rec.scores, section, site, size), i, rec))
 
     board: dict[str, list[ImageRecord]] = {}
     for name in SECTIONS:
-        ranked = sorted(out[name], key=lambda t: (-t[0], t[1]))
-        for rank, (score, _, rec) in enumerate(ranked, start=1):
+        ranked = sorted(out[name], key=lambda t: (t[0], -t[1], t[2]))  # other sites first
+        for rank, (_, score, _, rec) in enumerate(ranked, start=1):
             rec.placement = Placement(section=name, rank=rank, score=round(score, 4))
-        board[name] = [rec for _, _, rec in ranked]
+        board[name] = [rec for *_, rec in ranked]
     return board

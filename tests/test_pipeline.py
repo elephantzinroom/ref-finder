@@ -301,7 +301,7 @@ def test_gather_passes_regional_hints_only_to_providers_that_take_them():
     assert Old.seen == [("x", None), ("y", "a.example")]
 
 
-# ---- mainstream group: duplicate preference and 5% cap, end to end ------------------------
+# ---- mainstream group: duplicate preference and ranking, end to end ------------------------
 
 def _noise_png(path, seed, size):
     import numpy as np
@@ -348,26 +348,25 @@ def test_pinterest_copy_loses_to_the_other_sites_copy_end_to_end(tmp_path):
     assert [r["domain"] for r in rows] == ["shop.example"]
 
 
-def test_mainstream_group_is_capped_at_five_percent_end_to_end(tmp_path):
+def test_mainstream_group_is_not_capped_end_to_end(tmp_path):
     items = []
     for i in range(20):
         f = tmp_path / f"shop{i}.jpg"
         _noise_png(f, 100 + i, (1500, 1000))
         items.append((f, f"shop{i}.example"))
-    for j, dom in enumerate(["pinterest.com", "i.imgur.com", "wallpapercave.com", "upload.wikimedia.org"]):
+    mains = ["pinterest.com", "i.imgur.com", "wallpapercave.com", "upload.wikimedia.org"]
+    for j, dom in enumerate(mains):
         f = tmp_path / f"main{j}.jpg"
         _noise_png(f, 500 + j, (1500, 1000))
-        items.append((f, dom))
+        items.insert(0, (f, dom))  # found first, still ranked last
     report = pipeline.run(
         "Glock 17", _image_provider(items), sites=config.load_sites(),
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=_score,
     )
-    assert report.capped_mainstream == 3  # 20 others -> one mainstream image may stay
-    assert report.placed == 21
+    assert report.placed == 24 and report.wrong_gun == 0
     rows = list(csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")))
-    main = [r for r in rows if r["domain"] in ("pinterest.com", "i.imgur.com", "wallpapercave.com",
-                                                "upload.wikimedia.org")]
-    assert len(main) == 1
+    assert [r["domain"] for r in rows[-4:]] == [r["domain"] for r in rows if r["domain"] in mains]
+    assert {r["domain"] for r in rows[-4:]} == set(mains)
 
 
 # ---- T35: board size, extra folder, funnel ---------------------------------------------------
@@ -409,9 +408,9 @@ def test_funnel_ends_on_the_board_count_and_is_written_next_to_it(tmp_path):
     assert "on the board" in text and "Biggest losses:" in text
 
 
-def test_wrong_gun_is_not_double_counted_with_the_mainstream_cap(tmp_path):
+def test_funnel_has_no_mainstream_cap_row_and_adds_up(tmp_path):
     items = []
-    for i in range(20):
+    for i in range(5):
         f = tmp_path / f"shop{i}.jpg"
         _noise_png(f, 100 + i, (1500, 1000))
         items.append((f, f"shop{i}.example"))
@@ -423,8 +422,8 @@ def test_wrong_gun_is_not_double_counted_with_the_mainstream_cap(tmp_path):
         "Glock 17", _image_provider(items), sites=config.load_sites(),
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=_score,
     )
-    assert report.capped_mainstream == 2 and report.wrong_gun == 0
-    assert report.funnel[-1].left == report.placed == 21
+    assert report.wrong_gun == 0 and report.funnel[-1].left == report.placed == 8
+    assert not any("mainstream" in s.label for s in report.funnel)
 
 
 def test_cli_board_flag_and_funnel_output(tmp_path, monkeypatch, capsys):

@@ -63,3 +63,14 @@ def test_no_credentials_or_contacts_in_the_bundled_data():
     text = DATA.read_text(encoding="utf-8").lower()
     for word in ("api_key", "apikey", "password", "token", "@gmail", "@protonmail", "mailto:"):
         assert word not in text, word
+
+
+def test_no_seed_is_in_the_mainstream_group():
+    """Mainstream sites are never queried (T27): not as seeds, not as listed sites."""
+    from wrf import config
+    from wrf.sites import is_mainstream
+
+    sites = config.load_sites()
+    for region in REGIONS["regions"].values():
+        for seed in region.get("seeds", []):
+            assert not is_mainstream(seed["domain"], sites), seed["domain"]

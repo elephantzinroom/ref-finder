@@ -33,6 +33,7 @@ class RunReport:
     pdfs: int = 0  # linked PDF documents downloaded to <output>/documents
     diagram_pages: int = 0  # drawing pages rendered from them (section Diagrams and manuals)
     yandex_copies: int = 0  # unreachable images recovered from Yandex's cached copy
+    deep: bool = False  # the Deeper search was on
     archive_gallery: int = 0  # files of gated sites taken from the shipped Web Archive index (archive_index.py)
     saved_pages: int = 0  # pages from the user's saved_pages folder / --page used for this run
     wayback: int = 0  # dead image links recovered from the Web Archive

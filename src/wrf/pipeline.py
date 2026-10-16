@@ -136,6 +136,7 @@ def run(
     learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
     board_size: int | None = None,  # None/0: no limit; extra images go to <out>/extra/
     expand_pages: bool | None = None,  # None = on, except for the offline fixtures
+    deep: bool = False,  # Deeper search: about 3x the searching, slow (long Crawl-delay) sites allowed
     saved_pages: list | None = None,  # files saved from the user's browser (--page); saved_pages/ is read too
     allow: Iterable[str] = (),  # filters switched off (filters.FILTERS): graphic, stock, blurry
     page_fetch=None,  # guard.Fetch for vetting learned domains (None: a polite real fetcher)
@@ -162,7 +163,10 @@ def run(
     report.filters_off = [f for f in filters.FILTERS if f in off]
     if "stock" in off:
         bl = bl.without_stock()
-    eff = effort.for_count(board_size)  # more pictures asked = more searching (never lower filters)
+    eff = effort.for_count(board_size, deep)
+    report.deep = deep
+    if deep:  # also download from sites that ask for a long Crawl-delay
+        download_kwargs = {**(download_kwargs or {}), "skip_over": None}  # more pictures asked = more searching (never lower filters)
     queries = regions.plan(
         gun, where, sites, eff.queries, regions_data,
         learned=learned.suggestions(store, sites, seeds),
@@ -266,7 +270,7 @@ def run(
     scored = stages.image_filters(scored, report, off)
 
     progress("sorting")
-    fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES)
+    fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
     if expand_pages:  # priority photographers' Commons files: read the credit on the file page
         report.priority_credits = credits.mark(scored, fetch_pages)
     board = sort_records(scored, sites)

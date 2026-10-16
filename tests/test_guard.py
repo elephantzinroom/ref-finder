@@ -243,3 +243,18 @@ def test_global_seed_domains_are_seeds_and_their_stored_blocks_are_ignored():
     assert {"digitaltmuseum.org", "digitaltmuseum.se", "digitaltmuseum.no", "osob.store"} <= seeds
     assert learned.is_seed("www.digitaltmuseum.se", seeds) and not learned.is_seed("example.com", seeds)
     assert not learned.eligible("digitaltmuseum.se", SITES, seeds)  # never learned, so never vetted or blocked
+
+
+def test_slow_sites_are_skipped_in_a_normal_run_and_waited_for_in_the_deep_search():
+    import httpx
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nCrawl-delay: 20\n")
+        return httpx.Response(200, text="<html>ok</html>", headers={"content-type": "text/html"})
+
+    slow = guard.PageFetcher(delay=1.0, transport=httpx.MockTransport(handler))
+    assert slow("https://slow.example/a") is None  # asks 20 s, a normal run does not wait that long
+    deep = guard.PageFetcher(delay=0.001, transport=httpx.MockTransport(handler), skip_over=None)
+    assert deep("https://slow.example/a") == "<html>ok</html>"  # the real wait is the Crawl-delay, capped at 30 s
+    assert "slow.example" not in deep._too_slow and "slow.example" in slow._too_slow

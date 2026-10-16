@@ -100,7 +100,8 @@ class YandexCopies:
 def recover(results: list[download.FetchResult], cache_dir: Path, yandex: YandexCopies | None = None,
             **kwargs) -> list[ImageRecord]:
     """Records for pictures that failed directly but came from Yandex's copy or the Web Archive."""
-    failed = [r for r in results if not r.ok and urlparse(r.candidate.image_url).scheme in ("http", "https")]
+    failed = [r for r in results if not r.ok and urlparse(r.candidate.image_url).scheme in ("http", "https")
+              and "skipped:" not in (r.error or "")]  # a skipped slow site is not a dead link
     out: list[ImageRecord] = []
     tries: list[Candidate] = []
     mapping: dict[str, Candidate] = {}

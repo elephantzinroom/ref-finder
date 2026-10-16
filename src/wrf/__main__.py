@@ -31,6 +31,11 @@ def build_parser() -> argparse.ArgumentParser:
         "Default: the choice saved in the window. Blurry images stay but rank last.",
     )
     parser.add_argument(
+        "--deep", action=argparse.BooleanOptionalAction, default=None,
+        help="Deeper search: about 3x the queries and result pages, up to 40 source pages (4 per site), forum threads of "
+        "8 pages, and slow sites (long Crawl-delay) allowed. Takes several minutes longer. Default: the saved window choice (off).",
+    )
+    parser.add_argument(
         "--page", action="append", default=None, metavar="FILE",
         help="a web page saved from your own browser (Ctrl+S, HTML only); its pictures and PDFs are used. "
         "Pages in the saved_pages folder that name the gun are used automatically.",
@@ -90,6 +95,8 @@ def print_report(r: RunReport) -> None:
     if r.expanded_pages or r.wayback:
         print(f"  page expansion: {funnel.expansion_line(r) or 'no page could be read.'}"
               f" {r.expanded_added} new pictures passed the checks; {r.wayback} dead links recovered from the Web Archive")
+    if r.deep:
+        print("  Deeper search: about 3x the queries and result pages, 4 source pages per site, slow sites allowed.")
     if r.filters_off:
         print("  " + filters.off_line(r.filters_off)
               + f" (kept: {r.graphic_kept} graphic, {r.blurry_kept} blurry on the board)")
@@ -128,6 +135,9 @@ def main(argv: list[str] | None = None) -> int:
         prefs = settings_mod.load()
         board_size = args.board if args.board is not None else prefs.board_size
         allow = args.allow if args.allow is not None else prefs.allow
+        deep = args.deep if args.deep is not None else prefs.deep
+        if deep:
+            print(f"  Deeper search is on: about {effort.extra_minutes(board_size)} more minutes", flush=True)
         frames, video_note = [], None
         if args.video:
             frames, video_note = collect_video_frames(args.gun, provider, progress)
@@ -137,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
             max_images=args.max,
             board_size=board_size,
             allow=allow,
+            deep=deep,
             saved_pages=args.page,
             score_fn=score_fn,
             extra_candidates=frames,

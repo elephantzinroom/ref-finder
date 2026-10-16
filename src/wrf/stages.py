@@ -56,12 +56,12 @@ def expand_pass(
     New pictures are filtered, downloaded, checked, de-duplicated against everything already
     scored, scored, and put through the same image filters. Counters on `report` add up.
     """
-    pages = expand.choose_pages(board, sites, bl, **({"limit": effort.expand_pages} if effort else {}))
+    pages = expand.choose_pages(board, sites, bl, **({"limit": effort.expand_pages, "per_domain": effort.per_domain} if effort else {}))
     if not pages and not extra_pdfs:
         return scored
     progress(f"expanding {len(pages)} source pages")
     pdf_urls: list[str] = list(extra_pdfs or [])  # PDFs linked from saved pages come first
-    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, **({"max_new": effort.max_new} if effort else {})) if pages else (0, [])
+    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, **({"max_new": effort.max_new, "thread_pages": effort.thread_pages, "budget": effort.budget} if effort else {})) if pages else (0, [])
     cands = [c for c in blocklist.filter_candidates(fullsize.upgrade(museums.full_size(found)), bl)[0]
              if c.image_url not in known_urls]  # known bigger versions first (museums, full-size rules)
     kwargs = download_kwargs or {}

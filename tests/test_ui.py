@@ -184,3 +184,27 @@ def test_summary_says_how_many_of_the_asked_count_were_found(tmp_path):
     r = pipeline.RunReport(gun="X", out_dir=tmp_path, sections={"side": 143}, board_size=200)
     r.pur_path = tmp_path / "x.pur"
     assert "Only 143 of the 200 asked for passed the filters" in ui.summary(r)
+
+
+def test_deeper_search_checkbox_is_off_by_default_remembered_and_passed_to_the_runner(app, tmp_path):
+    from wrf import settings
+
+    path = tmp_path / "settings.json"
+    seen = []
+
+    def runner(gun, progress, prefs):
+        seen.append(prefs.deep)
+        return pipeline.run(gun, FixturesProvider(), sites=SiteList(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
+                            score_fn=fixture_scorer(), deep=prefs.deep, progress=progress)
+
+    w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
+    assert not w.deep_box.isChecked() and w.deep_box.text() == "Deeper search"
+    w.deep_box.setChecked(True)
+    assert settings.load(path).deep is True and "more minutes" in w.deep_box.toolTip()
+    w.box.setText("Glock 17")
+    w.go.click()
+    assert not w.deep_box.isEnabled()  # locked while a search runs
+    assert wait_until(app, lambda: bool(seen) and w.go.isEnabled())
+    assert seen == [True]
+    again = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
+    assert again.deep_box.isChecked()

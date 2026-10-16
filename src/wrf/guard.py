@@ -108,8 +108,9 @@ class PageFetcher:
     """Polite one-page-at-a-time fetcher: robots.txt, per-host delay, size cap, timeout."""
 
     def __init__(self, delay: float = config.DOMAIN_DELAY, transport: httpx.BaseTransport | None = None,
-                 max_bytes: int = PAGE_BYTES):
-        self.delay, self.max_bytes = delay, max_bytes
+                 max_bytes: int = PAGE_BYTES, skip_over: float | None = config.LONG_CRAWL_DELAY):
+        self.delay, self.max_bytes, self.skip_over = delay, max_bytes, skip_over
+        self._too_slow: set[str] = set()  # hosts asking for more than `skip_over` seconds between requests
         self._last: dict[str, float] = {}
         self._robots: dict[str, RobotFileParser | None] = {}
         self._slowed: set[str] = set()  # hosts that answered 429 once (we waited and retried)
@@ -141,6 +142,8 @@ class PageFetcher:
                 asked = parser.crawl_delay(config.USER_AGENT)  # honoured, capped so one site cannot stall a run
                 if asked and self.delay:
                     self._crawl[host] = min(float(asked), MAX_CRAWL_DELAY)
+                    if self.skip_over is not None and float(asked) > self.skip_over:
+                        self._too_slow.add(host)  # only the Deeper search waits that long
             except httpx.HTTPError:
                 self._robots[host] = None  # unreachable: the page fetch will fail the same way
         parser = self._robots[host]
@@ -152,7 +155,7 @@ class PageFetcher:
         if not self._allowed(url):
             return DISALLOWED
         host = urlparse(url).netloc
-        if host in self._cooling:
+        if host in self._cooling or host in self._too_slow:
             return None  # this host already told us to slow down twice in this run
         try:
             self._wait(host)

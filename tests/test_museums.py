@@ -135,3 +135,14 @@ def test_is_open_and_credit_for_every_picked_museum():
         c = cand("https://x/a.jpg", page=f"https://{domain}/o/1", domain=domain)
         lic, credit = museums.attribution(c)
         assert lic and not museums.is_open(c) and credit, domain  # licence text + credit even when closed
+
+
+def test_downloads_from_slow_sites_are_skipped_unless_deep(tmp_path):
+    from wrf import download
+
+    c = Candidate("https://forum.guns.ru/a.jpg", None, "forum.guns.ru", None, None, "t")
+    t = httpx.MockTransport(lambda r: httpx.Response(200, content=b"x", headers={"content-type": "image/jpeg"}))
+    skipped = download.fetch_all([c], tmp_path / "a", delay=1.0, transport=t, skip_over=10.0)
+    assert not skipped[0].ok and "Crawl-delay" in skipped[0].error
+    assert download.DomainThrottle(1.0, 10.0).too_slow("forum.guns.ru") and not download.DomainThrottle(1.0).too_slow("forum.guns.ru")
+    assert not download.DomainThrottle(1.0, 10.0).too_slow("shop.example")

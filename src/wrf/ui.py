@@ -87,7 +87,8 @@ def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Se
     from wrf.__main__ import make_provider
 
     provider, score_fn = make_provider("searxng")
-    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, progress=progress)
+    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, deep=prefs.deep,
+               progress=progress)
 
 
 class Worker(QThread):
@@ -125,6 +126,9 @@ class MainWindow(QWidget):
         self.box.setPlaceholderText("Type a gun name, e.g. Glock 17 Gen 4")
         self.go = QPushButton("Go")
         self.go.setDefault(True)
+        self.deep_box = QCheckBox("Deeper search")  # third deliberate option (DECISIONS): slower, about 3x the searching
+        self.deep_box.setChecked(self.prefs.deep)
+        self.deep_box.toggled.connect(self._deep_toggled)
         self.bar = QProgressBar()
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
@@ -169,6 +173,7 @@ class MainWindow(QWidget):
 
         row = QHBoxLayout()
         row.addWidget(self.box, 1)
+        row.addWidget(self.deep_box)
         row.addWidget(self.go)
         layout = QVBoxLayout(self)
         layout.addLayout(row)
@@ -203,9 +208,9 @@ class MainWindow(QWidget):
         self._save_prefs()
         self._set_busy(True)
         self.bar.setValue(0)
-        self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size)} min)")
+        self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()
-        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow)))
+        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
@@ -230,6 +235,16 @@ class MainWindow(QWidget):
         self._show_board_size(self._count())
         self._save_prefs()
 
+    def _show_deep_hint(self) -> None:
+        self.deep_box.setToolTip(
+            f"About 3x the searching and more pages per site, also slow sites. Expect about "
+            f"{effort.extra_minutes(self._count())} more minutes. No logins, keys or bot-check workarounds."
+        )
+
+    def _deep_toggled(self, on: bool) -> None:
+        self._show_deep_hint()
+        self._save_prefs()
+
     def _max_toggled(self, on: bool) -> None:
         self.spin.setEnabled(not on)
         self.slider.setEnabled(not on)
@@ -237,6 +252,8 @@ class MainWindow(QWidget):
         self._save_prefs()
 
     def _show_board_size(self, value: int) -> None:
+        if hasattr(self, "deep_box"):
+            self._show_deep_hint()
         if value == 0:
             self.slider_label.setText("Images on the board: Max (everything that passes the filters)")
         else:
@@ -244,6 +261,7 @@ class MainWindow(QWidget):
 
     def _save_prefs(self, *_) -> None:
         self.prefs.board_size = self._count()
+        self.prefs.deep = self.deep_box.isChecked()
         self.prefs.allow = [n for n, c in self.filter_checks.items() if not c.isChecked()]
         try:
             settings.save(self.prefs, self._settings_path)
@@ -281,6 +299,7 @@ class MainWindow(QWidget):
         self.slider.setEnabled(not busy and not self.max_box.isChecked())
         self.spin.setEnabled(not busy and not self.max_box.isChecked())
         self.max_box.setEnabled(not busy)
+        self.deep_box.setEnabled(not busy)
         for check in self.filter_checks.values():
             check.setEnabled(not busy)
 

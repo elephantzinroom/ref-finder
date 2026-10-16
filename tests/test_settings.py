@@ -13,7 +13,7 @@ def test_round_trip_and_bad_files(tmp_path):
     path = tmp_path / "sub" / "settings.json"
     settings.save(settings.Settings(90), path)
     assert settings.load(path).board_size == 90
-    assert json.loads(path.read_text(encoding="utf-8")) == {"board_size": 90, "allow": []}
+    assert json.loads(path.read_text(encoding="utf-8")) == {"board_size": 90, "allow": [], "deep": False}
     assert settings.load(tmp_path / "missing.json").board_size == 60
     path.write_text("{broken", encoding="utf-8")
     assert settings.load(path).board_size == 60

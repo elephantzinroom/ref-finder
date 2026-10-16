@@ -73,3 +73,36 @@ def test_run_asks_the_provider_for_more_with_a_bigger_count(tmp_path):
         else:
             big = (len(asked), asked[0])
     assert big[0] > small[0] and big[1][0] > small[1][0]
+
+
+# ---- Deeper search --------------------------------------------------------------------------------
+
+def test_deep_search_triples_the_searching_and_digs_further():
+    n, d = effort.for_count(60), effort.for_count(60, deep=True)
+    assert d.queries == n.queries * 3 and d.pages == n.pages * 3 and d.per_query == n.per_query * 3
+    assert d.expand_pages == 40 and d.per_domain == 4 and d.thread_pages == 8 and d.deep and not n.deep
+    assert n.per_domain == 2 and n.thread_pages == 3
+    assert d.budget > n.budget and d.max_new > n.max_new
+    assert effort.for_count(0, deep=True).queries <= effort.DEEP_QUERIES_CEILING
+
+
+def test_deep_search_shows_the_extra_time():
+    assert effort.estimate_minutes(60, True) > effort.estimate_minutes(60)
+    assert effort.extra_minutes(60) == effort.estimate_minutes(60, True) - effort.estimate_minutes(60) >= 1
+
+
+def test_deep_is_off_by_default_remembered_and_changes_the_plan(tmp_path):
+    from wrf import settings
+    from wrf.origin import Origin
+
+    assert settings.Settings().deep is False
+    path = tmp_path / "s.json"
+    settings.save(settings.Settings(60, [], True), path)
+    assert settings.load(path).deep is True
+    path.write_text('{"deep": "yes please"}', encoding="utf-8")
+    assert settings.load(path).deep is True  # any truthy value; a damaged file gives the defaults below
+    path.write_text("{broken", encoding="utf-8")
+    assert settings.load(path).deep is False
+    reg = load_regions()
+    q = lambda deep: regions.plan("X", Origin("g", "both"), SiteList(), effort.for_count(60, deep).queries, reg)  # noqa: E731
+    assert len(q(True)) == 3 * len(q(False))

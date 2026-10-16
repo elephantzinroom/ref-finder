@@ -70,8 +70,9 @@ def cached_path(url: str, cache_dir: Path) -> Path | None:
 class DomainThrottle:
     """Make sure requests to one host are at least `delay` seconds apart."""
 
-    def __init__(self, delay: float):
+    def __init__(self, delay: float, skip_over: float | None = None):
         self.delay = delay
+        self.skip_over = skip_over  # hosts that need a longer delay than this are not downloaded from
         self._overrides: dict[str, float] | None = None
         self._locks: dict[str, asyncio.Lock] = {}
         self._last: dict[str, float] = {}
@@ -87,6 +88,9 @@ class DomainThrottle:
         h = host.lower()
         extra = max((v for k, v in self._overrides.items() if h == k or h.endswith("." + k)), default=0.0)
         return max(self.delay, extra)
+
+    def too_slow(self, host: str) -> bool:
+        return self.skip_over is not None and self._delay_for(host) > self.skip_over
 
     async def wait(self, host: str) -> None:
         lock = self._locks.setdefault(host, asyncio.Lock())
@@ -166,6 +170,8 @@ async def _fetch_one(
             return FetchResult(cand, path=_copy_local(url, cache_dir, max_bytes))
         if scheme not in ("http", "https"):
             raise ValueError(f"unsupported URL scheme {scheme!r}")
+        if throttle.too_slow(urlparse(url).hostname or ""):
+            raise ValueError("skipped: the site asks for a long Crawl-delay (only the Deeper search waits that long)")
         async with sem:
             await throttle.wait(urlparse(url).hostname or "")
             try:
@@ -191,9 +197,10 @@ async def fetch_all_async(
     max_bytes: int = config.MAX_BYTES,
     concurrency: int = 8,
     transport: httpx.AsyncBaseTransport | None = None,
+    skip_over: float | None = config.LONG_CRAWL_DELAY,
 ) -> list[FetchResult]:
     cache_dir.mkdir(parents=True, exist_ok=True)
-    throttle = DomainThrottle(delay)
+    throttle = DomainThrottle(delay, skip_over)
     sem = asyncio.Semaphore(concurrency)
     async with httpx.AsyncClient(
         headers={"User-Agent": config.USER_AGENT},

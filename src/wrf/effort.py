@@ -15,6 +15,7 @@ from wrf import config
 DEFAULT_COUNT = 60  # the effort of the normal run (12 queries)
 CEILING_COUNT = 1000  # counts above this (and Max) search as hard as it
 MAX_QUERIES_CEILING = 36
+DEEP_QUERIES_CEILING = 60
 
 
 @dataclass(frozen=True)
@@ -25,15 +26,19 @@ class Effort:
     expand_pages: int  # source pages dug into (page expansion)
     max_new: int  # pictures taken from those pages
     upgrades: int  # source pages followed to find full-size originals
+    per_domain: int = 2  # source pages dug into per site
+    thread_pages: int = 3  # forum thread pages followed
+    budget: float = 90.0  # seconds spent reading source pages
+    deep: bool = False  # the Deeper search: also sites that ask for a long Crawl-delay
 
 
-def for_count(count: int | None) -> Effort:
-    """Effort for a requested count; None = the default run, 0 = Max."""
+def for_count(count: int | None, deep: bool = False) -> Effort:
+    """Effort for a requested count; None = the default run, 0 = Max. `deep` = the Deeper search option."""
     n = DEFAULT_COUNT if count is None else (CEILING_COUNT if count <= 0 else min(count, CEILING_COUNT))
     extra = max(0, n - DEFAULT_COUNT)
     queries = min(MAX_QUERIES_CEILING, config.MAX_QUERIES + extra // 40)
     per_query = 50 if n <= 100 else 100 if n <= 300 else 150
-    return Effort(
+    base = Effort(
         queries=queries,
         per_query=per_query,
         pages=min(8, max(3, math.ceil(per_query / 20))),
@@ -41,14 +46,35 @@ def for_count(count: int | None) -> Effort:
         max_new=min(600, 150 + extra // 2),
         upgrades=min(60, config.MAX_UPGRADES + extra // 25),
     )
+    if not deep:
+        return base
+    return Effort(  # about three times the searching, up to 40 pages (4 per site), threads of 8 pages
+        queries=min(DEEP_QUERIES_CEILING, base.queries * 3),
+        per_query=min(300, base.per_query * 3),
+        pages=min(12, base.pages * 3),
+        expand_pages=40,
+        max_new=min(900, base.max_new * 2),
+        upgrades=min(80, base.upgrades * 2),
+        per_domain=4,
+        thread_pages=8,
+        budget=600.0,
+        deep=True,
+    )
 
 
-def estimate_minutes(count: int | None) -> int:
+def estimate_minutes(count: int | None, deep: bool = False) -> int:
     """A rough time for the whole run in whole minutes (searching is polite and slow)."""
-    e = for_count(count)
+    e = for_count(count, deep)
     n = DEFAULT_COUNT if count is None else (CEILING_COUNT if count <= 0 else count)
     seconds = 90 + 14 * e.queries + 0.8 * n + 2 * e.expand_pages
+    if deep:  # long threads and slow sites: every extra page costs its Crawl-delay
+        seconds += 6 * e.expand_pages * e.thread_pages
     return max(1, round(seconds / 60))
+
+
+def extra_minutes(count: int | None) -> int:
+    """How many minutes longer the Deeper search takes than a normal run of the same count."""
+    return max(1, estimate_minutes(count, True) - estimate_minutes(count, False))
 
 
 def count_line(board_size: int | None, placed: int, extra: int) -> str:

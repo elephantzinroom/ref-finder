@@ -21,10 +21,12 @@ MAX_BOARD_SIZE = 1000  # 0 = Max (everything that passes the filters)
 class Settings:
     board_size: int = DEFAULT_BOARD_SIZE  # images on the board; the rest go to the "extra" folder
     allow: list[str] = field(default_factory=list)  # filters switched OFF (filters.FILTERS); all on by default
+    deep: bool = False  # Deeper search (effort.py): about 3x the searching, slower sites allowed; off by default
 
     def clamp(self) -> "Settings":
         size = int(self.board_size)
         self.board_size = 0 if size <= 0 else max(MIN_BOARD_SIZE, min(MAX_BOARD_SIZE, size))
+        self.deep = bool(self.deep)
         self.allow = [f for f in filters.FILTERS if f in set(self.allow or ())]
         return self
 
@@ -35,7 +37,7 @@ def load(path: Path | None = None) -> Settings:
         data = json.loads((path or config.SETTINGS_FILE).read_text(encoding="utf-8"))
         allow = data.get("allow", [])
         allow = [str(a) for a in allow] if isinstance(allow, list) else []
-        return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE)), allow=allow).clamp()
+        return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE)), allow=allow, deep=bool(data.get("deep", False))).clamp()
     except (OSError, ValueError, TypeError, AttributeError):
         return Settings()
 

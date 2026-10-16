@@ -23,7 +23,9 @@ from wrf.config import SiteList
 from wrf.models import Candidate
 
 PAGE_BYTES = 400 * 1024  # default cap per page
+GAME_HITS = 2  # game / render words in the title, description and headings (one stray "3D models" is fine)
 BODY_HITS = 3  # airsoft words in the page body (outside title/description/headings) that trip it
+MAX_CRAWL_DELAY = 10.0  # seconds; longer Crawl-delay values are shortened to this
 DISALLOWED = object()  # fetch result: robots.txt forbids the page (we then trust the image text only)
 
 Fetch = Callable[[str], "str | object | None"]
@@ -80,7 +82,7 @@ def page_trips(html: str, bl: blocklist.Blocklist | None = None) -> str | None:
     head = " ".join([parser.title, parser.description, " ".join(parser.headings)])
     if blocklist.text_blocked(head, bl):
         return "airsoft/replica words in the page title or headings"
-    if blocklist.game_text_reason(head, bl):
+    if blocklist.game_text_reason(head, bl, min_hits=GAME_HITS):
         return "video game / 3D render words in the page title or headings"
     hits, allowed = blocklist.term_hits(" ".join(parser.body), bl)
     if hits >= BODY_HITS and allowed == 0:
@@ -107,6 +109,7 @@ class PageFetcher:
         self.delay, self.max_bytes = delay, max_bytes
         self._last: dict[str, float] = {}
         self._robots: dict[str, RobotFileParser | None] = {}
+        self._crawl: dict[str, float] = {}  # host -> Crawl-delay from its robots.txt (seconds)
         self._client = httpx.Client(
             headers={"User-Agent": config.USER_AGENT},
             timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
@@ -115,8 +118,9 @@ class PageFetcher:
         )
 
     def _wait(self, host: str) -> None:
-        gap = self._last.get(host, 0.0) + self.delay - time.monotonic()
-        if gap > 0 and self.delay:
+        delay = max(self.delay, self._crawl.get(host, 0.0))
+        gap = self._last.get(host, 0.0) + delay - time.monotonic()
+        if gap > 0 and delay:
             time.sleep(gap)
         self._last[host] = time.monotonic()
 
@@ -129,6 +133,9 @@ class PageFetcher:
                 r = self._client.get(f"{urlparse(url).scheme}://{host}/robots.txt")
                 parser.parse(r.text.splitlines() if r.status_code == 200 else [])
                 self._robots[host] = parser
+                asked = parser.crawl_delay(config.USER_AGENT)  # honoured, capped so one site cannot stall a run
+                if asked and self.delay:
+                    self._crawl[host] = min(float(asked), MAX_CRAWL_DELAY)
             except httpx.HTTPError:
                 self._robots[host] = None  # unreachable: the page fetch will fail the same way
         parser = self._robots[host]

@@ -153,10 +153,16 @@ def game_reason(hosts, text: str, bl: Blocklist) -> str | None:
     return None
 
 
-def game_text_reason(text: str, bl: Blocklist | None = None) -> str | None:
-    """GAME_TEXT if free text (e.g. a page's visible text) is about games/renders, else None."""
+def game_hits(text: str, bl: Blocklist | None = None) -> int:
+    """How many game / render words free text (e.g. a page's title and headings) contains."""
     bl = bl or load()
-    return GAME_TEXT if any(p.search(text.casefold()) for p in bl.game_terms) else None
+    flat = text.casefold()
+    return sum(len(p.findall(flat)) for p in bl.game_terms)
+
+
+def game_text_reason(text: str, bl: Blocklist | None = None, min_hits: int = 1) -> str | None:
+    """GAME_TEXT if free text is about games/renders (at least `min_hits` words), else None."""
+    return GAME_TEXT if game_hits(text, bl) >= min_hits else None
 
 
 def term_hits(text: str, bl: Blocklist | None = None) -> tuple[int, int]:

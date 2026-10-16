@@ -21,6 +21,7 @@ from wrf import (
     funnel,
     guard,
     learned,
+    museums,
     originals,
     pur,
     regions,
@@ -132,12 +133,12 @@ def run(
         store_path = (cache_dir or config.CACHE_DIR) / "learned_sites.json"
     store = learned.load(store_path) if store_path else learned.Store()
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
-    bl = blocklist.load().with_blocked(store.blocked)
+    seeds = learned.all_seeds(regions_data)
+    bl = blocklist.load().with_blocked(d for d in store.blocked if not learned.is_seed(d, seeds))
     off = frozenset(allow or ())  # filters the user switched off
     report.filters_off = [f for f in filters.FILTERS if f in off]
     if "stock" in off:
         bl = bl.without_stock()
-    seeds = learned.all_seeds(regions_data)
     queries = regions.plan(
         gun, where, sites, config.MAX_QUERIES, regions_data,
         learned=learned.suggestions(store, sites, seeds),
@@ -155,6 +156,7 @@ def run(
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
+    per_query = [museums.full_size(lst) for lst in per_query]  # open museum photos: the 4000 px version
     for n, lst in enumerate(per_query):
         per_query[n], counts = blocklist.filter_candidates(lst, bl)
         report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)

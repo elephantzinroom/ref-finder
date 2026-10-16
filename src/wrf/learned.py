@@ -202,5 +202,14 @@ def suggestions(
 
 
 def all_seeds(regions: dict) -> set[str]:
-    return {s["domain"] for r in regions.get("regions", {}).values() for s in r.get("seeds", [])}
+    """Verified seed domains of every region, plus the global ones (museums) and their sister domains."""
+    out = {s["domain"] for r in regions.get("regions", {}).values() for s in r.get("seeds", [])}
+    for g in regions.get("global_seeds", []):
+        out |= {g["domain"], *g.get("also", [])}
+    return out
+
+
+def is_seed(domain: str, seeds: set[str]) -> bool:
+    d = normalise(domain)
+    return any(d == s or d.endswith("." + s) for s in seeds)
 

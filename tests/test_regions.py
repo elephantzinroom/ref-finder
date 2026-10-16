@@ -141,7 +141,7 @@ def test_high_sites_are_limited_so_regions_still_get_budget():
 def test_summary_counts_global_and_regional():
     q = regions.plan("AK-74", origin("eastern"), TWO_HIGH, 12, REGIONS)
     by = regions.summary(q)
-    assert by["global"] == 1 + 2 + 3 and sum(by.values()) == len(q)
+    assert by["global"] == 1 + 2 + 3 + 1 and sum(by.values()) == len(q)
 
 
 def test_engines_named_in_regions_exist_in_the_searxng_settings():
@@ -238,3 +238,20 @@ def test_local_name_uses_the_first_language_the_table_knows():
     assert regions.local_name("Zastava M70", region, origin_in("RS", hr="Zastava M70 hr", sr="Застава")) == "Zastava M70 hr"
     assert regions.local_name("Zastava M70", region, origin_in("RS")) == "Zastava M70"
     assert regions.local_name("X", region, None) == "X"
+
+
+# ---- T32: museums as a global seed ---------------------------------------------------------------
+
+def test_digitaltmuseum_is_a_verified_global_seed_queried_after_the_detail_queries():
+    seeds = REGIONS["global_seeds"]
+    assert [s["domain"] for s in seeds] == ["digitaltmuseum.org"] and seeds[0]["verified"] is True
+    q = regions.plan("Luger P08", origin("western"), TWO_HIGH, 12, REGIONS)
+    museum = [x for x in q if x.site == "digitaltmuseum.org"]
+    assert len(museum) == 1 and museum[0].kind == "seed" and museum[0].region == "" and museum[0].text == "Luger P08"
+    kinds = [x.kind for x in q]
+    assert kinds.index("seed") > max(i for i, k in enumerate(kinds) if k == "detail")
+
+
+def test_no_museum_query_when_the_budget_is_tiny():
+    for budget in (1, 2, 3):
+        assert not any(x.site == "digitaltmuseum.org" for x in regions.plan("X", origin("both"), NO_SITES, budget, REGIONS))

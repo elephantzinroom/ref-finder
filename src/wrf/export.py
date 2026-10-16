@@ -11,11 +11,13 @@ import re
 import shutil
 from pathlib import Path
 
+from wrf import museums
 from wrf.models import ImageRecord
 from wrf.sorter import SECTIONS
 
 CSV_COLUMNS = [
     "file", "section", "rank", "score", "image_url", "page_url", "domain", "video_url", "timestamp",
+    "license", "credit",
 ]  # video_url + timestamp (seconds) are filled only for frames taken from a video
 
 
@@ -65,6 +67,7 @@ def export_folders(
             shutil.copyfile(src, out_dir / rel)
             cand = rec.candidate
             is_frame = cand.timestamp is not None
+            licence, credit = museums.attribution(cand)
             rows.append(
                 {
                     "file": rel.as_posix(),
@@ -76,6 +79,8 @@ def export_folders(
                     "domain": cand.domain,
                     "video_url": cand.page_url if is_frame else "",
                     "timestamp": round(cand.timestamp, 1) if is_frame else "",
+                    "license": licence,
+                    "credit": credit,
                 }
             )
     return rows

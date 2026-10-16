@@ -155,6 +155,10 @@ def plan(
     n_detail = min(len(config.DETAIL_TERMS), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
     queries += [Query(f"{gun} {t}", kind="detail") for t in config.DETAIL_TERMS[:n_detail]]
     left -= n_detail
+    verified_global = [g for g in regions.get("global_seeds", []) if g.get("verified")]
+    n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
+    queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
+    left -= n_global
 
     # regional slots: reserve the leftover user sites only when they would otherwise be starved
     shares = regions.get("routing", {}).get((origin.bloc if origin else "both"), None) \

@@ -224,3 +224,22 @@ def test_shop_with_innocent_image_titles_is_blocked_then_dropped_next_run(tmp_pa
 
     second = pipeline.run("Glock 17", Provider(), page_fetch=fetch, **common)
     assert second.placed == 0 and second.blocked_text == 4  # its images are dropped from now on
+
+
+# ---- T32: museums are seeds, game words need two hits -------------------------------------------
+
+def test_one_stray_3d_model_mention_does_not_condemn_a_page_but_two_game_words_do():
+    museum = "<title>DigitaltMuseum</title><meta name='description' content='Photographs, objects and 3D models.'>"
+    assert guard.page_trips(museum) is None
+    gamey = "<title>Pistol 3D model for Unity</title><h1>Download the game asset</h1>"
+    assert "video game" in guard.page_trips(gamey)
+
+
+def test_global_seed_domains_are_seeds_and_their_stored_blocks_are_ignored():
+    from wrf import learned
+    from wrf.origin import load_regions
+
+    seeds = learned.all_seeds(load_regions())
+    assert {"digitaltmuseum.org", "digitaltmuseum.se", "digitaltmuseum.no", "osob.store"} <= seeds
+    assert learned.is_seed("www.digitaltmuseum.se", seeds) and not learned.is_seed("example.com", seeds)
+    assert not learned.eligible("digitaltmuseum.se", SITES, seeds)  # never learned, so never vetted or blocked

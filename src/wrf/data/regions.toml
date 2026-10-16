@@ -463,3 +463,19 @@ he = ["תמונות פרטים", "פירוק", "סימונים", "סקירה ת�
 ja = ["詳細 写真", "分解", "刻印", "レビュー 写真"]
 ko = ["상세 사진", "분해", "각인", "리뷰 사진"]
 
+# Museum collections searched in EVERY run (T32), by the English gun name plus the domain, after the
+# detail queries. Verified 2026-10-16: robots.txt allows object pages (Crawl-delay 5 is honoured, /search/
+# and /api/ are not used), photos up to 4000 px, CC BY 4.0 on most objects.
+[[global_seeds]]
+domain = "digitaltmuseum.org"
+verified = true
+also = ["digitaltmuseum.se", "digitaltmuseum.no", "dimu.org"]  # sister domains: never learned, never blocked
+note = "Swedish and Norwegian museums (Armemuseum, Forsvarshistorisk museum ...): several photos per object, full-size CC BY downloads"
+
+# Open licences, shown in sources.csv (domain or any subdomain). Check the object page for exceptions.
+[licenses]
+"digitaltmuseum.org" = "CC BY 4.0 (most objects; see the object page)"
+"digitaltmuseum.se" = "CC BY 4.0 (most objects; see the object page)"
+"digitaltmuseum.no" = "CC BY 4.0 (most objects; see the object page)"
+"ems.dimu.org" = "CC BY 4.0 (most objects; see the object page)"
+

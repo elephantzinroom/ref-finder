@@ -265,3 +265,26 @@ def test_home_region_searches_its_best_seed_before_the_local_engine():
     assert dach[0].kind == "seed" and dach[0].site == "swisswaffen.com" and dach[0].text == "Sturmgewehr 57"
     other = [x for x in regions.plan("Stgw 57", origin_in("US"), NO_SITES, 12, REGIONS) if x.region == "dach"]
     assert not other or other[0].kind == "local"  # a foreign gun keeps the local engine first
+
+
+# ---- section 14: Yandex and Google/Startpage for every gun --------------------------------------------
+
+def global_engines(bloc):
+    q = regions.plan("Glock 17", origin(bloc), TWO_HIGH, 12, REGIONS)
+    return [x.engines for x in q if not x.region and x.kind in ("site", "detail", "seed")]
+
+
+def test_every_gun_gets_both_yandex_and_google_with_the_blocs_favourite_ahead():
+    for bloc in ("eastern", "western", "both"):
+        engines = global_engines(bloc)
+        assert regions.YANDEX in engines and regions.GOOGLE in engines, bloc
+    east, west = global_engines("eastern"), global_engines("western")
+    assert east.count(regions.YANDEX) > east.count(regions.GOOGLE)
+    assert west.count(regions.GOOGLE) > west.count(regions.YANDEX)
+    assert east[0] == regions.YANDEX and west[0] == regions.GOOGLE
+
+
+def test_the_first_plain_query_and_regional_queries_keep_their_own_engines():
+    q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
+    assert q[0].engines is None and q[0].kind == "plain"
+    assert any(x.region == "ru" and x.engines == "yandex images" for x in q)

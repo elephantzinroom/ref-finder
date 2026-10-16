@@ -7,6 +7,7 @@ from pathlib import Path
 
 from wrf import (blocklist, checks, dedupe, documents, download, expand, fakes, fullsize, games, guard, layout,
                  museums, safety)
+from wrf import recover
 from wrf.config import SiteList
 from wrf.models import ImageRecord
 from wrf.sites import candidate_is_mainstream
@@ -45,6 +46,7 @@ def expand_pass(
     known_urls: set[str],
     out_dir: Path | None = None,
     effort=None,
+    yandex=None,
     download_kwargs: dict | None = None,
     progress: Callable[[str], None] = lambda msg: None,
 ) -> list[ImageRecord]:
@@ -67,7 +69,7 @@ def expand_pass(
     if cands:
         progress(f"downloading {len(cands)} images from expanded pages")
         results = download.fetch_all(cands, images_dir, **kwargs)
-        records = download.to_records(results) + expand.repair(results, images_dir, **polite)
+        records = download.to_records(results) + recover.recover(results, images_dir, yandex, **polite)
         kept, _ = checks.basic(records, keep_blurry="blurry" in off)
     diagrams: list[ImageRecord] = []
     if pdf_urls and out_dir is not None:

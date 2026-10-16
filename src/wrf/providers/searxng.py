@@ -79,9 +79,12 @@ class SearXNGProvider:
         )
 
     def _page(self, q: str, pageno: int, engines: str | None = None, language: str | None = None) -> dict:
-        params = {"q": q, "categories": "images", "format": "json", "pageno": pageno}
+        params = {"q": q, "format": "json", "pageno": pageno}
         if engines or self.engines:
+            # Named engines ONLY: with `categories` SearXNG would add the named engines to all default ones
             params["engines"] = engines or self.engines
+        else:
+            params["categories"] = "images"
         if language or self.language:
             params["language"] = language or self.language
         try:
@@ -117,6 +120,10 @@ class SearXNGProvider:
         out: list[Candidate] = []
         for pageno in range(1, (pages or self.max_pages) + 1):
             data = self._page(q, pageno, engines, language)
+            if pageno == 1 and (engines or self.engines) and not data.get("results"):
+                # the named engines are suspended or empty: fall back to the default engines for this query
+                log.warning("engines %s returned nothing for %r; using the default engines", engines or self.engines, q)
+                data = self._page(q, pageno, "", language)
             for engine, reason in data.get("unresponsive_engines", []):
                 log.warning("SearXNG engine %s did not answer: %s", engine, reason)
             fresh = [c for c in parse_results(data, self.name) if c.image_url not in seen]

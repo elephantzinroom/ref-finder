@@ -62,7 +62,7 @@ def test_search_sends_expected_params_and_site_filter():
     cands = p.search("Glock 17", site="smugmug.com")
     assert len(cands) == 3
     assert seen[0]["q"] == "Glock 17 smugmug.com"  # domain as keyword, not the site: operator
-    assert seen[0]["categories"] == "images"
+    assert "categories" not in seen[0]  # named engines only (categories would add all default engines)
     assert seen[0]["format"] == "json"
     assert seen[0]["engines"] == "yandex images"
     assert seen[0]["language"] == "ru"

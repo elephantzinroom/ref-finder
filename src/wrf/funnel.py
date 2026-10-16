@@ -38,6 +38,7 @@ def build(report) -> list[Step]:
     sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show
     drop("cut by the --max limit", max(0, left - sent) if sent is not None else 0)
     drop("download failed", _n(report, "download_failed"))
+    drop("added: Yandex copies of unreachable images", -_n(report, "yandex_copies"))
     drop("added: Web Archive copies of dead image links", -_n(report, "wayback"))
     drop("too small after download", int(dropped.get("small", 0)))
     drop("blurry", int(dropped.get("blurry", 0)))

@@ -27,6 +27,7 @@ from wrf import (
     museums,
     originals,
     pur,
+    recover,
     regions,
     stages,
 )
@@ -204,9 +205,13 @@ def run(
     if expand_pages is None:  # offline fixtures have made-up page URLs: never fetch them
         expand_pages = getattr(provider, "name", "") != "fixtures"
     polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
+    yandex = None
     if expand_pages:  # dead image links: one try at the Web Archive copy
-        repaired = expand.repair(results, images_dir, **polite)
-        report.wayback, records = len(repaired), records + repaired
+        yandex = recover.YandexCopies()  # one budget of Yandex lookups for the whole run
+        repaired = recover.recover(results, images_dir, yandex, **polite)
+        report.wayback = sum(1 for r in repaired if r.candidate.via == "archive")
+        report.yandex_copies = sum(1 for r in repaired if r.candidate.via == "yandex")
+        records += repaired
 
     progress("checking quality")
     kept, dropped = checks.basic(records, keep_blurry="blurry" in off)
@@ -253,7 +258,7 @@ def run(
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
             score_fn=score_fn, fetch=fetch_pages,
-            effort=eff, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
+            effort=eff, yandex=yandex, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
         board = sort_records(scored, sites)
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())

@@ -20,6 +20,8 @@ class Candidate:
     title: str = ""  # the result's title, used by the text filters
     region: str = ""  # region of the planner query that found it ("" = a global query)
     fallback_url: str = ""  # the original URL when image_url was rewritten to a bigger version (fullsize.py)
+    original_url: str = ""  # the search result's image URL when the picture came from a copy (recover.py)
+    via: str = ""  # how it was fetched when not the normal way: "yandex" | "archive" (sources.csv fetched_via)
     credit: str = ""  # priority photographer found on the file page (credits.py), e.g. "Vitaly V. Kuzmin"
 
 

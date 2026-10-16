@@ -316,3 +316,23 @@ def test_cjk_game_and_render_words():
 def test_latin_terms_still_need_whole_words_after_the_cjk_change():
     assert blocklist.check(cand(title="Cosplayer Glock")) is None
     assert blocklist.check(cand(title="Glock 17 cosplay")) == blocklist.AIRSOFT_TEXT
+
+
+# ---- section 14: photographer credits and shop logos are not stock watermarks ---------------------
+
+@pytest.mark.parametrize("title, image", [
+    ("AK-74M with a 40 mm grenade launcher. Photo (c) Vitaly V. Kuzmin", "https://upload.wikimedia.org/a/ak-74m_vitaly-kuzmin.jpg"),
+    ("Glock 17 - photo by John Smith", "https://shop.example/photo-by-john-smith/glock17_credit.jpg"),
+    ("CBM Cold Bore Miracle Mosin Nagant", "https://cbm.example/gallery/cold-bore-miracle-logo-corner.jpg"),
+    ("M1 Garand copyright 2019 museum", "https://museum.example/copyright/garand.jpg"),
+])
+def test_corner_credits_and_brand_logos_are_not_blocked(title, image):
+    assert blocklist.check(cand(image=image, title=title, page="https://example.org/gun", domain="example.org")) is None
+
+
+@pytest.mark.parametrize("image", [
+    "https://img.example/gun-watermark-large.jpg", "https://img.example/preview/gun.jpg",
+    "https://img.example/stock-photo-gun.jpg", "https://cdn.example/wm/gun.jpg",
+])
+def test_stock_style_watermarked_previews_are_still_blocked(image):
+    assert blocklist.check(cand(image=image)) == blocklist.WATERMARK

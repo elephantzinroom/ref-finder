@@ -17,7 +17,7 @@ from wrf.sorter import SECTIONS
 
 CSV_COLUMNS = [
     "file", "section", "rank", "score", "image_url", "page_url", "domain", "video_url", "timestamp",
-    "license", "credit",
+    "license", "credit", "fetched_via",
 ]  # video_url + timestamp (seconds) are filled only for frames taken from a video
 
 
@@ -74,13 +74,14 @@ def export_folders(
                     "section": label,
                     "rank": rec.placement.rank,
                     "score": rec.placement.score,
-                    "image_url": cand.image_url,
+                    "image_url": cand.original_url or cand.image_url,
                     "page_url": cand.page_url or "",
                     "domain": cand.domain,
                     "video_url": cand.page_url if is_frame else "",
                     "timestamp": round(cand.timestamp, 1) if is_frame else "",
                     "license": licence,
                     "credit": credit,
+                    "fetched_via": cand.via or "original",
                 }
             )
     return rows

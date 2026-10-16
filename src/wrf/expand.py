@@ -231,7 +231,8 @@ def repair(results: list[download.FetchResult], cache_dir: Path, limit: int = WA
         if not r.ok and _is_dead(r.error) and urlparse(c.image_url).scheme in ("http", "https") \
                 and "web.archive.org" not in c.image_url and len(tries) < limit:
             tries.append(Candidate(wayback_url(c.image_url), c.page_url, c.domain, None, None, c.source,
-                                   title=c.title, region=c.region))
+                                   title=c.title, region=c.region, original_url=c.original_url or c.image_url,
+                                   via="archive"))
     if not tries:
         return []
     return download.to_records(download.fetch_all(tries, cache_dir, **kwargs))

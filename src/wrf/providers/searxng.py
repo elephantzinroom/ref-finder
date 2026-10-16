@@ -106,6 +106,7 @@ class SearXNGProvider:
         *,
         engines: str | None = None,
         language: str | None = None,
+        pages: int | None = None,
     ) -> list[Candidate]:
         """`engines`/`language` override the provider defaults for this one query (regional planner)."""
         # The domain goes in as a plain keyword: measured on 9 shops/forums, "<name> <domain>"
@@ -114,7 +115,7 @@ class SearXNGProvider:
         q = f"{query} {site}" if site else query
         seen: set[str] = set()
         out: list[Candidate] = []
-        for pageno in range(1, self.max_pages + 1):
+        for pageno in range(1, (pages or self.max_pages) + 1):
             data = self._page(q, pageno, engines, language)
             for engine, reason in data.get("unresponsive_engines", []):
                 log.warning("SearXNG engine %s did not answer: %s", engine, reason)

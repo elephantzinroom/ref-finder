@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QSpinBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -27,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import filters, funnel, launch, settings
+from wrf import effort, filters, funnel, launch, settings
 from wrf.pipeline import RunReport, run
 
 # Progress messages from pipeline.run -> percent complete (prefix match, in run order).
@@ -49,6 +50,8 @@ FILTER_TEXT = {
     "blurry": "Remove blurry images (unchecked: kept, ranked last)",
 }
 
+SLIDER_MAX = 300  # the slider's end; the number box goes further (up to settings.MAX_BOARD_SIZE)
+
 Runner = Callable[[str, Callable[[str], None], settings.Settings], RunReport]
 
 
@@ -67,6 +70,8 @@ def summary(report: RunReport) -> str:
     text = f"{report.placed} images sorted for {report.gun}."
     if report.board_cut:
         text += f" {report.board_cut} more good ones are in the extra folder."
+    if report.board_size and report.placed < report.board_size:
+        text += f" Only {report.placed} of the {report.board_size} asked for passed the filters (they are never lowered)."
     if report.unsafe:
         text += f" {report.unsafe} removed by the content filter."
     if report.expanded_pages:
@@ -124,12 +129,20 @@ class MainWindow(QWidget):
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
         self.slider = QSlider(Qt.Horizontal)
-        self.slider.setRange(settings.MIN_BOARD_SIZE, settings.MAX_BOARD_SIZE)
+        self.slider.setRange(settings.MIN_BOARD_SIZE, SLIDER_MAX)
         self.slider.setSingleStep(10)
         self.slider.setPageStep(10)
-        self.slider.setValue(self.prefs.board_size)
+        self.spin = QSpinBox()  # exact number, linked to the slider (the slider stops at 300, the box goes to 1000)
+        self.spin.setRange(settings.MIN_BOARD_SIZE, settings.MAX_BOARD_SIZE)
+        self.max_box = QCheckBox("Max")  # everything that passes the filters
+        shown = self.prefs.board_size or effort.DEFAULT_COUNT
+        self.slider.setValue(min(shown, SLIDER_MAX))
+        self.spin.setValue(shown)
+        self.max_box.setChecked(self.prefs.board_size == 0)
+        self.spin.setEnabled(not self.max_box.isChecked())
+        self.slider.setEnabled(not self.max_box.isChecked())
         self.slider_label = QLabel()
-        self._show_board_size(self.prefs.board_size)
+        self._show_board_size(self._count())
         self.filters_button = QToolButton()
         self.filters_button.setText("Filters")
         self.filters_button.setCheckable(True)
@@ -162,6 +175,8 @@ class MainWindow(QWidget):
         size_row = QHBoxLayout()
         size_row.addWidget(self.slider_label)
         size_row.addWidget(self.slider, 1)
+        size_row.addWidget(self.spin)
+        size_row.addWidget(self.max_box)
         layout.addLayout(size_row)
         layout.addWidget(self.filters_button)
         layout.addWidget(self.filters_box)
@@ -169,8 +184,10 @@ class MainWindow(QWidget):
         layout.addWidget(self.status)
         layout.addWidget(self.details_button)
         layout.addWidget(self.details)
-        self.slider.valueChanged.connect(self._show_board_size)
+        self.slider.valueChanged.connect(self._slider_moved)
         self.slider.sliderReleased.connect(self._save_prefs)
+        self.spin.valueChanged.connect(self._spin_changed)
+        self.max_box.toggled.connect(self._max_toggled)
         self.filters_button.toggled.connect(self.filters_box.setVisible)
         self.details_button.toggled.connect(self.details.setVisible)
 
@@ -182,11 +199,11 @@ class MainWindow(QWidget):
         gun = self.box.text().strip()
         if not gun or self._worker is not None:
             return
-        self.prefs.board_size = self.slider.value()
+        self.prefs.board_size = self._count()
         self._save_prefs()
         self._set_busy(True)
         self.bar.setValue(0)
-        self.status.setText("Starting...")
+        self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size)} min)")
         self.details.clear()
         self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow)))
         self._worker.progress.connect(self._on_progress)
@@ -195,11 +212,38 @@ class MainWindow(QWidget):
         self._worker.finished.connect(self._cleanup)
         self._worker.start()
 
+    def _count(self) -> int:
+        """The exact number of pictures asked for; 0 = Max."""
+        return 0 if self.max_box.isChecked() else self.spin.value()
+
+    def _slider_moved(self, value: int) -> None:
+        if self.spin.value() != value and (value < SLIDER_MAX or self.spin.value() < SLIDER_MAX):
+            self.spin.blockSignals(True)
+            self.spin.setValue(value)
+            self.spin.blockSignals(False)
+        self._show_board_size(self._count())
+
+    def _spin_changed(self, value: int) -> None:
+        self.slider.blockSignals(True)
+        self.slider.setValue(min(value, SLIDER_MAX))
+        self.slider.blockSignals(False)
+        self._show_board_size(self._count())
+        self._save_prefs()
+
+    def _max_toggled(self, on: bool) -> None:
+        self.spin.setEnabled(not on)
+        self.slider.setEnabled(not on)
+        self._show_board_size(self._count())
+        self._save_prefs()
+
     def _show_board_size(self, value: int) -> None:
-        self.slider_label.setText(f"Images on the board: {value}")
+        if value == 0:
+            self.slider_label.setText("Images on the board: Max (everything that passes the filters)")
+        else:
+            self.slider_label.setText(f"Images on the board: {value}")
 
     def _save_prefs(self, *_) -> None:
-        self.prefs.board_size = self.slider.value()
+        self.prefs.board_size = self._count()
         self.prefs.allow = [n for n, c in self.filter_checks.items() if not c.isChecked()]
         try:
             settings.save(self.prefs, self._settings_path)
@@ -234,7 +278,9 @@ class MainWindow(QWidget):
     def _set_busy(self, busy: bool) -> None:
         self.go.setEnabled(not busy)
         self.box.setEnabled(not busy)
-        self.slider.setEnabled(not busy)
+        self.slider.setEnabled(not busy and not self.max_box.isChecked())
+        self.spin.setEnabled(not busy and not self.max_box.isChecked())
+        self.max_box.setEnabled(not busy)
         for check in self.filter_checks.values():
             check.setEnabled(not busy)
 

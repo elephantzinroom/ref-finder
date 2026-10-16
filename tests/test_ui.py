@@ -159,3 +159,28 @@ def test_filters_are_collapsed_on_by_default_and_remembered(app, tmp_path):
     assert seen == [["blurry"]] and "blurry images (ranked last)" in w.status.text()
     again = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert not again.filter_checks["blurry"].isChecked() and again.filter_checks["graphic"].isChecked()
+
+
+def test_exact_count_box_is_linked_to_the_slider_and_max_means_everything(app, tmp_path):
+    from wrf import settings
+
+    path = tmp_path / "settings.json"
+    w = ui.MainWindow(runner=lambda g, p, s: None, settings_path=path)
+    assert w.spin.minimum() == 10 and w.spin.maximum() == 1000 and w.slider.maximum() == 300
+    w.spin.setValue(123)
+    assert w.slider.value() == 123 and settings.load(path).board_size == 123
+    w.spin.setValue(750)  # beyond the slider: it sits at its end, the number stays exact
+    assert w.slider.value() == 300 and w._count() == 750 and "750" in w.slider_label.text()
+    w.slider.setValue(40)
+    assert w.spin.value() == 40
+    w.max_box.setChecked(True)
+    assert w._count() == 0 and not w.spin.isEnabled() and not w.slider.isEnabled()
+    assert "Max" in w.slider_label.text() and settings.load(path).board_size == 0
+    again = ui.MainWindow(runner=lambda g, p, s: None, settings_path=path)
+    assert again.max_box.isChecked() and again._count() == 0
+
+
+def test_summary_says_how_many_of_the_asked_count_were_found(tmp_path):
+    r = pipeline.RunReport(gun="X", out_dir=tmp_path, sections={"side": 143}, board_size=200)
+    r.pur_path = tmp_path / "x.pur"
+    assert "Only 143 of the 200 asked for passed the filters" in ui.summary(r)

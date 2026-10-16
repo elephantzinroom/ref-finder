@@ -44,6 +44,7 @@ def expand_pass(
     fetch: guard.Fetch,
     known_urls: set[str],
     out_dir: Path | None = None,
+    effort=None,
     download_kwargs: dict | None = None,
     progress: Callable[[str], None] = lambda msg: None,
 ) -> list[ImageRecord]:
@@ -52,12 +53,12 @@ def expand_pass(
     New pictures are filtered, downloaded, checked, de-duplicated against everything already
     scored, scored, and put through the same image filters. Counters on `report` add up.
     """
-    pages = expand.choose_pages(board, sites, bl)
+    pages = expand.choose_pages(board, sites, bl, **({"limit": effort.expand_pages} if effort else {}))
     if not pages:
         return scored
     progress(f"expanding {len(pages)} source pages")
     pdf_urls: list[str] = []
-    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls)
+    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, **({"max_new": effort.max_new} if effort else {}))
     cands = [c for c in blocklist.filter_candidates(fullsize.upgrade(museums.full_size(found)), bl)[0]
              if c.image_url not in known_urls]  # known bigger versions first (museums, full-size rules)
     kwargs = download_kwargs or {}

@@ -13,6 +13,7 @@ from wrf import (
     blocklist,
     checks,
     credits,
+    effort,
     config,
     dedupe,
     download,
@@ -56,10 +57,21 @@ def _accepts_hints(provider: Provider) -> bool:
     return "engines" in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
 
 
+def _accepts(provider: Provider, name: str) -> bool:
+    try:
+        params = inspect.signature(provider.search).parameters
+    except (TypeError, ValueError):
+        return False
+    return name in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
+
+
 def gather(
     provider: Provider,
     queries: list[Query],
     sleep: Callable[[float], None] = time.sleep,
+    *,
+    per_query_limit: int | None = None,
+    pages: int | None = None,
 ) -> list[list[Candidate]]:
     """Run every planned query; one result list per query, in query order.
 
@@ -74,6 +86,10 @@ def gather(
         if n and delay > 0:
             sleep(delay)
         kwargs = {"engines": q.engines, "language": q.language} if hints else {}
+        if per_query_limit and _accepts(provider, "limit"):
+            kwargs["limit"] = per_query_limit
+        if pages and hints and _accepts(provider, "pages"):
+            kwargs["pages"] = pages
         fresh: list[Candidate] = []
         for cand in provider.search(q.text, site=q.site, **kwargs):
             if cand.image_url not in seen:
@@ -141,8 +157,9 @@ def run(
     report.filters_off = [f for f in filters.FILTERS if f in off]
     if "stock" in off:
         bl = bl.without_stock()
+    eff = effort.for_count(board_size)  # more pictures asked = more searching (never lower filters)
     queries = regions.plan(
-        gun, where, sites, config.MAX_QUERIES, regions_data,
+        gun, where, sites, eff.queries, regions_data,
         learned=learned.suggestions(store, sites, seeds),
     )
     report.learned_queries = sum(1 for q in queries if q.kind == "learned")
@@ -150,7 +167,7 @@ def run(
     report.bloc, report.origin_source = where.bloc, where.source
     report.queries_by_region = regions.summary(queries)
     progress(f"searching ({len(queries)} queries)")
-    per_query = gather(provider, queries)
+    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages)
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
@@ -205,8 +222,8 @@ def run(
     if upgrade_originals is None:  # offline fixtures have made-up page URLs: never fetch them
         upgrade_originals = getattr(provider, "name", "") != "fixtures"
     if thumbnails and upgrade_originals:
-        progress(f"looking for full-size originals ({min(len(thumbnails), config.MAX_UPGRADES)} pages)")
-        originals_ = originals.upgrade(thumbnails, images_dir, **polite)
+        progress(f"looking for full-size originals ({min(len(thumbnails), eff.upgrades)} pages)")
+        originals_ = originals.upgrade(thumbnails, images_dir, limit=eff.upgrades, **polite)
         report.upgrade_tried = len(originals_)
         allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_], bl)[0]}
         originals_ = [r for r in originals_ if r.candidate.image_url in allowed]  # no stock CDNs
@@ -236,7 +253,7 @@ def run(
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
             score_fn=score_fn, fetch=fetch_pages,
-            known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
+            effort=eff, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
         board = sort_records(scored, sites)
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())

@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from wrf import filters, funnel, launch, settings as settings_mod
+from wrf import effort, filters, funnel, launch, settings as settings_mod
 from wrf.pipeline import RunReport, run
 
 
@@ -92,6 +92,7 @@ def print_report(r: RunReport) -> None:
         print(f"  learned sites: {r.learned_queries} queried this run, {r.learned_domains} remembered")
     for domain, why in r.learned_blocked.items():
         print(f"  learned-site guard blocked {domain}: {why}")
+    print("  " + effort.count_line(r.board_size, r.placed, r.board_cut))
     if funnel.originals_line(r):
         print("  " + funnel.originals_line(r))
     if r.upgrade_tried:

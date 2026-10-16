@@ -14,7 +14,7 @@ from wrf import config, filters
 
 DEFAULT_BOARD_SIZE = 60
 MIN_BOARD_SIZE = 10
-MAX_BOARD_SIZE = 300
+MAX_BOARD_SIZE = 1000  # 0 = Max (everything that passes the filters)
 
 
 @dataclass
@@ -23,7 +23,8 @@ class Settings:
     allow: list[str] = field(default_factory=list)  # filters switched OFF (filters.FILTERS); all on by default
 
     def clamp(self) -> "Settings":
-        self.board_size = max(MIN_BOARD_SIZE, min(MAX_BOARD_SIZE, int(self.board_size)))
+        size = int(self.board_size)
+        self.board_size = 0 if size <= 0 else max(MIN_BOARD_SIZE, min(MAX_BOARD_SIZE, size))
         self.allow = [f for f in filters.FILTERS if f in set(self.allow or ())]
         return self
 

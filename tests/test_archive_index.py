@@ -1,5 +1,7 @@
 import httpx
 
+from pathlib import Path
+
 from wrf import archive_index, download
 from wrf.models import Candidate
 from wrf.origin import Origin
@@ -14,6 +16,7 @@ ROWS = [
     ["20240101000006", "files/assault-rifle-57/stgw-57-reglement.pdf"],
     ["20240101000007", "bilder/diopter-karabiner-31/k111111111aa.jpg"],
 ]
+REAL = archive_index.INDEX  # the shipped index (the autouse fixture points INDEX elsewhere in other tests)
 SITES = {"swisswaffen.com": {"rows": ROWS}}
 
 
@@ -41,7 +44,9 @@ def test_other_names_of_the_gun_work_and_short_or_unknown_names_do_not():
     assert archive_index.gallery("Karabiner 31", None, sites=SITES)[0][0].image_url.endswith("bilder/diopter-karabiner-31/k111111111aa.jpg")
 
 
-def test_the_shipped_index_gives_a_big_stgw_57_gallery():
+def test_the_shipped_index_gives_a_big_stgw_57_gallery(monkeypatch):
+    monkeypatch.setattr(archive_index, "INDEX", REAL)
+    archive_index.load.cache_clear()
     cands, pdfs = archive_index.gallery("Stgw 57", Origin("Stgw 57", "both"))
     assert len(cands) > 150 and len({c.image_url for c in cands}) == len(cands)
     assert all(c.image_url.startswith("https://www.swisswaffen.com/full/") for c in cands)

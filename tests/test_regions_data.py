@@ -41,7 +41,9 @@ def test_no_other_candidate_was_added_without_the_user_picking_it():
     every = {d for r in REGIONS["regions"] for d in seeds(r)}
     earlier = {"egun.de", "swisswaffen.com", "luckyshoot.eu", "rockislandauction.com"}
     picked_2026_10_16 = {"museum-arms.ru", "moscowarmsmuseum.ru", "swc.site", "militarymuseum.bg", "muzeumwp.pl",
-                         "muzeum.miejskie.wroclaw.pl", "muzeumcl.cz", "muzeumtr.cz", "muzeumzbrani.sk", "mchistorical.org"}
+                         "muzeum.miejskie.wroclaw.pl", "muzeumcl.cz", "muzeumtr.cz", "muzeumzbrani.sk", "mchistorical.org",
+                         "renehild-tactical.ch", "dvidshub.net", "waralbum.ru", "kalashnikov.ru", "coltwroclaw.pl",
+                         "armiebagagli.org"}
     assert every == set().union(*CHOSEN.values()) | earlier | picked_2026_10_16
 
 

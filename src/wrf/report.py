@@ -28,6 +28,7 @@ class RunReport:
     expanded_pages: int = 0  # source pages dug into (page expansion)
     expanded_added: int = 0  # new pictures from those pages that passed the quality checks
     expanded_kept: int = 0  # of those, on the board or in the extra folder at the end
+    priority_credits: int = 0  # images credited to a priority photographer (Commons file page)
     wayback: int = 0  # dead image links recovered from the Web Archive
     filters_off: list = field(default_factory=list)  # filters the user switched off for this run
     graphic_kept: int = 0  # graphic images kept on purpose (graphic filter off)

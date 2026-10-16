@@ -235,6 +235,26 @@ def frames_from_video(
     return out
 
 
+def preferred_channels() -> dict[str, list[str]]:
+    """regions.toml [video_channels]: history channels first, disassembly channels for field-strip videos."""
+    from wrf.origin import load_regions
+
+    data = load_regions().get("video_channels", {})
+    return {"history": list(data.get("history", [])), "disassembly": list(data.get("disassembly", []))}
+
+
+def prefer_channels(hits: list, channels: dict[str, list[str]]) -> list:
+    """Videos from preferred channels first (history channels, then disassembly ones), order kept inside groups."""
+    def rank(hit) -> int:
+        who = f"{getattr(hit, 'author', '')} {hit.title}".casefold()
+        for i, name in enumerate(channels["history"] + channels["disassembly"]):
+            if name.casefold() in who:
+                return i
+        return len(channels["history"]) + len(channels["disassembly"])
+
+    return sorted(hits, key=rank)  # sorted() is stable
+
+
 def collect(
     gun: str,
     searcher,
@@ -252,11 +272,15 @@ def collect(
     result = VideoResult()
     seen: set[str] = set()
     hits = []
-    for query in (gun, f"{gun} review", f"{gun} close up"):
+    channels = preferred_channels()
+    queries = [f"{gun} {name}" for name in channels["history"]] + [gun, f"{gun} review", f"{gun} close up"]
+    queries += [f"{gun} disassembly {name}" for name in channels["disassembly"][:2]]
+    for query in queries:
         for hit in searcher.search_videos(query):
             if hit.url not in seen:
                 seen.add(hit.url)
                 hits.append(hit)
+    hits = prefer_channels(hits, channels)
     result.found = len(hits)
     for hit in hits[:max_videos]:
         progress(f"downloading video: {hit.title[:50] or hit.url}")

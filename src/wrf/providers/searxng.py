@@ -27,6 +27,7 @@ class VideoHit:
     url: str  # watch page, e.g. https://www.youtube.com/watch?v=...
     title: str
     engine: str
+    author: str = ""  # uploader / channel name when the engine gives one
 
 
 def parse_resolution(text: str | None) -> tuple[int | None, int | None]:
@@ -148,7 +149,7 @@ class SearXNGProvider:
             url = item.get("url") or ""
             if url.startswith(("http://", "https://")) and url not in seen:
                 seen.add(url)
-                hits.append(VideoHit(url, item.get("title") or "", item.get("engine") or ""))
+                hits.append(VideoHit(url, item.get("title") or "", item.get("engine") or "", item.get("author") or ""))
         return hits[:limit]
 
     def close(self) -> None:

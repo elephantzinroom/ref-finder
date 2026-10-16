@@ -12,6 +12,7 @@ from pathlib import Path
 from wrf import (
     blocklist,
     checks,
+    credits,
     config,
     dedupe,
     download,
@@ -226,11 +227,14 @@ def run(
     scored = stages.image_filters(scored, report, off)
 
     progress("sorting")
+    fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES)
+    if expand_pages:  # priority photographers' Commons files: read the credit on the file page
+        report.priority_credits = credits.mark(scored, fetch_pages)
     board = sort_records(scored, sites)
     if expand_pages:
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
-            score_fn=score_fn, fetch=page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES),
+            score_fn=score_fn, fetch=fetch_pages,
             known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, download_kwargs=download_kwargs, progress=progress,
         )
         board = sort_records(scored, sites)

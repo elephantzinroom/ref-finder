@@ -10,6 +10,7 @@ from __future__ import annotations
 from wrf import config
 from wrf.config import SiteList
 from wrf.models import ImageRecord, Placement, Scores
+from wrf import credits
 from wrf.sites import candidate_is_mainstream, domain_score
 
 SECTIONS = ("side", "orthos", "angles", "closeups", "wear")  # fixed board order
@@ -146,8 +147,10 @@ def sort_records(
         section = assign_section(rec.scores)
         site = domain_score(rec.candidate.domain, sites, learned)
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
-        main = candidate_is_mainstream(rec.candidate, sites)
-        out[section].append((rec.scores.blurry, main, rank_score(rec.scores, section, site, size), i, rec))
+        prio = credits.is_priority(rec.candidate)  # a priority photographer is never ranked down as mainstream
+        main = candidate_is_mainstream(rec.candidate, sites) and not prio
+        score = rank_score(rec.scores, section, site, size) + (credits.BONUS if prio else 0.0)
+        out[section].append((rec.scores.blurry, main, score, i, rec))
 
     board: dict[str, list[ImageRecord]] = {}
     for name in SECTIONS:

@@ -193,7 +193,7 @@ def test_every_new_region_has_engines_languages_and_forum_words():
         assert region["langs"] and region["engines"], name
         assert all(e["provider"] == "searxng" and e["engines"] and e["language"] for e in region["engines"]), name
         assert REGIONS["forum_terms"][region["langs"][0]], name  # forum-style detail words in that language
-        assert region["seeds"] == [] or name == "bg", name  # no seed without a survey (bg: the user-picked museum)
+        assert region["seeds"] == [] or name in ("bg", "it"), name  # no seed without a survey (bg: the user-picked museum)
 
 
 def test_country_region_maps_to_existing_regions_and_each_code_once():

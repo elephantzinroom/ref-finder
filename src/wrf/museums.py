@@ -60,5 +60,7 @@ def attribution(cand: Candidate) -> tuple[str, str]:
             if blocklist.domain_matches(host, domain):
                 title = " ".join((cand.title or "").split())
                 credit = f"{title} - {cand.page_url}" if title and cand.page_url else (cand.page_url or title)
+                if cand.credit:
+                    credit = f"Photo: {cand.credit}; {credit}"
                 return text, credit
     return "", ""

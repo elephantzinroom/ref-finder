@@ -213,7 +213,9 @@ def test_collect_survives_a_bad_video_and_respects_the_cap(clip, tmp_path):
         "Glock 17", searcher, tmp_path, fill_fn=lambda p: [0.9] * len(p), downloader=downloader,
         max_videos=3,
     )
-    assert searcher.queries == ["Glock 17", "Glock 17 review", "Glock 17 close up"]
+    assert searcher.queries[:2] == ["Glock 17 C&Rsenal", "Glock 17 Forgotten Weapons"]  # preferred channels first
+    assert searcher.queries[2:5] == ["Glock 17", "Glock 17 review", "Glock 17 close up"]
+    assert searcher.queries[5:] == ["Glock 17 disassembly Brownells", "Glock 17 disassembly Garand Thumb"]
     assert result.found == 5 and seen == [h.url for h in hits[:3]]
     assert result.downloaded == 2 and len(result.errors) == 1 and "403" in result.errors[0]
     assert result.frames == len(result.candidates) == 6  # 3 scenes x 2 good videos
@@ -288,3 +290,16 @@ def test_non_video_rows_have_empty_video_columns(tmp_path):
     rec.placement = Placement("side", 1, 0.5)
     rows = export.export_folders({"side": [rec]}, tmp_path / "out")
     assert rows[0]["video_url"] == "" and rows[0]["timestamp"] == ""
+
+
+def test_preferred_channels_come_first_by_author_or_title():
+    from wrf.providers.searxng import VideoHit
+
+    chans = {"history": ["C&Rsenal", "Forgotten Weapons"], "disassembly": ["Brownells", "Garand Thumb"]}
+    a = VideoHit("u1", "random review", "yt")
+    b = VideoHit("u2", "Beretta 92 field strip", "yt", author="Garand Thumb")
+    c = VideoHit("u3", "Primer: Carcano - C&Rsenal", "yt")
+    d = VideoHit("u4", "Mosin", "yt", author="Forgotten Weapons")
+    assert [h.url for h in video.prefer_channels([a, b, c, d], chans)] == ["u3", "u4", "u2", "u1"]
+    assert video.preferred_channels()["history"] == ["C&Rsenal", "Forgotten Weapons"]
+    assert "Brownells" in video.preferred_channels()["disassembly"]

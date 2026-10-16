@@ -32,6 +32,8 @@ seeds = [
   { domain = "museum-arms.ru", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Tula State Arms Museum" },
   { domain = "moscowarmsmuseum.ru", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Museum of Arms, Moscow" },
   { domain = "swc.site", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): weapon photo gallery, index median 2004 px" },
+  { domain = "waralbum.ru", verified = true, note = "user pick 2026-10-16 (T36): WWII photo archive, index median 1889 px, historic guns" },
+  { domain = "kalashnikov.ru", verified = true, note = "user pick 2026-10-16 (T36): manufacturer: page expansion collects product photos" },
 ]
 
 [regions.cz]
@@ -54,6 +56,7 @@ engines = [
   { provider = "searxng", engines = "google images,startpage images", language = "de" },
 ]
 seeds = [
+  { domain = "renehild-tactical.ch", verified = true, note = "user pick 2026-10-16 (T36): Swiss gun shop, search index 1920-2048 px, many angles per product" },
   { domain = "egun.de", verified = true, note = "German gun marketplace" },
   { domain = "swisswaffen.com", verified = true, note = "Swiss reference site, tracks ad listings" },
   { domain = "luckyshoot.eu", verified = true, note = "Austrian online gun auction since 2020" },
@@ -71,6 +74,7 @@ seeds = [
   { domain = "okop.com.pl", verified = true, note = "Collector militaria and deactivated guns, 1255-1885 px, plain backgrounds" },
   { domain = "muzeumwp.pl", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Polish Army Museum" },
   { domain = "muzeum.miejskie.wroclaw.pl", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Militaria, index median 2560 px" },
+  { domain = "coltwroclaw.pl", verified = true, note = "user pick 2026-10-16 (T36): FN dealer, index median 4000 px; page expansion collects product photos" },
 ]
 
 [regions.us]
@@ -83,6 +87,7 @@ seeds = [
   { domain = "rockislandauction.com", verified = true, note = "Auction, high-res used guns" },
   { domain = "militariazone.com", verified = true, note = "UK, deactivated WW2 guns, median 1334 px (English-language region)" },
   { domain = "mchistorical.org", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Old Lighthouse Museum antique firearms, 2500 px, plain backgrounds" },
+  { domain = "dvidshub.net", verified = true, note = "user pick 2026-10-16 (T36): US military media, public domain, ~1000-1500 px" },
 ]
 
 
@@ -152,7 +157,9 @@ langs = ["it", "en"]
 engines = [
   { provider = "searxng", engines = "google images,startpage images", language = "it" },
 ]
-seeds = []
+seeds = [
+  { domain = "armiebagagli.org", verified = true, note = "user pick 2026-10-16 (T36): manufacturer/dealer gallery, index median 1920 px" },
+]
 
 [regions.fr]
 langs = ["fr", "en"]
@@ -538,4 +545,22 @@ note = "Museum Wales collections online, ~1370 px"
 "muzeumcl.cz" = "(c) Muzeum Ceska Lipa, no open licence stated: personal reference"
 "muzeumtr.cz" = "(c) Muzeum Vysociny Trebic, no open licence stated: personal reference"
 "muzeumzbrani.sk" = "(c) Muzeum zbrani, no open licence stated: personal reference"
+"dvidshub.net" = "public domain (US government work; see the page)"
+"waralbum.ru" = "no licence stated: personal reference"
+"kalashnikov.ru" = "(c) Kalashnikov Concern, no open licence: personal reference"
+"coltwroclaw.pl" = "(c) the shop, no open licence: personal reference"
+"armiebagagli.org" = "no licence stated: personal reference"
+"renehild-tactical.ch" = "(c) RH Tactical AG, no open licence: personal reference"
+"commons.wikimedia.org" = "free licence on Wikimedia Commons (see the file page)"
+"upload.wikimedia.org" = "free licence on Wikimedia Commons (see the file page)"
 
+# Photographers whose Wikimedia Commons files rank high (T36). Matched against the credit on the Commons
+# file page; such an image is not treated as "mainstream" and gets a ranking bonus. The credit stays in sources.csv.
+[priority_credits]
+names = ["Vitaly V. Kuzmin", "Vitaly Kuzmin", "Виталий Кузьмин", "Виталий В. Кузьмин"]
+
+# Video channels for --video (T36). `history` channels are searched first for every gun; `disassembly`
+# channels are preferred for field-strip videos (the Disassembled section).
+[video_channels]
+history = ["C&Rsenal", "Forgotten Weapons"]
+disassembly = ["Brownells", "Garand Thumb", "Guncademy", "Walther Arms"]

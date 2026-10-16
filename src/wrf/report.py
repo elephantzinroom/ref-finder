@@ -34,6 +34,8 @@ class RunReport:
     diagram_pages: int = 0  # drawing pages rendered from them (section Diagrams and manuals)
     yandex_copies: int = 0  # unreachable images recovered from Yandex's cached copy
     engine_health: dict = field(default_factory=dict)  # engine -> 'ok (...)' / 'skipped for this run: ...' (built-in search)
+    engines_unavailable: bool = False  # every built-in search engine was blocked this run
+    direct_sites: list = field(default_factory=list)  # sites searched on their own search pages instead (direct.py)
     deep: bool = False  # the Deeper search was on
     archive_gallery: int = 0  # files of gated sites taken from the shipped Web Archive index (archive_index.py)
     saved_pages: int = 0  # pages from the user's saved_pages folder / --page used for this run

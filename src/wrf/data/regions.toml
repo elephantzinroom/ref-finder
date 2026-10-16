@@ -711,3 +711,12 @@ terms = [
 "digitaltmuseum.se" = 5
 "digitaltmuseum.no" = 5
 
+# Sites' own search pages, used ONLY when every search engine is blocked for the run (direct.py). Verified 2026-10-17: robots.txt
+# allows them and they return results for a gun name. A site whose search page robots.txt disallows (digitaltmuseum.org:
+# /search/) cannot be used this way.
+[direct_search]
+"global.museum-digital.org" = "https://global.museum-digital.org/objects?s={q}"
+"militariazone.com" = "https://www.militariazone.com/search?q={q}"
+"sberatelskezbrane.cz" = "https://www.sberatelskezbrane.cz/vyhledavani/?q={q}"
+"museum.wales" = "https://museum.wales/collections/online/?terms={q}"
+

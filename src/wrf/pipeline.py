@@ -14,6 +14,7 @@ from wrf import (
     blocklist,
     checks,
     credits,
+    direct,
     disassembled,
     effort,
     config,
@@ -179,6 +180,13 @@ def run(
     per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages)
     if hasattr(provider, "health"):
         report.engine_health = provider.health()
+    if hasattr(provider, "usable") and not provider.usable():
+        # every search engine is blocked this run: still search the verified sites on their own search pages
+        report.engines_unavailable = True
+        direct_cands, report.direct_sites = direct.run(
+            gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
+        if direct_cands:
+            per_query.append(direct_cands)
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)

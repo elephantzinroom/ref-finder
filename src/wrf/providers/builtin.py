@@ -108,8 +108,54 @@ def bing_blocked(response: httpx.Response) -> bool:
     return response.status_code in (403, 429) or "captcha" in str(response.url).lower()
 
 
+# ---- Startpage Images and Brave Images --------------------------------------------------------------------
+# Written from the structure of their public result pages (a JSON blob with rawImageUrl / clickUrl on Startpage, a script
+# data array with properties.url on Brave). NOT verified against a live answer: from the project's network both answered a
+# plain program with a block (Startpage "captcha-block" page, Brave HTTP 429), which the provider detects and respects.
+
+_SP_ITEM = re.compile(r'\{[^{}]*"rawImageUrl"[^{}]*\}')
+_BRAVE_ITEM = re.compile(
+    r'title:"((?:[^"\\]|\\.)*)",url:"(https?://[^"]+)".{0,400}?properties:\{url:"(https?://[^"]+)"(?:,placeholder:"[^"]*")?'
+    r'(?:,width:(\d+),height:(\d+))?', re.S)
+
+
+def parse_startpage(page: str) -> list[Candidate]:
+    out: list[Candidate] = []
+    for raw in _SP_ITEM.findall(page):
+        try:
+            d = json.loads(raw)
+        except ValueError:
+            continue
+        url = d.get("rawImageUrl") or ""
+        if url.startswith(("http://", "https://")):
+            out.append(Candidate(url, d.get("clickUrl"), host_of(d.get("clickUrl") or url), d.get("width") or None,
+                                 d.get("height") or None, "builtin:startpage", title=d.get("title") or ""))
+    return out
+
+
+def startpage_blocked(response: httpx.Response) -> bool:
+    flat = (str(response.url) + response.text[:3000]).lower()
+    return response.status_code in (403, 429) or "captcha-block" in flat or "startpage blocked" in flat
+
+
+def parse_brave(page: str) -> list[Candidate]:
+    out: list[Candidate] = []
+    for title, link, img, w, h in _BRAVE_ITEM.findall(page):
+        out.append(Candidate(img, link, host_of(link), int(w) if w else None, int(h) if h else None, "builtin:brave",
+                             title=title.encode().decode("unicode_escape", errors="ignore") if "\\" in title else title))
+    return out
+
+
+def brave_blocked(response: httpx.Response) -> bool:
+    return response.status_code in (403, 429) or "captcha" in str(response.url).lower()
+
+
 ENGINES = {
     "yandex": ("yandex images", "https://yandex.ru/images/search", lambda q, p, lang: {"text": q, "p": p - 1}, parse_yandex, yandex_blocked),
+    "startpage": ("startpage images", "https://www.startpage.com/sp/search",
+                  lambda q, p, lang: {"query": q, "cat": "pics", "page": p}, parse_startpage, startpage_blocked),
+    "brave": ("brave images", "https://search.brave.com/images", lambda q, p, lang: {"q": q, "source": "web", "offset": p - 1},
+              parse_brave, brave_blocked),
     "bing": ("bing images", "https://www.bing.com/images/search", lambda q, p, lang: {"q": q, "first": 1 + 35 * (p - 1), "count": 35}, parse_bing, bing_blocked),
 }
 
@@ -119,7 +165,7 @@ class BuiltinProvider:
     query_delay = 1.0  # pipeline.gather pauses this long between planned queries
 
     def __init__(self, transport: httpx.BaseTransport | None = None, delay: float = ENGINE_DELAY, max_pages: int = 3,
-                 engines: tuple[str, ...] = ("yandex", "bing")):
+                 engines: tuple[str, ...] = ("yandex", "startpage", "brave", "bing")):
         self.delay, self.max_pages, self.enabled = delay, max_pages, engines
         self._client = httpx.Client(headers={"User-Agent": config.USER_AGENT, "Accept-Language": "en,ru;q=0.8"},
                                     timeout=httpx.Timeout(config.REQUEST_TIMEOUT), follow_redirects=True, transport=transport)
@@ -193,6 +239,10 @@ class BuiltinProvider:
                     seen.add(g[i].image_url)
                     out.append(g[i])
         return out[:limit]
+
+    def usable(self) -> bool:
+        """True while at least one engine is not skipped and has given results (or has not been asked yet)."""
+        return any(h["status"] == "ok" and (h["results"] > 0 or h["requests"] == 0) for h in self._health.values())
 
     def health(self) -> dict[str, str]:
         """Plain text per engine: 'ok (3 requests, 87 results)' or 'skipped for this run: ...'."""

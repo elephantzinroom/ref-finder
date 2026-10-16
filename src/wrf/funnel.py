@@ -71,7 +71,12 @@ def engine_line(report) -> str:
     health = getattr(report, "engine_health", None) or {}
     if not health:
         return ""
-    return "Search engines: " + "; ".join(f"{name} {status}" for name, status in health.items()) + "."
+    line = "Search engines: " + "; ".join(f"{name} {status}" for name, status in health.items()) + "."
+    if getattr(report, "engines_unavailable", False):
+        sites = ", ".join(getattr(report, "direct_sites", []) or []) or "none gave results"
+        line = ("SEARCH ENGINES WERE UNAVAILABLE THIS RUN (all blocked), so only the Web Archive index and these sites' own "
+                f"search pages were used: {sites}. " + line)
+    return line
 
 
 def originals_line(report) -> str:

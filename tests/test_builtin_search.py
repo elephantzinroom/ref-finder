@@ -94,8 +94,8 @@ def test_engine_hints_pick_our_engines_and_unknown_hints_use_both():
     p.search("Glock 17 pistol", engines="yandex images", pages=1)
     assert seen == ["yandex.ru"]
     seen.clear()
-    p.search("Glock 17 pistol 2", engines="google images,startpage images", pages=1)
-    assert sorted(seen) == ["www.bing.com", "yandex.ru"]
+    p.search("Glock 17 pistol 2", engines="google images,duckduckgo images", pages=1)
+    assert sorted(set(seen)) == ["search.brave.com", "www.bing.com", "www.startpage.com", "yandex.ru"]
 
 
 def test_pages_site_keyword_and_limit():
@@ -187,3 +187,42 @@ def test_short_model_names_and_site_words_do_not_cause_false_blocks():
     # a site-targeted query: the domain word must not be required in the results
     assert p.search("Glock 17 pistol", site="museum-arms.ru", pages=1)
     assert p.health()["yandex"].startswith("ok")
+
+
+# ---- Startpage / Brave (stage 2). The block pages are REAL answers saved from this network; the result pages are
+# SYNTHETIC, built from the documented structure of those engines (not verified against a live answer).
+SP_BLOCK = (DATA / "startpage_blocked.html").read_text(encoding="utf-8")
+BRAVE_429 = (DATA / "brave_429.html").read_text(encoding="utf-8")
+SP_OK = ('<script>var x = {"rawImageUrl":"https://cdn.example.org/glock17.jpg","clickUrl":"https://example.org/glock-17",'
+         '"title":"Glock 17 pistol","width":2000,"height":1500};</script>')
+BRAVE_OK = ('<script>[{title:"Glock 17 Gen4",url:"https://example.com/g17",source:"example.com",thumbnail:{src:"x"},'
+            'properties:{url:"https://example.com/g17.jpg",placeholder:"data",width:1800,height:1200}}]</script>')
+
+
+def test_startpage_and_brave_parsers_read_urls_sizes_and_titles():
+    sp = builtin.parse_startpage(SP_OK)
+    assert sp[0].image_url.endswith("glock17.jpg") and (sp[0].width, sp[0].height) == (2000, 1500) and sp[0].domain == "example.org"
+    br = builtin.parse_brave(BRAVE_OK)
+    assert br[0].image_url.endswith("g17.jpg") and br[0].page_url == "https://example.com/g17" and br[0].width == 1800
+
+
+def test_real_block_pages_skip_startpage_and_brave_for_the_run():
+    def handler(request):
+        h = request.url.host
+        if h == "www.startpage.com":
+            return httpx.Response(200, text=SP_BLOCK)
+        if h == "search.brave.com":
+            return httpx.Response(429, text=BRAVE_429)
+        return httpx.Response(200, text=YANDEX)
+
+    p = provider(handler)
+    assert p.search("Glock 17 pistol", pages=1)
+    h = p.health()
+    assert h["startpage"].startswith("skipped") and h["brave"].startswith("skipped") and h["yandex"].startswith("ok")
+    assert p.usable()
+
+
+def test_usable_is_false_when_every_engine_is_blocked():
+    p = provider(lambda r: httpx.Response(429, text="slow down"))
+    assert p.search("Glock 17 pistol", pages=1) == []
+    assert not p.usable()

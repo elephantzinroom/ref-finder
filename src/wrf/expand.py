@@ -19,7 +19,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-from wrf import blocklist, config, download, guard, learned
+from wrf import blocklist, config, download, fullsize, guard, learned
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.sites import is_mainstream, normalise
@@ -114,6 +114,8 @@ class _Page(HTMLParser):
             self._in_title = False
         elif tag == "a":
             text = self._a_text.strip().lower()
+            if self._a_any and not is_image_url(self._a_any) and fullsize.FULL_TEXT.match(text):
+                self._add(self._a_any)  # "Full size", "Original", "Vollbild" ... may point to a viewer URL
             if not self.next and text in _NEXT_TEXT and self._a_any:
                 self.next = self._a_any
             self._a_href = self._a_next = self._a_any = ""
@@ -171,7 +173,18 @@ def choose_pages(board: dict[str, list[ImageRecord]], sites: SiteList, bl: block
     return chosen
 
 
-def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, *, budget: float = BUDGET_SECONDS,
+def parse_pdfs(html: str, base_url: str) -> list[str]:
+    """Absolute URLs of PDF files linked from a page, in page order."""
+    out: list[str] = []
+    for raw in re.findall(r"""href\s*=\s*["']([^"'#]+\.pdf(?:\?[^"'#]*)?)(?:#[^"']*)?["']""", html or "", re.IGNORECASE):
+        url = urljoin(base_url, raw.replace("&amp;", "&"))
+        if urlparse(url).scheme in ("http", "https") and url not in out:
+            out.append(url)
+    return out
+
+
+def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, *, pdfs: list[str] | None = None,
+            budget: float = BUDGET_SECONDS,
             thread_pages: int = THREAD_PAGES, max_new: int = MAX_NEW,
             clock: Callable[[], float] = time.monotonic) -> tuple[int, list[Candidate]]:
     """Fetch the pages and return (pages read, new candidates). Stops at the time budget."""
@@ -188,6 +201,8 @@ def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist,
                 break  # unreadable, forbidden by robots.txt, or an airsoft / game page
             read += 1
             images, nxt, title = parse_page(html, url)
+            if pdfs is not None:
+                pdfs += [u for u in parse_pdfs(html, url) if u not in pdfs]
             for image in images:
                 if image not in known:
                     known.add(image)

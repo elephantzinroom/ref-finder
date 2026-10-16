@@ -16,6 +16,8 @@ dependencies = [
     "torch>=2.2",
     "open_clip_torch>=2.24",
     "python-dotenv>=1.0",
+    "pypdf>=4.0",  # BSD: images inside PDFs
+    "pypdfium2>=4.30",  # Apache-2.0 / BSD: render drawing pages (never PyMuPDF, it is AGPL)
 ]
 
 [project.optional-dependencies]

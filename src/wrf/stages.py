@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import blocklist, checks, dedupe, download, expand, fakes, games, guard, layout, museums, safety
+from wrf import (blocklist, checks, dedupe, documents, download, expand, fakes, fullsize, games, guard, layout,
+                 museums, safety)
 from wrf.config import SiteList
 from wrf.models import ImageRecord
 from wrf.sites import candidate_is_mainstream
@@ -42,6 +43,7 @@ def expand_pass(
     score_fn: Callable[[list[ImageRecord], str], list[ImageRecord]],
     fetch: guard.Fetch,
     known_urls: set[str],
+    out_dir: Path | None = None,
     download_kwargs: dict | None = None,
     progress: Callable[[str], None] = lambda msg: None,
 ) -> list[ImageRecord]:
@@ -54,26 +56,42 @@ def expand_pass(
     if not pages:
         return scored
     progress(f"expanding {len(pages)} source pages")
-    report.expanded_pages, found = expand.collect(pages, fetch, bl)
-    cands = [c for c in blocklist.filter_candidates(museums.full_size(found), bl)[0]  # museum photos: full size
-             if c.image_url not in known_urls]
-    if not cands:
-        return scored
-    progress(f"downloading {len(cands)} images from expanded pages")
+    pdf_urls: list[str] = []
+    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls)
+    cands = [c for c in blocklist.filter_candidates(fullsize.upgrade(museums.full_size(found)), bl)[0]
+             if c.image_url not in known_urls]  # known bigger versions first (museums, full-size rules)
     kwargs = download_kwargs or {}
-    results = download.fetch_all(cands, images_dir, **kwargs)
     polite = {k: v for k, v in kwargs.items() if k in ("delay", "transport")}
-    records = download.to_records(results) + expand.repair(results, images_dir, **polite)
-    kept, _ = checks.basic(records, keep_blurry="blurry" in off)
+    kept: list[ImageRecord] = []
+    if cands:
+        progress(f"downloading {len(cands)} images from expanded pages")
+        results = download.fetch_all(cands, images_dir, **kwargs)
+        records = download.to_records(results) + expand.repair(results, images_dir, **polite)
+        kept, _ = checks.basic(records, keep_blurry="blurry" in off)
+    diagrams: list[ImageRecord] = []
+    if pdf_urls and out_dir is not None:
+        progress(f"reading {min(len(pdf_urls), documents.MAX_PDFS)} PDF documents")
+        pdfs = documents.download_pdfs(pdf_urls, out_dir, **polite)
+        report.pdfs = len(pdfs)
+        for cand, path in documents.candidates_from(pdfs, images_dir):
+            rec = ImageRecord(candidate=cand, path=path)
+            (diagrams if cand.source == "pdf-diagram" else kept).append(rec)
+        photos = [r for r in kept if r.candidate.source == "pdf-photo"]
+        checked, _ = checks.basic(photos, keep_blurry="blurry" in off)
+        kept = [r for r in kept if r.candidate.source != "pdf-photo"] + checked
+        diagrams, _ = checks.basic(diagrams, keep_blurry=True)
+        report.diagram_pages = len(diagrams)
     report.expanded_added = len(kept)
-    if not kept:
-        return scored
-    unique, dup_map = dedupe.collapse(
-        scored + kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites),
-        is_open=lambda r: museums.is_open(r.candidate),
-    )
-    report.duplicates += len(dup_map)
-    winners = {id(r) for r in unique}
-    fresh = [r for r in kept if id(r) in winners]
-    older = [r for r in scored if id(r) in winners]
-    return older + image_filters(score_fn(fresh, gun) if fresh else [], report, off)
+    older = scored
+    fresh: list[ImageRecord] = []
+    if kept:
+        unique, dup_map = dedupe.collapse(
+            scored + kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites),
+            is_open=lambda r: museums.is_open(r.candidate),
+        )
+        report.duplicates += len(dup_map)
+        winners = {id(r) for r in unique}
+        fresh = [r for r in kept if id(r) in winners]
+        older = [r for r in scored if id(r) in winners]
+    new = image_filters(score_fn(fresh, gun) if fresh else [], report, off)
+    return older + new + diagrams

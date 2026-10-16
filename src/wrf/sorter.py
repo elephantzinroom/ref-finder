@@ -13,7 +13,7 @@ from wrf.models import ImageRecord, Placement, Scores
 from wrf import credits
 from wrf.sites import candidate_is_mainstream, domain_score
 
-SECTIONS = ("side", "orthos", "angles", "closeups", "wear")  # fixed board order
+SECTIONS = ("side", "orthos", "angles", "closeups", "wear", "diagrams")  # fixed board order
 
 BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 
@@ -26,6 +26,7 @@ WEIGHTS: dict[str, dict[str, float]] = {
     "orthos": {"angle": 0.30, "whole": 0.15, "clean": 0.05, "tidy": 0.15, "detail": 0.05, "gun": 0.05, "site": 0.10, "size": 0.15},
     "angles": {"angle": 0.00, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.15, "oblique": 0.10, "site": 0.10, "size": 0.20},
     "closeups": {"angle": 0.00, "macro": 0.35, "worn": 0.10, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
+    "diagrams": {"site": 0.2, "size": 0.8},  # drawing pages of PDFs: no photo scores apply
     "wear": {"angle": 0.00, "macro": 0.10, "worn": 0.35, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
 }
 
@@ -141,10 +142,13 @@ def sort_records(
     """
     out: dict[str, list[tuple[bool, bool, float, int, ImageRecord]]] = {name: [] for name in SECTIONS}
     for i, rec in enumerate(records):
-        if not is_right_gun(rec.scores):
+        if rec.candidate.source == "pdf-diagram":  # drawings from manuals: their own section, no gun check
+            section = "diagrams"
+        elif not is_right_gun(rec.scores):
             rec.placement = None
             continue
-        section = assign_section(rec.scores)
+        else:
+            section = assign_section(rec.scores)
         site = domain_score(rec.candidate.domain, sites, learned)
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
         prio = credits.is_priority(rec.candidate)  # a priority photographer is never ranked down as mainstream

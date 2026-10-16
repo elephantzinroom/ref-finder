@@ -92,6 +92,8 @@ def print_report(r: RunReport) -> None:
         print(f"  learned sites: {r.learned_queries} queried this run, {r.learned_domains} remembered")
     for domain, why in r.learned_blocked.items():
         print(f"  learned-site guard blocked {domain}: {why}")
+    if funnel.originals_line(r):
+        print("  " + funnel.originals_line(r))
     if r.upgrade_tried:
         print(f"  full-size originals from source pages: {r.upgraded} of {r.upgrade_tried} usable")
     print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))

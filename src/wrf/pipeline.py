@@ -19,6 +19,7 @@ from wrf import (
     export,
     expand,
     filters,
+    fullsize,
     funnel,
     guard,
     learned,
@@ -157,7 +158,7 @@ def run(
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
-    per_query = [museums.full_size(lst) for lst in per_query]  # open museum photos: the 4000 px version
+    per_query = [fullsize.upgrade(museums.full_size(lst)) for lst in per_query]  # known bigger versions first
     for n, lst in enumerate(per_query):
         per_query[n], counts = blocklist.filter_candidates(lst, bl)
         report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)
@@ -235,7 +236,7 @@ def run(
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
             score_fn=score_fn, fetch=fetch_pages,
-            known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, download_kwargs=download_kwargs, progress=progress,
+            known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
         board = sort_records(scored, sites)
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
@@ -250,12 +251,14 @@ def run(
     }
 
     export.export_all(board, out_dir, extras)
+    all_on_board = [r for sec in board.values() for r in sec]
+    report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate))
     report.expanded_kept = sum(
         1 for sec in (*board.values(), *extras.values()) for r in sec if r.candidate.source == "expand"
     )
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.funnel = funnel.build(report)
-    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report)) if n]
+    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
     if store_path is not None:  # learn from this run: which domains gave good images

@@ -56,9 +56,9 @@ engines = [
   { provider = "searxng", engines = "google images,startpage images", language = "de" },
 ]
 seeds = [
+  { domain = "swisswaffen.com", verified = true, note = "Swiss reference site, tracks ad listings" },
   { domain = "renehild-tactical.ch", verified = true, note = "user pick 2026-10-16 (T36): Swiss gun shop, search index 1920-2048 px, many angles per product" },
   { domain = "egun.de", verified = true, note = "German gun marketplace" },
-  { domain = "swisswaffen.com", verified = true, note = "Swiss reference site, tracks ad listings" },
   { domain = "luckyshoot.eu", verified = true, note = "Austrian online gun auction since 2020" },
   { domain = "kotte-zeller.de", verified = true, note = "Dekowaffen shop, median 1300 px, plain light backgrounds" },
   { domain = "waffen-niedermeier.de", verified = true, note = "Gunsmith shop incl. deactivated guns, median 1600 px" },
@@ -245,6 +245,12 @@ ko = ["KR", "KP"]
 "vz. 58" = { origin = "CS", cs = "Samopal vzor 58" }
 "cz 75" = { origin = "CS", cs = "CZ 75" }
 "glock 17" = { origin = "AT", de = "Glock 17" }
+"stgw 57" = { origin = "CH", de = "Sturmgewehr 57" }
+"sturmgewehr 57" = { origin = "CH", de = "Sturmgewehr 57" }
+"sig 510" = { origin = "CH", de = "Sturmgewehr 57" }
+"stgw 90" = { origin = "CH", de = "Sturmgewehr 90" }
+"sig 550" = { origin = "CH", de = "Sturmgewehr 90" }
+"k31" = { origin = "CH", de = "Karabiner 31" }
 
 # ---------------------------------------------------------------------------------------
 # Hard filters (INTERNAL). Matching rules are in src/wrf/blocklist.py: domains match the
@@ -564,3 +570,14 @@ names = ["Vitaly V. Kuzmin", "Vitaly Kuzmin", "Виталий Кузьмин", "
 [video_channels]
 history = ["C&Rsenal", "Forgotten Weapons"]
 disassembly = ["Brownells", "Garand Thumb", "Guncademy", "Walther Arms"]
+
+# Full-size rules (NEXT_TASKS_2 section 18): thumbnail URL -> the site's bigger version (regex, case-insensitive).
+# The original URL stays as a fallback when the big one cannot be downloaded.
+[[fullsize_rules]]
+pattern = '^(https?://(?:www\.)?swisswaffen\.com)/bilder/'
+replace = '\1/full/bilder/'
+
+[[fullsize_rules]]
+pattern = '^(https?://(?:[a-z0-9-]+\.)*mod\.gov\.rs/.*/)i_([^/]+)$'
+replace = '\1\2'
+

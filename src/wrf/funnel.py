@@ -44,6 +44,7 @@ def build(report) -> list[Step]:
     drop("broken or missing file", int(dropped.get("broken", 0)) + int(dropped.get("missing", 0)))
     drop("added: full-size originals from source pages", -_n(report, "upgraded"))
     drop("added: other images from expanded pages", -_n(report, "expanded_added"))
+    drop("added: drawing pages from PDF documents", -_n(report, "diagram_pages"))
     drop("duplicates", _n(report, "duplicates"))
     drop("graphic content", _n(report, "unsafe"))
     drop("collage / infographic / text-heavy", _n(report, "collages"))
@@ -62,6 +63,15 @@ def expansion_line(report) -> str:
     if not pages:
         return ""
     return f"Expanded {pages} pages, +{_n(report, 'expanded_kept')} kept."
+
+
+def originals_line(report) -> str:
+    """"Full-size originals: 12 of 60 (20%)" - board images taken from a full-size rule or a source page."""
+    placed = _n(report, "placed")
+    if not placed:
+        return ""
+    n = _n(report, "board_originals")
+    return f"Full-size originals: {n} of {placed} ({round(100 * n / placed)}%)."
 
 
 def format_lines(steps: list[Step]) -> list[str]:

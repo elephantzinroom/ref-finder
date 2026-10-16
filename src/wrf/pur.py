@@ -26,6 +26,7 @@ SECTION_LABELS = {
     "angles": "Other angles",
     "closeups": "Close-ups",
     "wear": "Wear and finish",
+    "diagrams": "Diagrams and manuals",
 }
 
 PUR_MAX_SIDE = 2048  # px; PNGs embedded in the board are downscaled to this long side

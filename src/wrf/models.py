@@ -19,6 +19,7 @@ class Candidate:
     timestamp: float | None = None  # seconds into the video, for frames (page_url = the video)
     title: str = ""  # the result's title, used by the text filters
     region: str = ""  # region of the planner query that found it ("" = a global query)
+    fallback_url: str = ""  # the original URL when image_url was rewritten to a bigger version (fullsize.py)
     credit: str = ""  # priority photographer found on the file page (credits.py), e.g. "Vitaly V. Kuzmin"
 
 

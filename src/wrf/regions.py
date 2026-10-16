@@ -66,6 +66,7 @@ def region_candidates(
     origin: Origin | None,
     learned: list[str] | None = None,
     forum_terms: list[str] | None = None,
+    home: bool = False,
 ) -> list[Query]:
     """All queries a region could run, best first.
 
@@ -95,6 +96,8 @@ def region_candidates(
     forum = [
         Query(f"{text} {t}", language=lang, region=region_name, kind="forum") for t in (forum_terms or [])
     ]
+    if home:  # the gun's home country: its best verified site first (swisswaffen for Swiss guns)
+        return seeds[:1] + local[:1] + forum[:1] + seeds[1:] + picked + local[1:] + forum[1:]
     return local[:1] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[1:] + forum[1:]
 
 
@@ -178,10 +181,11 @@ def plan(
     shares = regions.get("routing", {}).get((origin.bloc if origin else "both"), None) \
         or regions.get("routing", {}).get("both", [])
     shares = [(r, s) for r, s in shares if r in regions.get("regions", {})]
-    shares = with_home(shares, home_region(origin, regions), regions)
+    home = home_region(origin, regions)
+    shares = with_home(shares, home, regions)
     cands = {
         r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r),
-                             _forum_terms(regions, regions["regions"][r]))
+                             _forum_terms(regions, regions["regions"][r]), home=(r == home))
         for r, _ in shares
     }
     slots = allocate(left, shares)

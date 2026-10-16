@@ -123,6 +123,18 @@ async def _fetch_http(
     return dest
 
 
+async def _get_polite(client, url, cache_dir, max_bytes, throttle) -> Path:
+    """One download; on HTTP 429 wait as long as the site says (max 30 s) and try once more."""
+    try:
+        return await _fetch_http(client, url, cache_dir, max_bytes)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code != 429:
+            raise
+        wait = min(30.0, float(exc.response.headers.get("retry-after", "") or 0) or 5.0)
+        await asyncio.sleep(wait if throttle.delay else 0)
+        return await _fetch_http(client, url, cache_dir, max_bytes)
+
+
 async def _fetch_one(
     client: httpx.AsyncClient,
     cand: Candidate,
@@ -144,14 +156,14 @@ async def _fetch_one(
         async with sem:
             await throttle.wait(urlparse(url).hostname or "")
             try:
-                return FetchResult(cand, path=await _fetch_http(client, url, cache_dir, max_bytes))
-            except httpx.HTTPStatusError as exc:
-                if exc.response.status_code != 429:
+                return FetchResult(cand, path=await _get_polite(client, url, cache_dir, max_bytes, throttle))
+            except Exception:
+                if not cand.fallback_url:
                     raise
-                # too many requests: wait as long as the site says (max 30 s) and try once more
-                wait = min(30.0, float(exc.response.headers.get("retry-after", "") or 0) or 5.0)
-                await asyncio.sleep(wait if throttle.delay else 0)
-                return FetchResult(cand, path=await _fetch_http(client, url, cache_dir, max_bytes))
+                # a rewritten (bigger) URL that fails: fall back to the original URL
+                path = await _get_polite(client, cand.fallback_url, cache_dir, max_bytes, throttle)
+                cand.image_url, cand.fallback_url = cand.fallback_url, ""
+                return FetchResult(cand, path=path)
     except Exception as exc:  # one bad image must never stop the run
         return FetchResult(cand, error=f"{type(exc).__name__}: {exc}")
 

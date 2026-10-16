@@ -257,3 +257,11 @@ def test_digitaltmuseum_is_a_verified_global_seed_queried_after_the_detail_queri
 def test_no_museum_query_when_the_budget_is_tiny():
     for budget in (1, 2, 3):
         assert not any(x.site == "digitaltmuseum.org" for x in regions.plan("X", origin("both"), NO_SITES, budget, REGIONS))
+
+
+def test_home_region_searches_its_best_seed_before_the_local_engine():
+    q = regions.plan("Stgw 57", origin_in("CH", de="Sturmgewehr 57"), NO_SITES, 12, REGIONS)
+    dach = [x for x in q if x.region == "dach"]
+    assert dach[0].kind == "seed" and dach[0].site == "swisswaffen.com" and dach[0].text == "Sturmgewehr 57"
+    other = [x for x in regions.plan("Stgw 57", origin_in("US"), NO_SITES, 12, REGIONS) if x.region == "dach"]
+    assert not other or other[0].kind == "local"  # a foreign gun keeps the local engine first

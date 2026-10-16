@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from wrf import (
+    archive_index,
     blocklist,
     checks,
     credits,
@@ -180,6 +181,11 @@ def run(
         per_query.append(saved_pages_mod.candidates(saved))
         report.saved_pages = len(saved)
     saved_pdfs = [u for p in saved for u in p.pdfs]
+    archived, archived_pdfs = archive_index.gallery(gun, where) if getattr(provider, "name", "") != "fixtures" else ([], [])
+    if archived:  # files of gated sites, listed by the Web Archive index shipped with the app
+        per_query.append(archived)
+        report.archive_gallery = len(archived)
+        saved_pdfs += archived_pdfs
     report.found = sum(len(lst) for lst in per_query)
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and

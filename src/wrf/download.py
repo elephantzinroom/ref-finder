@@ -175,6 +175,8 @@ async def _fetch_one(
                     raise
                 # a rewritten (bigger) URL that fails: fall back to the original URL
                 path = await _get_polite(client, cand.fallback_url, cache_dir, max_bytes, throttle)
+                if "web.archive.org" in cand.fallback_url:  # recorded in sources.csv: image_url = the live address, via = archive
+                    cand.original_url, cand.via = cand.original_url or cand.image_url, "archive"
                 cand.image_url, cand.fallback_url = cand.fallback_url, ""
                 return FetchResult(cand, path=path)
     except Exception as exc:  # one bad image must never stop the run

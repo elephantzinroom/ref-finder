@@ -185,6 +185,7 @@ def run(
             blocklist.AIRSOFT_TEXT, 0
         )
         report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
+        report.blocked_text += counts.get(blocklist.UNLAWFUL, 0)  # counted with the other text blocks
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:

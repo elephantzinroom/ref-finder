@@ -23,6 +23,7 @@ STOCK = "stock"  # stock photo site (domain) or CDN
 WATERMARK = "watermark"  # watermark / preview marker in a URL
 AIRSOFT_DOMAIN = "airsoft_domain"
 AIRSOFT_TEXT = "airsoft_text"  # airsoft/replica/toy/prop term in title, URL or domain
+UNLAWFUL = "unlawful"  # sells/trades weapons outside the law, or homemade guns (safety rule)
 GAME_DOMAIN = "game_domain"  # 3D-model / game-mod / game-wiki site
 GAME_TEXT = "game_text"  # render / game title / game words in title, URL or domain
 
@@ -37,6 +38,7 @@ class Blocklist:
     allow: tuple[re.Pattern, ...] = ()  # deactivated/training/cutaway: overrides `terms` only
     game_domains: tuple[str, ...] = ()
     game_partial: tuple[str, ...] = ()  # real-gun site with game sections (imfdb.org)
+    unlawful: tuple[re.Pattern, ...] = ()
     game_terms: tuple[re.Pattern, ...] = ()  # render/game words and game titles
     game_partial_terms: tuple[re.Pattern, ...] = ()  # only checked on partial domains
 
@@ -78,7 +80,9 @@ def build(data: dict) -> Blocklist:
     game_words = games.get("terms", []) + games.get("titles", [])
     game_terms = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in game_words))
     game_terms += tuple(re.compile(r, re.IGNORECASE) for r in games.get("regex", []))
+    unlawful = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("unlawful", {}).get("terms", [])))
     return Blocklist(
+        unlawful=unlawful,
         game_domains=tuple(d.lower() for d in games.get("domains", [])),
         game_partial=tuple(d.lower() for d in games.get("partial", [])),
         game_terms=game_terms,
@@ -117,6 +121,9 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     """Reason this candidate must be dropped, or None. First matching rule wins."""
     bl = bl or load()
     hosts = {h for h in (host_of(cand.image_url), host_of(cand.page_url), cand.domain.lower()) if h}
+    text0 = " ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)]).casefold()
+    if any(p.search(text0) for p in bl.unlawful):
+        return UNLAWFUL  # safety rule: first, whatever else matches
     for host in hosts:
         if any(domain_matches(host, d) for d in bl.stock_domains):
             return STOCK
@@ -151,6 +158,13 @@ def game_reason(hosts, text: str, bl: Blocklist) -> str | None:
     if partial and any(p.search(text) for p in bl.game_partial_terms):
         return GAME_TEXT
     return None
+
+
+def unlawful_text(text: str, bl: Blocklist | None = None) -> bool:
+    """True if free text (a page's title or headings) names unlawful trade or homemade guns."""
+    bl = bl or load()
+    flat = text.casefold()
+    return any(p.search(flat) for p in bl.unlawful)
 
 
 def game_hits(text: str, bl: Blocklist | None = None) -> int:

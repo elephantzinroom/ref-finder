@@ -599,3 +599,22 @@ ja = ["分解", "ばらし", "分解図", "展開図"]
 ko = ["분해", "분해도"]
 uk = ["розбирання", "розібраний", "розібрана", "неповне розбирання"]
 
+# SAFETY RULE (NEXT_TASKS_2 section 17): never use sources that sell or trade weapons outside the law, or that
+# show improvised / homemade guns. Whole-word terms (CJK/Hebrew letters match as words), checked like the airsoft
+# terms but with NO allow-list override, in titles, URLs, domains and the head of pages. Only enthusiast, museum,
+# news, licensed-shop, manufacturer and military/official sources qualify; when unsure, leave it out.
+[blocked.unlawful]
+terms = [
+  # Israeli Telegram groups reported for illegal arms deals (both spellings of the abbreviation)
+  'אמל"ח ישראלי', 'אמל"ח ישראל', 'אמל״ח ישראלי', 'אמל״ח ישראל',
+  # improvised / homemade / untraceable guns
+  "homemade gun", "homemade guns", "homemade firearm", "homemade firearms", "improvised firearm", "improvised gun",
+  "zip gun", "ghost gun", "ghost guns", "untraceable firearm", "untraceable gun", "diy firearm", "diy gun",
+  "самопал", "самопалы", "самодельное оружие", "самодельный пистолет", "кустарное оружие",
+  "selbstgebaute waffe", "selbstgebaute waffen", "zbraň domácí výroby", "broń domowej roboty",
+  # trade outside the law
+  "illegal weapons for sale", "illegal guns for sale", "illegal arms", "gun without license", "gun without licence",
+  "guns without papers", "no papers gun", "нелегальное оружие", "оружие без документов", "оружие без лицензии",
+  "waffen ohne waffenschein", "waffen ohne papiere", "nelegální zbraně", "zbraně bez průkazu", "broń bez pozwolenia",
+]
+

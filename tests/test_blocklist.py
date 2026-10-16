@@ -336,3 +336,33 @@ def test_corner_credits_and_brand_logos_are_not_blocked(title, image):
 ])
 def test_stock_style_watermarked_previews_are_still_blocked(image):
     assert blocklist.check(cand(image=image)) == blocklist.WATERMARK
+
+
+# ---- section 17: safety rule (no unlawful trade, no homemade guns) ---------------------------------
+
+@pytest.mark.parametrize("title", [
+    'אמל"ח ישראלי - קבוצת טלגרם', "אמל״ח ישראל למכירה", "Homemade gun build guide", "Ghost gun parts kit",
+    "Improvised firearm from pipe", "самопал своими руками", "Самодельное оружие фото", "Waffen ohne Waffenschein kaufen",
+    "Illegal weapons for sale", "оружие без документов купить", "zip gun",
+])
+def test_unlawful_trade_and_homemade_guns_are_blocked_whatever_else_matches(title):
+    assert blocklist.check(cand(title=title)) == blocklist.UNLAWFUL
+
+
+def test_the_safety_rule_has_no_allow_list_override():
+    assert blocklist.check(cand(title="deactivated homemade gun")) == blocklist.UNLAWFUL
+
+
+@pytest.mark.parametrize("title", ["Glock 17 Gen 4", "Museum collection: Israeli Galil rifle", "אקדח יריחו 941", "AK-74 deactivated",
+                                   "Ghostbusters prop", "Homemade bread"])
+def test_ordinary_titles_stay_clear(title):
+    assert blocklist.check(cand(title=title)) is None
+
+
+def test_unlawful_text_for_page_heads_and_the_guard_blocks_such_domains():
+    from wrf import guard
+
+    assert blocklist.unlawful_text("Telegram: אמל\"ח ישראלי")
+    assert not blocklist.unlawful_text("Weapons museum")
+    assert "unlawful" in guard.page_trips("<title>Illegal weapons for sale</title>")
+    assert guard.images_trip([("https://x/a.jpg", "https://t.me/s/x", "homemade gun photos")]) == "image unlawful"

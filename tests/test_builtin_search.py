@@ -137,3 +137,23 @@ def test_builtin_is_selectable_but_searxng_stays_the_default():
     assert cli.build_parser().parse_args(["x", "--provider", "builtin"]).provider == "builtin"
     provider_, score = cli.make_provider("builtin")
     assert provider_.name == "builtin" and score is None
+
+
+def test_a_dropped_connection_is_retried_once_then_the_engine_is_skipped():
+    calls = []
+
+    def flaky(request):
+        calls.append(1)
+        if len(calls) == 1:
+            raise httpx.RemoteProtocolError("server disconnected")
+        return httpx.Response(200, text=YANDEX)
+
+    p = provider(flaky, engines=("yandex",))
+    assert len(p.search("Glock 17 pistol", pages=1)) == 6 and len(calls) == 2  # the retry worked
+
+    def dead(request):
+        raise httpx.RemoteProtocolError("server disconnected")
+
+    q = provider(dead, engines=("yandex",))
+    assert q.search("Glock 17 pistol", pages=1) == []
+    assert q.health()["yandex"].startswith("skipped for this run: unreachable (RemoteProtocolError)")

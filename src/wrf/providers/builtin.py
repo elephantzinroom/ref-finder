@@ -27,6 +27,7 @@ from wrf.origin import normalise
 log = logging.getLogger(__name__)
 
 ENGINE_DELAY = 2.0  # seconds between two requests to the same engine
+RETRY_PAUSE = 20.0  # seconds before the one retry of a dropped connection
 MIN_RELEVANT = 0.2  # share of the first results that must mention a query word, else the engine is called unusable
 _BING_ITEM = re.compile(r'class="iusc"[^>]*\sm="([^"]+)"')
 _BING_SIZE = re.compile(r'class="img_info[^"]*"><span class="nowrap">(\d+)(?:&#215;|x|×)(\d+)</span>')
@@ -128,10 +129,17 @@ class BuiltinProvider:
     def _fetch(self, engine: str, query: str, page: int, language: str | None) -> list[Candidate]:
         label, url, params, parse, blocked = ENGINES[engine]
         self._wait(engine)
-        try:
-            r = self._client.get(url, params=params(query, page, language))
-        except httpx.HTTPError as exc:
-            raise Blocked(f"unreachable ({type(exc).__name__})") from exc
+        r = None
+        for attempt in (1, 2):  # a dropped connection is tried once more after a pause (rate limiting often looks like this)
+            try:
+                r = self._client.get(url, params=params(query, page, language))
+                break
+            except httpx.HTTPError as exc:
+                if attempt == 2:
+                    raise Blocked(f"unreachable ({type(exc).__name__})") from exc
+                if self.delay:
+                    time.sleep(RETRY_PAUSE)
+                self._last[engine] = time.monotonic()
         self._health[engine]["requests"] += 1
         if blocked(r):
             raise Blocked(f"captcha or block (HTTP {r.status_code})")

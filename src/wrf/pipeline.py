@@ -17,6 +17,7 @@ from wrf import (
     download,
     export,
     fakes,
+    funnel,
     layout,
     originals,
     pur,
@@ -30,7 +31,7 @@ from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
 from wrf.regions import Query
 from wrf.sites import candidate_is_mainstream
-from wrf.sorter import SECTIONS, sort_records
+from wrf.sorter import SECTIONS, select_board, sort_records
 
 
 @dataclass
@@ -59,6 +60,9 @@ class RunReport:
     fake_image: int = 0  # airsoft/toy look, dropped by the image layer
     capped_mainstream: int = 0  # mainstream-group images removed to keep it at <= 5% of the board
     learned_queries: int = 0  # queries aimed at domains learned from earlier runs (T15)
+    board_size: int | None = None  # images allowed on the board (None = no limit)
+    board_cut: int = 0  # good images beyond the board size, saved in the extra folder
+    funnel: list = field(default_factory=list)  # funnel.Step list, found -> on the board
     learned_domains: int = 0  # domains remembered after this run
     sections: dict[str, int] = field(default_factory=dict)
     section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
@@ -145,6 +149,7 @@ def run(
     upgrade_originals: bool | None = None,  # None = on, except for the offline fixtures
     extra_candidates: list[Candidate] | None = None,  # e.g. video frames (optional module)
     learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
+    board_size: int | None = None,  # None/0: no limit; extra images go to <out>/extra/
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
     sites = sites if sites is not None else config.load_sites()
@@ -252,15 +257,20 @@ def run(
     capped: list[ImageRecord] = []
     board = sort_records(scored, sites, dropped=capped)
     report.capped_mainstream = len(capped)
+    report.wrong_gun = len(scored) - sum(len(v) for v in board.values()) - len(capped)
+    report.board_size = board_size or None
+    board, extras = select_board(board, board_size)
+    report.board_cut = sum(len(v) for v in extras.values())
     report.sections = {name: len(board[name]) for name in SECTIONS}
-    report.wrong_gun = len(scored) - report.placed
     report.section_sizes = {
         name: size_summary([max(r.width, r.height) for r in board[name]])
         for name in SECTIONS
         if board[name]
     }
 
-    export.export_all(board, out_dir)
+    export.export_all(board, out_dir, extras)
+    report.funnel = funnel.build(report)
+    export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)], out_dir)
 
     if store_path is not None:  # learn from this run: which domains gave good images
         try:

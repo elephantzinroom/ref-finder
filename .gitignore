@@ -6,3 +6,4 @@ __pycache__/
 .env
 cache/
 output/
+settings.json

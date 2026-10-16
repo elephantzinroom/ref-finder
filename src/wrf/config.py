@@ -12,6 +12,7 @@ from dotenv import dotenv_values
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SITES_FILE = PROJECT_ROOT / "config" / "sites.toml"
 ENV_FILE = PROJECT_ROOT / ".env"
+SETTINGS_FILE = PROJECT_ROOT / "settings.json"  # board size etc., local and gitignored
 CACHE_DIR = PROJECT_ROOT / "cache"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 

@@ -285,3 +285,42 @@ def test_image_host_alone_makes_a_candidate_count_toward_the_cap():
     dropped = []
     sorter.sort_records(recs, MAIN_SITES, dropped=dropped)
     assert len(dropped) == 3  # 20 others -> one allowed
+
+
+# ---- board size: select_board ---------------------------------------------------------------
+
+def sections_board(**counts):
+    board = {name: [] for name in sorter.SECTIONS}
+    for name, n in counts.items():
+        for i in range(n):
+            r = rec(f"{name}{i}", scores(side=0.9), domain=f"{name}{i}.example")
+            r.placement = sorter.Placement(name, i + 1, round(0.9 - i * 0.01, 3))
+            board[name].append(r)
+    return board
+
+
+def test_select_board_is_round_robin_over_sections_best_first():
+    board = sections_board(side=10, orthos=2, angles=6, closeups=4, wear=0)
+    kept, extra = sorter.select_board(board, 10)
+    counts = {k: len(v) for k, v in kept.items()}
+    assert sum(counts.values()) == 10
+    assert counts["orthos"] == 2 and counts["wear"] == 0  # small sections are kept whole
+    assert counts["side"] >= 3 and counts["angles"] >= 3  # big ones are trimmed evenly
+    assert sum(len(v) for v in extra.values()) == 12
+    for name in sorter.SECTIONS:  # nothing lost, nothing twice, best ones stay
+        assert [r.candidate.image_url for r in kept[name] + extra[name]] == [
+            r.candidate.image_url for r in board[name]]
+
+
+def test_extras_are_reranked_and_keep_their_section():
+    kept, extra = sorter.select_board(sections_board(side=8), 3)
+    assert [r.placement.rank for r in extra["side"]] == [1, 2, 3, 4, 5]
+    assert all(r.placement.section == "side" for r in extra["side"])
+    assert [r.placement.rank for r in kept["side"]] == [1, 2, 3]
+
+
+def test_select_board_no_limit_or_big_enough_keeps_everything():
+    board = sections_board(side=4, angles=2)
+    for size in (None, 0, -5, 6, 100):
+        kept, extra = sorter.select_board(board, size)
+        assert kept is board and all(not v for v in extra.values())

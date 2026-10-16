@@ -1,0 +1,77 @@
+"""The run funnel: how many images were left after each step, and what removed the rest.
+
+Built from the counters in a RunReport so every filter shows up (also with 0), which makes it
+obvious where a board lost its images.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Step:
+    label: str
+    left: int  # images still in play after this step
+    dropped: int = 0  # removed by this step (negative = images added by it)
+
+
+def _n(report, name: str) -> int:
+    return int(getattr(report, name, 0) or 0)
+
+
+def build(report) -> list[Step]:
+    """Ordered steps from 'found' to 'on the board'. `report` is a pipeline.RunReport."""
+    steps = [Step("found by the searches", _n(report, "found"))]
+    left = steps[0].left
+
+    def drop(label: str, count: int) -> None:
+        nonlocal left
+        left -= count
+        steps.append(Step(label, left, count))
+
+    dropped = getattr(report, "dropped", {}) or {}
+    drop("stock photo sites / watermark URLs", _n(report, "blocked_stock"))
+    drop("airsoft / replica words (title, URL, domain)", _n(report, "blocked_text"))
+    drop("search result says it is too small", _n(report, "skipped_small"))
+    sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show
+    drop("cut by the --max limit", max(0, left - sent) if sent is not None else 0)
+    drop("download failed", _n(report, "download_failed"))
+    drop("too small after download", int(dropped.get("small", 0)))
+    drop("blurry", int(dropped.get("blurry", 0)))
+    drop("broken or missing file", int(dropped.get("broken", 0)) + int(dropped.get("missing", 0)))
+    drop("added: full-size originals from source pages", -_n(report, "upgraded"))
+    drop("duplicates", _n(report, "duplicates"))
+    drop("graphic content", _n(report, "unsafe"))
+    drop("collage / infographic / text-heavy", _n(report, "collages"))
+    drop("airsoft or toy look (image)", _n(report, "fake_image"))
+    drop("not the right gun", _n(report, "wrong_gun"))
+    drop("mainstream-site cap", _n(report, "capped_mainstream"))
+    cut = _n(report, "board_cut")
+    drop("over the board size (saved in the extra folder)", cut)
+    steps.append(Step("on the board", left))
+    return steps
+
+
+def format_lines(steps: list[Step]) -> list[str]:
+    """Plain-text table, one line per step."""
+    width = max(len(s.label) for s in steps)
+    lines = []
+    for s in steps:
+        if s.dropped > 0:
+            tail = f"-{s.dropped}"
+        elif s.dropped < 0:
+            tail = f"+{-s.dropped}"
+        else:
+            tail = "0" if s.label not in ("found by the searches", "on the board") else ""
+        lines.append(f"{s.label:<{width}}  {s.left:5d}  {tail:>6}")
+    return lines
+
+
+def explain(steps: list[Step]) -> str:
+    """One sentence naming the biggest losses."""
+    losses = sorted((s for s in steps if s.dropped > 0), key=lambda s: -s.dropped)[:3]
+    if not losses:
+        return "Nothing was removed."
+    parts = [f"{s.label} ({s.dropped})" for s in losses]
+    return "Biggest losses: " + "; ".join(parts) + "."

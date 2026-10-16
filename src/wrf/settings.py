@@ -1,0 +1,41 @@
+"""The few things the user can change, remembered in a local file (settings.json, gitignored).
+
+Deliberate exceptions to "no options" (DECISIONS 2026-10-16): the board-size slider and, later,
+the switchable filters. Nothing here is a credential or personal information.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from wrf import config
+
+DEFAULT_BOARD_SIZE = 60
+MIN_BOARD_SIZE = 10
+MAX_BOARD_SIZE = 300
+
+
+@dataclass
+class Settings:
+    board_size: int = DEFAULT_BOARD_SIZE  # images on the board; the rest go to the "extra" folder
+
+    def clamp(self) -> "Settings":
+        self.board_size = max(MIN_BOARD_SIZE, min(MAX_BOARD_SIZE, int(self.board_size)))
+        return self
+
+
+def load(path: Path | None = None) -> Settings:
+    """Read settings.json; a missing or damaged file gives the defaults, unknown keys are ignored."""
+    try:
+        data = json.loads((path or config.SETTINGS_FILE).read_text(encoding="utf-8"))
+        return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE))).clamp()
+    except (OSError, ValueError, TypeError, AttributeError):
+        return Settings()
+
+
+def save(settings: Settings, path: Path | None = None) -> None:
+    target = path or config.SETTINGS_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(asdict(settings.clamp()), indent=1), encoding="utf-8")

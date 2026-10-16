@@ -1,6 +1,8 @@
-"""Minimal window: one text box, Go, a progress bar. Runs the same pipeline as the CLI.
+"""Minimal window: one text box, a board-size slider, Go and a progress bar. Same pipeline as the CLI.
 
-Start it with `wrf-gui` or `python -m wrf.ui`. There are no options on purpose.
+Start it with `wrf-gui` or `python -m wrf.ui`. The slider (images on the board) is the one
+deliberate option, remembered in settings.json; more are planned in a collapsed "Filters"
+section (docs/DECISIONS.md).
 """
 
 from __future__ import annotations
@@ -15,12 +17,15 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QProgressBar,
+    QPlainTextEdit,
     QPushButton,
+    QSlider,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
-from wrf import launch
+from wrf import funnel, launch, settings
 from wrf.pipeline import RunReport, run
 
 # Progress messages from pipeline.run -> percent complete (prefix match, in run order).
@@ -35,7 +40,7 @@ _STAGES = (
     ("writing", 95),
 )
 
-Runner = Callable[[str, Callable[[str], None]], RunReport]
+Runner = Callable[[str, Callable[[str], None], settings.Settings], RunReport]
 
 
 def stage_percent(message: str) -> int | None:
@@ -51,6 +56,8 @@ def summary(report: RunReport) -> str:
     if report.placed == 0:
         return f"No usable images found for {report.gun}. Try a more specific name."
     text = f"{report.placed} images sorted for {report.gun}."
+    if report.board_cut:
+        text += f" {report.board_cut} more good ones are in the extra folder."
     if report.unsafe:
         text += f" {report.unsafe} removed by the content filter."
     if report.pur_path is None:
@@ -58,11 +65,11 @@ def summary(report: RunReport) -> str:
     return text
 
 
-def default_runner(gun: str, progress: Callable[[str], None]) -> RunReport:
+def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Settings) -> RunReport:
     from wrf.__main__ import make_provider
 
     provider, score_fn = make_provider("searxng")
-    return run(gun, provider, score_fn=score_fn, progress=progress)
+    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, progress=progress)
 
 
 class Worker(QThread):
@@ -70,21 +77,28 @@ class Worker(QThread):
     finished_ok = Signal(object)  # RunReport
     failed = Signal(str)
 
-    def __init__(self, runner: Runner, gun: str):
+    def __init__(self, runner: Runner, gun: str, prefs: settings.Settings):
         super().__init__()
-        self._runner, self._gun = runner, gun
+        self._runner, self._gun, self._prefs = runner, gun, prefs
 
     def run(self) -> None:  # runs in the worker thread
         try:
-            self.finished_ok.emit(self._runner(self._gun, self.progress.emit))
+            self.finished_ok.emit(self._runner(self._gun, self.progress.emit, self._prefs))
         except Exception as exc:  # shown as a plain message, never a traceback
             self.failed.emit(str(exc) or type(exc).__name__)
 
 
 class MainWindow(QWidget):
-    def __init__(self, runner: Runner = default_runner, open_board=launch.open_board):
+    def __init__(
+        self,
+        runner: Runner = default_runner,
+        open_board=launch.open_board,
+        settings_path=None,
+    ):
         super().__init__()
         self._runner, self._open_board = runner, open_board
+        self._settings_path = settings_path
+        self.prefs = settings.load(settings_path)
         self._worker: Worker | None = None
         self.setWindowTitle("Weapon Reference Finder")
         self.setMinimumWidth(520)
@@ -96,6 +110,20 @@ class MainWindow(QWidget):
         self.bar = QProgressBar()
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setRange(settings.MIN_BOARD_SIZE, settings.MAX_BOARD_SIZE)
+        self.slider.setSingleStep(10)
+        self.slider.setPageStep(10)
+        self.slider.setValue(self.prefs.board_size)
+        self.slider_label = QLabel()
+        self._show_board_size(self.prefs.board_size)
+        self.details_button = QToolButton()
+        self.details_button.setText("Details")
+        self.details_button.setCheckable(True)
+        self.details = QPlainTextEdit()
+        self.details.setReadOnly(True)
+        self.details.setVisible(False)
+        self.details.setMinimumHeight(220)
         self.status = QLabel("Ready.")
         self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -105,8 +133,17 @@ class MainWindow(QWidget):
         row.addWidget(self.go)
         layout = QVBoxLayout(self)
         layout.addLayout(row)
+        size_row = QHBoxLayout()
+        size_row.addWidget(self.slider_label)
+        size_row.addWidget(self.slider, 1)
+        layout.addLayout(size_row)
         layout.addWidget(self.bar)
         layout.addWidget(self.status)
+        layout.addWidget(self.details_button)
+        layout.addWidget(self.details)
+        self.slider.valueChanged.connect(self._show_board_size)
+        self.slider.sliderReleased.connect(self._save_prefs)
+        self.details_button.toggled.connect(self.details.setVisible)
 
         self.go.clicked.connect(self.start)
         self.box.returnPressed.connect(self.start)
@@ -116,15 +153,28 @@ class MainWindow(QWidget):
         gun = self.box.text().strip()
         if not gun or self._worker is not None:
             return
+        self.prefs.board_size = self.slider.value()
+        self._save_prefs()
         self._set_busy(True)
         self.bar.setValue(0)
         self.status.setText("Starting...")
-        self._worker = Worker(self._runner, gun)
+        self.details.clear()
+        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
         self._worker.finished.connect(self._cleanup)
         self._worker.start()
+
+    def _show_board_size(self, value: int) -> None:
+        self.slider_label.setText(f"Images on the board: {value}")
+
+    def _save_prefs(self) -> None:
+        self.prefs.board_size = self.slider.value()
+        try:
+            settings.save(self.prefs, self._settings_path)
+        except OSError:
+            pass  # a read-only folder must never stop a search
 
     def _on_progress(self, message: str) -> None:
         percent = stage_percent(message)
@@ -135,6 +185,9 @@ class MainWindow(QWidget):
     def _on_done(self, report: RunReport) -> None:
         self.bar.setValue(100)
         self.status.setText(summary(report))
+        if report.funnel:
+            lines = funnel.format_lines(report.funnel) + ["", funnel.explain(report.funnel)]
+            self.details.setPlainText("\n".join(lines))
         if report.pur_path is not None and not self._open_board(report.pur_path):
             self.status.setText(self.status.text() + f" Open it yourself: {report.pur_path}")
 
@@ -151,6 +204,7 @@ class MainWindow(QWidget):
     def _set_busy(self, busy: bool) -> None:
         self.go.setEnabled(not busy)
         self.box.setEnabled(not busy)
+        self.slider.setEnabled(not busy)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -160,8 +214,9 @@ def main(argv: list[str] | None = None) -> int:
         # Developer smoke test: offline test images, no network, no CLIP.
         from wrf.providers.fixtures import FixturesProvider, fixture_scorer
 
-        def runner(gun, progress):  # noqa: F811
-            return run(gun, FixturesProvider(), score_fn=fixture_scorer(), progress=progress)
+        def runner(gun, progress, prefs):  # noqa: F811
+            return run(gun, FixturesProvider(), score_fn=fixture_scorer(),
+                       board_size=prefs.board_size, progress=progress)
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
     window = MainWindow(runner)

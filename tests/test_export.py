@@ -62,3 +62,30 @@ def test_empty_board_still_writes_header(tmp_path):
     export.export_all({}, tmp_path / "o")
     text = (tmp_path / "o" / "sources.csv").read_text(encoding="utf-8")
     assert text.strip() == ",".join(export.CSV_COLUMNS)
+
+
+def test_extras_go_to_their_own_folder_and_csv_rows(tmp_path):
+    a = make(tmp_path, "a.jpg", "side", 1)
+    b = make(tmp_path, "b.jpg", "side", 1, domain="b.example")  # an extra: ranked 1st among extras
+    c = make(tmp_path, "c.jpg", "wear", 1, domain="c.example")
+    out = tmp_path / "out"
+    rows = export.export_all({"side": [a]}, out, {"side": [b], "wear": [c]})
+    assert (out / "side" / "01_a.example.jpg").is_file()
+    assert (out / "extra" / "side" / "01_b.example.jpg").is_file()
+    assert (out / "extra" / "wear" / "01_c.example.jpg").is_file()
+    assert [r["section"] for r in rows] == ["side", "extra:side", "extra:wear"]
+    assert "extra:side" in (out / "sources.csv").read_text(encoding="utf-8")
+
+
+def test_rerun_clears_old_extras_too(tmp_path):
+    out = tmp_path / "out"
+    export.export_all({"side": [make(tmp_path, "a.jpg", "side", 1)]}, out,
+                      {"side": [make(tmp_path, "b.jpg", "side", 1, domain="b.example")]})
+    assert (out / "extra" / "side" / "01_b.example.jpg").is_file()
+    export.export_all({"side": [make(tmp_path, "a2.jpg", "side", 1)]}, out)
+    assert not (out / "extra").exists()
+
+
+def test_write_summary(tmp_path):
+    path = export.write_summary(["one", "two"], tmp_path)
+    assert path.name == "run_summary.txt" and path.read_text(encoding="utf-8") == "one\ntwo\n"

@@ -108,6 +108,39 @@ def mainstream_allowance(others: int, mainstream: int, share: float = config.MAI
     return min(mainstream, max(1, int(others * share / (1.0 - share))))
 
 
+def select_board(
+    board: dict[str, list[ImageRecord]], size: int | None
+) -> tuple[dict[str, list[ImageRecord]], dict[str, list[ImageRecord]]]:
+    """Keep at most `size` images on the board; the rest become the `extra` set.
+
+    Taken round-robin by rank over the sections (every section's best first), so a big section
+    cannot starve a small one. Both parts stay ranked inside their section; `size` of None or 0
+    keeps everything. Extras keep their section and are re-ranked 1.. among themselves.
+    """
+    total = sum(len(v) for v in board.values())
+    empty = {name: [] for name in SECTIONS}
+    if not size or size <= 0 or total <= size:
+        return board, empty
+    keep = {name: 0 for name in SECTIONS}
+    taken, rank = 0, 0
+    while taken < size:
+        progressed = False
+        for name in SECTIONS:
+            if taken < size and len(board.get(name, [])) > rank:
+                keep[name] += 1
+                taken += 1
+                progressed = True
+        if not progressed:
+            break
+        rank += 1
+    kept = {name: board.get(name, [])[: keep[name]] for name in SECTIONS}
+    extra = {name: board.get(name, [])[keep[name]:] for name in SECTIONS}
+    for name in SECTIONS:
+        for rank_, rec in enumerate(extra[name], start=1):
+            rec.placement = Placement(section=name, rank=rank_, score=rec.placement.score)
+    return kept, extra
+
+
 def sort_records(
     records: list[ImageRecord],
     sites: SiteList,

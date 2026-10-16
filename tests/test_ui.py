@@ -50,8 +50,8 @@ def test_summary_sentences(tmp_path):
     assert ui.summary(ok) == "3 images sorted for Glock 17. 2 removed by the content filter."
 
 
-def test_window_has_only_box_go_and_progress(app):
-    w = ui.MainWindow(runner=lambda g, p: None)
+def test_window_main_screen_is_box_slider_go_and_progress(app, tmp_path):
+    w = ui.MainWindow(runner=lambda g, p, s: None, settings_path=tmp_path / 'settings.json')
     assert w.box.text() == "" and w.go.text() == "Go" and w.bar.value() == 0
     w.start()  # empty box: nothing happens
     assert w._worker is None and w.go.isEnabled()
@@ -60,13 +60,14 @@ def test_window_has_only_box_go_and_progress(app):
 def test_run_completes_and_opens_board(app, tmp_path):
     opened = []
 
-    def runner(gun, progress):
+    def runner(gun, progress, prefs):
         return pipeline.run(
             gun, FixturesProvider(), sites=SiteList(), cache_dir=tmp_path / "c",
             output_root=tmp_path / "o", score_fn=fixture_scorer(), progress=progress,
         )
 
-    w = ui.MainWindow(runner=runner, open_board=lambda p: opened.append(p) or True)
+    w = ui.MainWindow(runner=runner, open_board=lambda p: opened.append(p) or True,
+                     settings_path=tmp_path / 'settings.json')
     w.box.setText("Glock 17")
     w.go.click()
     assert not w.go.isEnabled()  # busy while running
@@ -77,14 +78,56 @@ def test_run_completes_and_opens_board(app, tmp_path):
     assert opened == [tmp_path / "o" / "glock-17" / "glock-17.pur"]
 
 
-def test_failure_is_shown_plainly(app):
-    def runner(gun, progress):
+def test_failure_is_shown_plainly(app, tmp_path):
+    def runner(gun, progress, prefs):
         raise RuntimeError("cannot reach SearXNG")
 
-    w = ui.MainWindow(runner=runner, open_board=lambda p: True)
+    w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=tmp_path / 'settings.json')
     w.box.setText("Glock 17")
     w.go.click()
     assert wait_until(app, lambda: "went wrong" in w.status.text())
     assert "cannot reach SearXNG" in w.status.text()
     assert wait_until(app, lambda: w.go.isEnabled())
     assert w.bar.value() == 0
+
+
+def test_slider_starts_from_saved_setting_and_saves_when_go_is_pressed(app, tmp_path):
+    from wrf import settings
+
+    path = tmp_path / "settings.json"
+    settings.save(settings.Settings(80), path)
+    seen = []
+
+    def runner(gun, progress, prefs):
+        seen.append(prefs.board_size)
+        return pipeline.run(
+            gun, FixturesProvider(), sites=SiteList(), cache_dir=tmp_path / "c",
+            output_root=tmp_path / "o", score_fn=fixture_scorer(), board_size=prefs.board_size,
+            progress=progress,
+        )
+
+    w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
+    assert w.slider.value() == 80 and "80" in w.slider_label.text()
+    w.slider.setValue(30)
+    assert "30" in w.slider_label.text()
+    w.box.setText("Glock 17")
+    w.go.click()
+    assert not w.slider.isEnabled()  # locked while a search runs
+    assert wait_until(app, lambda: bool(seen) and w.go.isEnabled())
+    assert seen == [30] and settings.load(path).board_size == 30  # used and remembered
+
+
+def test_details_show_the_funnel_after_a_run(app, tmp_path):
+    def runner(gun, progress, prefs):
+        return pipeline.run(
+            gun, FixturesProvider(), sites=SiteList(), cache_dir=tmp_path / "c",
+            output_root=tmp_path / "o", score_fn=fixture_scorer(), board_size=3, progress=progress,
+        )
+
+    w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=tmp_path / "settings.json")
+    assert not w.details.isVisible() and not w.details_button.isChecked()  # collapsed by default
+    w.box.setText("Glock 17")
+    w.go.click()
+    assert wait_until(app, lambda: "extra folder" in w.status.text())
+    text = w.details.toPlainText()
+    assert "found by the searches" in text and "on the board" in text and "Biggest losses" in text

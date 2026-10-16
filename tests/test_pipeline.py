@@ -368,3 +368,79 @@ def test_mainstream_group_is_capped_at_five_percent_end_to_end(tmp_path):
     main = [r for r in rows if r["domain"] in ("pinterest.com", "i.imgur.com", "wallpapercave.com",
                                                 "upload.wikimedia.org")]
     assert len(main) == 1
+
+
+# ---- T35: board size, extra folder, funnel ---------------------------------------------------
+
+def test_board_size_limits_the_board_and_saves_the_rest_in_extra(tmp_path):
+    report = pipeline.run(
+        "Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c",
+        output_root=tmp_path / "o", score_fn=fixture_scorer(), board_size=4,
+    )
+    assert report.placed == 4 and report.board_cut == 3 and report.board_size == 4
+    out = tmp_path / "o" / "glock-17"
+    assert len(list(out.glob("extra/*/*.jpg"))) == 3
+    assert sum(len(list((out / s).glob("*.jpg"))) for s in ("side", "orthos", "angles", "closeups", "wear")) == 4
+    rows = list(csv.DictReader(open(out / "sources.csv", encoding="utf-8")))
+    assert sum(r["section"].startswith("extra:") for r in rows) == 3 and len(rows) == 7
+    # the board (PureRef) holds only the 4: check the labels count via the file size shrinking
+    full = pipeline.run(
+        "Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c2",
+        output_root=tmp_path / "o2", score_fn=fixture_scorer(),
+    )
+    assert full.board_cut == 0 and full.pur_path.stat().st_size > report.pur_path.stat().st_size
+    assert not (tmp_path / "o2" / "glock-17" / "extra").exists()
+
+
+def test_funnel_ends_on_the_board_count_and_is_written_next_to_it(tmp_path):
+    report = pipeline.run(
+        "Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c",
+        output_root=tmp_path / "o", score_fn=fixture_scorer(), board_size=5,
+    )
+    steps = report.funnel
+    assert steps[0].left == report.found == 21 and steps[-1].left == report.placed == 5
+    left = steps[0].left
+    for step in steps[1:-1]:
+        left -= step.dropped
+        assert step.left == left >= 0
+    cut = next(s for s in steps if s.label.startswith("over the board size"))
+    assert cut.dropped == report.board_cut == 2
+    text = (tmp_path / "o" / "glock-17" / "run_summary.txt").read_text(encoding="utf-8")
+    assert "on the board" in text and "Biggest losses:" in text
+
+
+def test_wrong_gun_is_not_double_counted_with_the_mainstream_cap(tmp_path):
+    items = []
+    for i in range(20):
+        f = tmp_path / f"shop{i}.jpg"
+        _noise_png(f, 100 + i, (1500, 1000))
+        items.append((f, f"shop{i}.example"))
+    for j in range(3):
+        f = tmp_path / f"main{j}.jpg"
+        _noise_png(f, 500 + j, (1500, 1000))
+        items.append((f, "pinterest.com"))
+    report = pipeline.run(
+        "Glock 17", _image_provider(items), sites=config.load_sites(),
+        cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=_score,
+    )
+    assert report.capped_mainstream == 2 and report.wrong_gun == 0
+    assert report.funnel[-1].left == report.placed == 21
+
+
+def test_cli_board_flag_and_funnel_output(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(config, "OUTPUT_DIR", tmp_path / "output")
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
+    monkeypatch.setattr(config, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(cli.launch, "open_board", lambda p: True)
+    assert cli.main(["Glock 17", "--provider", "fixtures", "--board", "3"]) == 0
+    text = capsys.readouterr().out
+    assert "board size 3: 4 more good images saved in" in text
+    assert "funnel (images left after each step):" in text and "Biggest losses:" in text
+    assert cli.main(["Glock 17", "--provider", "fixtures", "--board", "0"]) == 0
+    assert "more good images saved in" not in capsys.readouterr().out  # 0 = no limit, nothing cut
+    from wrf import settings
+
+    monkeypatch.setattr(settings, "MIN_BOARD_SIZE", 1)  # the real minimum (10) would not cut 7
+    settings.save(settings.Settings(5), tmp_path / "settings.json")  # window setting is the CLI default
+    assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
+    assert "board size 5:" in capsys.readouterr().out

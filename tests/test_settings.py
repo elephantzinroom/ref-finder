@@ -1,0 +1,29 @@
+import json
+
+from wrf import config, settings
+
+
+def test_defaults_and_clamping(tmp_path):
+    assert settings.Settings().board_size == 60
+    assert settings.Settings(5).clamp().board_size == settings.MIN_BOARD_SIZE
+    assert settings.Settings(9999).clamp().board_size == settings.MAX_BOARD_SIZE
+
+
+def test_round_trip_and_bad_files(tmp_path):
+    path = tmp_path / "sub" / "settings.json"
+    settings.save(settings.Settings(90), path)
+    assert settings.load(path).board_size == 90
+    assert json.loads(path.read_text(encoding="utf-8")) == {"board_size": 90}
+    assert settings.load(tmp_path / "missing.json").board_size == 60
+    path.write_text("{broken", encoding="utf-8")
+    assert settings.load(path).board_size == 60
+    path.write_text('{"board_size": "lots", "unknown": 1}', encoding="utf-8")
+    assert settings.load(path).board_size == 60
+    path.write_text('{"board_size": 100000}', encoding="utf-8")
+    assert settings.load(path).board_size == settings.MAX_BOARD_SIZE
+
+
+def test_settings_file_is_local_and_ignored_by_git():
+    assert config.SETTINGS_FILE.name == "settings.json"
+    ignore = (config.PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8").split()
+    assert "settings.json" in ignore

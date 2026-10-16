@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from wrf import launch
+from wrf import funnel, launch, settings as settings_mod
 from wrf.pipeline import RunReport, run
 
 
@@ -20,6 +20,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="where candidate images come from (fixtures = offline test images, no network)",
     )
     parser.add_argument("--max", type=int, default=None, help="cap on images to process")
+    parser.add_argument(
+        "--board", type=int, default=None, metavar="N",
+        help="images on the board (default: the saved window setting, 60); 0 = no limit. "
+        "Good images beyond N are saved in the extra folder, not on the board.",
+    )
     parser.add_argument(
         "--video",
         action="store_true",
@@ -76,8 +81,15 @@ def print_report(r: RunReport) -> None:
     if r.upgrade_tried:
         print(f"  full-size originals from source pages: {r.upgraded} of {r.upgrade_tried} usable")
     print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))
+    if r.board_cut:
+        print(f"  board size {r.board_size}: {r.board_cut} more good images saved in {r.out_dir / 'extra'}")
     for name, (low, mid, high) in r.section_sizes.items():
         print(f"    {name:9} long side px: min {low}, median {mid}, max {high}")
+    if r.funnel:
+        print("  funnel (images left after each step):")
+        for line in funnel.format_lines(r.funnel):
+            print("    " + line)
+        print("  " + funnel.explain(r.funnel))
     if r.pur_path:
         print(f"  board: {r.pur_path}")
     elif r.pur_error:
@@ -91,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         provider, score_fn = make_provider(args.provider)
+        board_size = args.board if args.board is not None else settings_mod.load().board_size
         frames, video_note = [], None
         if args.video:
             frames, video_note = collect_video_frames(args.gun, provider, progress)
@@ -98,6 +111,7 @@ def main(argv: list[str] | None = None) -> int:
             args.gun,
             provider,
             max_images=args.max,
+            board_size=board_size,
             score_fn=score_fn,
             extra_candidates=frames,
             progress=progress,

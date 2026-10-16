@@ -33,28 +33,42 @@ def file_name(rank: int, domain: str, source: Path) -> str:
     return f"{rank:02d}_{_safe(domain)}{source.suffix.lower() or '.jpg'}"
 
 
-def export_folders(board: dict[str, list[ImageRecord]], out_dir: Path) -> list[dict]:
+EXTRA_DIR = "extra"  # images that passed every filter but did not fit the board size
+
+
+def export_folders(
+    board: dict[str, list[ImageRecord]],
+    out_dir: Path,
+    extras: dict[str, list[ImageRecord]] | None = None,
+) -> list[dict]:
     """Copy ranked images into section folders; return one CSV row per file.
 
-    Only this tool's own section folders are cleared first, so re-running a gun never
-    leaves stale images behind and never touches other files in `out_dir`.
+    `extras` (good images beyond the board size) go to extra/<section>/ and get CSV rows with
+    section "extra:<section>". They are NOT on the board. Only this tool's own folders are
+    cleared first, so re-running a gun never leaves stale images behind and never touches other
+    files in `out_dir`.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     for name in SECTIONS:
         shutil.rmtree(out_dir / name, ignore_errors=True)
+    shutil.rmtree(out_dir / EXTRA_DIR, ignore_errors=True)
     rows: list[dict] = []
-    for name in SECTIONS:
-        for rec in board.get(name, []):
+    groups = [(name, Path(name), name, board.get(name, [])) for name in SECTIONS]
+    groups += [
+        (name, Path(EXTRA_DIR) / name, f"extra:{name}", (extras or {}).get(name, [])) for name in SECTIONS
+    ]
+    for name, folder, label, records in groups:
+        for rec in records:
             src = Path(rec.path)
-            rel = Path(name) / file_name(rec.placement.rank, rec.candidate.domain, src)
-            (out_dir / name).mkdir(exist_ok=True)
+            rel = folder / file_name(rec.placement.rank, rec.candidate.domain, src)
+            (out_dir / folder).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, out_dir / rel)
             cand = rec.candidate
             is_frame = cand.timestamp is not None
             rows.append(
                 {
                     "file": rel.as_posix(),
-                    "section": name,
+                    "section": label,
                     "rank": rec.placement.rank,
                     "score": rec.placement.score,
                     "image_url": cand.image_url,
@@ -74,7 +88,18 @@ def write_csv(rows: list[dict], path: Path) -> None:
         writer.writerows(rows)
 
 
-def export_all(board: dict[str, list[ImageRecord]], out_dir: Path) -> list[dict]:
-    rows = export_folders(board, out_dir)
+def export_all(
+    board: dict[str, list[ImageRecord]],
+    out_dir: Path,
+    extras: dict[str, list[ImageRecord]] | None = None,
+) -> list[dict]:
+    rows = export_folders(board, out_dir, extras)
     write_csv(rows, out_dir / "sources.csv")
     return rows
+
+
+def write_summary(lines: list[str], out_dir: Path) -> Path:
+    """The run's funnel and counts as a plain text file next to the board."""
+    path = out_dir / "run_summary.txt"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return path

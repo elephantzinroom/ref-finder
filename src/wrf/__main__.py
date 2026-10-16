@@ -78,6 +78,8 @@ def print_report(r: RunReport) -> None:
           f" by image {r.fake_image} | mainstream capped: {r.capped_mainstream}")
     if r.learned_queries or r.learned_domains:
         print(f"  learned sites: {r.learned_queries} queried this run, {r.learned_domains} remembered")
+    for domain, why in r.learned_blocked.items():
+        print(f"  learned-site guard blocked {domain}: {why}")
     if r.upgrade_tried:
         print(f"  full-size originals from source pages: {r.upgraded} of {r.upgrade_tried} usable")
     print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))

@@ -1,0 +1,198 @@
+"""Learning guard (T25): vet a domain before it can earn queries of its own.
+
+A learned domain that reaches the use threshold is first checked: the titles/URLs of its kept
+images and a small sample of its pages (the pages its images came from, plus its home page) are
+read once, politely (robots.txt, 1 s per host, size cap, timeout) and run through the same text
+filters as everything else (airsoft / replica / toy / prop words, later video-game words). If it
+trips, the domain is blocked instead of learned: never queried, and its images are dropped in
+later runs. A domain that passes is marked `checked`; only checked domains are ever queried.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from html.parser import HTMLParser
+from urllib.parse import urlparse
+from urllib.robotparser import RobotFileParser
+
+import httpx
+
+from wrf import blocklist, config, learned
+from wrf.config import SiteList
+from wrf.models import Candidate
+
+PAGE_BYTES = 400 * 1024
+BODY_HITS = 3  # airsoft words in the page body (outside title/description/headings) that trip it
+DISALLOWED = object()  # fetch result: robots.txt forbids the page (we then trust the image text only)
+
+Fetch = Callable[[str], "str | object | None"]
+
+
+class _Text(HTMLParser):
+    """Title, meta description, headings and visible body text of one page."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.title = ""
+        self.description = ""
+        self.headings: list[str] = []
+        self.body: list[str] = []
+        self._tag = ""
+        self._skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: (v or "") for k, v in attrs}
+        self._tag = tag
+        if tag in ("script", "style", "noscript"):
+            self._skip += 1
+        elif tag == "meta" and (a.get("name") or a.get("property") or "").lower() in ("description", "og:description"):
+            self.description += " " + a.get("content", "")
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript") and self._skip:
+            self._skip -= 1
+        self._tag = ""
+
+    def handle_data(self, data):
+        if self._skip or not data.strip():
+            return
+        if self._tag == "title":
+            self.title += data
+        elif self._tag in ("h1", "h2", "h3"):
+            self.headings.append(data)
+        elif len(self.body) < 2000:
+            self.body.append(data)
+
+
+def page_trips(html: str, bl: blocklist.Blocklist | None = None) -> str | None:
+    """Why this page looks like an airsoft/replica/toy (or game) page, or None.
+
+    One hit in the title, description or a heading is enough; in the body it takes BODY_HITS
+    (a footer link to an airsoft category must not condemn a real gun shop). A deactivated/
+    training word anywhere in the title/description/headings clears the text rule (allow-list).
+    """
+    parser = _Text()
+    try:
+        parser.feed(html)
+    except Exception:
+        pass
+    head = " ".join([parser.title, parser.description, " ".join(parser.headings)])
+    if blocklist.text_blocked(head, bl):
+        return "airsoft/replica words in the page title or headings"
+    games = blocklist.game_text_reason(head) if hasattr(blocklist, "game_text_reason") else None
+    if games:
+        return games
+    hits, allowed = blocklist.term_hits(" ".join(parser.body), bl)
+    if hits >= BODY_HITS and allowed == 0:
+        return f"{hits} airsoft/replica words in the page text"
+    return None
+
+
+def images_trip(urls_and_titles: list[tuple[str, str, str]], bl: blocklist.Blocklist | None = None) -> str | None:
+    """Run the kept images' titles and URLs through the candidate filter again."""
+    for image_url, page_url, title in urls_and_titles:
+        probe = Candidate(image_url, page_url, urlparse(page_url or image_url).hostname or "", None, None, "guard",
+                          title=title)
+        reason = blocklist.check(probe, bl)
+        if reason in (blocklist.AIRSOFT_TEXT, blocklist.AIRSOFT_DOMAIN):
+            return f"image {reason}"
+    return None
+
+
+class PageFetcher:
+    """Polite one-page-at-a-time fetcher: robots.txt, per-host delay, size cap, timeout."""
+
+    def __init__(self, delay: float = config.DOMAIN_DELAY, transport: httpx.BaseTransport | None = None):
+        self.delay = delay
+        self._last: dict[str, float] = {}
+        self._robots: dict[str, RobotFileParser | None] = {}
+        self._client = httpx.Client(
+            headers={"User-Agent": config.USER_AGENT},
+            timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
+            follow_redirects=True,
+            transport=transport,
+        )
+
+    def _wait(self, host: str) -> None:
+        gap = self._last.get(host, 0.0) + self.delay - time.monotonic()
+        if gap > 0 and self.delay:
+            time.sleep(gap)
+        self._last[host] = time.monotonic()
+
+    def _allowed(self, url: str) -> bool:
+        host = urlparse(url).netloc
+        if host not in self._robots:
+            parser = RobotFileParser()
+            try:
+                self._wait(host)
+                r = self._client.get(f"{urlparse(url).scheme}://{host}/robots.txt")
+                parser.parse(r.text.splitlines() if r.status_code == 200 else [])
+                self._robots[host] = parser
+            except httpx.HTTPError:
+                self._robots[host] = None  # unreachable: the page fetch will fail the same way
+        parser = self._robots[host]
+        return True if parser is None else parser.can_fetch(config.USER_AGENT, url)
+
+    def __call__(self, url: str):
+        if urlparse(url).scheme not in ("http", "https"):
+            return None
+        if not self._allowed(url):
+            return DISALLOWED
+        try:
+            self._wait(urlparse(url).netloc)
+            with self._client.stream("GET", url) as r:
+                if r.status_code >= 400 or "html" not in r.headers.get("content-type", "html").lower():
+                    return None
+                body = bytearray()
+                for chunk in r.iter_bytes():
+                    body.extend(chunk)
+                    if len(body) >= PAGE_BYTES:
+                        break
+            return bytes(body[:PAGE_BYTES]).decode(r.encoding or "utf-8", errors="replace")
+        except httpx.HTTPError:
+            return None
+
+
+def vet(
+    store: learned.Store,
+    sites: SiteList,
+    seeds: set[str],
+    fetch: Fetch | None = None,
+    placed=None,
+    max_domains: int = 6,
+) -> tuple[learned.Store, dict[str, str]]:
+    """Vet domains that reached the use threshold. Returns (store, {domain: reason it was blocked}).
+
+    Per domain: image titles/URLs (from `placed`, this run's board records), then the sample pages and
+    the home page. A page that cannot be fetched (network) leaves the domain unchecked to retry next run;
+    pages forbidden by robots.txt are not read and the image text alone decides.
+    """
+    fetch = fetch or PageFetcher()
+    by_domain: dict[str, list[tuple[str, str, str]]] = {}
+    for rec in placed or []:
+        c = rec.candidate
+        by_domain.setdefault(c.domain.lower(), []).append((c.image_url, c.page_url or "", c.title))
+    newly_blocked: dict[str, str] = {}
+    for region, domain, entry in learned.pending(store, sites, seeds)[:max_domains]:
+        reason = images_trip(by_domain.get(domain, []))
+        failed = False
+        if reason is None:
+            urls = list(dict.fromkeys(entry.get("pages", []) + [f"https://{domain}/"]))[: learned.MAX_PAGES + 1]
+            for url in urls:
+                html = fetch(url)
+                if html is DISALLOWED:
+                    continue
+                if html is None:
+                    failed = True
+                    continue
+                reason = page_trips(html)
+                if reason:
+                    break
+        if reason:
+            learned.block(store, domain, reason)
+            newly_blocked[domain] = reason
+        elif not failed:
+            entry["checked"] = True
+    return store, newly_blocked
+

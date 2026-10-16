@@ -113,11 +113,17 @@ def test_records_without_placement_are_ignored():
 # ---- suggestions and the file -----------------------------------------------------------
 
 def test_suggestions_are_best_first_capped_and_thresholded():
-    store = {"ru": {f"s{i}.example": {"score": 0.9 - i * 0.05, "runs": 1} for i in range(6)},
-             "pl": {"low.example": {"score": 0.3, "runs": 1}}}
+    store = {"ru": {f"s{i}.example": {"score": 0.9 - i * 0.05, "runs": 1, "checked": True} for i in range(6)},
+             "pl": {"low.example": {"score": 0.3, "runs": 1, "checked": True}}}
     got = learned.suggestions(store, SITES, SEEDS)
     assert got["ru"] == ["s0.example", "s1.example", "s2.example"]  # PER_REGION = 3
     assert "pl" not in got  # below USE_MIN
+
+
+def test_a_good_score_alone_never_earns_a_query_it_must_be_vetted_first():
+    store = {"ru": {"fresh.example": {"score": 0.9, "runs": 3}, "vetted.example": {"score": 0.8, "runs": 3, "checked": True}}}
+    assert learned.suggestions(store, SITES, SEEDS) == {"ru": ["vetted.example"]}
+    assert [d for _, d, _ in learned.pending(store, SITES, SEEDS)] == ["fresh.example"]
 
 
 def test_save_and_load_round_trip_and_bad_files(tmp_path):
@@ -171,6 +177,7 @@ def test_second_fixtures_run_uses_a_domain_learned_in_the_first(tmp_path, monkey
     kwargs = dict(
         sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
         score_fn=fixture_scorer(), learned_path=path,
+        page_fetch=lambda url: "<html><title>Gun photos</title><body>old rifles</body></html>",
     )
     first_provider = Recording()
     first = pipeline.run("Glock 17", first_provider, **kwargs)

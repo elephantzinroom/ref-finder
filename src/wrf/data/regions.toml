@@ -120,6 +120,8 @@ airsoft_domains = [
   "kjworks.com", "airgundepot.com",
   # found by the T24 survey: pneumatics/airsoft shops that also list deactivated guns
   "pnevmat24.ru", "superpnevmat.ru",
+  # verified 2026-10-16: home page title "Planeta strajkbola | internet-magazin strajkbolnogo oruzhiya"
+  "strikeplanet.ru",
 ]
 # Any domain label starting with one of these is blocked (airsoftmegastore, softair-shop, ...).
 airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strikball"]

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -33,6 +33,11 @@ class Blocklist:
     watermark: tuple[re.Pattern, ...]
     terms: tuple[re.Pattern, ...]
     allow: tuple[re.Pattern, ...] = ()  # deactivated/training/cutaway: overrides `terms` only
+
+
+    def with_blocked(self, domains) -> "Blocklist":
+        """A copy that also blocks these domains (learned, run-time: see guard.py)."""
+        return replace(self, airsoft_domains=self.airsoft_domains + tuple(d.lower() for d in domains))
 
 
 def _term_pattern(term: str) -> re.Pattern:
@@ -110,6 +115,19 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
             return None
         return AIRSOFT_TEXT
     return None
+
+
+def term_hits(text: str, bl: Blocklist | None = None) -> tuple[int, int]:
+    """(airsoft/replica/toy term hits, allow-list hits) in free text, e.g. a page's visible text."""
+    bl = bl or load()
+    flat = text.casefold()
+    return (sum(len(p.findall(flat)) for p in bl.terms), sum(len(p.findall(flat)) for p in bl.allow))
+
+
+def text_blocked(text: str, bl: Blocklist | None = None) -> bool:
+    """True if the text has an airsoft/replica/toy term and no deactivated/training word."""
+    hits, allowed = term_hits(text, bl)
+    return hits > 0 and allowed == 0
 
 
 def filter_candidates(

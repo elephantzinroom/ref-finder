@@ -18,6 +18,7 @@ from wrf import (
     export,
     fakes,
     funnel,
+    guard,
     layout,
     originals,
     pur,
@@ -64,6 +65,7 @@ class RunReport:
     board_cut: int = 0  # good images beyond the board size, saved in the extra folder
     funnel: list = field(default_factory=list)  # funnel.Step list, found -> on the board
     learned_domains: int = 0  # domains remembered after this run
+    learned_blocked: dict = field(default_factory=dict)  # domain -> why the guard blocked it this run
     sections: dict[str, int] = field(default_factory=dict)
     section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
     pur_path: Path | None = None  # PureRef board, if it could be written
@@ -150,6 +152,7 @@ def run(
     extra_candidates: list[Candidate] | None = None,  # e.g. video frames (optional module)
     learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
     board_size: int | None = None,  # None/0: no limit; extra images go to <out>/extra/
+    page_fetch=None,  # guard.Fetch for vetting learned domains (None: a polite real fetcher)
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
     sites = sites if sites is not None else config.load_sites()
@@ -165,7 +168,9 @@ def run(
     store_path = learned_path
     if store_path is None and getattr(provider, "name", "") != "fixtures":
         store_path = (cache_dir or config.CACHE_DIR) / "learned_sites.json"
-    store = learned.load(store_path) if store_path else {}
+    store = learned.load(store_path) if store_path else learned.Store()
+    # domains the guard blocked in earlier runs are treated like airsoft shops from now on
+    bl = blocklist.load().with_blocked(store.blocked)
     seeds = learned.all_seeds(regions_data)
     queries = regions.plan(
         gun, where, sites, config.MAX_QUERIES, regions_data,
@@ -185,7 +190,7 @@ def run(
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
     for n, lst in enumerate(per_query):
-        per_query[n], counts = blocklist.filter_candidates(lst)
+        per_query[n], counts = blocklist.filter_candidates(lst, bl)
         report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)
         report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(
             blocklist.AIRSOFT_TEXT, 0
@@ -227,7 +232,7 @@ def run(
         polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
         originals_ = originals.upgrade(thumbnails, images_dir, **polite)
         report.upgrade_tried = len(originals_)
-        allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_])[0]}
+        allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_], bl)[0]}
         originals_ = [r for r in originals_ if r.candidate.image_url in allowed]  # no stock CDNs
         better, _ = checks.basic(originals_)
         report.upgraded = len(better)
@@ -274,7 +279,13 @@ def run(
 
     if store_path is not None:  # learn from this run: which domains gave good images
         try:
-            store = learned.observe(store, [r for sec in board.values() for r in sec], sites, seeds)
+            on_board = [r for sec in board.values() for r in sec]
+            store = learned.observe(store, on_board, sites, seeds)
+            if learned.pending(store, sites, seeds):
+                progress("checking new learned sites")
+                store, report.learned_blocked = guard.vet(
+                    store, sites, seeds, page_fetch or guard.PageFetcher(), placed=on_board
+                )
             learned.save(store, store_path)
             report.learned_domains = sum(len(d) for d in store.values())
         except OSError:

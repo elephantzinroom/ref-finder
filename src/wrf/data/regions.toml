@@ -5,9 +5,9 @@
 
 [routing]
 # bloc -> ordered list of [region, share of query budget]
-eastern = [["ru", 0.45], ["cz", 0.25], ["dach", 0.15], ["us", 0.15]]
-western = [["us", 0.45], ["dach", 0.25], ["cz", 0.20], ["ru", 0.10]]
-both    = [["cz", 0.30], ["us", 0.25], ["dach", 0.25], ["ru", 0.20]]
+eastern = [["ru", 0.45], ["cz", 0.20], ["pl", 0.10], ["dach", 0.10], ["us", 0.15]]
+western = [["us", 0.45], ["dach", 0.20], ["cz", 0.15], ["pl", 0.10], ["ru", 0.10]]
+both    = [["cz", 0.25], ["pl", 0.15], ["us", 0.20], ["dach", 0.20], ["ru", 0.20]]
 
 [origin_to_bloc]
 eastern = ["RU", "SU", "UA", "BY", "KZ", "RS", "YU", "BG", "RO", "HU", "DD", "CN", "KP"]
@@ -19,10 +19,16 @@ langs = ["ru", "en"]
 engines = [
   { provider = "searxng", engines = "yandex images", language = "ru" },
 ]
+# Seeds below were surveyed on 2026-10-16 (docs/SOURCE_CANDIDATES.md): robots.txt allows us, item
+# pages have several photos, search-index photo sizes >= 1200 px for most. Not retried: the sites
+# that answered 403 (dorotheum.com, mjlmilitaria.com, deactivated-guns.co.uk, onebid.pl,
+# ohotaktiv.ru) and air-gun.ru (robots.txt disallows).
 seeds = [
-  # Moscow shop: deactivated and training military weapons from private collections, many photos
-  # per item. NOT verified yet: see docs/SOURCE_CANDIDATES.md before flipping to true.
-  { domain = "osob.store", verified = false, note = "Moscow shop, deactivated/training military weapons, many photos per item" },
+  { domain = "osob.store", verified = true, note = "Moscow, deactivated/training military weapons from private collections, 6-7 photos per item" },
+  { domain = "mag-shp.ru", verified = true, note = "Moscow, deactivated AK and pistols, median 2560 px" },
+  { domain = "artemida-hunter.ru", verified = true, note = "Moscow, written-off deactivated revolvers/pistols, median 4273 px" },
+  { domain = "rosalon.ru", verified = true, note = "Written-off deactivated SO-PM pistols, median 2560 px" },
+  { domain = "forum.guns.ru", verified = true, note = "Forum: owners' detail photos of real and deactivated guns, median 4096 px" },
 ]
 
 [regions.cz]
@@ -31,7 +37,10 @@ engines = [
   { provider = "searxng", engines = "google images,startpage images", language = "cs" },
   { provider = "searxng", engines = "yandex images", language = "cs" },
 ]
-seeds = []   # artist to supply Czech marketplaces/forums
+seeds = [
+  { domain = "sberatelskezbrane.cz", verified = true, note = "Collector weapons, median 1600 px" },
+]
+# more candidates (starezbrane.cz, afg-defense.eu, livebid.cz): docs/SOURCE_CANDIDATES.md
 
 [regions.dach]
 langs = ["de", "en"]
@@ -42,6 +51,18 @@ seeds = [
   { domain = "egun.de", verified = true, note = "German gun marketplace" },
   { domain = "swisswaffen.com", verified = true, note = "Swiss reference site, tracks ad listings" },
   { domain = "luckyshoot.eu", verified = true, note = "Austrian online gun auction since 2020" },
+  { domain = "kotte-zeller.de", verified = true, note = "Dekowaffen shop, median 1300 px, plain light backgrounds" },
+  { domain = "waffen-niedermeier.de", verified = true, note = "Gunsmith shop incl. deactivated guns, median 1600 px" },
+]
+
+[regions.pl]
+langs = ["pl", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "pl" },
+  { provider = "searxng", engines = "yandex images", language = "pl" },
+]
+seeds = [
+  { domain = "okop.com.pl", verified = true, note = "Collector militaria and deactivated guns, 1255-1885 px, plain backgrounds" },
 ]
 
 [regions.us]
@@ -52,9 +73,11 @@ engines = [
 ]
 seeds = [
   { domain = "rockislandauction.com", verified = true, note = "Auction, high-res used guns" },
+  { domain = "militariazone.com", verified = true, note = "UK, deactivated WW2 guns, median 1334 px (English-language region)" },
 ]
 
-# Fallback aliases when Wikidata misses. key = lowercase name fragment.
+# Fallback aliases when the bundled origins table (data/origins.json) misses. key = lowercase
+# name fragment.
 [aliases]
 "ak-74" = { origin = "SU", ru = "АК-74" }
 "akm" = { origin = "SU", ru = "АКМ" }

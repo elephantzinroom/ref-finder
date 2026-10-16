@@ -9,7 +9,7 @@ def test_real_sites_file_loads():
     domains = {s.domain for s in sites.sites}
     assert "smugmug.com" in domains
     assert all(s.priority in config.PRIORITIES for s in sites.sites)
-    assert "pinterest.com" in sites.mainstream
+    assert "pinterest.*" in sites.mainstream
 
 
 def test_sites_custom_file(tmp_path):

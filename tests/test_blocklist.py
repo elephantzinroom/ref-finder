@@ -132,7 +132,7 @@ def test_lists_live_in_regions_toml_and_nothing_user_facing():
     assert "[blocked" not in sites_text  # the hard lists are internal, not user-editable
     sites = config.load_sites()
     assert not set(STOCK_SITES) & set(sites.mainstream)  # stock sites are blocked, not "ranked low"
-    assert {"pinterest.com", "wikimedia.org"} <= set(sites.mainstream)  # others stay ranked low
+    assert {"pinterest.*", "wikimedia.org", "imgur.com"} <= set(sites.mainstream)  # others stay ranked low
 
 
 # ---- B: image layer ---------------------------------------------------------------------

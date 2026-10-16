@@ -220,3 +220,68 @@ def test_ties_keep_input_order_and_empty_input():
     a, b = rec("a", scores(side=0.8)), rec("b", scores(side=0.8))
     assert [r.candidate.image_url for r in sorter.sort_records([a, b], SITES)["side"]] == ["a", "b"]
     assert all(v == [] for v in sorter.sort_records([], SITES).values())
+
+
+# ---- mainstream group cap (5% of the final board) ----------------------------------------
+
+MAIN_SITES = SiteList(sites=[Site("forum.example", "high")], mainstream=["pinterest.*", "pinimg.com", "imgur.com"])
+
+
+@pytest.mark.parametrize("others, main, expected", [
+    (0, 0, 0), (0, 5, 5), (1, 3, 1), (10, 4, 1), (18, 4, 1), (19, 4, 1), (38, 4, 2), (40, 10, 2),
+    (95, 10, 5), (100, 3, 3), (1000, 100, 52),
+])
+def test_mainstream_allowance(others, main, expected):
+    assert sorter.mainstream_allowance(others, main) == expected
+    if others and expected:
+        assert expected / (others + expected) <= 0.0501 or expected == 1  # <= 5% (one is always allowed)
+
+
+def board_of(n_other, n_main, main_score_step=0.0):
+    recs = []
+    for i in range(n_other):
+        recs.append(rec(f"shop{i}", scores(side=0.9), domain=f"shop{i}.example"))
+    for j in range(n_main):
+        recs.append(rec(f"pin{j}", scores(side=0.9 - main_score_step * j), domain="pinterest.com"))
+    return recs
+
+
+def test_cap_keeps_the_best_mainstream_images_and_reports_the_rest():
+    recs = board_of(40, 10, main_score_step=0.05)
+    dropped = []
+    board = sorter.sort_records(recs, MAIN_SITES, dropped=dropped)
+    placed = [r for sec in board.values() for r in sec]
+    main = [r for r in placed if r.candidate.domain == "pinterest.com"]
+    assert len(placed) == 42 and len(main) == 2
+    assert len(main) / len(placed) <= 0.05 + 1e-9 or len(main) == 1
+    assert {r.candidate.image_url for r in main} == {"pin0", "pin1"}  # the two best-scoring ones
+    assert len(dropped) == 8 and all(r.placement is None for r in dropped)
+    for sec in board.values():  # ranks stay contiguous after removals
+        assert [r.placement.rank for r in sec] == list(range(1, len(sec) + 1))
+
+
+def test_small_board_keeps_one_and_all_mainstream_board_is_left_alone():
+    dropped = []
+    board = sorter.sort_records(board_of(5, 3, 0.01), MAIN_SITES, dropped=dropped)
+    placed = [r for sec in board.values() for r in sec]
+    assert sum(r.candidate.domain == "pinterest.com" for r in placed) == 1 and len(dropped) == 2
+    only = sorter.sort_records(board_of(0, 4, 0.01), MAIN_SITES, dropped=(d2 := []))
+    assert sum(len(v) for v in only.values()) == 4 and d2 == []
+
+
+def test_listed_site_does_not_count_as_mainstream_and_no_dropped_list_is_fine():
+    recs = board_of(0, 0)
+    recs += [rec(f"imgur{i}", scores(side=0.8), domain="imgur.com") for i in range(6)]
+    listed = SiteList(sites=[Site("imgur.com", "high")], mainstream=["imgur.com"])
+    board = sorter.sort_records(recs, listed)  # `dropped` is optional
+    assert sum(len(v) for v in board.values()) == 6
+
+
+def test_image_host_alone_makes_a_candidate_count_toward_the_cap():
+    recs = board_of(20, 0)
+    for i in range(4):
+        c = Candidate(f"https://i.pinimg.com/{i}.jpg", "https://blog.example/p", "blog.example", None, None, "t")
+        recs.append(ImageRecord(candidate=c, scores=scores(side=0.7)))
+    dropped = []
+    sorter.sort_records(recs, MAIN_SITES, dropped=dropped)
+    assert len(dropped) == 3  # 20 others -> one allowed

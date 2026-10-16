@@ -28,6 +28,7 @@ from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
 from wrf.regions import Query
+from wrf.sites import candidate_is_mainstream
 from wrf.sorter import SECTIONS, sort_records
 
 
@@ -55,6 +56,7 @@ class RunReport:
     blocked_stock: int = 0  # stock photo sites and watermark/preview URLs (never downloaded)
     blocked_text: int = 0  # airsoft/replica/toy/prop by title, URL or domain (never downloaded)
     fake_image: int = 0  # airsoft/toy look, dropped by the image layer
+    capped_mainstream: int = 0  # mainstream-group images removed to keep it at <= 5% of the board
     sections: dict[str, int] = field(default_factory=dict)
     section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
     pur_path: Path | None = None  # PureRef board, if it could be written
@@ -212,7 +214,10 @@ def run(
         kept += better
 
     progress("removing duplicates")
-    unique, dup_map = dedupe.collapse(kept)
+    # a mainstream copy (Pinterest ...) always loses against the same picture from another site
+    unique, dup_map = dedupe.collapse(
+        kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites)
+    )
     report.duplicates = len(dup_map)
 
     progress(f"classifying {len(unique)} images")
@@ -229,7 +234,9 @@ def run(
     report.fake_image = len(fakes_)
 
     progress("sorting")
-    board = sort_records(scored, sites)
+    capped: list[ImageRecord] = []
+    board = sort_records(scored, sites, dropped=capped)
+    report.capped_mainstream = len(capped)
     report.sections = {name: len(board[name]) for name in SECTIONS}
     report.wrong_gun = len(scored) - report.placed
     report.section_sizes = {

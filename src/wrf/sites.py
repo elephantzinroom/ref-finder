@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from urllib.parse import urlparse
+
 from wrf.config import SiteList
 
 PRIORITY_SCORE = {"high": 1.0, "medium": 0.75, "low": 0.55}
@@ -15,8 +17,31 @@ def normalise(domain: str) -> str:
 
 
 def _matches(domain: str, listed: str) -> bool:
-    """True for the domain itself or any subdomain of it (cdn.example.com ~ example.com)."""
+    """True for the domain itself or any subdomain of it (cdn.example.com ~ example.com).
+
+    "name.*" matches `name` as a whole label under any country domain (pinterest.* ~
+    pinterest.de, www.pinterest.co.uk) without matching "notpinterest.com".
+    """
+    if listed.endswith(".*"):
+        return listed[:-2] in domain.split(".")[:-1]
     return domain == listed or domain.endswith("." + listed)
+
+
+def is_mainstream(domain: str, sites: SiteList) -> bool:
+    """In the mainstream group (Pinterest, Wikimedia, Reddit, Imgur, wallpaper sites ...).
+
+    A site the user listed in sites.toml is never mainstream: that is an explicit choice.
+    """
+    d = normalise(domain)
+    if any(_matches(d, s.domain) for s in sites.sites):
+        return False
+    return any(_matches(d, m) for m in sites.mainstream)
+
+
+def candidate_is_mainstream(candidate, sites: SiteList) -> bool:
+    """True if the page's domain or the image's own host is mainstream (i.pinimg.com ...)."""
+    hosts = {candidate.domain, (urlparse(candidate.image_url or "").hostname or "")}
+    return any(h and is_mainstream(h, sites) for h in hosts)
 
 
 def domain_score(

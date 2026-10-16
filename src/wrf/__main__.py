@@ -70,7 +70,7 @@ def print_report(r: RunReport) -> None:
     print(f"  dropped by checks: {drops} | duplicates: {r.duplicates} | wrong gun: {r.wrong_gun}"
           f" | removed by content filter: {r.unsafe} | collages/text: {r.collages}")
     print(f"  blocked: stock/watermark {r.blocked_stock} | airsoft/replica by text {r.blocked_text},"
-          f" by image {r.fake_image}")
+          f" by image {r.fake_image} | mainstream capped: {r.capped_mainstream}")
     if r.upgrade_tried:
         print(f"  full-size originals from source pages: {r.upgraded} of {r.upgrade_tried} usable")
     print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))

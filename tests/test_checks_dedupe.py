@@ -147,3 +147,40 @@ def test_collapse_keeps_unhashable_and_empty(tmp_path):
     kept, report = dedupe.collapse([bad, good])
     assert names(kept) == {"bad", "g.png"} and report == {}
     assert dedupe.collapse([]) == ([], {})
+
+
+# ---- mainstream copies always lose a duplicate group ------------------------------------
+
+def test_non_mainstream_copy_wins_even_if_smaller_and_later(tmp_path):
+    big_pin = _rec(tmp_path, "pin.png", (1500, 1000))
+    small_shop = _rec(tmp_path, "shop.png", (900, 600))
+    is_main = lambda r: r.candidate.image_url.startswith("pin")  # noqa: E731
+    kept, report = dedupe.collapse([big_pin, small_shop], is_mainstream=is_main)
+    assert [r.candidate.image_url for r in kept] == ["shop.png"]
+    assert report == {"pin.png": "shop.png"}
+    # without the preference the larger one would win (unchanged default behaviour)
+    kept, _ = dedupe.collapse([big_pin, small_shop])
+    assert [r.candidate.image_url for r in kept] == ["pin.png"]
+
+
+def test_two_mainstream_copies_fall_back_to_size_then_order(tmp_path):
+    a = _rec(tmp_path, "pin_a.png", (900, 600))
+    b = _rec(tmp_path, "pin_b.png", (1500, 1000))
+    kept, _ = dedupe.collapse([a, b], is_mainstream=lambda r: True)
+    assert [r.candidate.image_url for r in kept] == ["pin_b.png"]
+
+
+def test_mainstream_preference_only_applies_inside_a_duplicate_group(tmp_path):
+    pin_only = _rec(tmp_path, "pin_unique.png", (1500, 1000), seed=5)
+    shop = _rec(tmp_path, "shop.png", (900, 600), seed=9)
+    kept, report = dedupe.collapse([pin_only, shop], is_mainstream=lambda r: r.candidate.image_url.startswith("pin"))
+    assert {r.candidate.image_url for r in kept} == {"pin_unique.png", "shop.png"} and report == {}
+
+
+def test_chain_prefers_the_non_mainstream_copy_across_three(tmp_path):
+    pin = _rec(tmp_path, "pin.png", (1500, 1000))
+    shop_small = _rec(tmp_path, "shop_small.png", (600, 400))
+    shop_mid = _rec(tmp_path, "shop_mid.png", (900, 600))
+    kept, report = dedupe.collapse([pin, shop_small, shop_mid], is_mainstream=lambda r: r.candidate.image_url.startswith("pin"))
+    assert [r.candidate.image_url for r in kept] == ["shop_mid.png"]
+    assert set(report) == {"pin.png", "shop_small.png"} and set(report.values()) == {"shop_mid.png"}

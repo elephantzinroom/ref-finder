@@ -17,10 +17,23 @@ note = "High-res photos of used guns, good for wear section"
 # priority = "high"
 # note = "Add your forums here"
 
-# Mainstream domains ranked down by default (not blocked).
-# Stock photo sites (shutterstock, getty, alamy, ...) are no longer listed here: they are
-# blocked completely by an internal list (watermarks), see docs/DECISIONS.md.
+# Mainstream domains: ranked down, and as a GROUP capped at 5% of the final board (a copy from
+# one of these is also always the one dropped when the same picture exists on another site).
+# Never blocked outright. "name.*" matches that name under any country domain (pinterest.de ...).
+# Stock photo sites (shutterstock, getty, alamy, ...) are not listed here: they are blocked
+# completely by an internal list (watermarks), see docs/DECISIONS.md.
 [mainstream]
 domains = [
-  "pinterest.com", "wikimedia.org", "wikipedia.org", "flickr.com", "adobe.com",
+  # Pinterest and its image host
+  "pinterest.*", "pinimg.com",
+  # Wikimedia / Wikipedia, Flickr, Adobe (non-stock)
+  "wikimedia.org", "wikipedia.org", "flickr.com", "staticflickr.com", "adobe.com",
+  # Reddit image hosts, Imgur
+  "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com", "imgur.com",
+  # generic wallpaper / image-dump sites
+  "wallpapercave.com", "wallpaperaccess.com", "wallhaven.cc", "wallpaperflare.com",
+  "wallpaperswide.com", "wallpaperscraft.com", "wallpaperbetter.com", "wallpapers.com",
+  "alphacoders.com", "hdqwalls.com", "4kwallpapers.com", "uhdpaper.com", "peakpx.com",
+  "pxfuel.com", "suwalls.com", "mocah.org", "wallpaperset.com", "hdwallpapers.in",
+  "inspiredpencil.com", "pngwing.com", "pngegg.com", "pngimg.com",
 ]

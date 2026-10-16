@@ -1,3 +1,5 @@
+import pytest
+
 from wrf.config import Site, SiteList
 from wrf.sites import MAINSTREAM, UNLISTED, domain_score
 
@@ -41,3 +43,53 @@ def test_learned_scores_only_move_unlisted_domains():
 
 def test_empty_site_list():
     assert domain_score("anything.example", SiteList()) == UNLISTED
+
+
+# ---- the mainstream group (cap, duplicate preference) ------------------------------------
+
+
+def real_sites():
+    from wrf import config
+
+    return config.load_sites()
+
+
+@pytest.mark.parametrize("domain", [
+    "pinterest.com", "www.pinterest.de", "pinterest.co.uk", "i.pinimg.com", "upload.wikimedia.org",
+    "en.wikipedia.org", "i.redd.it", "preview.redd.it", "old.reddit.com", "i.imgur.com", "imgur.com",
+    "wallpapercave.com", "wall.alphacoders.com", "ar.inspiredpencil.com", "suwalls.com",
+])
+def test_group_members(domain):
+    from wrf.sites import is_mainstream
+
+    assert is_mainstream(domain, real_sites()), domain
+
+
+@pytest.mark.parametrize("domain", [
+    "notpinterest.com", "pinterestcom.example", "smugmug.com", "rockislandauction.com",
+    "osob.store", "forum.guns.ru", "imgur.example.org", "myredd.it.example",
+])
+def test_not_group_members(domain):
+    from wrf.sites import is_mainstream
+
+    assert not is_mainstream(domain, real_sites()), domain
+
+
+def test_listed_site_is_never_mainstream_even_if_it_matches():
+    from wrf.config import Site, SiteList
+    from wrf.sites import is_mainstream
+
+    sites = SiteList(sites=[Site("imgur.com", "high")], mainstream=["imgur.com", "pinterest.*"])
+    assert not is_mainstream("i.imgur.com", sites)  # the user listed it: their explicit choice
+    assert is_mainstream("pinterest.fr", sites)
+
+
+def test_candidate_counts_when_only_the_image_host_is_mainstream():
+    from wrf.models import Candidate
+    from wrf.sites import candidate_is_mainstream
+
+    sites = real_sites()
+    via_host = Candidate("https://i.pinimg.com/originals/a.jpg", "https://blog.example/post", "blog.example",
+                         None, None, "t")
+    plain = Candidate("https://cdn.shop.example/a.jpg", "https://shop.example/p", "shop.example", None, None, "t")
+    assert candidate_is_mainstream(via_host, sites) and not candidate_is_mainstream(plain, sites)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import imagehash
@@ -19,14 +20,18 @@ def phash(path: Path) -> imagehash.ImageHash:
 
 
 def collapse(
-    records: list[ImageRecord], max_distance: int = MAX_DISTANCE
+    records: list[ImageRecord],
+    max_distance: int = MAX_DISTANCE,
+    is_mainstream: Callable[[ImageRecord], bool] | None = None,
 ) -> tuple[list[ImageRecord], dict[str, str]]:
     """Keep one image per duplicate group.
 
-    Winner = most pixels, then earliest in the input list. Returns (kept in input
-    order, {dropped image_url: kept image_url}). Records need `path`, `width`, `height`;
-    ones whose hash cannot be computed are kept untouched.
+    Winner = a copy from a non-mainstream site if there is one (always, even if the
+    mainstream copy is larger or came first), then most pixels, then earliest in the input
+    list. Returns (kept in input order, {dropped image_url: kept image_url}). Records need
+    `path`, `width`, `height`; ones whose hash cannot be computed are kept untouched.
     """
+    flag = [bool(is_mainstream(r)) if is_mainstream else False for r in records]
     hashes: dict[int, imagehash.ImageHash] = {}
     for i, rec in enumerate(records):
         try:
@@ -36,6 +41,8 @@ def collapse(
 
     def better(a: int, b: int) -> bool:
         """True if record a should win over record b."""
+        if flag[a] != flag[b]:
+            return not flag[a]  # the other site's copy always beats a mainstream copy
         pa = records[a].width * records[a].height
         pb = records[b].width * records[b].height
         return pa > pb or (pa == pb and a < b)

@@ -56,6 +56,9 @@ COLLAGE_MAX = 0.7
 # 0.85 caught 27% of airsoft and wrongly dropped 5.6% of real guns; 0.9 caught 8% / 3.0%.
 # The text layer (blocklist.py) catches ~73% of airsoft results, so this is a backstop.
 FAKE_MAX = 0.85
+# Mainstream group (Pinterest, Wikimedia, Reddit/Imgur hosts, wallpaper sites ...): together at most
+# this share of the final board; the best-ranked ones are kept (sorter.mainstream_allowance).
+MAINSTREAM_SHARE = 0.05
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain

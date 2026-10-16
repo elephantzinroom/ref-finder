@@ -299,3 +299,72 @@ def test_gather_passes_regional_hints_only_to_providers_that_take_them():
     pipeline.gather(Old(), qs)
     assert Takes.seen == [("x", None, "yandex images", "ru"), ("y", "a.example", None, None)]
     assert Old.seen == [("x", None), ("y", "a.example")]
+
+
+# ---- mainstream group: duplicate preference and 5% cap, end to end ------------------------
+
+def _noise_png(path, seed, size):
+    import numpy as np
+    from PIL import Image
+
+    rng = np.random.default_rng(seed)
+    arr = rng.integers(0, 255, (20, 30, 3), dtype=np.uint8)
+    Image.fromarray(arr).resize(size, Image.NEAREST).save(path, "JPEG", quality=92)
+
+
+def _image_provider(items):
+    """items: [(file Path, domain)]. Page URLs and titles are plain; sizes unknown."""
+
+    class P:
+        name = "images"
+
+        def search(self, query, site=None, limit=50):
+            if query != "Glock 17":
+                return []
+            return [Candidate(f.resolve().as_uri(), f"https://{d}/{f.stem}", d, None, None, "t")
+                    for f, d in items]
+
+    return P()
+
+
+def _score(recs, gun):
+    for r in recs:
+        r.scores.right_gun = 0.9
+        r.scores.angle = {"side": 0.9}
+    return recs
+
+
+def test_pinterest_copy_loses_to_the_other_sites_copy_end_to_end(tmp_path):
+    big_pin = tmp_path / "pin_big.jpg"
+    small_shop = tmp_path / "shop_small.jpg"
+    _noise_png(big_pin, 3, (1800, 1200))  # same picture, larger, and from Pinterest
+    _noise_png(small_shop, 3, (1300, 867))
+    report = pipeline.run(
+        "Glock 17", _image_provider([(big_pin, "pinterest.com"), (small_shop, "shop.example")]),
+        sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=_score,
+    )
+    assert report.duplicates == 1 and report.placed == 1
+    rows = list(csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")))
+    assert [r["domain"] for r in rows] == ["shop.example"]
+
+
+def test_mainstream_group_is_capped_at_five_percent_end_to_end(tmp_path):
+    items = []
+    for i in range(20):
+        f = tmp_path / f"shop{i}.jpg"
+        _noise_png(f, 100 + i, (1500, 1000))
+        items.append((f, f"shop{i}.example"))
+    for j, dom in enumerate(["pinterest.com", "i.imgur.com", "wallpapercave.com", "upload.wikimedia.org"]):
+        f = tmp_path / f"main{j}.jpg"
+        _noise_png(f, 500 + j, (1500, 1000))
+        items.append((f, dom))
+    report = pipeline.run(
+        "Glock 17", _image_provider(items), sites=config.load_sites(),
+        cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=_score,
+    )
+    assert report.capped_mainstream == 3  # 20 others -> one mainstream image may stay
+    assert report.placed == 21
+    rows = list(csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")))
+    main = [r for r in rows if r["domain"] in ("pinterest.com", "i.imgur.com", "wallpapercave.com",
+                                                "upload.wikimedia.org")]
+    assert len(main) == 1

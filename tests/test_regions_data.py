@@ -56,7 +56,7 @@ def test_every_region_has_languages_engines_and_seed_list():
         assert region["langs"] and region["engines"], name
         assert isinstance(region["seeds"], list), name
         for engine in region["engines"]:
-            assert engine["provider"] == "searxng" and engine["language"] in region["langs"], name
+            assert engine["provider"] == "searxng" and engine["language"].split("-")[0] in region["langs"], name
 
 
 def test_no_credentials_or_contacts_in_the_bundled_data():

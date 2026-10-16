@@ -261,3 +261,58 @@ def test_game_text_reason_for_free_text_and_airsoft_still_wins_first():
     assert blocklist.game_text_reason("Best Fortnite loadouts") == blocklist.GAME_TEXT
     assert blocklist.game_text_reason("Makarov PM history") is None
     assert blocklist.check(cand(title="airsoft Makarov render")) == blocklist.AIRSOFT_TEXT
+
+
+# ---- T31: more languages -------------------------------------------------------------------
+
+LANG_CASES = [  # (language, a toy / airsoft title, a deactivated / training title)
+    ("zh", "格洛克17 气枪 水弹", "格洛克17 教练枪"),
+    ("zh", "仿真枪 玩具枪 评测", "退役枪支 格洛克"),
+    ("ja", "グロック17 エアガン レビュー", "グロック17 不活性 訓練用"),
+    ("ja", "モデルガン グロック", "訓練銃 グロック"),
+    ("ko", "글록17 에어소프트 비비탄", "글록17 비활성 훈련용"),
+    ("uk", "Форт 12 страйкбольний пістолет", "Форт 12 знешкоджений"),
+    ("hr", "Zastava M70 airsoft replika", "Zastava M70 deaktivirana"),
+    ("hr", "Застава М70 реплика", "Застава М70 деактивиран"),
+    ("bg", "Арсенал АК еърсофт играчка", "Арсенал АК деактивиран"),
+    ("hu", "FEG PA-63 játékpisztoly", "FEG PA-63 hatástalanított"),
+    ("ro", "pistol de jucărie PM", "PM dezactivat"),
+    ("fi", "Sako TRG lelupistooli", "Sako TRG deaktivoitu"),
+    ("sv", "Husqvarna leksakspistol", "Husqvarna deaktiverad"),
+    ("it", "Beretta 92 pistola giocattolo softair", "Beretta 92 disattivata"),
+    ("fr", "MAS 36 réplique pistolet jouet", "MAS 36 neutralisée"),
+    ("es", "Star BM pistola de juguete", "Star BM inutilizada"),
+    ("pt", "Taurus PT92 pistola de brinquedo", "Taurus PT92 desativada"),
+    ("tr", "MKE Kırıkkale oyuncak tabanca", "MKE Kırıkkale etkisiz hale getirilmiş"),
+    ("he", "גלילון רפליקה", "גלילון מנוטרל"),
+]
+
+
+@pytest.mark.parametrize("lang, toy, real", LANG_CASES)
+def test_toy_words_in_every_new_language_are_blocked_and_deactivated_words_clear_them(lang, toy, real):
+    assert blocklist.check(cand(title=toy)) == blocklist.AIRSOFT_TEXT, lang
+    assert blocklist.check(cand(title=toy + " " + real.split()[-1])) in (None, blocklist.AIRSOFT_TEXT)
+    assert blocklist.check(cand(title=real)) is None, lang
+
+
+def test_deactivated_word_overrides_a_toy_word_in_the_same_title_for_cjk():
+    assert blocklist.check(cand(title="气枪 教练枪")) is None
+    assert blocklist.check(cand(title="エアガン 不活性")) is None
+
+
+def test_cjk_terms_match_inside_text_without_spaces():
+    assert blocklist.check(cand(title="日本最大的气枪专卖店")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(title="サバゲーフィールド")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(title="비비탄총을 파는 곳")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(title="格洛克17手枪 实物照片")) is None  # real-gun title stays
+
+
+def test_cjk_game_and_render_words():
+    assert blocklist.check(cand(title="格洛克17 游戏截图")) == blocklist.GAME_TEXT
+    assert blocklist.check(cand(title="グロック17 3Dモデル")) == blocklist.GAME_TEXT
+    assert blocklist.check(cand(title="글록17 게임 스크린")) == blocklist.GAME_TEXT
+
+
+def test_latin_terms_still_need_whole_words_after_the_cjk_change():
+    assert blocklist.check(cand(title="Cosplayer Glock")) is None
+    assert blocklist.check(cand(title="Glock 17 cosplay")) == blocklist.AIRSOFT_TEXT

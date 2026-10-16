@@ -152,6 +152,9 @@ def test_engines_named_in_regions_exist_in_the_searxng_settings():
     settings = (Path(__file__).resolve().parents[1] / "docker" / "searxng" / "settings.yml").read_text(
         encoding="utf-8")
     enabled = set(re.findall(r"- name: (.+)", settings))
+    # not enabled by default, but SearXNG runs them when a query names them (checked 2026-10-16:
+    # baidu and naver answered, sogou returned nothing and is harmless)
+    enabled |= {"baidu images", "sogou images", "naver images"}
     for name, region in REGIONS["regions"].items():
         for engine in region["engines"]:
             for e in engine["engines"].split(","):
@@ -173,3 +176,65 @@ def test_forum_detail_queries_use_the_regions_language_after_the_first_seed():
 def test_forum_queries_are_only_added_for_languages_that_have_terms():
     got = regions.region_candidates("x", "x", {"langs": ["xx"]}, "Gun", None, forum_terms=regions._forum_terms(REGIONS, {"langs": ["xx"]}))
     assert [c.kind for c in got] == []
+
+
+# ---- T31: more languages and regions -----------------------------------------------------------
+
+NEW_REGIONS = ["zh", "uk", "balkans", "bg", "hu", "ro", "nordic", "it", "fr", "es", "pt", "tr", "he", "ja", "ko"]
+
+
+def origin_in(code, **labels):
+    return Origin("gun", "western", country=code, labels=labels)
+
+
+def test_every_new_region_has_engines_languages_and_forum_words():
+    for name in NEW_REGIONS:
+        region = REGIONS["regions"][name]
+        assert region["langs"] and region["engines"], name
+        assert all(e["provider"] == "searxng" and e["engines"] and e["language"] for e in region["engines"]), name
+        assert REGIONS["forum_terms"][region["langs"][0]], name  # forum-style detail words in that language
+        assert region["seeds"] == [], name  # no seed without a survey (docs/SOURCE_CANDIDATES.md)
+
+
+def test_country_region_maps_to_existing_regions_and_each_code_once():
+    seen = {}
+    for name, codes in REGIONS["country_region"].items():
+        assert name in REGIONS["regions"], name
+        for code in codes:
+            assert code not in seen, code
+            seen[code] = name
+    for code, name in {"RS": "balkans", "CN": "zh", "UA": "uk", "JP": "ja", "KR": "ko", "IL": "he", "BR": "pt",
+                       "FI": "nordic", "SE": "nordic", "IT": "it", "TR": "tr", "SU": "ru", "CS": "cz"}.items():
+        assert regions.home_region(origin_in(code), REGIONS) == name
+    assert regions.home_region(origin_in(None), REGIONS) is None and regions.home_region(None, REGIONS) is None
+    assert regions.home_region(origin_in("XX"), REGIONS) is None
+
+
+def test_home_country_region_always_gets_a_share_then_the_bloc_split_as_before():
+    base = regions.summary(regions.plan("Zastava M70", origin("both"), NO_SITES, 12, REGIONS))
+    assert "balkans" not in base
+    got = regions.summary(regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 12, REGIONS))
+    assert got["balkans"] >= 1
+    assert sum(got.values()) == sum(base.values()) == 12
+    q = regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 12, REGIONS)
+    bal = [x for x in q if x.region == "balkans"]
+    assert bal[0].kind == "local" and bal[0].language == "hr"
+    assert any(x.kind == "forum" and x.text.endswith("fotografije detalji") for x in
+               regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 40, REGIONS) if x.region == "balkans")
+
+
+def test_home_share_never_lowers_a_bigger_bloc_share_and_scales_the_rest():
+    shares = regions.with_home([("ru", 0.45), ("us", 0.55)], "ru", REGIONS)
+    assert shares == [("ru", 0.45), ("us", 0.55)]
+    got = dict(regions.with_home([("us", 0.5), ("dach", 0.5)], "zh", REGIONS))
+    assert got["zh"] == 0.25 and abs(sum(got.values()) - 1.0) < 1e-9
+    low = dict(regions.with_home([("us", 1.0)], "ja", REGIONS))
+    assert low["ja"] == 0.10  # Japanese and Korean are low priority
+
+
+def test_local_name_uses_the_first_language_the_table_knows():
+    region = REGIONS["regions"]["balkans"]  # langs: hr, sr, en
+    assert regions.local_name("Zastava M70", region, origin_in("RS", sr="Застава М70")) == "Застава М70"
+    assert regions.local_name("Zastava M70", region, origin_in("RS", hr="Zastava M70 hr", sr="Застава")) == "Zastava M70 hr"
+    assert regions.local_name("Zastava M70", region, origin_in("RS")) == "Zastava M70"
+    assert regions.local_name("X", region, None) == "X"

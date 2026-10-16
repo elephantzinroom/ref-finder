@@ -49,9 +49,15 @@ class Blocklist:
         return replace(self, airsoft_domains=self.airsoft_domains + tuple(d.lower() for d in domains))
 
 
+_CJK = re.compile(r"[぀-ヿ㐀-鿿가-힯豈-﫿]")  # kana, Han, Hangul
+
+
 def _term_pattern(term: str) -> re.Pattern:
     """Whole word/phrase, case-insensitive. Letters/digits are word characters; everything
-    else (space, "-", "_", ".", "/") separates, and inside a phrase they are interchangeable."""
+    else (space, "-", "_", ".", "/") separates, and inside a phrase they are interchangeable.
+    Chinese/Japanese/Korean terms have no spaces between words, so they match as plain substrings."""
+    if _CJK.search(term):
+        return re.compile(re.escape(term.casefold()), re.IGNORECASE)
     words = [re.escape(w) for w in re.split(r"[\s\-_]+", term.casefold()) if w]
     body = r"[\s\-_.]+".join(words)
     return re.compile(rf"(?<![^\W_]){body}(?![^\W_])", re.IGNORECASE)

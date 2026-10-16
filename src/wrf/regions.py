@@ -52,10 +52,10 @@ def allocate(total: int, shares: list[tuple[str, float]]) -> dict[str, int]:
 
 
 def local_name(gun: str, region: dict, origin: Origin | None) -> str:
-    """The gun's name in the region's main language when the table knows one."""
-    if origin is None or not region.get("langs"):
+    """The gun's name in the region's first language that the table has a name for (else `gun`)."""
+    if origin is None:
         return gun
-    return origin.labels.get(region["langs"][0], gun)
+    return next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
 
 
 def region_candidates(
@@ -104,6 +104,32 @@ def _forum_terms(regions: dict, region: dict) -> list[str]:
     return list(regions.get("forum_terms", {}).get(lang, []))
 
 
+HOME_SHARE = 0.25  # of the regional budget for the gun's home-country region (regions.toml home_share)
+
+
+def home_region(origin: Origin | None, regions: dict) -> str | None:
+    """The region whose language is the gun's home country's (regions.toml [country_region])."""
+    code = (origin.country if origin else None) or ""
+    for name, codes in regions.get("country_region", {}).items():
+        if code.upper() in codes and name in regions.get("regions", {}):
+            return name
+    return None
+
+
+def with_home(shares: list[tuple[str, float]], home: str | None, regions: dict) -> list[tuple[str, float]]:
+    """The bloc split, but the home-country region always gets at least its share (others shrink)."""
+    if not home:
+        return shares
+    want = float(regions["regions"][home].get("home_share", HOME_SHARE))
+    total = sum(s for _, s in shares) or 1.0
+    have = next((s for r, s in shares if r == home), 0.0) / total
+    if have >= want:
+        return shares
+    others = [(r, s) for r, s in shares if r != home]
+    rest = sum(s for _, s in others) or 1.0
+    return [(home, want)] + [(r, s / rest * (1.0 - want)) for r, s in others]
+
+
 def plan(
     gun: str,
     origin: Origin | None,
@@ -134,6 +160,7 @@ def plan(
     shares = regions.get("routing", {}).get((origin.bloc if origin else "both"), None) \
         or regions.get("routing", {}).get("both", [])
     shares = [(r, s) for r, s in shares if r in regions.get("regions", {})]
+    shares = with_home(shares, home_region(origin, regions), regions)
     cands = {
         r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r),
                              _forum_terms(regions, regions["regions"][r]))

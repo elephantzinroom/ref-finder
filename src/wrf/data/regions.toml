@@ -76,6 +76,148 @@ seeds = [
   { domain = "militariazone.com", verified = true, note = "UK, deactivated WW2 guns, median 1334 px (English-language region)" },
 ]
 
+
+# ---- T31: more languages. No seeds yet: a seed needs the same survey as osob.store (open the site,
+# robots.txt, photos, sizes), see docs/SOURCE_CANDIDATES.md. Engines named here are ADDED to the
+# default image engines by SearXNG; baidu/naver answer when named (checked 2026-10-16), sogou did not.
+# `home_share` (default 0.25) = share of the query budget the gun's home-country region gets.
+
+[regions.zh]
+langs = ["zh", "en"]
+engines = [
+  { provider = "searxng", engines = "baidu images", language = "zh-CN" },
+  { provider = "searxng", engines = "bing images,sogou images", language = "zh-CN" },
+]
+seeds = []
+
+[regions.uk]
+langs = ["uk", "en"]
+engines = [
+  { provider = "searxng", engines = "yandex images", language = "uk" },
+  { provider = "searxng", engines = "google images,startpage images", language = "uk" },
+]
+seeds = []
+
+[regions.balkans]
+langs = ["hr", "sr", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "hr" },
+  { provider = "searxng", engines = "yandex images", language = "sr" },
+]
+seeds = []
+
+[regions.bg]
+langs = ["bg", "en"]
+engines = [
+  { provider = "searxng", engines = "yandex images", language = "bg" },
+  { provider = "searxng", engines = "google images,startpage images", language = "bg" },
+]
+seeds = []
+
+[regions.hu]
+langs = ["hu", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "hu" },
+]
+seeds = []
+
+[regions.ro]
+langs = ["ro", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "ro" },
+]
+seeds = []
+
+[regions.nordic]
+langs = ["fi", "sv", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "fi" },
+  { provider = "searxng", engines = "google images,startpage images", language = "sv" },
+]
+seeds = []
+
+[regions.it]
+langs = ["it", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "it" },
+]
+seeds = []
+
+[regions.fr]
+langs = ["fr", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "fr" },
+]
+seeds = []
+
+[regions.es]
+langs = ["es", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "es" },
+]
+seeds = []
+
+[regions.pt]
+langs = ["pt", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "pt-BR" },
+]
+seeds = []
+
+[regions.tr]
+langs = ["tr", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,yandex images", language = "tr" },
+]
+seeds = []
+
+[regions.he]
+langs = ["he", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "he" },
+]
+seeds = []
+
+# ja and ko are low priority: a small share, and results lean heavily to airsoft and toys.
+[regions.ja]
+langs = ["ja", "en"]
+home_share = 0.10
+engines = [
+  { provider = "searxng", engines = "google images,bing images", language = "ja" },
+]
+seeds = []
+
+[regions.ko]
+langs = ["ko", "en"]
+home_share = 0.10
+engines = [
+  { provider = "searxng", engines = "naver images", language = "ko" },
+]
+seeds = []
+
+# Gun's home country -> the region (language) that always gets a share of the budget (T31).
+[country_region]
+ru = ["RU", "SU", "BY", "KZ"]
+cz = ["CZ", "CS", "SK"]
+dach = ["DE", "DD", "AT", "CH", "LI"]
+pl = ["PL"]
+us = ["US", "GB", "CA", "AU", "NZ", "IE", "ZA"]
+zh = ["CN", "TW", "HK"]
+uk = ["UA"]
+balkans = ["RS", "YU", "HR", "BA", "SI", "ME", "MK"]
+bg = ["BG"]
+hu = ["HU"]
+ro = ["RO", "MD"]
+nordic = ["FI", "SE"]
+it = ["IT"]
+fr = ["FR", "BE"]
+es = ["ES", "AR", "MX"]
+pt = ["BR", "PT"]
+tr = ["TR"]
+he = ["IL"]
+ja = ["JP"]
+ko = ["KR", "KP"]
+
 # Fallback aliases when the bundled origins table (data/origins.json) misses. key = lowercase
 # name fragment.
 [aliases]
@@ -155,6 +297,58 @@ pl = [
 ]
 
 
+# T31: more languages. CJK terms match as substrings (no spaces in those scripts).
+zh = [
+  "气枪", "仿真枪", "玩具枪", "水弹", "水弹枪", "软弹", "软弹枪", "电动玩具枪", "bb弹", "道具枪",
+  "模型枪", "彩弹", "真人cs",
+]
+ja = [
+  "エアガン", "モデルガン", "エアソフト", "エアーソフトガン", "ガスガン", "電動ガン", "bb弾", "サバゲー",
+  "玩具銃", "トイガン", "ガスブローバック", "コスプレ",
+]
+ko = ["에어소프트", "비비탄", "에어건", "모형총", "장난감총", "가스건", "전동건", "코스프레"]
+uk = [
+  "страйкбол", "страйкболу", "страйкбольний", "страйкбольна", "страйкбольне", "страйкбольні",
+  "репліка", "репліки", "муляж", "муляжі", "іграшковий", "іграшкова", "іграшкове", "іграшкові",
+  "косплей", "нерф",
+]
+hr = [
+  "airsoft", "replika", "replike", "imitacija", "imitacije", "igračka", "igračke", "igračka pištolj",
+  "аирсофт", "реплика", "реплике", "имитација", "играчка", "играчке", "cosplay",
+]
+bg = [
+  "airsoft", "еърсофт", "страйкбол", "реплика", "реплики", "играчка", "играчки", "имитация", "косплей",
+]
+hu = [
+  "airsoft", "replika", "replikák", "játékfegyver", "játék fegyver", "játékpisztoly", "softair", "cosplay",
+]
+ro = [
+  "airsoft", "replică", "replici", "jucărie", "jucării", "pistol de jucărie", "armă de jucărie",
+  "imitație", "cosplay",
+]
+fi = ["airsoft", "replika", "replikat", "lelu", "leluase", "lelupistooli", "softair", "cosplay"]
+sv = [
+  "airsoft", "replika", "repliker", "leksak", "leksaker", "leksakspistol", "attrapp", "attrapper", "cosplay",
+]
+it = [
+  "softair", "airsoft", "replica", "repliche", "giocattolo", "giocattoli", "pistola giocattolo", "cosplay",
+]
+fr = [
+  "airsoft", "réplique", "répliques", "replique", "repliques", "jouet", "jouets", "pistolet jouet",
+  "pistolet à billes", "cosplay",
+]
+es = [
+  "airsoft", "réplica", "réplicas", "replica", "replicas", "juguete", "juguetes", "pistola de juguete",
+  "cosplay",
+]
+pt = [
+  "airsoft", "réplica", "réplicas", "replica", "replicas", "brinquedo", "brinquedos", "pistola de brinquedo",
+  "cosplay",
+]
+tr = ["airsoft", "replika", "replikası", "oyuncak", "oyuncak silah", "oyuncak tabanca", "cosplay"]
+he = ["איירסופט", "רפליקה", "צעצוע", "אקדח צעצוע", "קוספליי"]
+
+
 [blocked.allow]
 # Deactivated, training and cutaway guns are REAL guns (often the best reference photos), so
 # these words override the airsoft/replica/toy TEXT rule above (not stock sites, watermarks
@@ -168,6 +362,31 @@ ru = [
 cs = ["deaktivovaná", "deaktivované", "deaktivovaný", "deaktivované zbraně"]
 de = ["dekowaffe", "dekowaffen", "deaktiviert"]
 pl = ["broń pozbawiona cech użytkowych"]
+
+# T31: more languages (words for deactivated / training / cutaway guns).
+zh = ["教练枪", "教学枪", "退役枪支", "退役枪"]
+ja = ["不活性", "訓練銃", "訓練用"]
+ko = ["비활성", "훈련용", "교육용"]
+uk = [
+  "знешкоджена", "знешкоджений", "знешкоджене", "знешкоджені", "навчальна", "навчальний", "навчальне",
+  "ммг",
+]
+hr = ["deaktiviran", "deaktivirana", "deaktivirano", "onesposobljeno oružje", "деактивиран", "деактивирана"]
+bg = ["деактивиран", "деактивирано", "деактивирани", "учебно оръжие"]
+hu = ["hatástalanított", "hatástalanítva", "kiképző fegyver"]
+ro = ["dezactivat", "dezactivată", "dezactivate", "armă de antrenament"]
+fi = ["deaktivoitu", "deaktivoitu ase", "harjoitusase"]
+sv = ["deaktiverad", "deaktiverat", "deaktiverade", "övningsvapen"]
+it = ["disattivata", "disattivato", "disattivate", "arma inerte", "addestrativa"]
+fr = ["neutralisée", "neutralisé", "neutralisées", "neutralisés", "désactivée", "désactivé", "d'instruction"]
+es = [
+  "inutilizada", "inutilizado", "inutilizadas", "desactivada", "desactivado", "desactivadas",
+  "de instrucción", "inerte",
+]
+pt = ["desativada", "desativado", "desativadas", "inutilizada", "de instrução"]
+tr = ["etkisiz hale getirilmiş", "eğitim silahı", "devre dışı bırakılmış"]
+he = ["מנוטרל", "מושבת", "נשק אימונים"]
+
 
 # ---------------------------------------------------------------------------------------
 # Video games, 3D renders, promo art (always on, T26). Same matching rules as above, plus:
@@ -191,6 +410,7 @@ terms = [
   "unity engine", "low poly", "lowpoly", "game asset", "game assets", "skin", "skins", "loadout", "loadouts",
   "gameplay", "screenshot", "screenshots", "in game", "ingame", "video game", "videogame",
   "рендер", "3д модель", "скин", "скины", "скриншот", "скриншоты", "игровая модель",
+  "渲染", "游戏截图", "3d模型", "三维模型", "游戏", "ゲーム", "3dモデル", "レンダリング", "게임", "렌더링",
 ]
 # regex, applied like the terms (decoded, lower-cased text; "_" and "-" are separators)
 regex = [
@@ -227,4 +447,19 @@ cs = ["fotky detail", "rozebrání", "značení", "recenze fotky"]
 de = ["Detailfotos", "Zerlegung Fotos", "Markierungen", "Vorstellung Bilder"]
 pl = ["zdjęcia szczegóły", "rozbieranie", "oznaczenia", "opinia zdjęcia"]
 zh = ["细节图", "拆解", "标记", "评测"]
+uk = ["фото детально", "неповне розбирання", "клейма", "огляд фото"]
+hr = ["fotografije detalji", "rastavljanje", "oznake", "recenzija fotografije"]
+bg = ["снимки детайли", "разглобяване", "маркировки", "ревю снимки"]
+hu = ["részletes fotók", "szétszerelés", "jelölések", "bemutató képek"]
+ro = ["fotografii detalii", "dezasamblare", "marcaje", "prezentare poze"]
+fi = ["yksityiskohtakuvat", "purku", "merkinnät", "esittely kuvat"]
+sv = ["detaljbilder", "isärtagning", "märkningar", "presentation bilder"]
+it = ["foto dettaglio", "smontaggio", "marcature", "recensione foto"]
+fr = ["photos détails", "démontage", "poinçons", "présentation photos"]
+es = ["fotos detalle", "desarme", "marcajes", "reseña fotos"]
+pt = ["fotos detalhes", "desmontagem", "marcações", "análise fotos"]
+tr = ["detay fotoğraflar", "demontaj", "markalama", "inceleme fotoğraf"]
+he = ["תמונות פרטים", "פירוק", "סימונים", "סקירה תמונות"]
+ja = ["詳細 写真", "分解", "刻印", "レビュー 写真"]
+ko = ["상세 사진", "분해", "각인", "리뷰 사진"]
 

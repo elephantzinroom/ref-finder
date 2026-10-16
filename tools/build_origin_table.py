@@ -8,8 +8,8 @@ writes, and it is refreshed with app releases. Run from the repo root:
 
 What goes in: firearm models/families (classes "firearm model", "firearm family", and "weapon
 model" items whose English description sounds like a gun) that have a country of origin (P495)
-or a manufacturer (P176). Per item: names (label + aliases in en/ru/cs/de/pl), origin country
-codes, manufacturer name and its country, and the ru/cs/de/pl labels.
+or a manufacturer (P176). Per item: names (label + aliases in 22 languages, see LANGS), origin country
+codes, manufacturer name and its country, and the local-language labels.
 
 Politeness: one request per second, descriptive User-Agent with a project URL placeholder and
 no personal information. If Wikidata refuses, the script stops and says so.
@@ -32,9 +32,12 @@ UA = ("WeaponRefFinder-origin-table-builder/0.1 "
       "(https://example.invalid/weapon-ref-finder; developer build script)")
 SPARQL = "https://query.wikidata.org/sparql"
 API = "https://www.wikidata.org/w/api.php"
-LANGS = ("en", "ru", "cs", "de", "pl")
+LANGS = ("en", "ru", "cs", "de", "pl", "zh", "uk", "sr", "hr", "bg", "hu", "ro", "fi", "sv", "it", "fr", "es",
+         "pt", "tr", "he", "ja", "ko")
+# Wikidata codes that carry a language's name besides its plain code, best first (stored under the key).
+VARIANTS = {"pt": ("pt-br", "pt"), "zh": ("zh", "zh-hans", "zh-cn"), "sr": ("sr-el", "sr")}
 # Wikidata keeps names that are the same in every language under "mul"; fetch them too.
-FETCH_LANGS = ("mul",) + LANGS
+FETCH_LANGS = ("mul",) + tuple(dict.fromkeys(c for l in LANGS for c in VARIANTS.get(l, (l,))))
 DELAY = 1.0
 
 GUNWORDS = ("pistol|rifle|revolver|carbine|shotgun|firearm|submachine|machine gun|handgun|musket|"
@@ -55,6 +58,7 @@ SELECT DISTINCT ?item WHERE {{
 # Former states that have no ISO 3166-1 alpha-2 code in Wikidata -> a code for routing.
 HISTORIC = {
     "Q15180": "SU", "Q33946": "CS", "Q16957": "DD", "Q36704": "YU", "Q7318": "DE", "Q43287": "DE",
+    "Q37024": "YU", "Q838261": "YU",  # Serbia and Montenegro / FR Yugoslavia: ISO "CS" is NOT Czechoslovakia
     "Q28513": "AT", "Q34266": "RU", "Q172579": "IT", "Q188712": "JP", "Q12560": "TR",
 }
 
@@ -117,7 +121,7 @@ def claim_string(entity: dict, prop: str) -> str | None:
 
 def country_code(entity: dict | None, qid: str) -> str | None:
     code = claim_string(entity or {}, "P297")
-    return (code or HISTORIC.get(qid) or "").upper() or None
+    return (HISTORIC.get(qid) or code or "").upper() or None  # our override wins over Wikidata's old code
 
 
 def names_of(entity: dict) -> tuple[list[str], dict[str, str]]:
@@ -128,9 +132,15 @@ def names_of(entity: dict) -> tuple[list[str], dict[str, str]]:
         lab = entity.get("labels", {}).get(lang, {}).get("value")
         if lab:
             names.append(lab)
-            if lang not in ("en", "mul"):
-                labels[lang] = lab
         names += [a["value"] for a in entity.get("aliases", {}).get(lang, [])]
+    for lang in LANGS:
+        if lang == "en":
+            continue
+        for code in VARIANTS.get(lang, (lang,)):
+            lab = entity.get("labels", {}).get(code, {}).get("value")
+            if lab:
+                labels[lang] = lab
+                break
     seen: set[str] = set()
     unique = []
     for n in (html.unescape(n).replace("\xa0", " ").strip() for n in names):

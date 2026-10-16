@@ -242,3 +242,43 @@ def test_builder_identifies_itself_without_personal_info():
     b = load_builder()
     assert "WeaponRefFinder" in b.UA and "http" in b.UA and "@" not in b.UA
     assert b.OUT == origin.TABLE_FILE
+
+
+# ---- T31: names in more languages, home country -> region ------------------------------------
+
+def test_table_has_local_names_in_the_new_languages():
+    glock = origin.lookup("Glock 17")
+    assert glock.labels["zh"] == "格洛克17" and glock.labels["ja"] == "グロック17" and glock.labels["ko"] == "글록 17"
+    assert set(origin.LANGS) >= {"zh", "uk", "sr", "hr", "bg", "hu", "ro", "fi", "sv", "it", "fr", "es", "pt",
+                                 "tr", "he", "ja", "ko"}
+    data = json.loads(origin.TABLE_FILE.read_text(encoding="utf-8"))
+    seen = {k for e in data["entries"] for k in e.get("l", {})}
+    assert seen >= set(origin.LANGS)  # every language has at least one name in the table
+
+
+def test_a_chinese_name_finds_the_gun():
+    found = origin.lookup("格洛克17")
+    assert found.source == "table" and found.country == "AT"
+
+
+def test_zastava_is_serbian_not_czechoslovak():
+    """Wikidata's old ISO code CS (Serbia and Montenegro) once routed Zastava to the Czech region."""
+    from wrf import regions
+
+    found = origin.lookup("Zastava M70")
+    assert found.country in ("RS", "YU") and "sr" in found.labels
+    assert regions.home_region(found, REGIONS) == "balkans"
+    assert regions.home_region(origin.lookup("CZ 75"), REGIONS) == "cz"
+    assert origin.lookup("CZ 75").country == "CS"  # that one really is Czechoslovakia
+
+
+def test_builder_picks_variant_labels_and_overrides_old_iso_codes():
+    b = load_builder()
+    ent = {"labels": {"pt": {"value": "Glock pt"}, "pt-br": {"value": "Glock br"}, "sr": {"value": "Глок"},
+                      "sr-el": {"value": "Glok"}, "zh-hans": {"value": "格洛克"}, "ja": {"value": "グロック"}},
+           "aliases": {}}
+    _, labels = b.names_of(ent)
+    assert labels == {"pt": "Glock br", "sr": "Glok", "zh": "格洛克", "ja": "グロック"}
+    serbia_montenegro = {"claims": {"P297": [{"mainsnak": {"datavalue": {"value": "CS"}}}]}}
+    assert b.country_code(serbia_montenegro, "Q37024") == "YU"
+    assert b.country_code(serbia_montenegro, "Q33946") == "CS"  # Czechoslovakia keeps CS

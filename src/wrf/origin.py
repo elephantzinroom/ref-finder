@@ -21,7 +21,8 @@ from pathlib import Path
 DATA_DIR = Path(__file__).parent / "data"
 TABLE_FILE = DATA_DIR / "origins.json"
 REGIONS_FILE = DATA_DIR / "regions.toml"
-LANGS = ("ru", "cs", "de", "pl")
+LANGS = ("ru", "cs", "de", "pl", "zh", "uk", "sr", "hr", "bg", "hu", "ro", "fi", "sv", "it", "fr", "es", "pt",
+         "tr", "he", "ja", "ko")  # languages of the local gun names in origins.json
 MAX_NGRAM = 6  # longest run of query words tried against the table
 FUZZY_MIN = 0.88  # similarity needed for an approximate name match
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")

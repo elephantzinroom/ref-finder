@@ -44,7 +44,7 @@ def test_no_other_candidate_was_added_without_the_user_picking_it():
                          "muzeum.miejskie.wroclaw.pl", "muzeumcl.cz", "muzeumtr.cz", "muzeumzbrani.sk", "mchistorical.org",
                          "renehild-tactical.ch", "dvidshub.net", "waralbum.ru", "kalashnikov.ru", "coltwroclaw.pl",
                          "armiebagagli.org",
-                         "starezbrane.cz", "zbrane.cz", "afg-defense.eu", "livebid.cz", "zib-militaria.de", "mareg.net",
+                         "spartanat.com", "starezbrane.cz", "zbrane.cz", "afg-defense.eu", "livebid.cz", "zib-militaria.de", "mareg.net",
                          "4komma5.de"}
     assert every == set().union(*CHOSEN.values()) | earlier | picked_2026_10_16
 

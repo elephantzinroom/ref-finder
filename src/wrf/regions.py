@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 
 from wrf import config
 from wrf.config import SiteList
-from wrf.origin import Origin, load_regions
+from wrf.origin import Origin, has_cyrillic, load_regions, sr_latin
 
 DETAIL_SHARE = 0.30  # of the budget, at least one query when there is room
 HIGH_SITE_SHARE = 0.25  # at most this share of the remaining budget goes to the user's top sites
@@ -77,11 +77,19 @@ def region_candidates(
     come after the first seed; further terms only when budget is left over.
     """
     text = local_name(gun, region, origin)
+    cyr = None
+    if "sr-cyrl" in region.get("langs", []) and origin:  # Serbian: a Latin query AND a Cyrillic one
+        raw = origin.labels.get("sr") or ""
+        cyr = origin.labels.get("sr-cyrl") or (raw if has_cyrillic(raw) else None)
+        if cyr and has_cyrillic(text):
+            text = sr_latin(text)
     lang = region["langs"][0] if region.get("langs") else None
     local = [
         Query(text, engines=e.get("engines"), language=e.get("language"), region=region_name, kind="local")
         for e in region.get("engines", [])
     ]
+    if cyr and cyr != text and local:
+        local.insert(1, Query(cyr, engines="yandex images", language="sr", region=region_name, kind="local"))
     seeds = [
         Query(text, site=s["domain"], language=lang, region=region_name, kind="seed")
         for s in region.get("seeds", [])
@@ -176,6 +184,10 @@ def plan(
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
     queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
     left -= n_global
+    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold()][:2]
+    n_var = min(len(variants), 0 if left < 5 else 1 if left < 8 else 2)  # other names of the same gun, when there is room
+    queries += [Query(v, kind="variant") for v in variants[:n_var]]
+    left -= n_var
 
     # regional slots: reserve the leftover user sites only when they would otherwise be starved
     shares = regions.get("routing", {}).get((origin.bloc if origin else "both"), None) \

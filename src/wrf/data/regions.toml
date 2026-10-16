@@ -69,6 +69,7 @@ seeds = [
   { domain = "zib-militaria.de", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): militaria, Dekowaffen, film guns; index median 1440 px" },
   { domain = "mareg.net", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): Dekowaffen and historic items; index median 1400 px" },
   { domain = "4komma5.de", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): Dekowaffen shop; index median 1600 px, plain backgrounds" },
+  { domain = "spartanat.com", verified = true, note = "User pick (section 16): gun news/review site with photo galleries; index median 1240 px, 62% >= 1200 (n=146)" },
 ]
 
 [regions.pl]
@@ -229,7 +230,9 @@ pl = ["PL"]
 us = ["US", "GB", "CA", "AU", "NZ", "IE", "ZA"]
 zh = ["CN", "TW", "HK"]
 uk = ["UA"]
-balkans = ["RS", "YU", "HR", "BA", "SI", "ME", "MK"]
+sr = ["RS", "YU"]
+balkans = ["HR", "BA", "SI", "ME", "MK"]
+cau = ["GE", "AM", "AZ"]
 bg = ["BG"]
 hu = ["HU"]
 ro = ["RO", "MD"]
@@ -242,6 +245,26 @@ tr = ["TR"]
 he = ["IL"]
 ja = ["JP"]
 ko = ["KR", "KP"]
+
+[regions.sr]
+langs = ["sr", "sr-cyrl", "hr", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "sr" },
+  { provider = "searxng", engines = "yandex images", language = "sr" },
+]
+# Verified candidates are listed in docs/SOURCE_CANDIDATES.md part 5 (zastava-arms.rs, mod.gov.rs, muzej.mod.gov.rs ...)
+# and wait for the user's pick.
+seeds = []
+
+[regions.cau]
+langs = ["ka", "hy", "az", "ru", "en"]
+engines = [
+  { provider = "searxng", engines = "yandex images", language = "ru" },
+  { provider = "searxng", engines = "google images,startpage images", language = "ka" },
+  { provider = "searxng", engines = "google images,startpage images", language = "az" },
+  { provider = "searxng", engines = "google images,startpage images", language = "hy" },
+]
+seeds = []
 
 # Fallback aliases when the bundled origins table (data/origins.json) misses. key = lowercase
 # name fragment.
@@ -344,6 +367,7 @@ uk = [
   "косплей", "нерф",
 ]
 hr = [
+  "ersoft", "ерсофт", "gel blaster", "bb pištolj", "bb puška", "replika oružja",
   "airsoft", "replika", "replike", "imitacija", "imitacije", "igračka", "igračke", "igračka pištolj",
   "аирсофт", "реплика", "реплике", "имитација", "играчка", "играчке", "cosplay",
 ]
@@ -378,6 +402,9 @@ pt = [
 ]
 tr = ["airsoft", "replika", "replikası", "oyuncak", "oyuncak silah", "oyuncak tabanca", "cosplay"]
 he = ["איירסופט", "רפליקה", "צעצוע", "אקדח צעצוע", "קוספליי"]
+ka = ["ეირსოფტი", "ეარსოფტი", "სათამაშო იარაღი", "airsoft"]
+hy = ["էյրսոֆթ", "խաղալիք զենք", "airsoft"]
+az = ["airsoft", "oyuncaq silah", "replika"]
 
 
 [blocked.allow]
@@ -478,6 +505,10 @@ cs = ["fotky detail", "rozebrání", "značení", "recenze fotky"]
 de = ["Detailfotos", "Zerlegung Fotos", "Markierungen", "Vorstellung Bilder"]
 pl = ["zdjęcia szczegóły", "rozbieranie", "oznaczenia", "opinia zdjęcia"]
 zh = ["细节图", "拆解", "标记", "评测"]
+sr = ["fotografije detalji", "rastavljanje", "oznake", "фотографије детаљи", "растављање"]
+ka = ["დეტალური ფოტოები", "დაშლა", "ფოტო მიმოხილვა"]
+hy = ["մանրամասն լուսանկարներ", "ապամոնտաժում"]
+az = ["ətraflı fotolar", "sökülmə", "foto icmal"]
 uk = ["фото детально", "неповне розбирання", "клейма", "огляд фото"]
 hr = ["fotografije detalji", "rastavljanje", "oznake", "recenzija fotografije"]
 bg = ["снимки детайли", "разглобяване", "маркировки", "ревю снимки"]
@@ -531,6 +562,16 @@ verified = true
 note = "NRA National Firearms Museum, ~1250 px, (c) NRA"
 
 [[global_seeds]]
+domain = "modernfirearms.net"
+verified = true
+note = "User pick (NEXT_TASKS_2 section 22): encyclopedia by Maxim Popenker, about one photo per gun page; robots.txt asks Crawl-delay 20 s (honoured); index median 1024 px, 39% >= 1200"
+
+[[global_seeds]]
+domain = "gunsweek.com"
+verified = true
+note = "User pick (section 16): gun news/review site with photo galleries; Crawl-delay 10 s; index median 2000 px, 80% >= 1200 (n=139)"
+
+[[global_seeds]]
 domain = "museum.wales"
 verified = true
 note = "Museum Wales collections online, ~1370 px"
@@ -565,6 +606,9 @@ note = "Museum Wales collections online, ~1370 px"
 "zib-militaria.de" = "(c) the shop, no open licence: personal reference"
 "mareg.net" = "(c) the shop, no open licence: personal reference"
 "4komma5.de" = "(c) the shop, no open licence: personal reference"
+"modernfirearms.net" = "(c) Maxim Popenker / modernfirearms.net, no open licence: personal reference"
+"gunsweek.com" = "(c) GUNSweek.com, no open licence: personal reference"
+"spartanat.com" = "(c) SPARTANAT, no open licence: personal reference"
 "dvidshub.net" = "public domain (US government work; see the page)"
 "waralbum.ru" = "no licence stated: personal reference"
 "kalashnikov.ru" = "(c) Kalashnikov Concern, no open licence: personal reference"
@@ -612,6 +656,7 @@ zh = ["分解", "拆解", "爆炸图", "拆卸"]
 ja = ["分解", "ばらし", "分解図", "展開図"]
 ko = ["분해", "분해도"]
 uk = ["розбирання", "розібраний", "розібрана", "неповне розбирання"]
+sr = ["rastavljanje", "rastavljena", "rastavljen", "растављање", "растављена"]
 
 # SAFETY RULE (NEXT_TASKS_2 section 17): never use sources that sell or trade weapons outside the law, or that
 # show improvised / homemade guns. Whole-word terms (CJK/Hebrew letters match as words), checked like the airsoft

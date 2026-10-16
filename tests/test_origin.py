@@ -267,7 +267,7 @@ def test_zastava_is_serbian_not_czechoslovak():
 
     found = origin.lookup("Zastava M70")
     assert found.country in ("RS", "YU") and "sr" in found.labels
-    assert regions.home_region(found, REGIONS) == "balkans"
+    assert regions.home_region(found, REGIONS) == "sr"
     assert regions.home_region(origin.lookup("CZ 75"), REGIONS) == "cz"
     assert origin.lookup("CZ 75").country == "CS"  # that one really is Czechoslovakia
 
@@ -278,7 +278,7 @@ def test_builder_picks_variant_labels_and_overrides_old_iso_codes():
                       "sr-el": {"value": "Glok"}, "zh-hans": {"value": "格洛克"}, "ja": {"value": "グロック"}},
            "aliases": {}}
     _, labels = b.names_of(ent)
-    assert labels == {"pt": "Glock br", "sr": "Glok", "zh": "格洛克", "ja": "グロック"}
+    assert labels == {"pt": "Glock br", "sr": "Glok", "sr-cyrl": "Глок", "zh": "格洛克", "ja": "グロック"}
     serbia_montenegro = {"claims": {"P297": [{"mainsnak": {"datavalue": {"value": "CS"}}}]}}
     assert b.country_code(serbia_montenegro, "Q37024") == "YU"
     assert b.country_code(serbia_montenegro, "Q33946") == "CS"  # Czechoslovakia keeps CS
@@ -310,3 +310,23 @@ def test_ak74_does_not_take_ak47s_russian_name():
     ru = origin.lookup("AK-74").labels.get("ru")
     assert ru and ru != "АК-47"
     assert origin.lookup("AK-47").labels["ru"] == "АК-47"
+
+
+def test_variant_names_share_a_word_with_the_query_and_skip_other_scripts():
+    e = entry("Q1", ["vz. 58", "Sa vz. 58", "vz. 58 P", "vz. 58 V", "Самопал vz. 58", "Samopal vzor 58", "Czech rifle"],
+              c=["CS"])
+    got = origin.pick_variants("vz. 58", e)
+    assert got == ["Sa vz. 58", "vz. 58 P", "vz. 58 V", "Samopal vzor 58"]  # not the typed name, not Cyrillic, not unrelated
+    assert origin.pick_variants("vz. 58", e, limit=2) == ["Sa vz. 58", "vz. 58 P"]
+    assert origin.lookup("vz. 58").variants  # the real table has some
+
+
+def test_variant_queries_are_planned_when_there_is_room():
+    from wrf import regions
+    from wrf.config import SiteList
+
+    o = origin.Origin("vz. 58", "both", country="CS", variants=["Sa vz. 58", "vz. 58 P", "vz. 58 V"])
+    texts = lambda budget: [x.text for x in regions.plan("vz. 58", o, SiteList(), budget, REGIONS) if x.kind == "variant"]  # noqa: E731
+    assert texts(12) == ["Sa vz. 58"]  # a normal run: one variant
+    assert texts(20) == ["Sa vz. 58", "vz. 58 P"]  # a bigger search: two
+    assert texts(6) == []  # no room

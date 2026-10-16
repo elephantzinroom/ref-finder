@@ -33,7 +33,7 @@ UA = ("WeaponRefFinder-origin-table-builder/0.1 "
 SPARQL = "https://query.wikidata.org/sparql"
 API = "https://www.wikidata.org/w/api.php"
 LANGS = ("en", "ru", "cs", "de", "pl", "zh", "uk", "sr", "hr", "bg", "hu", "ro", "fi", "sv", "it", "fr", "es",
-         "pt", "tr", "he", "ja", "ko")
+         "pt", "tr", "he", "ja", "ko", "ka", "hy", "az")
 # Wikidata codes that carry a language's name besides its plain code, best first (stored under the key).
 VARIANTS = {"pt": ("pt-br", "pt"), "zh": ("zh", "zh-hans", "zh-cn"), "sr": ("sr-el", "sr")}
 # Wikidata keeps names that are the same in every language under "mul"; fetch them too.
@@ -141,6 +141,10 @@ def names_of(entity: dict) -> tuple[list[str], dict[str, str]]:
             if lab:
                 labels[lang] = lab
                 break
+    # Serbian in both scripts: "sr" = Latin when Wikidata has it (sr-el), "sr-cyrl" = the Cyrillic label
+    cyr = entity.get("labels", {}).get("sr", {}).get("value")
+    if cyr and labels.get("sr") and labels["sr"] != cyr:
+        labels["sr-cyrl"] = cyr
     seen: set[str] = set()
     unique = []
     for n in (html.unescape(n).replace("\xa0", " ").strip() for n in names):

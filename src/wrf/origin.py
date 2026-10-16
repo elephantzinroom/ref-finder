@@ -22,7 +22,7 @@ DATA_DIR = Path(__file__).parent / "data"
 TABLE_FILE = DATA_DIR / "origins.json"
 REGIONS_FILE = DATA_DIR / "regions.toml"
 LANGS = ("ru", "cs", "de", "pl", "zh", "uk", "sr", "hr", "bg", "hu", "ro", "fi", "sv", "it", "fr", "es", "pt",
-         "tr", "he", "ja", "ko")  # languages of the local gun names in origins.json
+         "tr", "he", "ja", "ko", "ka", "hy", "az", "sr-cyrl")  # languages of the local gun names in origins.json
 MAX_NGRAM = 6  # longest run of query words tried against the table
 FUZZY_MIN = 0.88  # similarity needed for an approximate name match
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")
@@ -40,9 +40,23 @@ class Origin:
     labels: dict[str, str] = field(default_factory=dict)  # lang -> local name (ru/cs/de/pl)
     source: str = "default"  # table | alias | cyrillic | default
     wikidata_id: str | None = None
+    variants: list[str] = field(default_factory=list)  # other names of the same gun (variants, spellings)
 
 
 # -- pure helpers --------------------------------------------------------------------
+
+_SR = dict(zip("абвгдђежзијклљмнњопрстћуфхцчџш", ["a", "b", "v", "g", "d", "đ", "e", "ž", "z", "i", "j", "k", "l", "lj", "m", "n", "nj",
+                                              "o", "p", "r", "s", "t", "ć", "u", "f", "h", "c", "č", "dž", "š"]))
+
+
+def sr_latin(text: str) -> str:
+    """Serbian Cyrillic -> Latin (Застава М70 -> Zastava M70). Other characters stay as they are."""
+    out = []
+    for ch in text:
+        lat = _SR.get(ch.lower())
+        out.append((lat.capitalize() if ch.isupper() else lat) if lat else ch)
+    return "".join(out)
+
 
 def has_cyrillic(text: str) -> bool:
     return bool(_CYRILLIC.search(text))
@@ -159,6 +173,23 @@ def bundled_table() -> Table:
         return Table({})  # no table shipped: aliases, Cyrillic and "both" still work
 
 
+def pick_variants(query: str, entry: dict, limit: int = 4) -> list[str]:
+    """Other Latin-script names of the matched gun that share a word with what was typed (vz. 58 -> Sa vz. 58, vz. 58 P)."""
+    typed = set(normalise(query).split())
+    seen = {normalise(query)}
+    out: list[str] = []
+    for name in entry.get("n", []):
+        key = normalise(name)
+        if (not key or key in seen or len(name) > 40 or has_cyrillic(name) or not name.isascii()
+                or not (set(key.split()) & {t for t in typed if len(t) > 1 or t.isdigit()})):
+            continue
+        seen.add(key)
+        out.append(name)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _from_entry(query: str, entry: dict, regions: dict) -> Origin:
     codes = entry.get("c") or entry.get("mc") or []
     bloc = combine_blocs([bloc_for_country(c, regions) for c in codes]) if codes else "both"
@@ -170,6 +201,7 @@ def _from_entry(query: str, entry: dict, regions: dict) -> Origin:
         labels={k: v for k, v in entry.get("l", {}).items() if k in LANGS},
         source="table",
         wikidata_id=entry.get("q"),
+        variants=pick_variants(query, entry),
     )
 
 

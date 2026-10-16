@@ -181,7 +181,7 @@ def test_forum_queries_are_only_added_for_languages_that_have_terms():
 
 # ---- T31: more languages and regions -----------------------------------------------------------
 
-NEW_REGIONS = ["zh", "uk", "balkans", "bg", "hu", "ro", "nordic", "it", "fr", "es", "pt", "tr", "he", "ja", "ko"]
+NEW_REGIONS = ["zh", "uk", "sr", "cau", "balkans", "bg", "hu", "ro", "nordic", "it", "fr", "es", "pt", "tr", "he", "ja", "ko"]
 
 
 def origin_in(code, **labels):
@@ -204,7 +204,7 @@ def test_country_region_maps_to_existing_regions_and_each_code_once():
         for code in codes:
             assert code not in seen, code
             seen[code] = name
-    for code, name in {"RS": "balkans", "CN": "zh", "UA": "uk", "JP": "ja", "KR": "ko", "IL": "he", "BR": "pt",
+    for code, name in {"RS": "sr", "HR": "balkans", "GE": "cau", "AZ": "cau", "CN": "zh", "UA": "uk", "JP": "ja", "KR": "ko", "IL": "he", "BR": "pt",
                        "FI": "nordic", "SE": "nordic", "IT": "it", "TR": "tr", "SU": "ru", "CS": "cz"}.items():
         assert regions.home_region(origin_in(code), REGIONS) == name
     assert regions.home_region(origin_in(None), REGIONS) is None and regions.home_region(None, REGIONS) is None
@@ -213,15 +213,15 @@ def test_country_region_maps_to_existing_regions_and_each_code_once():
 
 def test_home_country_region_always_gets_a_share_then_the_bloc_split_as_before():
     base = regions.summary(regions.plan("Zastava M70", origin("both"), NO_SITES, 12, REGIONS))
-    assert "balkans" not in base
+    assert "sr" not in base
     got = regions.summary(regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 12, REGIONS))
-    assert got["balkans"] >= 1
+    assert got["sr"] >= 1
     assert sum(got.values()) == sum(base.values()) == 12
     q = regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 12, REGIONS)
-    bal = [x for x in q if x.region == "balkans"]
-    assert bal[0].kind == "local" and bal[0].language == "hr"
+    bal = [x for x in q if x.region == "sr"]
+    assert bal[0].kind == "local" and bal[0].language == "sr"
     assert any(x.kind == "forum" and x.text.endswith("fotografije detalji") for x in
-               regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 40, REGIONS) if x.region == "balkans")
+               regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 40, REGIONS) if x.region == "sr")
 
 
 def test_home_share_never_lowers_a_bigger_bloc_share_and_scales_the_rest():
@@ -289,3 +289,17 @@ def test_the_first_plain_query_and_regional_queries_keep_their_own_engines():
     q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
     assert q[0].engines is None and q[0].kind == "plain"
     assert any(x.region == "ru" and x.engines == "yandex images" for x in q)
+
+
+def test_serbian_region_searches_latin_and_cyrillic():
+    from wrf.origin import sr_latin
+
+    assert sr_latin("Застава М70") == "Zastava M70" and sr_latin("Љубав њива џак") == "Ljubav njiva džak"
+    o = origin_in("RS", sr="Застава М70", hr="Zastava M70")
+    q = [x for x in regions.plan("Zastava M70", o, NO_SITES, 40, REGIONS) if x.region == "sr" and x.kind == "local"]
+    texts = [x.text for x in q]
+    assert texts[0] == "Zastava M70" and "Застава М70" in texts
+    only_cyr = origin_in("RS", sr="Застава М70")
+    q2 = [x.text for x in regions.plan("Zastava M70", only_cyr, NO_SITES, 40, REGIONS) if x.region == "sr" and x.kind == "local"]
+    assert q2[0] == "Zastava M70" and "Застава М70" in q2  # the Latin form is made from the Cyrillic label
+    assert REGIONS["regions"]["cau"]["langs"][:3] == ["ka", "hy", "az"]

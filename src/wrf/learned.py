@@ -29,7 +29,7 @@ MAX_PAGES = 3  # sample pages remembered per domain for the guard (guard.py)
 
 # Platforms and aggregators are results, never "sources" worth a query of their own.
 NOT_SOURCES = (
-    "youtube.com", "youtu.be", "facebook.com", "instagram.com", "vk.com", "ok.ru", "twitter.com", "x.com",
+    "youtube.com", "youtu.be", "facebook.com", "instagram.com", "vk.com", "vk.ru", "vkvideo.ru", "ok.ru", "twitter.com", "x.com",
     "tiktok.com", "t.me", "tumblr.com", "google.com", "bing.com", "yandex.ru", "yandex.com", "dzen.ru",
     "livejournal.com", "quora.com", "linkedin.com", "ebay.com", "amazon.com", "aliexpress.com",
 )

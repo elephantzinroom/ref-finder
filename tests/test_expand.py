@@ -235,3 +235,34 @@ def test_offline_fixtures_never_expand(tmp_path):
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c",
                           output_root=tmp_path / "o", score_fn=fixture_scorer(), page_fetch=boom)
     assert report.expanded_pages == 0 and report.wayback == 0
+
+
+def _good(recs, gun):
+    for r in recs:
+        r.scores.right_gun, r.scores.angle = 0.9, {"side": 0.9}
+    return recs
+
+
+def test_museum_photos_found_on_expanded_pages_are_taken_at_full_size(tmp_path):
+    first = tmp_path / "first.jpg"
+    first.write_bytes(jpeg_bytes(seed=1))
+    asked = []
+
+    class P:
+        name = "images"
+
+        def search(self, query, site=None, limit=50):
+            if query != "Luger P08":
+                return []
+            return [Candidate(first.resolve().as_uri(), "https://digitaltmuseum.se/0110/luger-p08", "digitaltmuseum.se",
+                              None, None, "t")]
+
+    def handler(request):
+        asked.append(str(request.url))
+        return httpx.Response(200, content=jpeg_bytes(seed=2), headers={"content-type": "image/jpeg"})
+
+    html = '<title>Luger P08</title><img src="https://ems.dimu.org/image/AAA?dimension=1200x1200">'
+    pipeline.run("Luger P08", P(), sites=SiteList(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
+                 score_fn=_good, page_fetch=lambda url: html,
+                 download_kwargs={"transport": httpx.MockTransport(handler), "delay": 0})
+    assert asked == ["https://ems.dimu.org/image/AAA?dimension=4000x4000"]

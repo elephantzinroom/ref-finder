@@ -109,3 +109,19 @@ def test_upgrade_ignores_non_http_pages(tmp_path):
         delay=0, transport=httpx.MockTransport(handler),
     )
     assert recs == [] and called == []
+
+
+def test_platform_pages_are_never_fetched_for_originals(tmp_path):
+    seen = []
+
+    def handler(req):
+        seen.append(str(req.url))
+        return httpx.Response(200, text="<meta property='og:image' content='http://img.test/x.jpg'>",
+                              headers={"content-type": "text/html"})
+
+    recs = originals.upgrade(
+        [thumb("a", "https://vk.com/wall-1_2"), thumb("b", "https://www.facebook.com/p/1"),
+         thumb("c", "https://m.vk.ru/photo-1_2")],
+        tmp_path, delay=0, transport=httpx.MockTransport(handler),
+    )
+    assert recs == [] and seen == []

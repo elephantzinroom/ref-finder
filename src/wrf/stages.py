@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import blocklist, checks, dedupe, download, expand, fakes, games, guard, layout, safety
+from wrf import blocklist, checks, dedupe, download, expand, fakes, games, guard, layout, museums, safety
 from wrf.config import SiteList
 from wrf.models import ImageRecord
 from wrf.sites import candidate_is_mainstream
@@ -55,7 +55,8 @@ def expand_pass(
         return scored
     progress(f"expanding {len(pages)} source pages")
     report.expanded_pages, found = expand.collect(pages, fetch, bl)
-    cands = [c for c in blocklist.filter_candidates(found, bl)[0] if c.image_url not in known_urls]
+    cands = [c for c in blocklist.filter_candidates(museums.full_size(found), bl)[0]  # museum photos: full size
+             if c.image_url not in known_urls]
     if not cands:
         return scored
     progress(f"downloading {len(cands)} images from expanded pages")

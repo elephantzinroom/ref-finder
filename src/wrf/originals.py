@@ -15,7 +15,7 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
-from wrf import config, download
+from wrf import blocklist, config, download, learned
 from wrf.models import Candidate, ImageRecord
 
 PAGE_BYTES = 512 * 1024  # enough to reach <head>, small enough to be polite
@@ -108,6 +108,9 @@ def upgrade(
     seen: set[str] = set()
     pages: list[Candidate] = []
     for cand in thumbnails:
+        host = blocklist.host_of(cand.page_url)
+        if any(blocklist.domain_matches(host, d) for d in learned.NOT_SOURCES):
+            continue  # platforms (VK, Facebook, YouTube ...) need a login to show the real picture: never fetched
         if cand.page_url and cand.page_url not in seen:
             seen.add(cand.page_url)
             pages.append(cand)

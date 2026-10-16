@@ -1,0 +1,158 @@
+"""Regional planner (T14): bloc + budget -> queries. Pure and offline."""
+
+import pytest
+
+from wrf import config, regions
+from wrf.config import Site, SiteList
+from wrf.origin import Origin, load_regions
+
+REGIONS = load_regions()
+NO_SITES = SiteList()
+TWO_HIGH = SiteList(sites=[Site("smugmug.com", "high"), Site("rockislandauction.com", "high")])
+
+
+def origin(bloc, **labels):
+    return Origin("gun", bloc, labels=labels)
+
+
+def keys(queries):
+    return [(q.text, q.site, q.engines, q.language) for q in queries]
+
+
+# ---- allocation -------------------------------------------------------------------------
+
+def test_allocate_sums_exactly_and_follows_shares():
+    shares = [("ru", 0.45), ("cz", 0.20), ("pl", 0.10), ("dach", 0.10), ("us", 0.15)]
+    for total in (0, 1, 5, 6, 7, 12, 25):
+        got = regions.allocate(total, shares)
+        assert sum(got.values()) == total and all(v >= 0 for v in got.values())
+    big = regions.allocate(100, shares)
+    assert big == {"ru": 45, "cz": 20, "pl": 10, "dach": 10, "us": 15}
+
+
+def test_allocate_largest_remainder_and_ties_keep_routing_order():
+    got = regions.allocate(2, [("a", 1), ("b", 1), ("c", 1)])
+    assert got == {"a": 1, "b": 1, "c": 0}  # equal remainders: earlier region first
+    assert regions.allocate(5, []) == {}
+    assert regions.allocate(-3, [("a", 1)]) == {"a": 0}
+
+
+# ---- planning ---------------------------------------------------------------------------
+
+def test_plan_starts_plain_then_sites_then_details():
+    q = regions.plan("Glock 17", origin("western"), TWO_HIGH, 12, REGIONS)
+    assert q[0] == regions.Query("Glock 17", kind="plain")
+    assert [(x.kind, x.site) for x in q[1:3]] == [("site", "smugmug.com"), ("site", "rockislandauction.com")]
+    assert [x.kind for x in q[3:6]] == ["detail"] * 3
+    assert [x.text for x in q[3:6]] == [f"Glock 17 {t}" for t in config.DETAIL_TERMS[:3]]
+    assert all(x.kind in ("seed", "local") for x in q[6:])
+
+
+@pytest.mark.parametrize("budget", [1, 2, 3, 5, 8, 12, 20, 40])
+def test_never_exceeds_budget_and_always_has_the_plain_query(budget):
+    for bloc in ("eastern", "western", "both"):
+        q = regions.plan("AK-74", origin(bloc), TWO_HIGH, budget, REGIONS)
+        assert 1 <= len(q) <= budget
+        assert q[0].kind == "plain"
+        assert len(set(keys(q))) == len(q), "duplicate queries waste budget"
+
+
+def test_budget_zero_or_negative_still_runs_the_plain_query():
+    assert [x.kind for x in regions.plan("X", origin("both"), NO_SITES, 0, REGIONS)] == ["plain"]
+    assert len(regions.plan("X", origin("both"), NO_SITES, -4, REGIONS)) == 1
+
+
+def test_eastern_gun_spends_most_regional_budget_in_russian_region():
+    q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
+    by = regions.summary(q)
+    assert by["ru"] == max(v for k, v in by.items() if k != "global")
+    ru = [x for x in q if x.region == "ru"]
+    assert any(x.kind == "local" and x.text == "АК-74" and x.engines == "yandex images" and x.language == "ru"
+               for x in ru)
+    seed_sites = {x.site for x in ru if x.kind == "seed"}
+    assert seed_sites and seed_sites <= {"osob.store", "mag-shp.ru", "artemida-hunter.ru", "rosalon.ru",
+                                         "forum.guns.ru"}
+    assert all(x.text == "АК-74" for x in ru)  # seeds are searched by the local name too
+
+
+def test_western_gun_spends_most_regional_budget_in_us_and_dach():
+    by = regions.summary(regions.plan("Glock 17", origin("western", de="Glock 17"), NO_SITES, 12, REGIONS))
+    assert by["us"] >= by.get("dach", 0) >= by.get("ru", 0)
+    assert by.get("dach", 0) >= 1
+
+
+def test_both_bloc_touches_cz_pl_and_the_rest():
+    by = regions.summary(regions.plan("CZ 75", origin("both", cs="CZ 75", pl="CZ 75"), NO_SITES, 12, REGIONS))
+    for region in ("cz", "pl", "us", "dach", "ru"):
+        assert by.get(region, 0) >= 1, (region, by)
+
+
+def test_only_verified_seeds_are_searched():
+    regs = {
+        "routing": {"both": [["ru", 1.0]]},
+        "regions": {"ru": {"langs": ["ru"], "engines": [],
+                           "seeds": [{"domain": "ok.example", "verified": True},
+                                     {"domain": "unchecked.example", "verified": False}]}},
+    }
+    q = regions.plan("X", origin("both"), NO_SITES, 10, regs)
+    sites = {x.site for x in q if x.site}
+    assert sites == {"ok.example"}
+
+
+def test_unused_slots_move_to_regions_that_have_candidates():
+    regs = {
+        "routing": {"both": [["empty", 0.7], ["rich", 0.3]]},
+        "regions": {
+            "empty": {"langs": ["xx"], "engines": [], "seeds": []},
+            "rich": {"langs": ["en"], "engines": [{"engines": "e1", "language": "en"}],
+                     "seeds": [{"domain": f"s{i}.example", "verified": True} for i in range(6)]},
+        },
+    }
+    q = regions.plan("X", origin("both"), NO_SITES, 8, regs)
+    # budget 8 = plain + 2 details + 5 regional slots; "empty" cannot use its share, "rich" gets all 5
+    assert len(q) == 8 and sum(1 for x in q if x.region == "rich") == 5
+
+
+def test_local_name_falls_back_to_the_given_name():
+    assert regions.local_name("Foo", {"langs": ["pl"]}, origin("both", pl="Karabin Foo")) == "Karabin Foo"
+    assert regions.local_name("Foo", {"langs": ["pl"]}, origin("both", ru="Фу")) == "Foo"
+    assert regions.local_name("Foo", {"langs": ["pl"]}, None) == "Foo"
+    q = regions.plan("Foo", None, NO_SITES, 12, REGIONS)  # no origin at all behaves like "both"
+    assert q[0].text == "Foo" and regions.summary(q).get("cz", 0) >= 1
+
+
+def test_remaining_user_sites_only_when_budget_is_left():
+    sites = SiteList(sites=[Site("a.example", "high"), Site("b.example", "medium"), Site("c.example", "low")])
+    small = regions.plan("X", origin("both"), sites, 4, REGIONS)
+    assert "b.example" not in {x.site for x in small}
+    # a huge budget runs out of regional candidates first, so the medium/low sites get in
+    big = regions.plan("X", origin("both"), sites, 60, REGIONS)
+    assert {"b.example", "c.example"} <= {x.site for x in big}
+    assert [x.site for x in big if x.site in ("b.example", "c.example")] == ["b.example", "c.example"]
+
+
+def test_high_sites_are_limited_so_regions_still_get_budget():
+    many = SiteList(sites=[Site(f"s{i}.example", "high") for i in range(10)])
+    q = regions.plan("X", origin("both"), many, 12, REGIONS)
+    assert sum(1 for x in q if x.kind == "site") <= 3
+    assert regions.summary(q).get("cz", 0) >= 1
+
+
+def test_summary_counts_global_and_regional():
+    q = regions.plan("AK-74", origin("eastern"), TWO_HIGH, 12, REGIONS)
+    by = regions.summary(q)
+    assert by["global"] == 1 + 2 + 3 and sum(by.values()) == len(q)
+
+
+def test_engines_named_in_regions_exist_in_the_searxng_settings():
+    """Planner output must only name engines our SearXNG container actually enables."""
+    import re
+    from pathlib import Path
+
+    settings = (Path(__file__).resolve().parents[1] / "docker" / "searxng" / "settings.yml").read_text(
+        encoding="utf-8")
+    enabled = set(re.findall(r"- name: (.+)", settings))
+    for name, region in REGIONS["regions"].items():
+        for engine in region["engines"]:
+            for e in engine["engines"].split(","):
+                assert e.strip() in enabled, (name, e)

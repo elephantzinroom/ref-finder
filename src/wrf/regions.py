@@ -1,0 +1,150 @@
+"""Regional query planner (T14): bloc + budget -> an ordered list of search queries.
+
+Eastern and western guns live on different parts of the web, so the query budget is split
+across regions (shares in regions.toml [routing]); each region searches with its own engines,
+language, local gun name and verified seed sites. Everything here is pure and offline and is
+INTERNAL: nothing from it is shown in the UI or exposed as a CLI flag.
+
+Order of the result (earlier entries survive a small budget):
+  1. the plain gun name
+  2. the user's high-priority sites (config/sites.toml)
+  3. a few English detail queries ("close up", "receiver markings", ...)
+  4. regional queries, split by the bloc's shares, round-robin across regions
+  5. the user's remaining sites if budget is left
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from wrf import config
+from wrf.config import SiteList
+from wrf.origin import Origin, load_regions
+
+DETAIL_SHARE = 0.25  # of the budget, at least one query when there is room
+HIGH_SITE_SHARE = 0.25  # at most this share of the remaining budget goes to the user's top sites
+_PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+@dataclass(frozen=True)
+class Query:
+    text: str
+    site: str | None = None
+    engines: str | None = None  # SearXNG engine list for this query (None = provider default)
+    language: str | None = None
+    region: str = ""  # "" for the global (non-regional) queries
+    kind: str = "plain"  # plain | site | detail | local | seed
+
+
+def allocate(total: int, shares: list[tuple[str, float]]) -> dict[str, int]:
+    """Split `total` slots by share with the largest-remainder method (sum is exactly total)."""
+    if total <= 0 or not shares:
+        return {name: 0 for name, _ in shares}
+    weight = sum(s for _, s in shares) or 1.0
+    exact = {name: total * s / weight for name, s in shares}
+    out = {name: int(v) for name, v in exact.items()}
+    leftover = total - sum(out.values())
+    # biggest fractional part first; ties keep routing order (earlier = more important)
+    order = sorted(exact, key=lambda n: (-(exact[n] - out[n]), [x for x, _ in shares].index(n)))
+    for name in order[:leftover]:
+        out[name] += 1
+    return out
+
+
+def local_name(gun: str, region: dict, origin: Origin | None) -> str:
+    """The gun's name in the region's main language when the table knows one."""
+    if origin is None or not region.get("langs"):
+        return gun
+    return origin.labels.get(region["langs"][0], gun)
+
+
+def region_candidates(
+    name: str, region_name: str, region: dict, gun: str, origin: Origin | None
+) -> list[Query]:
+    """All queries a region could run, best first.
+
+    The first regional engine searched by the local name comes first (it is what finds the
+    region's own web, e.g. Yandex for ru), then the verified seed sites, then any further
+    engine variants.
+    """
+    text = local_name(gun, region, origin)
+    lang = region["langs"][0] if region.get("langs") else None
+    local = [
+        Query(text, engines=e.get("engines"), language=e.get("language"), region=region_name, kind="local")
+        for e in region.get("engines", [])
+    ]
+    seeds = [
+        Query(text, site=s["domain"], language=lang, region=region_name, kind="seed")
+        for s in region.get("seeds", [])
+        if s.get("verified")
+    ]
+    return local[:1] + seeds + local[1:]
+
+
+def plan(
+    gun: str,
+    origin: Origin | None,
+    sites: SiteList,
+    budget: int = config.MAX_QUERIES,
+    regions: dict | None = None,
+) -> list[Query]:
+    """Build the query list for one run; never longer than `budget` (at least 1)."""
+    regions = regions if regions is not None else load_regions()
+    budget = max(1, budget)
+    queries: list[Query] = [Query(gun, kind="plain")]
+    left = budget - 1
+
+    ordered = sorted(sites.sites, key=lambda s: _PRIORITY_ORDER[s.priority])
+    high = [s for s in ordered if s.priority == "high"]
+    rest = [s for s in ordered if s.priority != "high"]
+
+    n_high = min(len(high), left, max(1, int(left * HIGH_SITE_SHARE)) if high else 0)
+    queries += [Query(gun, site=s.domain, kind="site") for s in high[:n_high]]
+    left -= n_high
+
+    n_detail = min(len(config.DETAIL_TERMS), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
+    queries += [Query(f"{gun} {t}", kind="detail") for t in config.DETAIL_TERMS[:n_detail]]
+    left -= n_detail
+
+    # regional slots: reserve the leftover user sites only when they would otherwise be starved
+    shares = regions.get("routing", {}).get((origin.bloc if origin else "both"), None) \
+        or regions.get("routing", {}).get("both", [])
+    shares = [(r, s) for r, s in shares if r in regions.get("regions", {})]
+    cands = {
+        r: region_candidates(r, r, regions["regions"][r], gun, origin) for r, _ in shares
+    }
+    slots = allocate(left, shares)
+    chosen: dict[str, list[Query]] = {r: cands[r][: slots[r]] for r, _ in shares}
+    # slots a region cannot fill (few seeds/engines) go to regions that still have candidates
+    spare = sum(slots[r] - len(chosen[r]) for r, _ in shares)
+    for r, _ in shares:
+        if spare <= 0:
+            break
+        extra = cands[r][len(chosen[r]): len(chosen[r]) + spare]
+        chosen[r] += extra
+        spare -= len(extra)
+    # round-robin so a short budget still touches every region
+    depth = max((len(v) for v in chosen.values()), default=0)
+    seen = {(q.text, q.site, q.engines, q.language) for q in queries}
+    for i in range(depth):
+        for r, _ in shares:
+            if i < len(chosen[r]):
+                q = chosen[r][i]
+                key = (q.text, q.site, q.engines, q.language)
+                if key not in seen and len(queries) < budget:
+                    seen.add(key)
+                    queries.append(q)
+
+    for s in rest:  # whatever budget is left goes to the user's other sites
+        if len(queries) >= budget:
+            break
+        queries.append(Query(gun, site=s.domain, kind="site"))
+    return queries[:budget]
+
+
+def summary(queries: list[Query]) -> dict[str, int]:
+    """Queries per region ('' = global), for the run report."""
+    out: dict[str, int] = {}
+    for q in queries:
+        out[q.region or "global"] = out.get(q.region or "global", 0) + 1
+    return out

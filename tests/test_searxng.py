@@ -61,7 +61,7 @@ def test_search_sends_expected_params_and_site_filter():
     p = make_provider(handler, engines="yandex images", language="ru")
     cands = p.search("Glock 17", site="smugmug.com")
     assert len(cands) == 3
-    assert seen[0]["q"] == "site:smugmug.com Glock 17"
+    assert seen[0]["q"] == "Glock 17 smugmug.com"  # domain as keyword, not the site: operator
     assert seen[0]["categories"] == "images"
     assert seen[0]["format"] == "json"
     assert seen[0]["engines"] == "yandex images"

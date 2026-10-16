@@ -61,6 +61,9 @@ def collect_video_frames(gun: str, provider, progress):
 
 def print_report(r: RunReport) -> None:
     print(f"\n{r.gun}: {r.placed} images placed -> {r.out_dir}")
+    if r.bloc:
+        where = ", ".join(f"{k} {v}" for k, v in r.queries_by_region.items())
+        print(f"  origin: {r.bloc} ({r.origin_source}) | queries by region: {where}")
     print(f"  queries {r.queries} | found {r.found} (skipped small {r.skipped_small})"
           f" | downloaded {r.downloaded} of {r.candidates} (failed {r.download_failed})")
     drops = ", ".join(f"{k} {v}" for k, v in sorted(r.dropped.items())) or "none"

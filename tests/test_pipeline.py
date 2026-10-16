@@ -4,36 +4,12 @@ from wrf import __main__ as cli
 from wrf import config, download, pipeline
 from wrf.config import Site, SiteList
 from wrf.models import Candidate
+from wrf.regions import Query
 from wrf.providers.fixtures import FixturesProvider, fixture_scorer
 
 SITES = SiteList(
     sites=[Site("low.example", "low"), Site("high.example", "high"), Site("mid.example", "medium")]
 )
-
-
-def test_build_queries_order_and_cap():
-    q = pipeline.build_queries("Glock 17", SITES, 20)
-    assert q == [
-        ("Glock 17", None),
-        ("Glock 17", "high.example"),
-        ("Glock 17 close up", None),
-        ("Glock 17 receiver markings", None),
-        ("Glock 17 macro", None),
-        ("Glock 17 left side", None),
-        ("Glock 17 field strip", None),
-        ("Glock 17", "mid.example"),
-        ("Glock 17", "low.example"),
-    ]
-    assert pipeline.build_queries("Glock 17", SITES, 2) == q[:2]  # cap keeps the earliest
-    assert pipeline.build_queries("Glock 17", SITES, 0) == q[:1]  # always at least the plain query
-    only_plain_and_details = pipeline.build_queries("x", SiteList(), 12)
-    assert len(only_plain_and_details) == 6 and only_plain_and_details[0] == ("x", None)
-
-
-def test_default_budget_fits_plain_details_and_sites():
-    many = SiteList(sites=[Site(f"s{i}.example", "high") for i in range(3)])
-    q = pipeline.build_queries("X", many, config.MAX_QUERIES)
-    assert len(q) == 1 + 3 + len(config.DETAIL_TERMS) <= config.MAX_QUERIES
 
 
 def test_gather_pauses_between_queries_only():
@@ -45,10 +21,10 @@ def test_gather_pauses_between_queries_only():
             return []
 
     pauses = []
-    pipeline.gather(Slow(), [("a", None), ("b", None), ("c", None)], sleep=pauses.append)
+    pipeline.gather(Slow(), [Query("a"), Query("b"), Query("c")], sleep=pauses.append)
     assert pauses == [0.7, 0.7]  # between queries, never before the first
     pauses.clear()
-    pipeline.gather(FixturesProvider(), [("a", None), ("b", None)], sleep=pauses.append)
+    pipeline.gather(FixturesProvider(), [Query("a"), Query("b")], sleep=pauses.append)
     assert pauses == []  # providers without a delay are not slowed down
 
 
@@ -60,7 +36,7 @@ def test_gather_merges_and_dedupes_by_image_url():
             urls = ["u1", "u2"] if site is None else ["u2", "u3"]
             return [Candidate(u, None, "d", None, None, "fake") for u in urls]
 
-    got = pipeline.gather(Fake(), [("q", None), ("q", "s.example")])
+    got = pipeline.gather(Fake(), [Query("q"), Query("q", site="s.example")])
     # one list per query; u2 appears only in the first query that returned it
     assert [[c.image_url for c in lst] for lst in got] == [["u1", "u2"], ["u3"]]
 
@@ -97,8 +73,8 @@ def test_plain_query_cannot_crowd_out_site_queries(tmp_path):
         "X", Skewed(), sites=sites, max_images=9,
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=lambda r, g: r,
     )
-    # plain + 2 high sites + 5 detail queries (details return nothing new in this fake)
-    assert report.queries == 8 and report.candidates == 9
+    assert report.queries >= 8  # plain + 2 sites + details + regional queries
+    assert report.candidates == 9
     # all 9 were attempted (and failed to download: files do not exist), 3 from each query
     assert report.download_failed == 9
 
@@ -289,3 +265,37 @@ def test_cli_rejects_unknown_provider():
 
     with pytest.raises(SystemExit):
         cli.main(["Glock 17", "--provider", "serpapi"])
+
+
+def test_run_report_records_the_routing_decision(tmp_path):
+    report = pipeline.run(
+        "AK-74", FixturesProvider(), sites=SiteList(), cache_dir=tmp_path / "c",
+        output_root=tmp_path / "o", score_fn=fixture_scorer(),
+    )
+    assert (report.bloc, report.origin_source) == ("eastern", "table")
+    assert report.queries == sum(report.queries_by_region.values())
+    assert report.queries_by_region.get("ru", 0) >= 2  # eastern gun: most budget goes east
+
+
+def test_gather_passes_regional_hints_only_to_providers_that_take_them():
+    class Takes:
+        name = "takes"
+        seen = []
+
+        def search(self, query, site=None, limit=50, *, engines=None, language=None):
+            Takes.seen.append((query, site, engines, language))
+            return []
+
+    class Old:  # the pre-planner signature must keep working
+        name = "old"
+        seen = []
+
+        def search(self, query, site=None, limit=50):
+            Old.seen.append((query, site))
+            return []
+
+    qs = [Query("x", engines="yandex images", language="ru"), Query("y", site="a.example")]
+    pipeline.gather(Takes(), qs)
+    pipeline.gather(Old(), qs)
+    assert Takes.seen == [("x", None, "yandex images", "ru"), ("y", "a.example", None, None)]
+    assert Old.seen == [("x", None), ("y", "a.example")]

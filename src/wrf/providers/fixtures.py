@@ -60,8 +60,16 @@ class FixturesProvider:
             raise FileNotFoundError(f"fixtures manifest not found: {manifest}")
         return json.loads(manifest.read_text(encoding="utf-8"))["images"]
 
-    def search(self, query: str, site: str | None = None, limit: int = 50) -> list[Candidate]:
-        """The query is ignored (offline); `site` filters by domain like a real engine."""
+    def search(
+        self,
+        query: str,
+        site: str | None = None,
+        limit: int = 50,
+        *,
+        engines: str | None = None,
+        language: str | None = None,
+    ) -> list[Candidate]:
+        """The query, engines and language are ignored (offline); `site` filters by domain."""
         out: list[Candidate] = []
         for entry in self._load():
             domain = entry["domain"]

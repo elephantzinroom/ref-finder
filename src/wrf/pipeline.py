@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -19,14 +20,15 @@ from wrf import (
     layout,
     originals,
     pur,
+    regions,
     safety,
 )
+from wrf import origin as origin_lookup
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
+from wrf.regions import Query
 from wrf.sorter import SECTIONS, sort_records
-
-_PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
 @dataclass
@@ -34,6 +36,9 @@ class RunReport:
     gun: str
     out_dir: Path
     queries: int = 0
+    bloc: str = ""  # eastern | western | both (internal routing)
+    origin_source: str = ""  # table | alias | cyrillic | default
+    queries_by_region: dict[str, int] = field(default_factory=dict)
     found: int = 0  # unique candidates the search returned (including extras)
     extra: int = 0  # candidates supplied by an optional module (video frames)
     skipped_small: int = 0  # reported too small, never downloaded
@@ -68,40 +73,35 @@ def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
     return (ordered[0], ordered[len(ordered) // 2], ordered[-1])
 
 
-def build_queries(gun: str, sites: SiteList, max_queries: int) -> list[tuple[str, str | None]]:
-    """Plain name, high-priority sites, detail queries, then the remaining sites.
-
-    Detail queries ("<gun> close up", "<gun> macro", ...) fish for close-ups and markings.
-    The list is cut at `max_queries`, so earlier entries win when the budget is small.
-    """
-    ordered = sorted(sites.sites, key=lambda s: _PRIORITY_ORDER[s.priority])
-    high = [s for s in ordered if s.priority == "high"]
-    rest = [s for s in ordered if s.priority != "high"]
-    queries: list[tuple[str, str | None]] = [(gun, None)]
-    queries += [(gun, s.domain) for s in high]
-    queries += [(f"{gun} {term}", None) for term in config.DETAIL_TERMS]
-    queries += [(gun, s.domain) for s in rest]
-    return queries[: max(1, max_queries)]
+def _accepts_hints(provider: Provider) -> bool:
+    """True if provider.search takes the planner's per-query `engines` / `language` hints."""
+    try:
+        params = inspect.signature(provider.search).parameters
+    except (TypeError, ValueError):
+        return False
+    return "engines" in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
 
 
 def gather(
     provider: Provider,
-    queries: list[tuple[str, str | None]],
+    queries: list[Query],
     sleep: Callable[[float], None] = time.sleep,
 ) -> list[list[Candidate]]:
-    """Run every query; one result list per query, in query order.
+    """Run every planned query; one result list per query, in query order.
 
     An image URL appears only in the first query that returned it, so lists never overlap.
     Providers may set `query_delay` (seconds) to pause between queries.
     """
     delay = getattr(provider, "query_delay", 0.0)
+    hints = _accepts_hints(provider)
     seen: set[str] = set()
     per_query: list[list[Candidate]] = []
-    for n, (query, site) in enumerate(queries):
+    for n, q in enumerate(queries):
         if n and delay > 0:
             sleep(delay)
+        kwargs = {"engines": q.engines, "language": q.language} if hints else {}
         fresh: list[Candidate] = []
-        for cand in provider.search(query, site=site):
+        for cand in provider.search(q.text, site=q.site, **kwargs):
             if cand.image_url not in seen:
                 seen.add(cand.image_url)
                 fresh.append(cand)
@@ -148,8 +148,11 @@ def run(
     out_dir = (output_root or config.OUTPUT_DIR) / export.slugify(gun)
     report = RunReport(gun=gun, out_dir=out_dir)
 
-    queries = build_queries(gun, sites, config.MAX_QUERIES)
+    where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
+    queries = regions.plan(gun, where, sites, config.MAX_QUERIES)
     report.queries = len(queries)
+    report.bloc, report.origin_source = where.bloc, where.source
+    report.queries_by_region = regions.summary(queries)
     progress(f"searching ({len(queries)} queries)")
     per_query = gather(provider, queries)
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split

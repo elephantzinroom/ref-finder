@@ -13,7 +13,7 @@ def test_round_trip_and_bad_files(tmp_path):
     path = tmp_path / "sub" / "settings.json"
     settings.save(settings.Settings(90), path)
     assert settings.load(path).board_size == 90
-    assert json.loads(path.read_text(encoding="utf-8")) == {"board_size": 90}
+    assert json.loads(path.read_text(encoding="utf-8")) == {"board_size": 90, "allow": []}
     assert settings.load(tmp_path / "missing.json").board_size == 60
     path.write_text("{broken", encoding="utf-8")
     assert settings.load(path).board_size == 60
@@ -27,3 +27,12 @@ def test_settings_file_is_local_and_ignored_by_git():
     assert config.SETTINGS_FILE.name == "settings.json"
     ignore = (config.PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8").split()
     assert "settings.json" in ignore
+
+
+def test_allowed_filters_round_trip_and_unknown_names_are_dropped(tmp_path):
+    path = tmp_path / "settings.json"
+    settings.save(settings.Settings(60, ["blurry", "nonsense", "graphic"]), path)
+    assert settings.load(path).allow == ["graphic", "blurry"]  # known names, in filters.FILTERS order
+    path.write_text('{"allow": "stock"}', encoding="utf-8")  # damaged type: back to all filters on
+    assert settings.load(path).allow == []
+    assert settings.Settings().allow == []  # every filter is ON by default

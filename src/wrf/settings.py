@@ -1,16 +1,16 @@
 """The few things the user can change, remembered in a local file (settings.json, gitignored).
 
 Deliberate exceptions to "no options" (DECISIONS 2026-10-16): the board-size slider and, later,
-the switchable filters. Nothing here is a credential or personal information.
+the three switchable filters (filters.py). Nothing here is a credential or personal information.
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from wrf import config
+from wrf import config, filters
 
 DEFAULT_BOARD_SIZE = 60
 MIN_BOARD_SIZE = 10
@@ -20,9 +20,11 @@ MAX_BOARD_SIZE = 300
 @dataclass
 class Settings:
     board_size: int = DEFAULT_BOARD_SIZE  # images on the board; the rest go to the "extra" folder
+    allow: list[str] = field(default_factory=list)  # filters switched OFF (filters.FILTERS); all on by default
 
     def clamp(self) -> "Settings":
         self.board_size = max(MIN_BOARD_SIZE, min(MAX_BOARD_SIZE, int(self.board_size)))
+        self.allow = [f for f in filters.FILTERS if f in set(self.allow or ())]
         return self
 
 
@@ -30,7 +32,9 @@ def load(path: Path | None = None) -> Settings:
     """Read settings.json; a missing or damaged file gives the defaults, unknown keys are ignored."""
     try:
         data = json.loads((path or config.SETTINGS_FILE).read_text(encoding="utf-8"))
-        return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE))).clamp()
+        allow = data.get("allow", [])
+        allow = [str(a) for a in allow] if isinstance(allow, list) else []
+        return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE)), allow=allow).clamp()
     except (OSError, ValueError, TypeError, AttributeError):
         return Settings()
 

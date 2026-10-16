@@ -135,9 +135,10 @@ def sort_records(
 
     Returns {section: ranked records} with all five sections present (maybe empty), in
     SPEC order. Ties keep input order. Mainstream-group images (Pinterest ...) are never removed
-    but rank below every other site's image in every section, whatever their scores.
+    but rank below every other site's image in every section, whatever their scores; blurry
+    images (only present when that filter is off) rank below all sharp ones.
     """
-    out: dict[str, list[tuple[bool, float, int, ImageRecord]]] = {name: [] for name in SECTIONS}
+    out: dict[str, list[tuple[bool, bool, float, int, ImageRecord]]] = {name: [] for name in SECTIONS}
     for i, rec in enumerate(records):
         if not is_right_gun(rec.scores):
             rec.placement = None
@@ -146,12 +147,13 @@ def sort_records(
         site = domain_score(rec.candidate.domain, sites, learned)
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
         main = candidate_is_mainstream(rec.candidate, sites)
-        out[section].append((main, rank_score(rec.scores, section, site, size), i, rec))
+        out[section].append((rec.scores.blurry, main, rank_score(rec.scores, section, site, size), i, rec))
 
     board: dict[str, list[ImageRecord]] = {}
     for name in SECTIONS:
-        ranked = sorted(out[name], key=lambda t: (t[0], -t[1], t[2]))  # other sites first
-        for rank, (_, score, _, rec) in enumerate(ranked, start=1):
+        # sharp before blurry, other sites before the mainstream group, then best score
+        ranked = sorted(out[name], key=lambda t: (t[0], t[1], -t[2], t[3]))
+        for rank, (_, _, score, _, rec) in enumerate(ranked, start=1):
             rec.placement = Placement(section=name, rank=rank, score=round(score, 4))
         board[name] = [rec for *_, rec in ranked]
     return board

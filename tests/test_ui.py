@@ -131,3 +131,31 @@ def test_details_show_the_funnel_after_a_run(app, tmp_path):
     assert wait_until(app, lambda: "extra folder" in w.status.text())
     text = w.details.toPlainText()
     assert "found by the searches" in text and "on the board" in text and "Biggest losses" in text
+
+
+def test_filters_are_collapsed_on_by_default_and_remembered(app, tmp_path):
+    from wrf import settings
+
+    path = tmp_path / "settings.json"
+    seen = []
+
+    def runner(gun, progress, prefs):
+        seen.append(list(prefs.allow))
+        return pipeline.run(
+            gun, FixturesProvider(), sites=SiteList(), cache_dir=tmp_path / "c",
+            output_root=tmp_path / "o", score_fn=fixture_scorer(), allow=prefs.allow, progress=progress,
+        )
+
+    w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
+    assert not w.filters_box.isVisible() and not w.filters_button.isChecked()  # collapsed
+    assert set(w.filter_checks) == {"graphic", "stock", "blurry"}
+    assert all(c.isChecked() for c in w.filter_checks.values())  # every filter ON
+    w.filter_checks["blurry"].setChecked(False)  # allow blurry images
+    assert settings.load(path).allow == ["blurry"]  # remembered at once
+    w.box.setText("Glock 17")
+    w.go.click()
+    assert not w.filter_checks["blurry"].isEnabled()  # locked while a search runs
+    assert wait_until(app, lambda: bool(seen) and w.go.isEnabled())
+    assert seen == [["blurry"]] and "blurry images (ranked last)" in w.status.text()
+    again = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
+    assert not again.filter_checks["blurry"].isChecked() and again.filter_checks["graphic"].isChecked()

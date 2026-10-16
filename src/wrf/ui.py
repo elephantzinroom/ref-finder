@@ -1,8 +1,9 @@
 """Minimal window: one text box, a board-size slider, Go and a progress bar. Same pipeline as the CLI.
 
 Start it with `wrf-gui` or `python -m wrf.ui`. The slider (images on the board) is the one
-deliberate option, remembered in settings.json; more are planned in a collapsed "Filters"
-section (docs/DECISIONS.md).
+deliberate option, remembered in settings.json, as are the three switchable filters in the
+collapsed "Filters" section (docs/DECISIONS.md). The window never shows image previews, so a
+graphic image that was allowed is only ever on the board, never on screen here.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -25,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import funnel, launch, settings
+from wrf import filters, funnel, launch, settings
 from wrf.pipeline import RunReport, run
 
 # Progress messages from pipeline.run -> percent complete (prefix match, in run order).
@@ -39,6 +41,13 @@ _STAGES = (
     ("sorting", 90),
     ("writing", 95),
 )
+
+# one checkbox per switchable filter; checked = the filter is ON (default)
+FILTER_TEXT = {
+    "graphic": "Remove graphic content (blood, injuries)",
+    "stock": "Remove stock photo sites",
+    "blurry": "Remove blurry images (unchecked: kept, ranked last)",
+}
 
 Runner = Callable[[str, Callable[[str], None], settings.Settings], RunReport]
 
@@ -60,6 +69,8 @@ def summary(report: RunReport) -> str:
         text += f" {report.board_cut} more good ones are in the extra folder."
     if report.unsafe:
         text += f" {report.unsafe} removed by the content filter."
+    if report.filters_off:
+        text += " " + filters.off_line(report.filters_off)
     if report.pur_path is None:
         text += f" Board not written; see folder {report.out_dir}."
     return text
@@ -69,7 +80,7 @@ def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Se
     from wrf.__main__ import make_provider
 
     provider, score_fn = make_provider("searxng")
-    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, progress=progress)
+    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, progress=progress)
 
 
 class Worker(QThread):
@@ -117,6 +128,19 @@ class MainWindow(QWidget):
         self.slider.setValue(self.prefs.board_size)
         self.slider_label = QLabel()
         self._show_board_size(self.prefs.board_size)
+        self.filters_button = QToolButton()
+        self.filters_button.setText("Filters")
+        self.filters_button.setCheckable(True)
+        self.filters_box = QWidget()
+        self.filter_checks: dict[str, QCheckBox] = {}
+        box_layout = QVBoxLayout(self.filters_box)
+        for name, text in FILTER_TEXT.items():
+            check = QCheckBox(text)
+            check.setChecked(name not in self.prefs.allow)  # checked = filter ON
+            check.toggled.connect(self._save_prefs)
+            self.filter_checks[name] = check
+            box_layout.addWidget(check)
+        self.filters_box.setVisible(False)
         self.details_button = QToolButton()
         self.details_button.setText("Details")
         self.details_button.setCheckable(True)
@@ -137,12 +161,15 @@ class MainWindow(QWidget):
         size_row.addWidget(self.slider_label)
         size_row.addWidget(self.slider, 1)
         layout.addLayout(size_row)
+        layout.addWidget(self.filters_button)
+        layout.addWidget(self.filters_box)
         layout.addWidget(self.bar)
         layout.addWidget(self.status)
         layout.addWidget(self.details_button)
         layout.addWidget(self.details)
         self.slider.valueChanged.connect(self._show_board_size)
         self.slider.sliderReleased.connect(self._save_prefs)
+        self.filters_button.toggled.connect(self.filters_box.setVisible)
         self.details_button.toggled.connect(self.details.setVisible)
 
         self.go.clicked.connect(self.start)
@@ -159,7 +186,7 @@ class MainWindow(QWidget):
         self.bar.setValue(0)
         self.status.setText("Starting...")
         self.details.clear()
-        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size))
+        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow)))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
@@ -169,8 +196,9 @@ class MainWindow(QWidget):
     def _show_board_size(self, value: int) -> None:
         self.slider_label.setText(f"Images on the board: {value}")
 
-    def _save_prefs(self) -> None:
+    def _save_prefs(self, *_) -> None:
         self.prefs.board_size = self.slider.value()
+        self.prefs.allow = [n for n, c in self.filter_checks.items() if not c.isChecked()]
         try:
             settings.save(self.prefs, self._settings_path)
         except OSError:
@@ -205,6 +233,8 @@ class MainWindow(QWidget):
         self.go.setEnabled(not busy)
         self.box.setEnabled(not busy)
         self.slider.setEnabled(not busy)
+        for check in self.filter_checks.values():
+            check.setEnabled(not busy)
 
 
 def main(argv: list[str] | None = None) -> int:

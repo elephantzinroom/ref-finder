@@ -118,3 +118,14 @@ def test_game_score_uses_the_game_direction():
     scores = classify.score_features(unit([[0, 0, 1, 0], [1, 0, 0, 0]]), bank)
     assert scores[0].game > 0.99 and scores[1].game < 0.01
     assert classify.score_features(unit([[1, 0, 0, 0]]), fake_bank())[0].game == 0.0  # no bank: 0
+
+
+def test_score_keeps_blur_and_the_blurry_mark(monkeypatch, tmp_path):
+    from wrf.models import Candidate, ImageRecord, Scores
+
+    monkeypatch.setattr(classify, "encode_images", lambda paths, batch_size=0: unit([[1, 0, 0, 0]]))
+    monkeypatch.setattr(classify, "text_bank", lambda gun: fake_bank())
+    rec = ImageRecord(candidate=Candidate("u", None, "d", None, None, "t"), path=tmp_path / "x.jpg",
+                      scores=Scores(blur=12.5, blurry=True))
+    classify.score([rec], "Glock 17")
+    assert rec.scores.blur == 12.5 and rec.scores.blurry and rec.scores.right_gun > 0.5

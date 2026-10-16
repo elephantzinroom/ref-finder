@@ -40,6 +40,10 @@ class Blocklist:
     game_terms: tuple[re.Pattern, ...] = ()  # render/game words and game titles
     game_partial_terms: tuple[re.Pattern, ...] = ()  # only checked on partial domains
 
+    def without_stock(self) -> "Blocklist":
+        """A copy that lets stock-photo sites and watermark URLs through (user switched the filter off)."""
+        return replace(self, stock_domains=(), watermark=())
+
     def with_blocked(self, domains) -> "Blocklist":
         """A copy that also blocks these domains (learned, run-time: see guard.py)."""
         return replace(self, airsoft_domains=self.airsoft_domains + tuple(d.lower() for d in domains))

@@ -301,11 +301,11 @@ def encode_images(paths: list[Path], batch_size: int = BATCH_SIZE) -> np.ndarray
 
 
 def score(records: list[ImageRecord], gun: str, batch_size: int = BATCH_SIZE) -> list[ImageRecord]:
-    """Fill CLIP scores on each record in place (blur is kept) and return the list."""
+    """Fill CLIP scores on each record in place (blur and the blurry mark are kept) and return the list."""
     if not records:
         return records
     feats = encode_images([Path(r.path) for r in records], batch_size)
     for rec, sc in zip(records, score_features(feats, text_bank(gun))):
-        sc.blur = rec.scores.blur
+        sc.blur, sc.blurry = rec.scores.blur, rec.scores.blurry
         rec.scores = sc
     return records

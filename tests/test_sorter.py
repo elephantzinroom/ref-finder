@@ -268,6 +268,15 @@ def test_image_host_alone_makes_a_candidate_mainstream():
     assert [r.candidate.image_url for r in sorter.sort_records([pin, shop], MAIN_SITES)["side"]][-1] == c.image_url
 
 
+def test_blurry_images_rank_below_every_sharp_one_even_mainstream():
+    soft = rec("soft", scores(side=0.95), domain="forum.example")
+    soft.scores.blurry = True
+    sharp = rec("sharp", scores(side=0.5), domain="s.example")
+    pin = rec("pin", scores(side=0.9), domain="pinterest.com")
+    board = sorter.sort_records([soft, pin, sharp], MAIN_SITES)
+    assert [r.candidate.image_url for r in board["side"]] == ["sharp", "pin", "soft"]
+
+
 # ---- board size: select_board ---------------------------------------------------------------
 
 def sections_board(**counts):

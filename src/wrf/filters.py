@@ -1,0 +1,33 @@
+"""The three filters the user may switch off (everything else is always on).
+
+graphic: blood, injury, dead bodies, nudity (CLIP content filter). Allowed images stay on the board.
+stock:   stock-photo sites and watermarked preview URLs. Allowed ones are no longer blocked.
+blurry:  images below the sharpness floor. Allowed ones are kept but rank below every sharp image.
+Always on, no switch: airsoft/replicas, games/renders, collages, too small, broken, duplicates.
+"""
+
+from __future__ import annotations
+
+FILTERS = ("graphic", "stock", "blurry")
+LABELS = {
+    "graphic": "graphic content (blood, injuries)",
+    "stock": "stock photo sites",
+    "blurry": "blurry images (ranked last)",
+}
+
+
+def parse(text: str) -> frozenset[str]:
+    """"graphic,blurry" -> {"graphic", "blurry"}. "" or "none" -> nothing allowed. Raises ValueError."""
+    names = [t.strip().lower() for t in text.split(",") if t.strip()]
+    if names == ["none"]:
+        return frozenset()
+    bad = [n for n in names if n not in FILTERS]
+    if bad:
+        raise ValueError(f"unknown filter {', '.join(bad)} (choose from {', '.join(FILTERS)})")
+    return frozenset(names)
+
+
+def off_line(allowed) -> str:
+    """One plain line for summaries, or "" when every filter is on."""
+    names = [LABELS[f] for f in FILTERS if f in set(allowed or ())]
+    return ("Filters switched off: " + ", ".join(names) + ".") if names else ""

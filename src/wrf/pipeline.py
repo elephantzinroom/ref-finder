@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -17,6 +17,7 @@ from wrf import (
     download,
     export,
     fakes,
+    filters,
     funnel,
     games,
     guard,
@@ -55,6 +56,9 @@ class RunReport:
     upgraded: int = 0  # of those, big enough and sharp enough to use
     duplicates: int = 0
     wrong_gun: int = 0
+    filters_off: list = field(default_factory=list)  # filters the user switched off for this run
+    graphic_kept: int = 0  # graphic images kept on purpose (graphic filter off)
+    blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
     collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy
     blocked_stock: int = 0  # stock photo sites and watermark/preview URLs (never downloaded)
@@ -154,6 +158,7 @@ def run(
     extra_candidates: list[Candidate] | None = None,  # e.g. video frames (optional module)
     learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
     board_size: int | None = None,  # None/0: no limit; extra images go to <out>/extra/
+    allow: Iterable[str] = (),  # filters switched off (filters.FILTERS): graphic, stock, blurry
     page_fetch=None,  # guard.Fetch for vetting learned domains (None: a polite real fetcher)
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
@@ -173,6 +178,10 @@ def run(
     store = learned.load(store_path) if store_path else learned.Store()
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
     bl = blocklist.load().with_blocked(store.blocked)
+    allowed = frozenset(allow or ())
+    report.filters_off = [f for f in filters.FILTERS if f in allowed]
+    if "stock" in allowed:
+        bl = bl.without_stock()
     seeds = learned.all_seeds(regions_data)
     queries = regions.plan(
         gun, where, sites, config.MAX_QUERIES, regions_data,
@@ -218,7 +227,7 @@ def run(
     report.download_failed = len(results) - len(records)
 
     progress("checking quality")
-    kept, dropped = checks.basic(records)
+    kept, dropped = checks.basic(records, keep_blurry="blurry" in allowed)
     report.dropped = dict(Counter(d.reason for d in dropped))
 
     # Thumbnails (reported small, or small once downloaded): follow the source page for
@@ -237,7 +246,7 @@ def run(
         report.upgrade_tried = len(originals_)
         allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_], bl)[0]}
         originals_ = [r for r in originals_ if r.candidate.image_url in allowed]  # no stock CDNs
-        better, _ = checks.basic(originals_)
+        better, _ = checks.basic(originals_, keep_blurry="blurry" in allowed)
         report.upgraded = len(better)
         kept += better
 
@@ -252,8 +261,12 @@ def run(
     scored = score_fn(unique, gun)
 
     scored, flagged = safety.split_unsafe(scored)
-    safety.discard_files(flagged)  # never keep flagged images on disk
-    report.unsafe = len(flagged)
+    if "graphic" in allowed:  # user's choice: keep them (and their files)
+        report.graphic_kept = len(flagged)
+        scored += flagged
+    else:
+        safety.discard_files(flagged)  # never keep flagged images on disk
+        report.unsafe = len(flagged)
 
     scored, collages = layout.split_collages(scored)
     report.collages = len(collages)
@@ -278,8 +291,10 @@ def run(
     }
 
     export.export_all(board, out_dir, extras)
+    report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.funnel = funnel.build(report)
-    export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)], out_dir)
+    notes = [n for n in (filters.off_line(report.filters_off),) if n]
+    export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
     if store_path is not None:  # learn from this run: which domains gave good images
         try:

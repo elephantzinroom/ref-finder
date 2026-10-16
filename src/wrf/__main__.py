@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from wrf import funnel, launch, settings as settings_mod
+from wrf import filters, funnel, launch, settings as settings_mod
 from wrf.pipeline import RunReport, run
 
 
@@ -24,6 +24,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--board", type=int, default=None, metavar="N",
         help="images on the board (default: the saved window setting, 60); 0 = no limit. "
         "Good images beyond N are saved in the extra folder, not on the board.",
+    )
+    parser.add_argument(
+        "--allow", default=None, metavar="LIST", type=filters.parse,
+        help="switch filters OFF for this run: any of graphic,stock,blurry (comma separated; none = all on). "
+        "Default: the choice saved in the window. Blurry images stay but rank last.",
     )
     parser.add_argument(
         "--video",
@@ -77,6 +82,9 @@ def print_report(r: RunReport) -> None:
     print(f"  blocked: stock/watermark {r.blocked_stock} | airsoft/replica by text {r.blocked_text},"
           f" by image {r.fake_image} | video game/render by text {r.blocked_games},"
           f" by image {r.game_image}")
+    if r.filters_off:
+        print("  " + filters.off_line(r.filters_off)
+              + f" (kept: {r.graphic_kept} graphic, {r.blurry_kept} blurry on the board)")
     if r.learned_queries or r.learned_domains:
         print(f"  learned sites: {r.learned_queries} queried this run, {r.learned_domains} remembered")
     for domain, why in r.learned_blocked.items():
@@ -106,7 +114,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         provider, score_fn = make_provider(args.provider)
-        board_size = args.board if args.board is not None else settings_mod.load().board_size
+        prefs = settings_mod.load()
+        board_size = args.board if args.board is not None else prefs.board_size
+        allow = args.allow if args.allow is not None else prefs.allow
         frames, video_note = [], None
         if args.video:
             frames, video_note = collect_video_frames(args.gun, provider, progress)
@@ -115,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
             provider,
             max_images=args.max,
             board_size=board_size,
+            allow=allow,
             score_fn=score_fn,
             extra_candidates=frames,
             progress=progress,

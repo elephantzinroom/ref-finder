@@ -80,10 +80,12 @@ def basic(
     records: list[ImageRecord],
     min_long_side: int = config.MIN_LONG_SIDE,
     blur_threshold: float = config.BLUR_THRESHOLD,
+    keep_blurry: bool = False,
 ) -> tuple[list[ImageRecord], list[Dropped]]:
     """Fill width/height/blur on each record; split into (kept, dropped with reason).
 
-    Input order is preserved in `kept`.
+    Input order is preserved in `kept`. With `keep_blurry` soft images are kept and marked
+    `scores.blurry` (the sorter ranks them below every sharp one).
     """
     kept: list[ImageRecord] = []
     dropped: list[Dropped] = []
@@ -101,7 +103,9 @@ def basic(
             continue
         rec.scores.blur = laplacian_variance(gray)
         if not is_sharp(rec.scores.blur, blur_threshold):
-            dropped.append(Dropped(rec, "blurry"))
-            continue
+            if not keep_blurry:
+                dropped.append(Dropped(rec, "blurry"))
+                continue
+            rec.scores.blurry = True
         kept.append(rec)
     return kept, dropped

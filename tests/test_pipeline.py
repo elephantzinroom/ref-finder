@@ -1,4 +1,6 @@
-﻿import csv
+import csv
+
+import pytest
 
 from wrf import __main__ as cli
 from wrf import config, download, pipeline
@@ -443,6 +445,59 @@ def test_cli_board_flag_and_funnel_output(tmp_path, monkeypatch, capsys):
     settings.save(settings.Settings(5), tmp_path / "settings.json")  # window setting is the CLI default
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
     assert "board size 5:" in capsys.readouterr().out
+
+
+def _fixture_run(tmp_path, **kw):
+    return pipeline.run(
+        "Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c",
+        output_root=tmp_path / "o", score_fn=fixture_scorer(), **kw,
+    )
+
+
+def test_graphic_filter_off_keeps_the_flagged_image_and_says_so(tmp_path):
+    report = _fixture_run(tmp_path, allow=["graphic"])
+    assert report.unsafe == 0 and report.graphic_kept == 1 and report.placed == 8
+    assert report.filters_off == ["graphic"]
+    text = (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+    assert "Filters switched off: graphic content" in text
+
+
+def test_stock_filter_off_lets_stock_sites_through(tmp_path):
+    report = _fixture_run(tmp_path, allow=["stock"])
+    assert report.blocked_stock == 0 and report.candidates == 18
+
+
+def test_blurry_filter_off_keeps_blurry_images_ranked_last(tmp_path):
+    report = _fixture_run(tmp_path, allow=["blurry"])
+    assert "blurry" not in report.dropped and report.blurry_kept >= 1
+    assert report.placed > 7
+    rows = list(csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")))
+    assert rows  # board still written
+
+
+def test_all_filters_on_by_default_and_no_note_in_the_summary(tmp_path):
+    report = _fixture_run(tmp_path)
+    assert report.filters_off == [] and report.placed == 7
+    assert "switched off" not in (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+
+
+def test_cli_allow_flag(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(config, "OUTPUT_DIR", tmp_path / "output")
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
+    monkeypatch.setattr(config, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(cli.launch, "open_board", lambda p: True)
+    assert cli.main(["Glock 17", "--provider", "fixtures", "--allow", "graphic,blurry"]) == 0
+    out = capsys.readouterr().out
+    assert "Filters switched off: graphic content (blood, injuries), blurry images" in out
+    with pytest.raises(SystemExit):
+        cli.main(["Glock 17", "--provider", "fixtures", "--allow", "airsoft"])
+    from wrf import settings
+
+    settings.save(settings.Settings(60, ["stock"]), tmp_path / "settings.json")  # the window's choice
+    assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
+    assert "Filters switched off: stock photo sites" in capsys.readouterr().out
+    assert cli.main(["Glock 17", "--provider", "fixtures", "--allow", "none"]) == 0  # CLI wins for the run
+    assert "switched off" not in capsys.readouterr().out
 
 
 def test_game_results_are_dropped_before_download_and_counted(tmp_path):

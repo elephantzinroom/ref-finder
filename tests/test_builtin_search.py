@@ -1,0 +1,139 @@
+"""Built-in search (PLAN_NO_DOCKER option 4, stage 1): parsers and health, from saved engine responses (no network)."""
+
+from pathlib import Path
+
+import httpx
+
+from wrf import funnel, pipeline
+from wrf.providers import builtin
+
+DATA = Path(__file__).parent / "data" / "engines"
+YANDEX = (DATA / "yandex_glock.html").read_text(encoding="utf-8")
+CAPTCHA = (DATA / "yandex_captcha.html").read_text(encoding="utf-8")
+BING_JUNK = (DATA / "bing_unrelated.html").read_text(encoding="utf-8")
+BING_OK = (DATA / "bing_glock_edited.html").read_text(encoding="utf-8")
+
+
+def provider(handler, **kw):
+    return builtin.BuiltinProvider(transport=httpx.MockTransport(handler), delay=0, **kw)
+
+
+def test_yandex_page_is_parsed_into_candidates_with_sizes_titles_and_pages():
+    c = builtin.parse_yandex(YANDEX)
+    assert len(c) == 6 and all(x.source == "builtin:yandex" and x.image_url.startswith("http") for x in c)
+    first = c[0]
+    assert "Glock" in first.title and first.width and first.height and first.page_url.startswith("https://")
+    assert first.domain and not first.domain.startswith("www.")
+
+
+def test_bing_page_is_parsed_with_sizes_from_the_info_line():
+    c = builtin.parse_bing(BING_OK)
+    assert len(c) == 5 and c[0].image_url == "https://shop.example/glock17/0.jpg" and c[0].page_url.endswith("/page0")
+    assert c[0].title.startswith("Glock 17 Gen 4") and c[0].source == "builtin:bing"
+    assert c[0].width and c[0].height  # from '1300x947'-style info text
+
+
+def test_unrelated_results_are_recognised_as_a_quiet_block():
+    junk = builtin.parse_bing(BING_JUNK)  # the real answer a plain program got for "Glock 17": a beach in Oregon
+    assert junk and not builtin.relevant(junk, "Glock 17 pistol")
+    assert builtin.relevant(builtin.parse_bing(BING_OK), "Glock 17 pistol")
+    assert builtin.relevant(builtin.parse_yandex(YANDEX), "Glock 17 pistol")
+    assert builtin.relevant(junk, "17")  # a query without usable words cannot be judged: not blocked
+
+
+def test_search_merges_engines_dedupes_and_reports_health():
+    def handler(request):
+        if request.url.host == "yandex.ru":
+            return httpx.Response(200, text=YANDEX)
+        return httpx.Response(200, text=BING_OK)
+
+    p = provider(handler)
+    got = p.search("Glock 17 pistol", pages=1)
+    sources = {c.source for c in got}
+    assert sources == {"builtin:yandex", "builtin:bing"} and len(got) == 11
+    assert len({c.image_url for c in got}) == len(got)
+    assert got[0].source != got[1].source  # round-robin between the engines
+    health = p.health()
+    assert health["yandex"].startswith("ok (1 requests, 6 results)") and health["bing"].startswith("ok (1 requests, 5 results)")
+
+
+def test_a_captcha_skips_that_engine_for_the_rest_of_the_run_and_nothing_is_worked_around():
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.host)
+        if request.url.host == "yandex.ru":
+            return httpx.Response(200, text=CAPTCHA)
+        return httpx.Response(200, text=BING_OK)
+
+    p = provider(handler)
+    assert [c.source for c in p.search("Glock 17 pistol", pages=1)] == ["builtin:bing"] * 5
+    p.search("Glock 17 pistol again", pages=1)
+    assert calls.count("yandex.ru") == 1  # never asked again
+    assert p.health()["yandex"].startswith("skipped for this run: captcha or block")
+
+
+def test_http_429_and_unrelated_answers_also_skip_the_engine():
+    def handler(request):
+        return httpx.Response(429) if request.url.host == "yandex.ru" else httpx.Response(200, text=BING_JUNK)
+
+    p = provider(handler)
+    assert p.search("Glock 17 pistol", pages=1) == []
+    h = p.health()
+    assert "HTTP 429" in h["yandex"] and "unrelated" in h["bing"]
+
+
+def test_engine_hints_pick_our_engines_and_unknown_hints_use_both():
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.host)
+        return httpx.Response(200, text=YANDEX if request.url.host == "yandex.ru" else BING_OK)
+
+    p = provider(handler)
+    p.search("Glock 17 pistol", engines="yandex images", pages=1)
+    assert seen == ["yandex.ru"]
+    seen.clear()
+    p.search("Glock 17 pistol 2", engines="google images,startpage images", pages=1)
+    assert sorted(seen) == ["www.bing.com", "yandex.ru"]
+
+
+def test_pages_site_keyword_and_limit():
+    queries = []
+
+    def handler(request):
+        queries.append(dict(request.url.params))
+        return httpx.Response(200, text=YANDEX)
+
+    p = provider(handler, engines=("yandex",))
+    out = p.search("Glock 17", site="osob.store", limit=3, pages=3)
+    assert len(out) == 3 and queries[0]["text"] == "Glock 17 osob.store" and queries[0]["p"] == "0"
+
+
+def test_the_run_summary_names_each_engines_health(tmp_path):
+    class Fake:
+        name = "builtin"
+
+        def search(self, query, site=None, limit=50, *, engines=None, language=None, pages=None):
+            return []
+
+        def health(self):
+            return {"yandex": "ok (3 requests, 80 results)", "bing": "skipped for this run: captcha or block (HTTP 429)"}
+
+    from wrf.config import SiteList
+
+    report = pipeline.run("Glock 17", Fake(), sites=SiteList(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
+                          score_fn=lambda r, g: r, page_fetch=lambda u: None)
+    assert report.engine_health["bing"].startswith("skipped")
+    line = funnel.engine_line(report)
+    assert line == "Search engines: yandex ok (3 requests, 80 results); bing skipped for this run: captcha or block (HTTP 429)."
+    assert funnel.engine_line(type("R", (), {})()) == ""
+
+
+def test_builtin_is_selectable_but_searxng_stays_the_default():
+    from wrf import __main__ as cli
+
+    assert cli.build_parser().parse_args(["x"]).provider == "searxng"
+    assert cli.build_parser().parse_args(["x", "--provider", "builtin"]).provider == "builtin"
+    provider_, score = cli.make_provider("builtin")
+    assert provider_.name == "builtin" and score is None

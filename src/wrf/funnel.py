@@ -66,6 +66,14 @@ def expansion_line(report) -> str:
     return f"Expanded {pages} pages, +{_n(report, 'expanded_kept')} kept."
 
 
+def engine_line(report) -> str:
+    """'Search engines: yandex ok (...); bing skipped for this run: ...' for the built-in search, empty otherwise."""
+    health = getattr(report, "engine_health", None) or {}
+    if not health:
+        return ""
+    return "Search engines: " + "; ".join(f"{name} {status}" for name, status in health.items()) + "."
+
+
 def originals_line(report) -> str:
     """"Full-size originals: 12 of 60 (20%)" - board images taken from a full-size rule or a source page."""
     placed = _n(report, "placed")

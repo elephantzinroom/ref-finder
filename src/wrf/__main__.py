@@ -15,9 +15,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("gun", help='gun name, e.g. "Glock 17 Gen 4"')
     parser.add_argument(
         "--provider",
-        choices=["searxng", "fixtures"],
+        choices=["searxng", "builtin", "fixtures"],
         default="searxng",
-        help="where candidate images come from (fixtures = offline test images, no network)",
+        help="where candidate images come from (searxng = local SearXNG, the default; builtin = built-in Yandex/Bing "
+        "search without Docker; fixtures = offline test images, no network)",
     )
     parser.add_argument("--max", type=int, default=None, help="cap on images to process")
     parser.add_argument(
@@ -55,6 +56,10 @@ def make_provider(name: str):
         from wrf.providers.fixtures import FixturesProvider, fixture_scorer
 
         return FixturesProvider(), fixture_scorer()
+    if name == "builtin":
+        from wrf.providers.builtin import BuiltinProvider
+
+        return BuiltinProvider(), None
     from wrf.providers.searxng import SearXNGProvider
 
     return SearXNGProvider(), None
@@ -105,6 +110,8 @@ def print_report(r: RunReport) -> None:
     for domain, why in r.learned_blocked.items():
         print(f"  learned-site guard blocked {domain}: {why}")
     print("  " + effort.count_line(r.board_size, r.placed, r.board_cut))
+    if funnel.engine_line(r):
+        print("  " + funnel.engine_line(r))
     if funnel.originals_line(r):
         print("  " + funnel.originals_line(r))
     if r.upgrade_tried:

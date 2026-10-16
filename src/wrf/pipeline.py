@@ -177,6 +177,8 @@ def run(
     report.queries_by_region = regions.summary(queries)
     progress(f"searching ({len(queries)} queries)")
     per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages)
+    if hasattr(provider, "health"):
+        report.engine_health = provider.health()
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
@@ -300,7 +302,7 @@ def run(
     )
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.funnel = funnel.build(report)
-    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report)) if n]
+    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
     if store_path is not None:  # learn from this run: which domains gave good images

@@ -120,3 +120,11 @@ def test_a_run_uses_the_saved_gallery_and_its_pdf(tmp_path):
     assert report.pdfs == 1 and report.diagram_pages == 1
     assert report.sections["side"] >= 6  # the six gallery pictures (the PDF photo may count as a duplicate of noise)
     assert report.funnel[-1].left == report.placed
+
+
+def test_saved_pages_are_developer_only_and_not_part_of_the_build():
+    root = config.PROJECT_ROOT
+    assert "saved_pages/" in (root / ".gitignore").read_text(encoding="utf-8").split()
+    pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert "saved_pages" not in pyproject  # not a package, not package data
+    assert not (root / "src" / "wrf" / "saved_pages").exists()

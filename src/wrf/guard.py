@@ -22,7 +22,7 @@ from wrf import blocklist, config, learned
 from wrf.config import SiteList
 from wrf.models import Candidate
 
-PAGE_BYTES = 400 * 1024
+PAGE_BYTES = 400 * 1024  # default cap per page
 BODY_HITS = 3  # airsoft words in the page body (outside title/description/headings) that trip it
 DISALLOWED = object()  # fetch result: robots.txt forbids the page (we then trust the image text only)
 
@@ -102,8 +102,9 @@ def images_trip(urls_and_titles: list[tuple[str, str, str]], bl: blocklist.Block
 class PageFetcher:
     """Polite one-page-at-a-time fetcher: robots.txt, per-host delay, size cap, timeout."""
 
-    def __init__(self, delay: float = config.DOMAIN_DELAY, transport: httpx.BaseTransport | None = None):
-        self.delay = delay
+    def __init__(self, delay: float = config.DOMAIN_DELAY, transport: httpx.BaseTransport | None = None,
+                 max_bytes: int = PAGE_BYTES):
+        self.delay, self.max_bytes = delay, max_bytes
         self._last: dict[str, float] = {}
         self._robots: dict[str, RobotFileParser | None] = {}
         self._client = httpx.Client(
@@ -146,9 +147,9 @@ class PageFetcher:
                 body = bytearray()
                 for chunk in r.iter_bytes():
                     body.extend(chunk)
-                    if len(body) >= PAGE_BYTES:
+                    if len(body) >= self.max_bytes:
                         break
-            return bytes(body[:PAGE_BYTES]).decode(r.encoding or "utf-8", errors="replace")
+            return bytes(body[: self.max_bytes]).decode(r.encoding or "utf-8", errors="replace")
         except httpx.HTTPError:
             return None
 

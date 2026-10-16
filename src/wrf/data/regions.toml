@@ -217,3 +217,14 @@ titles = [
   "атомное сердце", "тарков", "сталкер",
 ]
 
+# Forum-style detail queries per language (T30): owners' photo threads, range reports, field strips,
+# markings. The first term of a region's language is searched after its first seed; the others only
+# when budget is left. Keys are language codes (regions.<name>.langs[0]).
+[forum_terms]
+en = ["photo thread", "detail pics", "range report", "field strip", "markings"]
+ru = ["фото подробно", "неполная разборка", "клейма", "обзор фото"]
+cs = ["fotky detail", "rozebrání", "značení", "recenze fotky"]
+de = ["Detailfotos", "Zerlegung Fotos", "Markierungen", "Vorstellung Bilder"]
+pl = ["zdjęcia szczegóły", "rozbieranie", "oznaczenia", "opinia zdjęcia"]
+zh = ["细节图", "拆解", "标记", "评测"]
+

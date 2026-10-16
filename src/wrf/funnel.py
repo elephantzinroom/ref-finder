@@ -38,10 +38,12 @@ def build(report) -> list[Step]:
     sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show
     drop("cut by the --max limit", max(0, left - sent) if sent is not None else 0)
     drop("download failed", _n(report, "download_failed"))
+    drop("added: Web Archive copies of dead image links", -_n(report, "wayback"))
     drop("too small after download", int(dropped.get("small", 0)))
     drop("blurry", int(dropped.get("blurry", 0)))
     drop("broken or missing file", int(dropped.get("broken", 0)) + int(dropped.get("missing", 0)))
     drop("added: full-size originals from source pages", -_n(report, "upgraded"))
+    drop("added: other images from expanded pages", -_n(report, "expanded_added"))
     drop("duplicates", _n(report, "duplicates"))
     drop("graphic content", _n(report, "unsafe"))
     drop("collage / infographic / text-heavy", _n(report, "collages"))
@@ -52,6 +54,14 @@ def build(report) -> list[Step]:
     drop("over the board size (saved in the extra folder)", cut)
     steps.append(Step("on the board", left))
     return steps
+
+
+def expansion_line(report) -> str:
+    """"Expanded N pages, +M kept" (empty when no page was expanded)."""
+    pages = _n(report, "expanded_pages")
+    if not pages:
+        return ""
+    return f"Expanded {pages} pages, +{_n(report, 'expanded_kept')} kept."
 
 
 def format_lines(steps: list[Step]) -> list[str]:

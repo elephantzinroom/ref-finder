@@ -16,70 +16,24 @@ from wrf import (
     dedupe,
     download,
     export,
-    fakes,
+    expand,
     filters,
     funnel,
-    games,
     guard,
-    layout,
+    learned,
     originals,
     pur,
-    learned,
     regions,
-    safety,
+    stages,
 )
 from wrf import origin as origin_lookup
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
 from wrf.regions import Query
+from wrf.report import RunReport  # noqa: F401  (re-exported: other modules import it from here)
 from wrf.sites import candidate_is_mainstream
 from wrf.sorter import SECTIONS, select_board, sort_records
-
-
-@dataclass
-class RunReport:
-    gun: str
-    out_dir: Path
-    queries: int = 0
-    bloc: str = ""  # eastern | western | both (internal routing)
-    origin_source: str = ""  # table | alias | cyrillic | default
-    queries_by_region: dict[str, int] = field(default_factory=dict)
-    found: int = 0  # unique candidates the search returned (including extras)
-    extra: int = 0  # candidates supplied by an optional module (video frames)
-    skipped_small: int = 0  # reported too small, never downloaded
-    candidates: int = 0  # sent to download
-    downloaded: int = 0
-    download_failed: int = 0
-    dropped: dict[str, int] = field(default_factory=dict)  # checks reason -> count
-    upgrade_tried: int = 0  # originals fetched from source pages
-    upgraded: int = 0  # of those, big enough and sharp enough to use
-    duplicates: int = 0
-    wrong_gun: int = 0
-    filters_off: list = field(default_factory=list)  # filters the user switched off for this run
-    graphic_kept: int = 0  # graphic images kept on purpose (graphic filter off)
-    blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
-    unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
-    collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy
-    blocked_stock: int = 0  # stock photo sites and watermark/preview URLs (never downloaded)
-    blocked_games: int = 0  # video game / 3D render sites and words (never downloaded)
-    blocked_text: int = 0  # airsoft/replica/toy/prop by title, URL or domain (never downloaded)
-    game_image: int = 0  # video game / 3D render look, dropped by the image layer
-    fake_image: int = 0  # airsoft/toy look, dropped by the image layer
-    learned_queries: int = 0  # queries aimed at domains learned from earlier runs (T15)
-    board_size: int | None = None  # images allowed on the board (None = no limit)
-    board_cut: int = 0  # good images beyond the board size, saved in the extra folder
-    funnel: list = field(default_factory=list)  # funnel.Step list, found -> on the board
-    learned_domains: int = 0  # domains remembered after this run
-    learned_blocked: dict = field(default_factory=dict)  # domain -> why the guard blocked it this run
-    sections: dict[str, int] = field(default_factory=dict)
-    section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
-    pur_path: Path | None = None  # PureRef board, if it could be written
-    pur_error: str | None = None  # why not (folders + CSV are still there)
-
-    @property
-    def placed(self) -> int:
-        return sum(self.sections.values())
 
 
 def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
@@ -158,6 +112,7 @@ def run(
     extra_candidates: list[Candidate] | None = None,  # e.g. video frames (optional module)
     learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
     board_size: int | None = None,  # None/0: no limit; extra images go to <out>/extra/
+    expand_pages: bool | None = None,  # None = on, except for the offline fixtures
     allow: Iterable[str] = (),  # filters switched off (filters.FILTERS): graphic, stock, blurry
     page_fetch=None,  # guard.Fetch for vetting learned domains (None: a polite real fetcher)
     progress: Callable[[str], None] = lambda msg: None,
@@ -178,9 +133,9 @@ def run(
     store = learned.load(store_path) if store_path else learned.Store()
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
     bl = blocklist.load().with_blocked(store.blocked)
-    allowed = frozenset(allow or ())
-    report.filters_off = [f for f in filters.FILTERS if f in allowed]
-    if "stock" in allowed:
+    off = frozenset(allow or ())  # filters the user switched off
+    report.filters_off = [f for f in filters.FILTERS if f in off]
+    if "stock" in off:
         bl = bl.without_stock()
     seeds = learned.all_seeds(regions_data)
     queries = regions.plan(
@@ -225,9 +180,15 @@ def run(
     records = download.to_records(results)
     report.downloaded = len(records)
     report.download_failed = len(results) - len(records)
+    if expand_pages is None:  # offline fixtures have made-up page URLs: never fetch them
+        expand_pages = getattr(provider, "name", "") != "fixtures"
+    polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
+    if expand_pages:  # dead image links: one try at the Web Archive copy
+        repaired = expand.repair(results, images_dir, **polite)
+        report.wayback, records = len(repaired), records + repaired
 
     progress("checking quality")
-    kept, dropped = checks.basic(records, keep_blurry="blurry" in allowed)
+    kept, dropped = checks.basic(records, keep_blurry="blurry" in off)
     report.dropped = dict(Counter(d.reason for d in dropped))
 
     # Thumbnails (reported small, or small once downloaded): follow the source page for
@@ -241,12 +202,11 @@ def run(
         upgrade_originals = getattr(provider, "name", "") != "fixtures"
     if thumbnails and upgrade_originals:
         progress(f"looking for full-size originals ({min(len(thumbnails), config.MAX_UPGRADES)} pages)")
-        polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
         originals_ = originals.upgrade(thumbnails, images_dir, **polite)
         report.upgrade_tried = len(originals_)
         allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_], bl)[0]}
         originals_ = [r for r in originals_ if r.candidate.image_url in allowed]  # no stock CDNs
-        better, _ = checks.basic(originals_, keep_blurry="blurry" in allowed)
+        better, _ = checks.basic(originals_, keep_blurry="blurry" in off)
         report.upgraded = len(better)
         kept += better
 
@@ -260,25 +220,17 @@ def run(
     progress(f"classifying {len(unique)} images")
     scored = score_fn(unique, gun)
 
-    scored, flagged = safety.split_unsafe(scored)
-    if "graphic" in allowed:  # user's choice: keep them (and their files)
-        report.graphic_kept = len(flagged)
-        scored += flagged
-    else:
-        safety.discard_files(flagged)  # never keep flagged images on disk
-        report.unsafe = len(flagged)
-
-    scored, collages = layout.split_collages(scored)
-    report.collages = len(collages)
-
-    scored, games_ = games.split_games(scored)
-    report.game_image = len(games_)
-
-    scored, fakes_ = fakes.split_fakes(scored)  # image layer of the airsoft/replica filter
-    report.fake_image = len(fakes_)
+    scored = stages.image_filters(scored, report, off)
 
     progress("sorting")
     board = sort_records(scored, sites)
+    if expand_pages:
+        scored = stages.expand_pass(
+            scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
+            score_fn=score_fn, fetch=page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES),
+            known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, download_kwargs=download_kwargs, progress=progress,
+        )
+        board = sort_records(scored, sites)
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
     report.board_size = board_size or None
     board, extras = select_board(board, board_size)
@@ -291,9 +243,12 @@ def run(
     }
 
     export.export_all(board, out_dir, extras)
+    report.expanded_kept = sum(
+        1 for sec in (*board.values(), *extras.values()) for r in sec if r.candidate.source == "expand"
+    )
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.funnel = funnel.build(report)
-    notes = [n for n in (filters.off_line(report.filters_off),) if n]
+    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
     if store_path is not None:  # learn from this run: which domains gave good images

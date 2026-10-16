@@ -65,12 +65,15 @@ def region_candidates(
     gun: str,
     origin: Origin | None,
     learned: list[str] | None = None,
+    forum_terms: list[str] | None = None,
 ) -> list[Query]:
     """All queries a region could run, best first.
 
     The first regional engine searched by the local name comes first (it is what finds the
     region's own web, e.g. Yandex for ru), then the verified seed sites, then domains learned
     from earlier runs (T15, never duplicating a seed), then any further engine variants.
+    Forum-style detail queries in the region's language (photo thread, field strip, markings ...)
+    come after the first seed; further terms only when budget is left over.
     """
     text = local_name(gun, region, origin)
     lang = region["langs"][0] if region.get("langs") else None
@@ -89,7 +92,16 @@ def region_candidates(
         for d in (learned or [])
         if d not in seed_domains
     ]
-    return local[:1] + seeds + picked + local[1:]
+    forum = [
+        Query(f"{text} {t}", language=lang, region=region_name, kind="forum") for t in (forum_terms or [])
+    ]
+    return local[:1] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[1:] + forum[1:]
+
+
+def _forum_terms(regions: dict, region: dict) -> list[str]:
+    """Forum-detail search words in the region's main language (empty if none are listed)."""
+    lang = region["langs"][0] if region.get("langs") else None
+    return list(regions.get("forum_terms", {}).get(lang, []))
 
 
 def plan(
@@ -123,7 +135,8 @@ def plan(
         or regions.get("routing", {}).get("both", [])
     shares = [(r, s) for r, s in shares if r in regions.get("regions", {})]
     cands = {
-        r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r))
+        r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r),
+                             _forum_terms(regions, regions["regions"][r]))
         for r, _ in shares
     }
     slots = allocate(left, shares)

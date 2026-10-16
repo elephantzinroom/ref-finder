@@ -69,6 +69,8 @@ def summary(report: RunReport) -> str:
         text += f" {report.board_cut} more good ones are in the extra folder."
     if report.unsafe:
         text += f" {report.unsafe} removed by the content filter."
+    if report.expanded_pages:
+        text += " " + funnel.expansion_line(report)
     if report.filters_off:
         text += " " + filters.off_line(report.filters_off)
     if report.pur_path is None:

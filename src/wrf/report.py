@@ -1,0 +1,55 @@
+"""What one run did, in numbers (filled by pipeline.run, read by the CLI, window and funnel)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass
+class RunReport:
+    gun: str
+    out_dir: Path
+    queries: int = 0
+    bloc: str = ""  # eastern | western | both (internal routing)
+    origin_source: str = ""  # table | alias | cyrillic | default
+    queries_by_region: dict[str, int] = field(default_factory=dict)
+    found: int = 0  # unique candidates the search returned (including extras)
+    extra: int = 0  # candidates supplied by an optional module (video frames)
+    skipped_small: int = 0  # reported too small, never downloaded
+    candidates: int = 0  # sent to download
+    downloaded: int = 0
+    download_failed: int = 0
+    dropped: dict[str, int] = field(default_factory=dict)  # checks reason -> count
+    upgrade_tried: int = 0  # originals fetched from source pages
+    upgraded: int = 0  # of those, big enough and sharp enough to use
+    duplicates: int = 0
+    wrong_gun: int = 0
+    expanded_pages: int = 0  # source pages dug into (page expansion)
+    expanded_added: int = 0  # new pictures from those pages that passed the quality checks
+    expanded_kept: int = 0  # of those, on the board or in the extra folder at the end
+    wayback: int = 0  # dead image links recovered from the Web Archive
+    filters_off: list = field(default_factory=list)  # filters the user switched off for this run
+    graphic_kept: int = 0  # graphic images kept on purpose (graphic filter off)
+    blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
+    unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
+    collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy
+    blocked_stock: int = 0  # stock photo sites and watermark/preview URLs (never downloaded)
+    blocked_games: int = 0  # video game / 3D render sites and words (never downloaded)
+    blocked_text: int = 0  # airsoft/replica/toy/prop by title, URL or domain (never downloaded)
+    game_image: int = 0  # video game / 3D render look, dropped by the image layer
+    fake_image: int = 0  # airsoft/toy look, dropped by the image layer
+    learned_queries: int = 0  # queries aimed at domains learned from earlier runs (T15)
+    board_size: int | None = None  # images allowed on the board (None = no limit)
+    board_cut: int = 0  # good images beyond the board size, saved in the extra folder
+    funnel: list = field(default_factory=list)  # funnel.Step list, found -> on the board
+    learned_domains: int = 0  # domains remembered after this run
+    learned_blocked: dict = field(default_factory=dict)  # domain -> why the guard blocked it this run
+    sections: dict[str, int] = field(default_factory=dict)
+    section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
+    pur_path: Path | None = None  # PureRef board, if it could be written
+    pur_error: str | None = None  # why not (folders + CSV are still there)
+
+    @property
+    def placed(self) -> int:
+        return sum(self.sections.values())

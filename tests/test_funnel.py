@@ -36,7 +36,7 @@ def test_max_cut_is_what_is_left_between_filters_and_candidates():
 
 
 def test_originals_are_shown_as_added_images():
-    step = next(s for s in funnel.build(report()) if s.label.startswith("added"))
+    step = next(s for s in funnel.build(report()) if s.label.startswith("added: full-size"))
     assert step.dropped == -3
     lines = funnel.format_lines(funnel.build(report()))
     assert any("+3" in line for line in lines)
@@ -67,3 +67,13 @@ def test_game_rows_count_into_the_total():
     assert labels["video game / 3D render sites and words"].dropped == 20
     assert labels["video game or 3D render look (image)"].dropped == 3
     assert steps[-1].left == 67 - 3
+
+
+def test_expansion_and_web_archive_rows_add_images_and_the_line_names_the_kept_count():
+    steps = funnel.build(report(found=220, wayback=2, expanded_added=18, expanded_pages=5, expanded_kept=11))
+    labels = {s.label: s for s in steps}
+    assert labels["added: Web Archive copies of dead image links"].dropped == -2
+    assert labels["added: other images from expanded pages"].dropped == -18
+    assert steps[-1].left == 67 + 20 + 2 + 18 - 20  # 20 more found, then 2 + 18 added
+    assert funnel.expansion_line(SimpleNamespace(expanded_pages=5, expanded_kept=11)) == "Expanded 5 pages, +11 kept."
+    assert funnel.expansion_line(SimpleNamespace()) == ""

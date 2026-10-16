@@ -82,6 +82,9 @@ def print_report(r: RunReport) -> None:
     print(f"  blocked: stock/watermark {r.blocked_stock} | airsoft/replica by text {r.blocked_text},"
           f" by image {r.fake_image} | video game/render by text {r.blocked_games},"
           f" by image {r.game_image}")
+    if r.expanded_pages or r.wayback:
+        print(f"  page expansion: {funnel.expansion_line(r) or 'no page could be read.'}"
+              f" {r.expanded_added} new pictures passed the checks; {r.wayback} dead links recovered from the Web Archive")
     if r.filters_off:
         print("  " + filters.off_line(r.filters_off)
               + f" (kept: {r.graphic_kept} graphic, {r.blurry_kept} blurry on the board)")

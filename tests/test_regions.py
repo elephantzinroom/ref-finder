@@ -45,7 +45,7 @@ def test_plan_starts_plain_then_sites_then_details():
     assert [(x.kind, x.site) for x in q[1:3]] == [("site", "smugmug.com"), ("site", "rockislandauction.com")]
     assert [x.kind for x in q[3:6]] == ["detail"] * 3
     assert [x.text for x in q[3:6]] == [f"Glock 17 {t}" for t in config.DETAIL_TERMS[:3]]
-    assert all(x.kind in ("seed", "local") for x in q[6:])
+    assert all(x.kind in ("seed", "local", "forum") for x in q[6:])
 
 
 @pytest.mark.parametrize("budget", [1, 2, 3, 5, 8, 12, 20, 40])
@@ -72,7 +72,7 @@ def test_eastern_gun_spends_most_regional_budget_in_russian_region():
     seed_sites = {x.site for x in ru if x.kind == "seed"}
     assert seed_sites and seed_sites <= {"osob.store", "mag-shp.ru", "artemida-hunter.ru", "rosalon.ru",
                                          "forum.guns.ru"}
-    assert all(x.text == "АК-74" for x in ru)  # seeds are searched by the local name too
+    assert all(x.text.startswith("АК-74") for x in ru)  # seeds and forum queries use the local name too
 
 
 def test_western_gun_spends_most_regional_budget_in_us_and_dach():
@@ -156,3 +156,20 @@ def test_engines_named_in_regions_exist_in_the_searxng_settings():
         for engine in region["engines"]:
             for e in engine["engines"].split(","):
                 assert e.strip() in enabled, (name, e)
+
+
+def test_forum_detail_queries_use_the_regions_language_after_the_first_seed():
+    q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
+    ru = [x for x in q if x.region == "ru"]
+    forum = [x for x in ru if x.kind == "forum"]
+    assert forum and forum[0].text == "АК-74 фото подробно" and forum[0].language == "ru"
+    kinds = [x.kind for x in ru]
+    assert kinds.index("forum") == kinds.index("seed") + 1  # right after the first seed
+    assert REGIONS["forum_terms"]["ru"][:3] == ["фото подробно", "неполная разборка", "клейма"]
+    for lang in ("en", "cs", "de", "pl", "zh"):
+        assert REGIONS["forum_terms"][lang]  # every language has some
+
+
+def test_forum_queries_are_only_added_for_languages_that_have_terms():
+    got = regions.region_candidates("x", "x", {"langs": ["xx"]}, "Gun", None, forum_terms=regions._forum_terms(REGIONS, {"langs": ["xx"]}))
+    assert [c.kind for c in got] == []

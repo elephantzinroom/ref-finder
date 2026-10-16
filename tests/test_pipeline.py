@@ -444,3 +444,26 @@ def test_cli_board_flag_and_funnel_output(tmp_path, monkeypatch, capsys):
     settings.save(settings.Settings(5), tmp_path / "settings.json")  # window setting is the CLI default
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
     assert "board size 5:" in capsys.readouterr().out
+
+
+def test_game_results_are_dropped_before_download_and_counted(tmp_path):
+    class Games:
+        name = "games"
+
+        def search(self, query, site=None, limit=50):
+            if site is not None:
+                return []
+            return [
+                Candidate("file:///nowhere/a.jpg", "https://sketchfab.com/m", "sketchfab.com", None, None, "t"),
+                Candidate("file:///nowhere/b.jpg", "https://x.example/b", "x.example", None, None, "t",
+                          title="PM Makarov Escape from Tarkov"),
+                Candidate("file:///nowhere/c.jpg", "https://x.example/c", "x.example", None, None, "t",
+                          title="PM Makarov museum"),
+            ]
+
+    report = pipeline.run(
+        "PM Makarov", Games(), sites=SiteList(sites=[]), cache_dir=tmp_path / "c",
+        output_root=tmp_path / "o", score_fn=lambda r, g: r,
+    )
+    assert report.blocked_games >= 2
+    assert report.candidates == 1  # only the museum photo is attempted

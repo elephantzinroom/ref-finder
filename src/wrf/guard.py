@@ -80,9 +80,8 @@ def page_trips(html: str, bl: blocklist.Blocklist | None = None) -> str | None:
     head = " ".join([parser.title, parser.description, " ".join(parser.headings)])
     if blocklist.text_blocked(head, bl):
         return "airsoft/replica words in the page title or headings"
-    games = blocklist.game_text_reason(head) if hasattr(blocklist, "game_text_reason") else None
-    if games:
-        return games
+    if blocklist.game_text_reason(head, bl):
+        return "video game / 3D render words in the page title or headings"
     hits, allowed = blocklist.term_hits(" ".join(parser.body), bl)
     if hits >= BODY_HITS and allowed == 0:
         return f"{hits} airsoft/replica words in the page text"
@@ -95,7 +94,7 @@ def images_trip(urls_and_titles: list[tuple[str, str, str]], bl: blocklist.Block
         probe = Candidate(image_url, page_url, urlparse(page_url or image_url).hostname or "", None, None, "guard",
                           title=title)
         reason = blocklist.check(probe, bl)
-        if reason in (blocklist.AIRSOFT_TEXT, blocklist.AIRSOFT_DOMAIN):
+        if reason in (blocklist.AIRSOFT_TEXT, blocklist.AIRSOFT_DOMAIN, blocklist.GAME_TEXT, blocklist.GAME_DOMAIN):
             return f"image {reason}"
     return None
 

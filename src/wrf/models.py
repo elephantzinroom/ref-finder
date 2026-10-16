@@ -32,6 +32,7 @@ class Scores:
     unsafe: float = 0.0  # gore / injury / dead body / nudity (content filter)
     blood: float = 0.0  # blood splatter or stains (content filter, own narrower contrast)
     fake: float = 0.0  # airsoft / toy / replica / prop (image layer of the fake filter)
+    game: float = 0.0  # video game screenshot / 3D render / promo art (image layer)
     oblique: float = 0.0  # 0 = flat straight-on profile, 1 = oblique/foreshortened view
     collage: float = 0.0  # collage / infographic / multi-gun comparison / text-heavy
     clutter: float = 0.0  # cluttered or lifestyle scene instead of a clean gun shot

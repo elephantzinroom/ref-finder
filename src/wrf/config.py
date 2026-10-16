@@ -57,6 +57,9 @@ COLLAGE_MAX = 0.7
 # 0.85 caught 27% of airsoft and wrongly dropped 5.6% of real guns; 0.9 caught 8% / 3.0%.
 # The text layer (blocklist.py) catches ~73% of airsoft results, so this is a backstop.
 FAKE_MAX = 0.85
+# Video game / 3D render look (CLIP image layer, classify.GAME_PROMPTS). On 143 game-search vs 236
+# real-gun images: 0.9 caught 72 of 143; the 11 real-set images it flagged were renders as well.
+GAME_MAX = 0.9
 # Mainstream group (Pinterest, Wikimedia, Reddit/Imgur hosts, wallpaper sites ...): together at most
 # this share of the final board; the best-ranked ones are kept (sorter.mainstream_allowance).
 MAINSTREAM_SHARE = 0.05

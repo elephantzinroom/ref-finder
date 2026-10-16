@@ -23,6 +23,8 @@ STOCK = "stock"  # stock photo site (domain) or CDN
 WATERMARK = "watermark"  # watermark / preview marker in a URL
 AIRSOFT_DOMAIN = "airsoft_domain"
 AIRSOFT_TEXT = "airsoft_text"  # airsoft/replica/toy/prop term in title, URL or domain
+GAME_DOMAIN = "game_domain"  # 3D-model / game-mod / game-wiki site
+GAME_TEXT = "game_text"  # render / game title / game words in title, URL or domain
 
 
 @dataclass(frozen=True)
@@ -33,7 +35,10 @@ class Blocklist:
     watermark: tuple[re.Pattern, ...]
     terms: tuple[re.Pattern, ...]
     allow: tuple[re.Pattern, ...] = ()  # deactivated/training/cutaway: overrides `terms` only
-
+    game_domains: tuple[str, ...] = ()
+    game_partial: tuple[str, ...] = ()  # real-gun site with game sections (imfdb.org)
+    game_terms: tuple[re.Pattern, ...] = ()  # render/game words and game titles
+    game_partial_terms: tuple[re.Pattern, ...] = ()  # only checked on partial domains
 
     def with_blocked(self, domains) -> "Blocklist":
         """A copy that also blocks these domains (learned, run-time: see guard.py)."""
@@ -59,7 +64,15 @@ def build(data: dict) -> Blocklist:
     for words in blocked.get("allow", {}).values():
         allowed += words
     allow = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in allowed))
+    games = blocked.get("games", {})
+    game_words = games.get("terms", []) + games.get("titles", [])
+    game_terms = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in game_words))
+    game_terms += tuple(re.compile(r, re.IGNORECASE) for r in games.get("regex", []))
     return Blocklist(
+        game_domains=tuple(d.lower() for d in games.get("domains", [])),
+        game_partial=tuple(d.lower() for d in games.get("partial", [])),
+        game_terms=game_terms,
+        game_partial_terms=tuple(_term_pattern(t) for t in games.get("partial_terms", [])),
         stock_domains=stock,
         airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])),
         domain_stems=tuple(s.lower() for s in blocked.get("airsoft_domain_stems", [])),
@@ -114,7 +127,26 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
         if any(p.search(text) for p in bl.allow):
             return None
         return AIRSOFT_TEXT
+    return game_reason(hosts, text, bl)
+
+
+def game_reason(hosts, text: str, bl: Blocklist) -> str | None:
+    """Video game / 3D render / promo art: by domain, or by words in title, URL and domain."""
+    for host in hosts:
+        if any(domain_matches(host, d) for d in bl.game_domains):
+            return GAME_DOMAIN
+    partial = any(domain_matches(h, d) for h in hosts for d in bl.game_partial)
+    if any(p.search(text) for p in bl.game_terms):
+        return GAME_TEXT
+    if partial and any(p.search(text) for p in bl.game_partial_terms):
+        return GAME_TEXT
     return None
+
+
+def game_text_reason(text: str, bl: Blocklist | None = None) -> str | None:
+    """GAME_TEXT if free text (e.g. a page's visible text) is about games/renders, else None."""
+    bl = bl or load()
+    return GAME_TEXT if any(p.search(text.casefold()) for p in bl.game_terms) else None
 
 
 def term_hits(text: str, bl: Blocklist | None = None) -> tuple[int, int]:

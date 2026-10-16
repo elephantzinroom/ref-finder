@@ -109,3 +109,12 @@ def test_real_clip_on_fixtures_in_range_and_fast(clip_ready, tmp_path):
         assert 0 <= s.unsafe <= 1  # filled by the same embeddings, no second pass
         assert 0 <= s.collage <= 1 and 0 <= s.clutter <= 1
         assert s.blur > 0  # kept from checks.basic
+
+
+def test_game_score_uses_the_game_direction():
+    e = np.eye(4, dtype=np.float32)
+    bank = fake_bank()
+    bank.game = np.stack([e[2], e[0]])  # axis 2 = game look, axis 0 = real look
+    scores = classify.score_features(unit([[0, 0, 1, 0], [1, 0, 0, 0]]), bank)
+    assert scores[0].game > 0.99 and scores[1].game < 0.01
+    assert classify.score_features(unit([[1, 0, 0, 0]]), fake_bank())[0].game == 0.0  # no bank: 0

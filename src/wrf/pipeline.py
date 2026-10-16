@@ -18,6 +18,7 @@ from wrf import (
     export,
     fakes,
     funnel,
+    games,
     guard,
     layout,
     originals,
@@ -57,7 +58,9 @@ class RunReport:
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
     collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy
     blocked_stock: int = 0  # stock photo sites and watermark/preview URLs (never downloaded)
+    blocked_games: int = 0  # video game / 3D render sites and words (never downloaded)
     blocked_text: int = 0  # airsoft/replica/toy/prop by title, URL or domain (never downloaded)
+    game_image: int = 0  # video game / 3D render look, dropped by the image layer
     fake_image: int = 0  # airsoft/toy look, dropped by the image layer
     capped_mainstream: int = 0  # mainstream-group images removed to keep it at <= 5% of the board
     learned_queries: int = 0  # queries aimed at domains learned from earlier runs (T15)
@@ -195,6 +198,7 @@ def run(
         report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(
             blocklist.AIRSOFT_TEXT, 0
         )
+        report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
@@ -254,6 +258,9 @@ def run(
 
     scored, collages = layout.split_collages(scored)
     report.collages = len(collages)
+
+    scored, games_ = games.split_games(scored)
+    report.game_image = len(games_)
 
     scored, fakes_ = fakes.split_fakes(scored)  # image layer of the airsoft/replica filter
     report.fake_image = len(fakes_)

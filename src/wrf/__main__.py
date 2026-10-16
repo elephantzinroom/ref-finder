@@ -75,7 +75,8 @@ def print_report(r: RunReport) -> None:
     print(f"  dropped by checks: {drops} | duplicates: {r.duplicates} | wrong gun: {r.wrong_gun}"
           f" | removed by content filter: {r.unsafe} | collages/text: {r.collages}")
     print(f"  blocked: stock/watermark {r.blocked_stock} | airsoft/replica by text {r.blocked_text},"
-          f" by image {r.fake_image} | mainstream capped: {r.capped_mainstream}")
+          f" by image {r.fake_image} | video game/render by text {r.blocked_games},"
+          f" by image {r.game_image} | mainstream capped: {r.capped_mainstream}")
     if r.learned_queries or r.learned_domains:
         print(f"  learned sites: {r.learned_queries} queried this run, {r.learned_domains} remembered")
     for domain, why in r.learned_blocked.items():

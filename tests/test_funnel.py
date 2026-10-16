@@ -4,7 +4,8 @@ from wrf import funnel
 
 
 def report(**kw):
-    base = dict(found=200, blocked_stock=20, blocked_text=30, skipped_small=40, candidates=110,
+    base = dict(found=200, blocked_stock=20, blocked_text=30, blocked_games=0, game_image=0, skipped_small=40,
+                candidates=110,
                 download_failed=10, dropped={"small": 5, "blurry": 5, "broken": 2}, upgraded=3, duplicates=8,
                 unsafe=2, collages=6, fake_image=1, wrong_gun=7, capped_mainstream=0, board_cut=0)
     base.update(kw)
@@ -58,3 +59,11 @@ def test_explain_names_the_biggest_losses_first():
 def test_lines_are_aligned_plain_text():
     lines = funnel.format_lines(funnel.build(report()))
     assert len({len(l) for l in lines}) == 1  # one width: a clean table
+
+
+def test_game_rows_count_into_the_total():
+    steps = funnel.build(report(found=220, blocked_games=20, game_image=3))
+    labels = {s.label: s for s in steps}
+    assert labels["video game / 3D render sites and words"].dropped == 20
+    assert labels["video game or 3D render look (image)"].dropped == 3
+    assert steps[-1].left == 67 - 3

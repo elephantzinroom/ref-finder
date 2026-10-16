@@ -168,3 +168,52 @@ ru = [
 cs = ["deaktivovaná", "deaktivované", "deaktivovaný", "deaktivované zbraně"]
 de = ["dekowaffe", "dekowaffen", "deaktiviert"]
 pl = ["broń pozbawiona cech użytkowych"]
+
+# ---------------------------------------------------------------------------------------
+# Video games, 3D renders, promo art (always on, T26). Same matching rules as above, plus:
+#  - games_domains: dropped outright (subdomains too: *.fandom.com, *.wiki.gg);
+#  - games_partial: a site with real-gun pages AND game sections (imfdb.org): kept, unless the
+#    title / image URL / page URL says "game" or names a game;
+#  - game_regex: terms that need context to avoid real guns ("Mod. 91" is a real model name).
+# ---------------------------------------------------------------------------------------
+[blocked.games]
+domains = [
+  "artstation.com", "sketchfab.com", "cgtrader.com", "turbosquid.com", "free3d.com", "3dexport.com",
+  "renderhub.com", "polycount.com", "gamebanana.com", "nexusmods.com", "moddb.com",
+  "steamcommunity.com", "store.steampowered.com", "fandom.com", "wiki.gg",
+  # other 3D-model / CAD / 3D-print catalogues seen in real results (renders, not photos)
+  "3dcadbrowser.com", "grabcad.com", "thingiverse.com", "printables.com", "cults3d.com",
+  "myminifactory.com", "cadnav.com",
+]
+partial = ["imfdb.org"]
+terms = [
+  "render", "renders", "rendered", "rendering", "3d model", "3d models", "3d render", "3d renders", "3d art", "cgi", "blender", "unreal engine",
+  "unity engine", "low poly", "lowpoly", "game asset", "game assets", "skin", "skins", "loadout", "loadouts",
+  "gameplay", "screenshot", "screenshots", "in game", "ingame", "video game", "videogame",
+  "рендер", "3д модель", "скин", "скины", "скриншот", "скриншоты", "игровая модель",
+]
+# regex, applied like the terms (decoded, lower-cased text; "_" and "-" are separators)
+regex = [
+  # "mod"/"mods" (game mods) but NOT model names like "Mod. 91", "Mod 70", "mod.38"
+  "(?<![^\\W_])mods?(?![^\\W_])(?!\\.?\\s*\\d)",
+]
+# only for partial domains (imfdb.org): also these words
+partial_terms = ["game", "games", "gaming"]
+# game titles (whole words; ambiguous words only in their game form)
+titles = [
+  "atomic heart", "escape from tarkov", "tarkov", "call of duty", "modern warfare", "warzone", "black ops",
+  "battlefield 1", "battlefield 2", "battlefield 3", "battlefield 4", "battlefield 5", "battlefield v",
+  "battlefield 2042", "battlefield bad company", "battlefield hardline",
+  "counter strike", "counter-strike", "cs go", "csgo", "cs2",
+  "insurgency sandstorm", "insurgency: sandstorm",
+  "arma 2", "arma 3", "arma reforger", "armed assault",
+  "ready or not", "s.t.a.l.k.e.r.", "stalker 2", "stalker anomaly", "stalker gamma", "stalker shadow of chernobyl",
+  "stalker call of pripyat", "stalker clear sky",
+  "metro 2033", "metro last light", "metro exodus", "pubg", "playerunknown's battlegrounds",
+  "rainbow six", "rainbow 6", "r6 siege", "squad game", "hunt showdown", "hunt: showdown", "gray zone warfare",
+  "fortnite", "apex legends", "valorant", "warframe", "far cry", "payday 2", "dayz", "cyberpunk 2077",
+  "fallout 4", "fallout 76", "war thunder", "world of tanks", "hell let loose", "ghost recon", "left 4 dead",
+  "half life", "half-life", "borderlands", "resident evil", "metal gear",
+  "атомное сердце", "тарков", "сталкер",
+]
+

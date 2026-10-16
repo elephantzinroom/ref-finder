@@ -220,3 +220,44 @@ def test_allow_and_removed_words_in_regions_toml():
                 "схп", "макет массо-габаритный", "deaktivovaná", "deaktivované zbraně", "dekowaffe",
                 "dekowaffen", "deaktiviert", "broń pozbawiona cech użytkowych"}
     assert required <= allow
+
+
+# ---- T26: video games, 3D renders -------------------------------------------------------
+
+GAME_DOMAINS = ["artstation.com", "sketchfab.com", "nexusmods.com", "fandom.com", "wiki.gg", "grabcad.com"]
+
+
+@pytest.mark.parametrize("site", GAME_DOMAINS)
+def test_game_and_3d_model_sites_are_blocked_with_subdomains(site):
+    assert blocklist.check(cand(page=f"https://www.{site}/x", domain=f"www.{site}")) == blocklist.GAME_DOMAIN
+    assert blocklist.check(cand(page="https://stalker.fandom.com/wiki/PM")) == blocklist.GAME_DOMAIN
+
+
+@pytest.mark.parametrize("title", [
+    "PM Makarov 3D model", "Makarov render", "Makarov | Escape from Tarkov Wiki", "PM skin for Arma 3",
+    "Makarov Call of Duty", "Makarov pistol mod for Fallout 4", "Makarov screenshot", "Макаров рендер",
+    "Макаров Escape from Tarkov", "Makarov pistol - Atomic Heart",
+])
+def test_game_words_and_titles_in_the_title_are_blocked(title):
+    assert blocklist.check(cand(title=title)) == blocklist.GAME_TEXT
+
+
+@pytest.mark.parametrize("title", [
+    "Zastava M70 Mod. 91 rifle", "Tokarev Mod 38 pistol", "Sauer Mod.38H", "Makarov PM museum photo",
+    "Beretta Model 92 field stripped", "Unity Arms rifle", "Metro Arms 1911",
+])
+def test_real_gun_names_that_look_like_game_words_are_kept(title):
+    assert blocklist.check(cand(title=title)) is None
+
+
+def test_imfdb_is_kept_unless_it_talks_about_games():
+    page = "https://www.imfdb.org/wiki/Makarov_PM"
+    assert blocklist.check(cand(page=page, domain="www.imfdb.org", title="Makarov PM")) is None
+    assert blocklist.check(cand(page=page, domain="www.imfdb.org", title="Makarov PM - Video Games")) == blocklist.GAME_TEXT
+    assert blocklist.check(cand(page=page, domain="www.imfdb.org", title="PM in Escape from Tarkov")) == blocklist.GAME_TEXT
+
+
+def test_game_text_reason_for_free_text_and_airsoft_still_wins_first():
+    assert blocklist.game_text_reason("Best Fortnite loadouts") == blocklist.GAME_TEXT
+    assert blocklist.game_text_reason("Makarov PM history") is None
+    assert blocklist.check(cand(title="airsoft Makarov render")) == blocklist.AIRSOFT_TEXT

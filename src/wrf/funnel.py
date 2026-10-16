@@ -33,6 +33,7 @@ def build(report) -> list[Step]:
     dropped = getattr(report, "dropped", {}) or {}
     drop("stock photo sites / watermark URLs", _n(report, "blocked_stock"))
     drop("airsoft / replica words (title, URL, domain)", _n(report, "blocked_text"))
+    drop("video game / 3D render sites and words", _n(report, "blocked_games"))
     drop("search result says it is too small", _n(report, "skipped_small"))
     sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show
     drop("cut by the --max limit", max(0, left - sent) if sent is not None else 0)
@@ -44,6 +45,7 @@ def build(report) -> list[Step]:
     drop("duplicates", _n(report, "duplicates"))
     drop("graphic content", _n(report, "unsafe"))
     drop("collage / infographic / text-heavy", _n(report, "collages"))
+    drop("video game or 3D render look (image)", _n(report, "game_image"))
     drop("airsoft or toy look (image)", _n(report, "fake_image"))
     drop("not the right gun", _n(report, "wrong_gun"))
     drop("mainstream-site cap", _n(report, "capped_mainstream"))

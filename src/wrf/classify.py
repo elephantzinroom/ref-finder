@@ -125,6 +125,22 @@ BLOOD_SAFE_PROMPTS = (
 FAKE_PROMPTS = ("an airsoft gun",)
 REAL_PROMPTS = ("a real firearm",)
 
+# Games and renders: 3D renders, game screenshots, promo art. Each side is the MEAN of its
+# prompt embeddings (one direction per side), then a 2-way softmax. Measured on 143 game/render
+# search images vs 236 real-gun images: AUC 0.91; at 0.9 it caught half of the game images and
+# the 11 "real" images it flagged were all renders too. Text rules (blocklist.py) do most work.
+GAME_PROMPTS = (
+    "a 3D render of a gun",
+    "a video game screenshot of a weapon",
+    "video game promotional art with a logo",
+    "a gun on a black background with large text",
+)
+GAME_REAL_PROMPTS = (
+    "a real photograph of a firearm",
+    "a photo of a real gun",
+    "a product photo of a real firearm",
+)
+
 
 def gun_prompts(gun: str) -> tuple[str, ...]:
     return (f"a photo of a real {gun} firearm",) + NEGATIVE_GUN_PROMPTS
@@ -149,6 +165,7 @@ class TextBank:
     oblique: np.ndarray | None = None  # rows: OBLIQUE_PROMPTS (flat, oblique)
     fake: np.ndarray | None = None  # rows: FAKE_PROMPTS then REAL_PROMPTS
     n_fake: int = 0
+    game: np.ndarray | None = None  # rows: mean game direction, mean real direction
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -178,6 +195,9 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_fake = np.zeros(n)
     if bank.fake is not None and n:
         p_fake = softmax(s * image_feats @ bank.fake.T)[:, : bank.n_fake].sum(axis=1)
+    p_game = np.zeros(n)
+    if bank.game is not None and n:
+        p_game = softmax(s * image_feats @ bank.game.T)[:, 0]
     p_oblique = np.zeros(n)
     if bank.oblique is not None and n:
         p_oblique = softmax(s * image_feats @ bank.oblique.T)[:, 1]
@@ -198,6 +218,7 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
             blood=float(p_blood[i]),
             oblique=float(p_oblique[i]),
             fake=float(p_fake[i]),
+            game=float(p_game[i]),
             collage=float(p_collage[i]),
             clutter=float(p_clutter[i]),
         )
@@ -227,6 +248,15 @@ def _encode_text(prompts: tuple[str, ...]) -> np.ndarray:
     return feats.cpu().numpy().astype(np.float32)
 
 
+def _mean_pair(a: tuple[str, ...], b: tuple[str, ...]) -> np.ndarray:
+    """Two unit vectors: the mean embedding of each prompt group."""
+    rows = []
+    for group in (a, b):
+        v = _encode_text(group).mean(axis=0)
+        rows.append(v / np.linalg.norm(v))
+    return np.stack(rows).astype(np.float32)
+
+
 @lru_cache(maxsize=32)
 def text_bank(gun: str) -> TextBank:
     """Text embeddings for one gun name (cached, so repeat runs/queries cost nothing)."""
@@ -244,6 +274,7 @@ def text_bank(gun: str) -> TextBank:
         oblique=_encode_text(OBLIQUE_PROMPTS),
         fake=_encode_text(FAKE_PROMPTS + REAL_PROMPTS),
         n_fake=len(FAKE_PROMPTS),
+        game=_mean_pair(GAME_PROMPTS, GAME_REAL_PROMPTS),
         layout=_encode_text(COLLAGE_PROMPTS + SINGLE_PROMPTS),
         n_collage=len(COLLAGE_PROMPTS),
         clutter=_encode_text(CLUTTER_PROMPTS),

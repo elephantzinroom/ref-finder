@@ -13,7 +13,7 @@ from wrf.models import ImageRecord, Placement, Scores
 from wrf import credits
 from wrf.sites import candidate_is_mainstream, domain_score
 
-SECTIONS = ("side", "orthos", "angles", "closeups", "wear", "diagrams")  # fixed board order
+SECTIONS = ("side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams")  # fixed board order
 
 BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 
@@ -26,6 +26,7 @@ WEIGHTS: dict[str, dict[str, float]] = {
     "orthos": {"angle": 0.30, "whole": 0.15, "clean": 0.05, "tidy": 0.15, "detail": 0.05, "gun": 0.05, "site": 0.10, "size": 0.15},
     "angles": {"angle": 0.00, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.15, "oblique": 0.10, "site": 0.10, "size": 0.20},
     "closeups": {"angle": 0.00, "macro": 0.35, "worn": 0.10, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
+    "disassembled": {"angle": 0.00, "detail": 0.30, "gun": 0.20, "disassembled": 0.20, "site": 0.10, "size": 0.20},
     "diagrams": {"site": 0.2, "size": 0.8},  # drawing pages of PDFs: no photo scores apply
     "wear": {"angle": 0.00, "macro": 0.10, "worn": 0.35, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
 }
@@ -45,7 +46,9 @@ def is_right_gun(s: Scores, minimum: float = config.RIGHT_GUN_MIN) -> bool:
 
 
 def assign_section(s: Scores) -> str:
-    """SPEC order: close-up, then worn whole gun, then side, then orthos, else angles."""
+    """SPEC order: disassembled (a field strip is not a close-up), close-up, worn whole gun, side, orthos, else angles."""
+    if s.disassembled >= config.DISASSEMBLED_MIN:
+        return "disassembled"
     if s.closeup >= config.CLOSEUP_MIN:
         return "closeups"
     if s.worn >= config.WORN_MIN:
@@ -87,6 +90,7 @@ def rank_score(s: Scores, section: str, site: float, size: float = 0.5) -> float
         "flat": 1.0 - s.oblique,
         "oblique": s.oblique,
         "worn": s.worn,
+        "disassembled": s.disassembled,
         "detail": s.blur / (s.blur + BLUR_HALF) if s.blur > 0 else 0.0,
         "gun": s.right_gun * (1.0 - s.fake),  # likely airsoft/toy looks rank down too
         "site": site,

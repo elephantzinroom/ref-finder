@@ -43,9 +43,10 @@ def test_plan_starts_plain_then_sites_then_details():
     q = regions.plan("Glock 17", origin("western"), TWO_HIGH, 12, REGIONS)
     assert q[0] == regions.Query("Glock 17", kind="plain")
     assert [(x.kind, x.site) for x in q[1:3]] == [("site", "smugmug.com"), ("site", "rockislandauction.com")]
-    assert [x.kind for x in q[3:6]] == ["detail"] * 3
-    assert [x.text for x in q[3:6]] == [f"Glock 17 {t}" for t in config.DETAIL_TERMS[:3]]
-    assert all(x.kind in ("seed", "local", "forum") for x in q[6:])
+    assert [x.kind for x in q[3:7]] == ["detail"] * 4
+    assert [x.text for x in q[3:7]] == [f"Glock 17 {t}" for t in config.DETAIL_TERMS[:4]]
+    assert "Glock 17 field strip" in [x.text for x in q] and "Glock 17 disassembled" in [x.text for x in q]
+    assert all(x.kind in ("seed", "local", "forum") for x in q[7:])
 
 
 @pytest.mark.parametrize("budget", [1, 2, 3, 5, 8, 12, 20, 40])
@@ -141,7 +142,7 @@ def test_high_sites_are_limited_so_regions_still_get_budget():
 def test_summary_counts_global_and_regional():
     q = regions.plan("AK-74", origin("eastern"), TWO_HIGH, 12, REGIONS)
     by = regions.summary(q)
-    assert by["global"] == 1 + 2 + 3 + 2 and sum(by.values()) == len(q)
+    assert by["global"] == 1 + 2 + 4 + 2 and sum(by.values()) == len(q)
 
 
 def test_engines_named_in_regions_exist_in_the_searxng_settings():
@@ -162,7 +163,7 @@ def test_engines_named_in_regions_exist_in_the_searxng_settings():
 
 
 def test_forum_detail_queries_use_the_regions_language_after_the_first_seed():
-    q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
+    q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 16, REGIONS)
     ru = [x for x in q if x.region == "ru"]
     forum = [x for x in ru if x.kind == "forum"]
     assert forum and forum[0].text == "АК-74 фото подробно" and forum[0].language == "ru"

@@ -22,7 +22,7 @@ BLUR_THRESHOLD = 100.0  # Laplacian variance at 800 px long side; below = blurry
 MAX_QUERIES = 12  # search budget per run (SearXNG is free; engines still get rate-limited)
 QUERY_DELAY = 1.0  # seconds between search queries (engines suspend us when hammered)
 # Extra queries aimed at detail shots, appended to the gun name (spread over MAX_QUERIES).
-DETAIL_TERMS = ("close up", "receiver markings", "macro", "left side", "field strip")
+DETAIL_TERMS = ("close up", "field strip", "receiver markings", "disassembled", "macro", "left side")
 MAX_UPGRADES = 25  # source pages followed per run to find full-size originals
 # Optional video module (`--video`)
 VIDEO_MAX_VIDEOS = 3  # videos downloaded per run
@@ -35,6 +35,10 @@ SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 # Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)
 CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
+# Disassembled / field-stripped / parts laid out (CLIP mean-prompt 2-way, classify.DISASSEMBLED_PROMPTS). On 48 search
+# images for "field strip / disassembled parts" vs 48 for plain gun photos: AUC 0.915; at 0.8 it caught 38 of 48 and
+# took 1 of 48 plain photos. Text terms (disassembled.py) raise the score to this value.
+DISASSEMBLED_MIN = 0.8
 WORN_MIN = 0.5  # "worn, scratched gun" probability
 # Angle sections (checked by eye on 92 real whole-gun images, see DECISIONS):
 STRAIGHT_MIN = 0.45  # side-profile probability needed for `side` (strict)

@@ -13,6 +13,7 @@ from wrf import (
     blocklist,
     checks,
     credits,
+    disassembled,
     effort,
     config,
     dedupe,
@@ -246,6 +247,7 @@ def run(
 
     progress(f"classifying {len(unique)} images")
     scored = score_fn(unique, gun)
+    disassembled.apply_text(scored)
 
     scored = stages.image_filters(scored, report, off)
 

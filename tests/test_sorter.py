@@ -195,7 +195,7 @@ def test_sections_fixed_order_exactly_one_each_and_ranks_contiguous():
         rec("f", scores(three_quarter=0.9)),
     ]
     board = sorter.sort_records(recs, SITES)
-    assert list(board) == ["side", "orthos", "angles", "closeups", "wear", "diagrams"]
+    assert list(board) == ["side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams"]
     placed = [r for section in board.values() for r in section]
     assert len(placed) == len(recs) and len({id(r) for r in placed}) == len(recs)
     for name, section in board.items():

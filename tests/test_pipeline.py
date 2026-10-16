@@ -103,7 +103,7 @@ def test_fixtures_run_end_to_end(tmp_path):
     assert report.unsafe == 1  # flagged.jpg: content filter
     assert report.collages == 1  # collage.jpg: layout filter
     assert report.wrong_gun == 1
-    assert report.sections == {"side": 2, "orthos": 2, "angles": 1, "closeups": 1, "wear": 1, "diagrams": 0}
+    assert report.sections == {"side": 2, "orthos": 2, "angles": 1, "closeups": 1, "wear": 1, "disassembled": 0, "diagrams": 0}
     out = tmp_path / "output" / "glock-17"
     assert report.out_dir == out
     for section, n in report.sections.items():

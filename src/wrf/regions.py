@@ -21,7 +21,7 @@ from wrf import config
 from wrf.config import SiteList
 from wrf.origin import Origin, load_regions
 
-DETAIL_SHARE = 0.25  # of the budget, at least one query when there is room
+DETAIL_SHARE = 0.30  # of the budget, at least one query when there is room
 HIGH_SITE_SHARE = 0.25  # at most this share of the remaining budget goes to the user's top sites
 _PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 

@@ -581,3 +581,21 @@ replace = '\1/full/bilder/'
 pattern = '^(https?://(?:[a-z0-9-]+\.)*mod\.gov\.rs/.*/)i_([^/]+)$'
 replace = '\1\2'
 
+# Words that say a picture shows a taken-apart gun (field strip, exploded view, parts laid out), per language (T-15).
+# Whole-word matches (CJK as substrings) in the title, image URL or page URL; a hit raises the CLIP score to the
+# Disassembled threshold, never above the "right gun" check.
+[disassembly_terms]
+en = ["field strip", "field stripped", "field stripping", "disassembled", "disassembly", "takedown", "take down", "exploded view", "parts laid out", "stripped down", "strip down", "dismantled"]
+ru = ["неполная разборка", "полная разборка", "разборка", "разобранный", "разобранная", "разобранное", "разборке"]
+cs = ["rozložená", "rozložený", "rozebraná", "rozebraný", "rozebrání", "rozložení", "rozebrana"]
+pl = ["rozłożona", "rozłożony", "rozebrana", "rozbieranie", "rozbiórka", "rozłożenie"]
+de = ["zerlegt", "zerlegung", "zerlegen", "zerlegte", "auseinandergenommen", "explosionszeichnung", "demontiert"]
+fr = ["démontage", "démonté", "démontée", "vue éclatée", "désassemblé"]
+es = ["desarmado", "desarmada", "desmontaje", "desmontado", "despiece", "vista explosionada"]
+it = ["smontato", "smontaggio", "disassemblato", "esploso"]
+pt = ["desmontado", "desmontagem", "vista explodida"]
+zh = ["分解", "拆解", "爆炸图", "拆卸"]
+ja = ["分解", "ばらし", "分解図", "展開図"]
+ko = ["분해", "분해도"]
+uk = ["розбирання", "розібраний", "розібрана", "неповне розбирання"]
+

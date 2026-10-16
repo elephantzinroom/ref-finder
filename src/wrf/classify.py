@@ -142,6 +142,20 @@ GAME_REAL_PROMPTS = (
 )
 
 
+# Disassembled guns: mean of the "taken apart" prompts against the mean of "complete gun" prompts, 2-way softmax.
+DISASSEMBLED_PROMPTS = (
+    "a disassembled gun with its parts laid out",
+    "a field stripped rifle",
+    "gun parts on a table",
+)
+ASSEMBLED_PROMPTS = (
+    "a complete assembled firearm",
+    "a photo of a whole gun",
+    "a person holding a gun",
+    "a gun on a plain background",
+)
+
+
 def gun_prompts(gun: str) -> tuple[str, ...]:
     return (f"a photo of a real {gun} firearm",) + NEGATIVE_GUN_PROMPTS
 
@@ -166,6 +180,7 @@ class TextBank:
     fake: np.ndarray | None = None  # rows: FAKE_PROMPTS then REAL_PROMPTS
     n_fake: int = 0
     game: np.ndarray | None = None  # rows: mean game direction, mean real direction
+    disassembled: np.ndarray | None = None  # rows: mean taken-apart direction, mean complete-gun direction
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -198,6 +213,9 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_game = np.zeros(n)
     if bank.game is not None and n:
         p_game = softmax(s * image_feats @ bank.game.T)[:, 0]
+    p_disassembled = np.zeros(n)
+    if bank.disassembled is not None and n:
+        p_disassembled = softmax(s * image_feats @ bank.disassembled.T)[:, 0]
     p_oblique = np.zeros(n)
     if bank.oblique is not None and n:
         p_oblique = softmax(s * image_feats @ bank.oblique.T)[:, 1]
@@ -219,6 +237,7 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
             oblique=float(p_oblique[i]),
             fake=float(p_fake[i]),
             game=float(p_game[i]),
+            disassembled=float(p_disassembled[i]),
             collage=float(p_collage[i]),
             clutter=float(p_clutter[i]),
         )
@@ -275,6 +294,7 @@ def text_bank(gun: str) -> TextBank:
         fake=_encode_text(FAKE_PROMPTS + REAL_PROMPTS),
         n_fake=len(FAKE_PROMPTS),
         game=_mean_pair(GAME_PROMPTS, GAME_REAL_PROMPTS),
+        disassembled=_mean_pair(DISASSEMBLED_PROMPTS, ASSEMBLED_PROMPTS),
         layout=_encode_text(COLLAGE_PROMPTS + SINGLE_PROMPTS),
         n_collage=len(COLLAGE_PROMPTS),
         clutter=_encode_text(CLUTTER_PROMPTS),

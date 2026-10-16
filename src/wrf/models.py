@@ -35,6 +35,7 @@ class Scores:
     worn: float = 0.0
     unsafe: float = 0.0  # gore / injury / dead body / nudity (content filter)
     blood: float = 0.0  # blood splatter or stains (content filter, own narrower contrast)
+    disassembled: float = 0.0  # field strip / exploded / parts laid out (own board section)
     fake: float = 0.0  # airsoft / toy / replica / prop (image layer of the fake filter)
     game: float = 0.0  # video game screenshot / 3D render / promo art (image layer)
     oblique: float = 0.0  # 0 = flat straight-on profile, 1 = oblique/foreshortened view

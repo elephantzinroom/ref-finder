@@ -24,6 +24,7 @@ SECTION_LABELS = {
     "side": "Side profiles",
     "orthos": "Front, rear, top",
     "angles": "Other angles",
+    "disassembled": "Disassembled (field strip, parts laid out)",
     "closeups": "Close-ups",
     "wear": "Wear and finish",
     "diagrams": "Diagrams and manuals",

@@ -40,6 +40,7 @@ def fixture_scorer(fixtures_dir: Path | None = None):
                 oblique=clip.get("oblique", 0.0),
                 collage=clip.get("collage", 0.0),
                 fake=clip.get("fake", 0.0),
+                disassembled=clip.get("disassembled", 0.0),
                 clutter=clip.get("clutter", 0.0),
                 blur=blur,
                 blurry=blurry,

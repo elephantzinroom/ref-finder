@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import (blocklist, checks, dedupe, documents, download, expand, fakes, fullsize, games, guard, layout,
+from wrf import (blocklist, checks, dedupe, disassembled, documents, download, expand, fakes, fullsize, games, guard, layout,
                  museums, safety)
 from wrf import recover
 from wrf.config import SiteList
@@ -96,5 +96,7 @@ def expand_pass(
         winners = {id(r) for r in unique}
         fresh = [r for r in kept if id(r) in winners]
         older = [r for r in scored if id(r) in winners]
-    new = image_filters(score_fn(fresh, gun) if fresh else [], report, off)
+    scored_new = score_fn(fresh, gun) if fresh else []
+    disassembled.apply_text(scored_new)
+    new = image_filters(scored_new, report, off)
     return older + new + diagrams

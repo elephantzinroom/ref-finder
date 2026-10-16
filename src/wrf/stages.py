@@ -47,6 +47,7 @@ def expand_pass(
     out_dir: Path | None = None,
     effort=None,
     yandex=None,
+    extra_pdfs: list[str] | None = None,
     download_kwargs: dict | None = None,
     progress: Callable[[str], None] = lambda msg: None,
 ) -> list[ImageRecord]:
@@ -56,11 +57,11 @@ def expand_pass(
     scored, scored, and put through the same image filters. Counters on `report` add up.
     """
     pages = expand.choose_pages(board, sites, bl, **({"limit": effort.expand_pages} if effort else {}))
-    if not pages:
+    if not pages and not extra_pdfs:
         return scored
     progress(f"expanding {len(pages)} source pages")
-    pdf_urls: list[str] = []
-    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, **({"max_new": effort.max_new} if effort else {}))
+    pdf_urls: list[str] = list(extra_pdfs or [])  # PDFs linked from saved pages come first
+    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, **({"max_new": effort.max_new} if effort else {})) if pages else (0, [])
     cands = [c for c in blocklist.filter_candidates(fullsize.upgrade(museums.full_size(found)), bl)[0]
              if c.image_url not in known_urls]  # known bigger versions first (museums, full-size rules)
     kwargs = download_kwargs or {}
@@ -74,7 +75,7 @@ def expand_pass(
     diagrams: list[ImageRecord] = []
     if pdf_urls and out_dir is not None:
         progress(f"reading {min(len(pdf_urls), documents.MAX_PDFS)} PDF documents")
-        pdfs = documents.download_pdfs(pdf_urls, out_dir, **polite)
+        pdfs = documents.download_pdfs(pdf_urls, out_dir, limit=documents.MAX_SAVED_PDFS if extra_pdfs else documents.MAX_PDFS, **polite)
         report.pdfs = len(pdfs)
         for cand, path in documents.candidates_from(pdfs, images_dir):
             rec = ImageRecord(candidate=cand, path=path)

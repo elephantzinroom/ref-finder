@@ -12,6 +12,7 @@ from dotenv import dotenv_values
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SITES_FILE = PROJECT_ROOT / "config" / "sites.toml"
 ENV_FILE = PROJECT_ROOT / ".env"
+SAVED_PAGES_DIR = PROJECT_ROOT / "saved_pages"  # pages saved from the user's own browser (saved_pages.py), gitignored
 SETTINGS_FILE = PROJECT_ROOT / "settings.json"  # board size etc., local and gitignored
 CACHE_DIR = PROJECT_ROOT / "cache"
 OUTPUT_DIR = PROJECT_ROOT / "output"
@@ -36,9 +37,10 @@ SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)
 CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
 # Disassembled / field-stripped / parts laid out (CLIP mean-prompt 2-way, classify.DISASSEMBLED_PROMPTS). On 48 search
-# images for "field strip / disassembled parts" vs 48 for plain gun photos: AUC 0.915; at 0.8 it caught 38 of 48 and
-# took 1 of 48 plain photos. Text terms (disassembled.py) raise the score to this value.
-DISASSEMBLED_MIN = 0.8
+# images for "field strip / disassembled parts" vs 48 for plain gun photos: AUC 0.915; at 0.8 it caught 38 of 48 and took
+# 1 of 48 plain photos, at 0.9 27 of 48 and none. 0.8 filled the section with 257 accessory shots (magazines, cleaning
+# kits) on a 442-picture Swiss gallery, so the threshold is 0.9. Text terms (disassembled.py) raise the score to this value.
+DISASSEMBLED_MIN = 0.9
 WORN_MIN = 0.5  # "worn, scratched gun" probability
 # Angle sections (checked by eye on 92 real whole-gun images, see DECISIONS):
 STRAIGHT_MIN = 0.45  # side-profile probability needed for `side` (strict)

@@ -72,13 +72,26 @@ class DomainThrottle:
 
     def __init__(self, delay: float):
         self.delay = delay
+        self._overrides: dict[str, float] | None = None
         self._locks: dict[str, asyncio.Lock] = {}
         self._last: dict[str, float] = {}
+
+    def _delay_for(self, host: str) -> float:
+        """The run's delay, or a site's own Crawl-delay from regions.toml [host_delays] (when delays are on at all)."""
+        if not self.delay:
+            return 0.0
+        if self._overrides is None:
+            from wrf.origin import load_regions
+
+            self._overrides = {k.lower(): float(v) for k, v in load_regions().get("host_delays", {}).items()}
+        h = host.lower()
+        extra = max((v for k, v in self._overrides.items() if h == k or h.endswith("." + k)), default=0.0)
+        return max(self.delay, extra)
 
     async def wait(self, host: str) -> None:
         lock = self._locks.setdefault(host, asyncio.Lock())
         async with lock:
-            gap = self._last.get(host, float("-inf")) + self.delay - time.monotonic()
+            gap = self._last.get(host, float("-inf")) + self._delay_for(host) - time.monotonic()
             if gap > 0:
                 await asyncio.sleep(gap)
             self._last[host] = time.monotonic()

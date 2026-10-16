@@ -33,6 +33,7 @@ class RunReport:
     pdfs: int = 0  # linked PDF documents downloaded to <output>/documents
     diagram_pages: int = 0  # drawing pages rendered from them (section Diagrams and manuals)
     yandex_copies: int = 0  # unreachable images recovered from Yandex's cached copy
+    saved_pages: int = 0  # pages from the user's saved_pages folder / --page used for this run
     wayback: int = 0  # dead image links recovered from the Web Archive
     filters_off: list = field(default_factory=list)  # filters the user switched off for this run
     graphic_kept: int = 0  # graphic images kept on purpose (graphic filter off)

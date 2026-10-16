@@ -31,6 +31,11 @@ def build_parser() -> argparse.ArgumentParser:
         "Default: the choice saved in the window. Blurry images stay but rank last.",
     )
     parser.add_argument(
+        "--page", action="append", default=None, metavar="FILE",
+        help="a web page saved from your own browser (Ctrl+S, HTML only); its pictures and PDFs are used. "
+        "Pages in the saved_pages folder that name the gun are used automatically.",
+    )
+    parser.add_argument(
         "--video",
         action="store_true",
         help="optional: also mine video frames (needs the [video] extra and ffmpeg; "
@@ -132,6 +137,7 @@ def main(argv: list[str] | None = None) -> int:
             max_images=args.max,
             board_size=board_size,
             allow=allow,
+            saved_pages=args.page,
             score_fn=score_fn,
             extra_candidates=frames,
             progress=progress,

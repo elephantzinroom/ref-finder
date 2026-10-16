@@ -33,6 +33,7 @@ from wrf import (
     stages,
 )
 from wrf import origin as origin_lookup
+from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
@@ -134,6 +135,7 @@ def run(
     learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
     board_size: int | None = None,  # None/0: no limit; extra images go to <out>/extra/
     expand_pages: bool | None = None,  # None = on, except for the offline fixtures
+    saved_pages: list | None = None,  # files saved from the user's browser (--page); saved_pages/ is read too
     allow: Iterable[str] = (),  # filters switched off (filters.FILTERS): graphic, stock, blurry
     page_fetch=None,  # guard.Fetch for vetting learned domains (None: a polite real fetcher)
     progress: Callable[[str], None] = lambda msg: None,
@@ -173,6 +175,11 @@ def run(
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
+    saved = saved_pages_mod.load(gun, where, explicit=saved_pages) if getattr(provider, "name", "") != "fixtures" or saved_pages else []
+    if saved:
+        per_query.append(saved_pages_mod.candidates(saved))
+        report.saved_pages = len(saved)
+    saved_pdfs = [u for p in saved for u in p.pdfs]
     report.found = sum(len(lst) for lst in per_query)
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
@@ -261,7 +268,7 @@ def run(
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
             score_fn=score_fn, fetch=fetch_pages,
-            effort=eff, yandex=yandex, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
+            effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
         board = sort_records(scored, sites)
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())

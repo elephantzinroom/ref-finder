@@ -194,7 +194,7 @@ def test_every_new_region_has_engines_languages_and_forum_words():
         assert region["langs"] and region["engines"], name
         assert all(e["provider"] == "searxng" and e["engines"] and e["language"] for e in region["engines"]), name
         assert REGIONS["forum_terms"][region["langs"][0]], name  # forum-style detail words in that language
-        assert region["seeds"] == [] or name in ("bg", "it"), name  # no seed without a survey (bg: the user-picked museum)
+        assert region["seeds"] == [] or name in ("bg", "it", "sr"), name  # no seed without a survey (bg: the user-picked museum)
 
 
 def test_country_region_maps_to_existing_regions_and_each_code_once():
@@ -219,7 +219,8 @@ def test_home_country_region_always_gets_a_share_then_the_bloc_split_as_before()
     assert sum(got.values()) == sum(base.values()) == 12
     q = regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 12, REGIONS)
     bal = [x for x in q if x.region == "sr"]
-    assert bal[0].kind == "local" and bal[0].language == "sr"
+    assert bal[0].kind == "seed" and bal[0].language == "sr"  # the home region searches its best seed first
+    assert any(x.kind == "local" and x.language == "sr" for x in bal)
     assert any(x.kind == "forum" and x.text.endswith("fotografije detalji") for x in
                regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 40, REGIONS) if x.region == "sr")
 

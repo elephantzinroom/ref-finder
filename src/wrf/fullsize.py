@@ -17,7 +17,7 @@ from wrf.origin import load_regions
 
 # link text that means "the bigger version" (lower-case, whole text of the link)
 FULL_TEXT = re.compile(
-    r"^\s*(?:full[- ]?size(?:\s*\(.*\))?|original(?:\s+size)?|download|zoom|enlarge|view full(?: size)?|"
+    r"^\s*(?:full[- ]?size(?:\s*\(.*\))?|vollformat(?:\s*\(.*\))?|full format|original(?:\s+size)?|download|zoom|enlarge|view full(?: size)?|"
     r"vollbild|originalgr(?:ö|o|oe)sse|gr(?:ö|o|oe)sseres bild|vergr(?:ö|o|oe)(?:ß|ss)ern|plein [ée]cran|"
     r"agrandir|taille r[ée]elle|полный размер|оригинал|увеличить|скачать|plná velikost|plna velikost|"
     r"originál|zvětšit|pełny rozmiar|oryginał|powiększ|大图|原图|原始大小|查看大图|"

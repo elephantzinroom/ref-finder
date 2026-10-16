@@ -201,6 +201,11 @@ def plan(
         for r, _ in shares
     }
     slots = allocate(left, shares)
+    if home in slots and slots[home] < 2 <= left:  # the home region gets its seed AND its local-engine query
+        donor = max((r for r in slots if r != home), key=lambda r: slots[r], default=None)
+        if donor and slots[donor] > 1:
+            slots[donor] -= 1
+            slots[home] += 1
     chosen: dict[str, list[Query]] = {r: cands[r][: slots[r]] for r, _ in shares}
     # slots a region cannot fill (few seeds/engines) go to regions that still have candidates
     spare = sum(slots[r] - len(chosen[r]) for r, _ in shares)

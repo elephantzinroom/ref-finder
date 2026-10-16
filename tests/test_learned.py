@@ -144,7 +144,7 @@ def test_save_and_load_round_trip_and_bad_files(tmp_path):
 def test_learned_domains_follow_the_seeds_and_never_duplicate_them():
     origin = Origin("g", "eastern", labels={"ru": "АК-74"})
     suggested = {"ru": ["osob.store", "newshop.ru", "other.ru"]}  # osob.store is already a seed
-    q = regions.plan("AK-74", origin, SiteList(), 40, REGIONS, learned=suggested)
+    q = regions.plan("AK-74", origin, SiteList(), 80, REGIONS, learned=suggested)
     ru = [x for x in q if x.region == "ru"]
     kinds = [x.kind for x in ru]
     assert kinds.index("learned") > max(i for i, k in enumerate(kinds) if k == "seed")

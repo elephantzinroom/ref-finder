@@ -34,6 +34,7 @@ seeds = [
   { domain = "swc.site", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): weapon photo gallery, index median 2004 px" },
   { domain = "waralbum.ru", verified = true, note = "user pick 2026-10-16 (T36): WWII photo archive, index median 1889 px, historic guns" },
   { domain = "kalashnikov.ru", verified = true, note = "user pick 2026-10-16 (T36): manufacturer: page expansion collects product photos" },
+  { domain = "forum.zemlyanka-v.ru", verified = true, note = "user pick 2026-10-16 (part 5): antique weapons collectors forum; low priority" },
 ]
 
 [regions.cz]
@@ -70,6 +71,7 @@ seeds = [
   { domain = "mareg.net", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): Dekowaffen and historic items; index median 1400 px" },
   { domain = "4komma5.de", verified = true, note = "user approval 2026-10-16 (NEXT_TASKS_2 section 19, T24 survey): Dekowaffen shop; index median 1600 px, plain backgrounds" },
   { domain = "spartanat.com", verified = true, note = "User pick (section 16): gun news/review site with photo galleries; index median 1240 px, 62% >= 1200 (n=146)" },
+  { domain = "waffenforum.ch", verified = true, note = "user pick 2026-10-16 (part 5): Swiss weapons forum, index 69 images, median 1312 px" },
 ]
 
 [regions.pl]
@@ -254,7 +256,11 @@ engines = [
 ]
 # Verified candidates are listed in docs/SOURCE_CANDIDATES.md part 5 (zastava-arms.rs, mod.gov.rs, muzej.mod.gov.rs ...)
 # and wait for the user's pick.
-seeds = []
+seeds = [
+  { domain = "mod.gov.rs", verified = true, note = "user pick 2026-10-16 (part 5): Serbian MoD photo archive, index median 2500 px, 98% >= 1200; reproduction with source credit" },
+  { domain = "muzej.mod.gov.rs", verified = true, note = "user pick 2026-10-16 (part 5): Military Museum Belgrade, index median 4160 px" },
+  { domain = "zastava-arms.rs", verified = true, note = "user pick 2026-10-16 (part 5): Zastava Arms, the maker; index median 1920 px" },
+]
 
 [regions.cau]
 langs = ["ka", "hy", "az", "ru", "en"]
@@ -572,6 +578,17 @@ verified = true
 note = "User pick (section 16): gun news/review site with photo galleries; Crawl-delay 10 s; index median 2000 px, 80% >= 1200 (n=139)"
 
 [[global_seeds]]
+domain = "armyrecognition.com"
+verified = true
+note = "user pick 2026-10-16 (part 5): defence news with big small-arms photos; index median 1920 px, 67% >= 1200"
+
+[[global_seeds]]
+domain = "iwi.us"
+verified = true
+also = ["iwi.net"]
+note = "user pick 2026-10-16 (part 5): IWI media kit (official, manufacturer): Tavor, Galil, Negev, Jericho, Masada; home source for the he region"
+
+[[global_seeds]]
 domain = "museum.wales"
 verified = true
 note = "Museum Wales collections online, ~1370 px"
@@ -609,6 +626,13 @@ note = "Museum Wales collections online, ~1370 px"
 "modernfirearms.net" = "(c) Maxim Popenker / modernfirearms.net, no open licence: personal reference"
 "gunsweek.com" = "(c) GUNSweek.com, no open licence: personal reference"
 "spartanat.com" = "(c) SPARTANAT, no open licence: personal reference"
+"mod.gov.rs" = "reproduction allowed with source credit (Serbian Ministry of Defence, see the page footer)"
+"zastava-arms.rs" = "(c) Zastava Arms, no open licence: personal reference"
+"waffenforum.ch" = "(c) the forum members, no open licence: personal reference"
+"forum.zemlyanka-v.ru" = "(c) the forum members, no open licence: personal reference"
+"armyrecognition.com" = "(c) Army Recognition, no open licence: personal reference"
+"iwi.us" = "(c) IWI, official press material: personal reference"
+"iwi.net" = "(c) IWI, official press material: personal reference"
 "dvidshub.net" = "public domain (US government work; see the page)"
 "waralbum.ru" = "no licence stated: personal reference"
 "kalashnikov.ru" = "(c) Kalashnikov Concern, no open licence: personal reference"
@@ -676,4 +700,14 @@ terms = [
   "guns without papers", "no papers gun", "нелегальное оружие", "оружие без документов", "оружие без лицензии",
   "waffen ohne waffenschein", "waffen ohne papiere", "nelegální zbraně", "zbraně bez průkazu", "broń bez pozwolenia",
 ]
+
+# Sites' own Crawl-delay (seconds between requests), also applied to their image downloads (T-18).
+[host_delays]
+"swisswaffen.com" = 2
+"modernfirearms.net" = 20
+"royalarmouries.org" = 20
+"forum.guns.ru" = 30
+"digitaltmuseum.org" = 5
+"digitaltmuseum.se" = 5
+"digitaltmuseum.no" = 5
 

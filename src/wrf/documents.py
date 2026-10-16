@@ -24,6 +24,7 @@ from wrf import config
 from wrf.models import Candidate
 
 MAX_PDFS = 3  # per run
+MAX_SAVED_PDFS = 8  # per run when the PDFs are linked from a page the user saved
 MAX_BYTES = 50 * 1024 * 1024
 MAX_PAGES = 40  # pages looked at per PDF
 MAX_RENDERED = 10  # drawing pages rendered per PDF

@@ -61,4 +61,4 @@ def test_score_features_reads_the_taken_apart_direction():
 def test_prompts_and_threshold_are_the_calibrated_ones():
     assert classify.DISASSEMBLED_PROMPTS[0] == "a disassembled gun with its parts laid out"
     assert "a field stripped rifle" in classify.DISASSEMBLED_PROMPTS and "gun parts on a table" in classify.DISASSEMBLED_PROMPTS
-    assert config.DISASSEMBLED_MIN == 0.8
+    assert config.DISASSEMBLED_MIN == 0.9

@@ -71,6 +71,36 @@ TERMS = {
                "telegram channels military history weapons photos"],
         "uk": ["t.me колекційна зброя"],
     },
+    "photographers": {
+        "en": ["military photographer portfolio weapons high resolution", "war photography gallery firearms photos",
+               "defense photographer gallery rifles pistols", "military photo archive small arms"],
+        "ru": ["военный фотограф портфолио оружие фото", "фотогалерея военная техника стрелковое оружие"],
+        "cs": ["vojenský fotograf galerie zbraně"], "de": ["Militärfotograf Galerie Waffen Bilder"],
+        "pl": ["fotograf wojskowy galeria broń zdjęcia"], "zh": ["军事摄影师 作品 枪械"],
+        "uk": ["військовий фотограф галерея зброя"], "fr": ["photographe militaire galerie armes"],
+    },
+    "manufacturers": {
+        "en": ["firearms manufacturer official product gallery press kit photos", "rifle manufacturer media kit high resolution images",
+               "pistol maker press room photos download"],
+        "de": ["Waffenhersteller Pressebereich Bilder Download", "Hersteller Gewehr Produktgalerie"],
+        "ru": ["производитель оружия пресс-центр фото галерея", "завод оружие каталог продукции фото"],
+        "cs": ["výrobce zbraní tiskové zprávy fotogalerie"], "pl": ["producent broni galeria produktów zdjęcia prasa"],
+        "it": ["produttore armi galleria foto stampa"], "fr": ["fabricant armes galerie photos presse"],
+        "zh": ["枪械 制造商 产品 图库"],
+    },
+    "artist_refs": {
+        "en": ["weapon reference photos for 3D artists", "gun reference library for artists photos", "firearms reference images artists free",
+               "gun reference photos concept artists collection", "weapon texture reference photos real guns"],
+        "ru": ["референсы оружия для 3D художников", "фото оружия референс для моделирования"],
+        "de": ["Waffen Referenzfotos für 3D Künstler"], "zh": ["枪械 参考图 3D 美术"],
+    },
+    "videos": {
+        "en": ["history documentary rifle", "disassembly field strip pistol", "forgotten weapons", "gunsmith disassembly video",
+               "firearms history documentary channel", "rare rifle review in detail"],
+        "ru": ["история оружия документальный", "неполная разборка видео оружие", "обзор оружия детально коллекционное"],
+        "de": ["Waffen Geschichte Dokumentation", "Zerlegen Waffe Video"], "cs": ["historie zbraní dokument", "rozebrání zbraně video"],
+        "pl": ["historia broni film dokumentalny", "rozbieranie broni film"],
+    },
     "vk": {
         "ru": ["vk.com охолощенное оружие фото", "vk.com ММГ фото", "vk.com коллекционное оружие фото",
                "vk.com оружие фото подробно", "vk.com неполная разборка фото", "vk.com клейма оружие"],
@@ -97,7 +127,33 @@ def searx(client: httpx.Client, q: str, category: str, lang: str) -> list[dict]:
         return []
 
 
+def search_videos() -> None:
+    """Channels behind video results (search metadata only; no video page is opened)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    client = httpx.Client(timeout=40, headers={"User-Agent": ds.UA})
+    chans: dict[str, dict] = defaultdict(lambda: {"videos": 0, "titles": [], "langs": set(), "urls": []})
+    for lang, terms in TERMS["videos"].items():
+        for term in terms:
+            results = searx(client, term, "videos", lang)
+            print(f"  {lang} {term!r}: {len(results)}")
+            for item in results:
+                who = (item.get("author") or "").strip() or ds.host(item.get("url") or "")
+                rec = chans[who]
+                rec["videos"] += 1
+                rec["langs"].add(lang)
+                if len(rec["titles"]) < 3:
+                    rec["titles"].append((item.get("title") or "")[:90])
+                if len(rec["urls"]) < 2:
+                    rec["urls"].append(item.get("url"))
+            time.sleep(2.0)
+    out = {k: {**v, "langs": sorted(v["langs"])} for k, v in chans.items()}
+    (OUT / "videos_channels.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(len(out), "channels")
+
+
 def search(topic: str) -> None:
+    if topic == "videos":
+        return search_videos()
     OUT.mkdir(parents=True, exist_ok=True)
     client = httpx.Client(timeout=40, headers={"User-Agent": ds.UA})
     found: dict[str, dict] = defaultdict(lambda: {"hits": 0, "langs": set(), "terms": set(), "urls": [],

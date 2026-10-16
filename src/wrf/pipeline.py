@@ -20,6 +20,7 @@ from wrf import (
     layout,
     originals,
     pur,
+    learned,
     regions,
     safety,
 )
@@ -57,6 +58,8 @@ class RunReport:
     blocked_text: int = 0  # airsoft/replica/toy/prop by title, URL or domain (never downloaded)
     fake_image: int = 0  # airsoft/toy look, dropped by the image layer
     capped_mainstream: int = 0  # mainstream-group images removed to keep it at <= 5% of the board
+    learned_queries: int = 0  # queries aimed at domains learned from earlier runs (T15)
+    learned_domains: int = 0  # domains remembered after this run
     sections: dict[str, int] = field(default_factory=dict)
     section_sizes: dict[str, tuple[int, int, int]] = field(default_factory=dict)  # min, median, max long side
     pur_path: Path | None = None  # PureRef board, if it could be written
@@ -106,6 +109,7 @@ def gather(
         for cand in provider.search(q.text, site=q.site, **kwargs):
             if cand.image_url not in seen:
                 seen.add(cand.image_url)
+                cand.region = q.region  # remembered for learning (T15)
                 fresh.append(cand)
         per_query.append(fresh)
     return per_query
@@ -140,6 +144,7 @@ def run(
     download_kwargs: dict | None = None,
     upgrade_originals: bool | None = None,  # None = on, except for the offline fixtures
     extra_candidates: list[Candidate] | None = None,  # e.g. video frames (optional module)
+    learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
     sites = sites if sites is not None else config.load_sites()
@@ -151,7 +156,17 @@ def run(
     report = RunReport(gun=gun, out_dir=out_dir)
 
     where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
-    queries = regions.plan(gun, where, sites, config.MAX_QUERIES)
+    regions_data = origin_lookup.load_regions()
+    store_path = learned_path
+    if store_path is None and getattr(provider, "name", "") != "fixtures":
+        store_path = (cache_dir or config.CACHE_DIR) / "learned_sites.json"
+    store = learned.load(store_path) if store_path else {}
+    seeds = learned.all_seeds(regions_data)
+    queries = regions.plan(
+        gun, where, sites, config.MAX_QUERIES, regions_data,
+        learned=learned.suggestions(store, sites, seeds),
+    )
+    report.learned_queries = sum(1 for q in queries if q.kind == "learned")
     report.queries = len(queries)
     report.bloc, report.origin_source = where.bloc, where.source
     report.queries_by_region = regions.summary(queries)
@@ -246,6 +261,14 @@ def run(
     }
 
     export.export_all(board, out_dir)
+
+    if store_path is not None:  # learn from this run: which domains gave good images
+        try:
+            store = learned.observe(store, [r for sec in board.values() for r in sec], sites, seeds)
+            learned.save(store, store_path)
+            report.learned_domains = sum(len(d) for d in store.values())
+        except OSError:
+            pass  # a read-only cache must never break a run
 
     progress("writing PureRef board")
     pur_file = out_dir / f"{export.slugify(gun)}.pur"

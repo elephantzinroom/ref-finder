@@ -59,13 +59,18 @@ def local_name(gun: str, region: dict, origin: Origin | None) -> str:
 
 
 def region_candidates(
-    name: str, region_name: str, region: dict, gun: str, origin: Origin | None
+    name: str,
+    region_name: str,
+    region: dict,
+    gun: str,
+    origin: Origin | None,
+    learned: list[str] | None = None,
 ) -> list[Query]:
     """All queries a region could run, best first.
 
     The first regional engine searched by the local name comes first (it is what finds the
-    region's own web, e.g. Yandex for ru), then the verified seed sites, then any further
-    engine variants.
+    region's own web, e.g. Yandex for ru), then the verified seed sites, then domains learned
+    from earlier runs (T15, never duplicating a seed), then any further engine variants.
     """
     text = local_name(gun, region, origin)
     lang = region["langs"][0] if region.get("langs") else None
@@ -78,7 +83,13 @@ def region_candidates(
         for s in region.get("seeds", [])
         if s.get("verified")
     ]
-    return local[:1] + seeds + local[1:]
+    seed_domains = {s.site for s in seeds}
+    picked = [
+        Query(text, site=d, language=lang, region=region_name, kind="learned")
+        for d in (learned or [])
+        if d not in seed_domains
+    ]
+    return local[:1] + seeds + picked + local[1:]
 
 
 def plan(
@@ -87,6 +98,7 @@ def plan(
     sites: SiteList,
     budget: int = config.MAX_QUERIES,
     regions: dict | None = None,
+    learned: dict[str, list[str]] | None = None,
 ) -> list[Query]:
     """Build the query list for one run; never longer than `budget` (at least 1)."""
     regions = regions if regions is not None else load_regions()
@@ -111,7 +123,8 @@ def plan(
         or regions.get("routing", {}).get("both", [])
     shares = [(r, s) for r, s in shares if r in regions.get("regions", {})]
     cands = {
-        r: region_candidates(r, r, regions["regions"][r], gun, origin) for r, _ in shares
+        r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r))
+        for r, _ in shares
     }
     slots = allocate(left, shares)
     chosen: dict[str, list[Query]] = {r: cands[r][: slots[r]] for r, _ in shares}

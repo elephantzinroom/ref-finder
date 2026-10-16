@@ -118,6 +118,8 @@ airsoft_domains = [
   "airsoftatlanta.com", "popularairsoft.com", "airsoft.com", "airsoftzone.com",
   "cybergun.com", "specna-arms.com", "krytac.com", "gunfire.com", "tokyomarui.co.jp",
   "kjworks.com", "airgundepot.com",
+  # found by the T24 survey: pneumatics/airsoft shops that also list deactivated guns
+  "pnevmat24.ru", "superpnevmat.ru",
 ]
 # Any domain label starting with one of these is blocked (airsoftmegastore, softair-shop, ...).
 airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strikball"]

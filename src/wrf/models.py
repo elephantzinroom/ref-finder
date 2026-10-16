@@ -18,6 +18,7 @@ class Candidate:
     source: str  # provider name
     timestamp: float | None = None  # seconds into the video, for frames (page_url = the video)
     title: str = ""  # the result's title, used by the text filters
+    region: str = ""  # region of the planner query that found it ("" = a global query)
 
 
 @dataclass

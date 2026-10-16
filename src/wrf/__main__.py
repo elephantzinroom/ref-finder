@@ -71,6 +71,8 @@ def print_report(r: RunReport) -> None:
           f" | removed by content filter: {r.unsafe} | collages/text: {r.collages}")
     print(f"  blocked: stock/watermark {r.blocked_stock} | airsoft/replica by text {r.blocked_text},"
           f" by image {r.fake_image} | mainstream capped: {r.capped_mainstream}")
+    if r.learned_queries or r.learned_domains:
+        print(f"  learned sites: {r.learned_queries} queried this run, {r.learned_domains} remembered")
     if r.upgrade_tried:
         print(f"  full-size originals from source pages: {r.upgraded} of {r.upgrade_tried} usable")
     print("  sections: " + ", ".join(f"{k} {v}" for k, v in r.sections.items()))

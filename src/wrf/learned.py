@@ -1,0 +1,142 @@
+"""Learned sites (T15): remember which domains gave good images, per region, and use them.
+
+After each run, every domain that put images on the board gets a score for the region whose
+query found it. Next time a region searches, its best-scoring learned domains are queried like
+seeds. Scores decay every run so stale domains fade out; seeds are never stored or removed.
+Stored locally only (cache/learned_sites.json); nothing is sent anywhere.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from wrf import blocklist
+from wrf.config import SiteList
+from wrf.models import Candidate, ImageRecord
+from wrf.sites import is_mainstream, normalise
+
+VERSION = 1
+DECAY = 0.9  # every stored score is multiplied by this on each run
+BLEND = 0.5  # weight of the new observation when a domain was already known
+CONFIDENCE = 0.6  # n kept images -> confidence 1 - CONFIDENCE**n (1 image = 0.4, 3 = 0.78)
+DROP_BELOW = 0.05  # entries that decayed below this are forgotten
+USE_MIN = 0.38  # needed before a learned domain is queried: one image never (unless ~perfect),
+#                 two decent ones (mean >= 0.6) yes, three modest ones (mean >= 0.5) yes
+PER_REGION = 3  # at most this many learned domains per region
+
+# Platforms and aggregators are results, never "sources" worth a query of their own.
+NOT_SOURCES = (
+    "youtube.com", "youtu.be", "facebook.com", "instagram.com", "vk.com", "ok.ru", "twitter.com", "x.com",
+    "tiktok.com", "t.me", "tumblr.com", "google.com", "bing.com", "yandex.ru", "yandex.com", "dzen.ru",
+    "livejournal.com", "quora.com", "linkedin.com", "ebay.com", "amazon.com", "aliexpress.com",
+)
+
+_TLD_REGION = {
+    **dict.fromkeys(("ru", "su", "by", "ua", "kz", "xn--p1ai"), "ru"),
+    **dict.fromkeys(("cz", "sk"), "cz"),
+    "pl": "pl",
+    **dict.fromkeys(("de", "at", "ch", "li"), "dach"),
+}
+
+
+def region_from_domain(domain: str) -> str:
+    """Fallback region for results found by a global query: by country domain, else 'us'."""
+    tld = domain.lower().rsplit(".", 1)[-1]
+    return _TLD_REGION.get(tld, "us")
+
+
+def region_of(candidate: Candidate) -> str:
+    return candidate.region or region_from_domain(candidate.domain)
+
+
+def load(path: Path) -> dict[str, dict[str, dict]]:
+    """{region: {domain: {"score": float, "runs": int}}}; missing or broken file -> empty."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        regions = data.get("regions", {})
+        return {
+            r: {d: {"score": float(v["score"]), "runs": int(v.get("runs", 1))} for d, v in doms.items()}
+            for r, doms in regions.items()
+        }
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
+def save(store: dict[str, dict[str, dict]], path: Path) -> None:
+    payload = {"version": VERSION, "regions": store}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+
+
+def eligible(domain: str, sites: SiteList, seeds: set[str], bl: blocklist.Blocklist | None = None) -> bool:
+    """Only domains that are not already known, not mainstream, and not blocked are learned."""
+    d = normalise(domain)
+    if not d or "." not in d:
+        return False
+    if any(d == s or d.endswith("." + s) for s in seeds):
+        return False
+    if any(d == s.domain or d.endswith("." + s.domain) for s in sites.sites):
+        return False
+    if is_mainstream(d, sites):
+        return False
+    if any(d == p or d.endswith("." + p) for p in NOT_SOURCES):
+        return False
+    probe = Candidate("", f"https://{d}/", d, None, None, "learn")
+    return blocklist.check(probe, bl) is None
+
+
+def observe(
+    store: dict[str, dict[str, dict]],
+    placed: list[ImageRecord],
+    sites: SiteList,
+    seeds: set[str] = frozenset(),
+) -> dict[str, dict[str, dict]]:
+    """Return the store after one run: decay everything, then fold in this run's domains."""
+    out = {
+        r: {d: {"score": v["score"] * DECAY, "runs": v["runs"]} for d, v in doms.items()}
+        for r, doms in store.items()
+    }
+    seen: dict[tuple[str, str], list[float]] = {}
+    for rec in placed:
+        if rec.placement is None:
+            continue
+        domain = normalise(rec.candidate.domain)
+        if not eligible(domain, sites, set(seeds)):
+            continue
+        seen.setdefault((region_of(rec.candidate), domain), []).append(rec.placement.score)
+    for (region, domain), scores in seen.items():
+        value = (sum(scores) / len(scores)) * (1.0 - CONFIDENCE ** len(scores))
+        entry = out.setdefault(region, {}).get(domain)
+        if entry is None:
+            out[region][domain] = {"score": value, "runs": 1}
+        else:
+            entry["score"] = (1.0 - BLEND) * entry["score"] + BLEND * value
+            entry["runs"] += 1
+    return {
+        r: {d: {"score": round(v["score"], 4), "runs": v["runs"]} for d, v in doms.items()
+            if v["score"] >= DROP_BELOW}
+        for r, doms in out.items()
+        if any(v["score"] >= DROP_BELOW for v in doms.values())
+    }
+
+
+def suggestions(
+    store: dict[str, dict[str, dict]], sites: SiteList, seeds: set[str] = frozenset()
+) -> dict[str, list[str]]:
+    """{region: best learned domains, highest score first}; only those at or above USE_MIN."""
+    out: dict[str, list[str]] = {}
+    for region, doms in store.items():
+        ranked = sorted(
+            ((v["score"], d) for d, v in doms.items() if v["score"] >= USE_MIN),
+            key=lambda t: (-t[0], t[1]),
+        )
+        picked = [d for _, d in ranked if eligible(d, sites, set(seeds))][:PER_REGION]
+        if picked:
+            out[region] = picked
+    return out
+
+
+def all_seeds(regions: dict) -> set[str]:
+    return {s["domain"] for r in regions.get("regions", {}).values() for s in r.get("seeds", [])}
+

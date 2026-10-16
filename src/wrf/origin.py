@@ -111,9 +111,13 @@ class Table:
                         self.by_token.setdefault(tok, set()).add(i)
 
     @staticmethod
-    def _quality(entry: dict, rank: int) -> tuple:
-        # label before alias; entries that carry an origin; more names = better documented
-        return (-rank, 1 if entry.get("c") else 0, len(entry.get("n", [])))
+    def _quality(entry: dict, rank: int, gram: str = "") -> tuple:
+        # label before alias; then the entry whose own label is closest to the words typed (an exact
+        # model beats a family that merely lists the name as an alias: AK-74 must not take AK-47's
+        # names); entries that carry an origin; more names = better documented
+        names = entry.get("n", [])
+        close = SequenceMatcher(None, gram, normalise(names[0])).ratio() if gram and names else 0.0
+        return (-rank, round(close, 3), 1 if entry.get("c") else 0, len(names))
 
     def find(self, query: str) -> dict | None:
         tokens = normalise(query).split()
@@ -121,14 +125,15 @@ class Table:
             return None
         # 1) the longest run of query words that is a known name (anywhere in the query)
         for size in range(min(len(tokens), MAX_NGRAM), 0, -1):
-            hits: list[tuple[int, int]] = []
+            hits: list[tuple[int, int, str]] = []
             for start in range(len(tokens) - size + 1):
                 gram = tokens[start:start + size]
                 if size == 1 and (len(gram[0]) < 3 or gram[0] in GENERIC or gram[0].isdigit()):
                     continue
-                hits += self.by_name.get(" ".join(gram), [])
+                key = " ".join(gram)
+                hits += [(i, r, key) for i, r in self.by_name.get(key, [])]
             if hits:
-                idx, rank = max(hits, key=lambda h: self._quality(self.entries[h[0]], h[1]))
+                idx, _, _ = max(hits, key=lambda h: self._quality(self.entries[h[0]], h[1], h[2]))
                 return self.entries[idx]
         # 2) approximate: only entries sharing a meaningful word with the query
         pool: set[int] = set()

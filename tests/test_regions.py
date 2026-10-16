@@ -126,7 +126,7 @@ def test_remaining_user_sites_only_when_budget_is_left():
     small = regions.plan("X", origin("both"), sites, 4, REGIONS)
     assert "b.example" not in {x.site for x in small}
     # a huge budget runs out of regional candidates first, so the medium/low sites get in
-    big = regions.plan("X", origin("both"), sites, 60, REGIONS)
+    big = regions.plan("X", origin("both"), sites, 200, REGIONS)
     assert {"b.example", "c.example"} <= {x.site for x in big}
     assert [x.site for x in big if x.site in ("b.example", "c.example")] == ["b.example", "c.example"]
 
@@ -141,7 +141,7 @@ def test_high_sites_are_limited_so_regions_still_get_budget():
 def test_summary_counts_global_and_regional():
     q = regions.plan("AK-74", origin("eastern"), TWO_HIGH, 12, REGIONS)
     by = regions.summary(q)
-    assert by["global"] == 1 + 2 + 3 + 1 and sum(by.values()) == len(q)
+    assert by["global"] == 1 + 2 + 3 + 2 and sum(by.values()) == len(q)
 
 
 def test_engines_named_in_regions_exist_in_the_searxng_settings():
@@ -193,7 +193,7 @@ def test_every_new_region_has_engines_languages_and_forum_words():
         assert region["langs"] and region["engines"], name
         assert all(e["provider"] == "searxng" and e["engines"] and e["language"] for e in region["engines"]), name
         assert REGIONS["forum_terms"][region["langs"][0]], name  # forum-style detail words in that language
-        assert region["seeds"] == [], name  # no seed without a survey (docs/SOURCE_CANDIDATES.md)
+        assert region["seeds"] == [] or name == "bg", name  # no seed without a survey (bg: the user-picked museum)
 
 
 def test_country_region_maps_to_existing_regions_and_each_code_once():
@@ -244,7 +244,9 @@ def test_local_name_uses_the_first_language_the_table_knows():
 
 def test_digitaltmuseum_is_a_verified_global_seed_queried_after_the_detail_queries():
     seeds = REGIONS["global_seeds"]
-    assert [s["domain"] for s in seeds] == ["digitaltmuseum.org"] and seeds[0]["verified"] is True
+    assert [s["domain"] for s in seeds][:2] == ["digitaltmuseum.org", "museum-digital.de"] and all(s["verified"] for s in seeds)
+    assert {"sammlung.wienmuseum.at", "collections.royalarmouries.org", "metmuseum.org", "nramuseum.org",
+            "museum.wales"} <= {s["domain"] for s in seeds}
     q = regions.plan("Luger P08", origin("western"), TWO_HIGH, 12, REGIONS)
     museum = [x for x in q if x.site == "digitaltmuseum.org"]
     assert len(museum) == 1 and museum[0].kind == "seed" and museum[0].region == "" and museum[0].text == "Luger P08"

@@ -29,6 +29,9 @@ seeds = [
   { domain = "artemida-hunter.ru", verified = true, note = "Moscow, written-off deactivated revolvers/pistols, median 4273 px" },
   { domain = "rosalon.ru", verified = true, note = "Written-off deactivated SO-PM pistols, median 2560 px" },
   { domain = "forum.guns.ru", verified = true, note = "Forum: owners' detail photos of real and deactivated guns, median 4096 px" },
+  { domain = "museum-arms.ru", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Tula State Arms Museum" },
+  { domain = "moscowarmsmuseum.ru", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Museum of Arms, Moscow" },
+  { domain = "swc.site", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): weapon photo gallery, index median 2004 px" },
 ]
 
 [regions.cz]
@@ -39,6 +42,9 @@ engines = [
 ]
 seeds = [
   { domain = "sberatelskezbrane.cz", verified = true, note = "Collector weapons, median 1600 px" },
+  { domain = "muzeumcl.cz", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): firearms from the VMG collection" },
+  { domain = "muzeumtr.cz", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Muzeum Vysociny, 4608 px photos" },
+  { domain = "muzeumzbrani.sk", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Slovak weapons museum, index median 2560 px" },
 ]
 # more candidates (starezbrane.cz, afg-defense.eu, livebid.cz): docs/SOURCE_CANDIDATES.md
 
@@ -63,6 +69,8 @@ engines = [
 ]
 seeds = [
   { domain = "okop.com.pl", verified = true, note = "Collector militaria and deactivated guns, 1255-1885 px, plain backgrounds" },
+  { domain = "muzeumwp.pl", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Polish Army Museum" },
+  { domain = "muzeum.miejskie.wroclaw.pl", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Militaria, index median 2560 px" },
 ]
 
 [regions.us]
@@ -74,6 +82,7 @@ engines = [
 seeds = [
   { domain = "rockislandauction.com", verified = true, note = "Auction, high-res used guns" },
   { domain = "militariazone.com", verified = true, note = "UK, deactivated WW2 guns, median 1334 px (English-language region)" },
+  { domain = "mchistorical.org", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): Old Lighthouse Museum antique firearms, 2500 px, plain backgrounds" },
 ]
 
 
@@ -112,7 +121,9 @@ engines = [
   { provider = "searxng", engines = "yandex images", language = "bg" },
   { provider = "searxng", engines = "google images,startpage images", language = "bg" },
 ]
-seeds = []
+seeds = [
+  { domain = "militarymuseum.bg", verified = true, note = "low priority (user pick 2026-10-16, exhibition/museum pages): National Museum of Military History, Sofia" },
+]
 
 [regions.hu]
 langs = ["hu", "en"]
@@ -472,10 +483,59 @@ verified = true
 also = ["digitaltmuseum.se", "digitaltmuseum.no", "dimu.org"]  # sister domains: never learned, never blocked
 note = "Swedish and Norwegian museums (Armemuseum, Forsvarshistorisk museum ...): several photos per object, full-size CC BY downloads"
 
+[[global_seeds]]
+domain = "museum-digital.de"
+verified = true
+also = ["museum-digital.org"]
+note = "Federated German museum platform (Waffen und Militaria collections); object pages 2900+ px, licence per object (CC BY-NC-SA / CC BY seen)"
+
+[[global_seeds]]
+domain = "sammlung.wienmuseum.at"
+verified = true
+note = "Wien Museum online collection, _full.jpg up to 3500x5922, CC BY 4.0 / CC0; mostly historic arms"
+
+[[global_seeds]]
+domain = "collections.royalarmouries.org"
+verified = true
+also = ["royalarmouries.org"]
+note = "Royal Armouries (national firearms collection), 1300 px, 19-29 photos per page, (c) Royal Armouries; www asks Crawl-delay 20 s, which is honoured"
+
+[[global_seeds]]
+domain = "metmuseum.org"
+verified = true
+note = "Arms and Armor, Open Access objects are CC0, index median 4000 px; answers HTTP 429 when asked too fast, so requests back off"
+
+[[global_seeds]]
+domain = "nramuseum.org"
+verified = true
+note = "NRA National Firearms Museum, ~1250 px, (c) NRA"
+
+[[global_seeds]]
+domain = "museum.wales"
+verified = true
+note = "Museum Wales collections online, ~1370 px"
+
 # Open licences, shown in sources.csv (domain or any subdomain). Check the object page for exceptions.
 [licenses]
 "digitaltmuseum.org" = "CC BY 4.0 (most objects; see the object page)"
 "digitaltmuseum.se" = "CC BY 4.0 (most objects; see the object page)"
 "digitaltmuseum.no" = "CC BY 4.0 (most objects; see the object page)"
 "ems.dimu.org" = "CC BY 4.0 (most objects; see the object page)"
+"museum-digital.de" = "CC BY-NC-SA or CC BY, set per object (see the object page)"
+"museum-digital.org" = "CC BY-NC-SA or CC BY, set per object (see the object page)"
+"wienmuseum.at" = "CC BY 4.0 or CC0 (see the object page)"
+"metmuseum.org" = "CC0 for Open Access objects (see the object page)"
+"royalarmouries.org" = "(c) Royal Armouries, no open licence: personal reference"
+"nramuseum.org" = "(c) NRA Museums, no open licence: personal reference"
+"museum.wales" = "(c) Amgueddfa Cymru - Museum Wales, no open licence stated: personal reference"
+"museum-arms.ru" = "(c) Tula State Arms Museum, no open licence stated: personal reference"
+"moscowarmsmuseum.ru" = "(c) Museum of Arms Moscow, no open licence stated: personal reference"
+"swc.site" = "no licence stated: personal reference"
+"mchistorical.org" = "(c) Michigan City Historical Society, no open licence stated: personal reference"
+"militarymuseum.bg" = "(c) National Museum of Military History Sofia, no open licence stated: personal reference"
+"muzeumwp.pl" = "(c) Polish Army Museum, no open licence stated: personal reference"
+"muzeum.miejskie.wroclaw.pl" = "(c) Muzeum Miejskie Wroclawia, no open licence stated: personal reference"
+"muzeumcl.cz" = "(c) Muzeum Ceska Lipa, no open licence stated: personal reference"
+"muzeumtr.cz" = "(c) Muzeum Vysociny Trebic, no open licence stated: personal reference"
+"muzeumzbrani.sk" = "(c) Muzeum zbrani, no open licence stated: personal reference"
 

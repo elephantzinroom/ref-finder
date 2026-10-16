@@ -25,7 +25,7 @@ from wrf.models import Candidate
 PAGE_BYTES = 400 * 1024  # default cap per page
 GAME_HITS = 2  # game / render words in the title, description and headings (one stray "3D models" is fine)
 BODY_HITS = 3  # airsoft words in the page body (outside title/description/headings) that trip it
-MAX_CRAWL_DELAY = 10.0  # seconds; longer Crawl-delay values are shortened to this
+MAX_CRAWL_DELAY = 30.0  # seconds; longer Crawl-delay values are shortened to this (Royal Armouries asks 20)
 DISALLOWED = object()  # fetch result: robots.txt forbids the page (we then trust the image text only)
 
 Fetch = Callable[[str], "str | object | None"]
@@ -109,6 +109,8 @@ class PageFetcher:
         self.delay, self.max_bytes = delay, max_bytes
         self._last: dict[str, float] = {}
         self._robots: dict[str, RobotFileParser | None] = {}
+        self._slowed: set[str] = set()  # hosts that answered 429 once (we waited and retried)
+        self._cooling: set[str] = set()  # hosts that answered 429 twice: no more requests this run
         self._crawl: dict[str, float] = {}  # host -> Crawl-delay from its robots.txt (seconds)
         self._client = httpx.Client(
             headers={"User-Agent": config.USER_AGENT},
@@ -146,9 +148,22 @@ class PageFetcher:
             return None
         if not self._allowed(url):
             return DISALLOWED
+        host = urlparse(url).netloc
+        if host in self._cooling:
+            return None  # this host already told us to slow down twice in this run
         try:
-            self._wait(urlparse(url).netloc)
+            self._wait(host)
             with self._client.stream("GET", url) as r:
+                if r.status_code == 429:  # asked to slow down: wait (Retry-After, max 30 s), retry once, then stop
+                    wait = min(MAX_CRAWL_DELAY, float(r.headers.get("retry-after", "") or 0) or 10.0)
+                    r.close()
+                    if host in self._slowed or not self.delay:
+                        self._cooling.add(host)
+                        return None
+                    self._slowed.add(host)
+                    time.sleep(wait)
+                    self._crawl[host] = max(self._crawl.get(host, 0.0), wait)
+                    return self(url)
                 if r.status_code >= 400 or "html" not in r.headers.get("content-type", "html").lower():
                     return None
                 body = bytearray()

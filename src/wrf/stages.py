@@ -69,7 +69,8 @@ def expand_pass(
     if not kept:
         return scored
     unique, dup_map = dedupe.collapse(
-        scored + kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites)
+        scored + kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites),
+        is_open=lambda r: museums.is_open(r.candidate),
     )
     report.duplicates += len(dup_map)
     winners = {id(r) for r in unique}

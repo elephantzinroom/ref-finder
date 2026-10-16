@@ -215,7 +215,8 @@ def run(
     progress("removing duplicates")
     # a mainstream copy (Pinterest ...) always loses against the same picture from another site
     unique, dup_map = dedupe.collapse(
-        kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites)
+        kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites),
+        is_open=lambda r: museums.is_open(r.candidate),
     )
     report.duplicates = len(dup_map)
 

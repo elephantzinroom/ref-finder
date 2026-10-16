@@ -143,7 +143,15 @@ async def _fetch_one(
             raise ValueError(f"unsupported URL scheme {scheme!r}")
         async with sem:
             await throttle.wait(urlparse(url).hostname or "")
-            return FetchResult(cand, path=await _fetch_http(client, url, cache_dir, max_bytes))
+            try:
+                return FetchResult(cand, path=await _fetch_http(client, url, cache_dir, max_bytes))
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code != 429:
+                    raise
+                # too many requests: wait as long as the site says (max 30 s) and try once more
+                wait = min(30.0, float(exc.response.headers.get("retry-after", "") or 0) or 5.0)
+                await asyncio.sleep(wait if throttle.delay else 0)
+                return FetchResult(cand, path=await _fetch_http(client, url, cache_dir, max_bytes))
     except Exception as exc:  # one bad image must never stop the run
         return FetchResult(cand, error=f"{type(exc).__name__}: {exc}")
 

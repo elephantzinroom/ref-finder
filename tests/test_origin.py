@@ -282,3 +282,31 @@ def test_builder_picks_variant_labels_and_overrides_old_iso_codes():
     serbia_montenegro = {"claims": {"P297": [{"mainsnak": {"datavalue": {"value": "CS"}}}]}}
     assert b.country_code(serbia_montenegro, "Q37024") == "YU"
     assert b.country_code(serbia_montenegro, "Q33946") == "CS"  # Czechoslovakia keeps CS
+
+
+# ---- exact model beats family (close pairs) -------------------------------------------------------
+
+def test_exact_model_beats_a_family_that_lists_the_name_as_an_alias():
+    family = entry("Q1", ["AK-47", "АК-47", "AK 47", "AK-74", "AKM", "Kalashnikov", "AK", "Автомат Калашникова"],
+                   c=["SU"], l={"ru": "АК-47"})
+    exact = entry("Q2", ["AKS-74", "AK-74"], c=["SU"], l={"ru": "АКС-74"})
+    got = tiny(family, exact).find("AK-74")
+    assert got["q"] == "Q2"  # more names must not win over the closer label
+    assert tiny(family, exact).find("AK-47")["q"] == "Q1"
+    # a real label match still beats any alias match
+    label = entry("Q3", ["AK-74", "АК-74"], c=["SU"], l={"ru": "АК-74"})
+    assert tiny(family, exact, label).find("AK-74")["q"] == "Q3"
+
+
+@pytest.mark.parametrize("query, expected_label", [
+    ("AKM", "AKM"), ("AK-47", "AK-47"), ("vz. 58", "vz. 58"), ("vz. 61", "Škorpion vz. 61"),
+    ("Glock 17", "Glock 17"), ("Glock 19", "Glock 19"),
+])
+def test_close_pairs_resolve_to_their_own_entry_in_the_real_table(query, expected_label):
+    assert origin.bundled_table().find(query)["n"][0] == expected_label
+
+
+def test_ak74_does_not_take_ak47s_russian_name():
+    ru = origin.lookup("AK-74").labels.get("ru")
+    assert ru and ru != "АК-47"
+    assert origin.lookup("AK-47").labels["ru"] == "АК-47"

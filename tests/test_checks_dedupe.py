@@ -184,3 +184,15 @@ def test_chain_prefers_the_non_mainstream_copy_across_three(tmp_path):
     kept, report = dedupe.collapse([pin, shop_small, shop_mid], is_mainstream=lambda r: r.candidate.image_url.startswith("pin"))
     assert [r.candidate.image_url for r in kept] == ["shop_mid.png"]
     assert set(report) == {"pin.png", "shop_small.png"} and set(report.values()) == {"shop_mid.png"}
+
+
+def test_open_licence_copy_beats_a_bigger_closed_copy(tmp_path):
+    big_closed = _rec(tmp_path, "closed.png", (1800, 1200))
+    small_open = _rec(tmp_path, "open.png", (1300, 867))
+    is_open = lambda r: r.candidate.image_url.startswith("open")  # noqa: E731
+    kept, report = dedupe.collapse([big_closed, small_open], is_open=is_open)
+    assert [r.candidate.image_url for r in kept] == ["open.png"]
+    assert report == {"closed.png": "open.png"}
+    # a mainstream copy still loses first; open licence only decides between the others
+    kept, _ = dedupe.collapse([big_closed, small_open], is_mainstream=lambda r: r is small_open, is_open=is_open)
+    assert [r.candidate.image_url for r in kept] == ["closed.png"]

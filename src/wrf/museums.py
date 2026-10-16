@@ -46,6 +46,12 @@ def _licenses() -> dict[str, str]:
     return {k.lower(): v for k, v in load_regions().get("licenses", {}).items()}
 
 
+def is_open(cand: Candidate) -> bool:
+    """True when the source's licence is an open one (Creative Commons or public domain)."""
+    text = attribution(cand)[0].lower()
+    return text.startswith(("cc", "public domain"))
+
+
 def attribution(cand: Candidate) -> tuple[str, str]:
     """(licence text, credit) for sources.csv; ("", "") when the source has no known open licence."""
     hosts = {blocklist.host_of(cand.page_url), blocklist.host_of(cand.image_url), cand.domain.lower()} - {""}

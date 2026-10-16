@@ -98,6 +98,20 @@ def region_candidates(
     return local[:1] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[1:] + forum[1:]
 
 
+MAX_GLOBAL_SEEDS = 2  # museum seeds searched per run: the first one always, the others rotate with the gun
+
+
+def pick_global(gun: str, seeds: list[dict]) -> list[dict]:
+    """The first global seed plus the next ones in a rotation that depends on the gun name, so every
+    museum gets its turn across guns while one run spends at most MAX_GLOBAL_SEEDS queries on them."""
+    if len(seeds) <= MAX_GLOBAL_SEEDS:
+        return seeds
+    first, rest = seeds[0], seeds[1:]
+    start = sum(ord(c) for c in gun.lower()) % len(rest)
+    rotated = rest[start:] + rest[:start]
+    return [first] + rotated[: MAX_GLOBAL_SEEDS - 1]
+
+
 def _forum_terms(regions: dict, region: dict) -> list[str]:
     """Forum-detail search words in the region's main language (empty if none are listed)."""
     lang = region["langs"][0] if region.get("langs") else None
@@ -155,7 +169,7 @@ def plan(
     n_detail = min(len(config.DETAIL_TERMS), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
     queries += [Query(f"{gun} {t}", kind="detail") for t in config.DETAIL_TERMS[:n_detail]]
     left -= n_detail
-    verified_global = [g for g in regions.get("global_seeds", []) if g.get("verified")]
+    verified_global = pick_global(gun, [g for g in regions.get("global_seeds", []) if g.get("verified")])
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
     queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
     left -= n_global

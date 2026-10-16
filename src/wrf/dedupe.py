@@ -23,15 +23,17 @@ def collapse(
     records: list[ImageRecord],
     max_distance: int = MAX_DISTANCE,
     is_mainstream: Callable[[ImageRecord], bool] | None = None,
+    is_open: Callable[[ImageRecord], bool] | None = None,
 ) -> tuple[list[ImageRecord], dict[str, str]]:
     """Keep one image per duplicate group.
 
     Winner = a copy from a non-mainstream site if there is one (always, even if the
     mainstream copy is larger or came first), then most pixels, then earliest in the input
-    list. Returns (kept in input order, {dropped image_url: kept image_url}). Records need
+    list. Among equals on that rule an open-licence copy (`is_open`) wins before size. Returns (kept in input order, {dropped image_url: kept image_url}). Records need
     `path`, `width`, `height`; ones whose hash cannot be computed are kept untouched.
     """
     flag = [bool(is_mainstream(r)) if is_mainstream else False for r in records]
+    openness = [bool(is_open(r)) if is_open else False for r in records]
     hashes: dict[int, imagehash.ImageHash] = {}
     for i, rec in enumerate(records):
         try:
@@ -43,6 +45,8 @@ def collapse(
         """True if record a should win over record b."""
         if flag[a] != flag[b]:
             return not flag[a]  # the other site's copy always beats a mainstream copy
+        if openness[a] != openness[b]:
+            return openness[a]  # an open licence beats a bigger copy under a closed one
         pa = records[a].width * records[a].height
         pb = records[b].width * records[b].height
         return pa > pb or (pa == pb and a < b)

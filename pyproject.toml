@@ -41,7 +41,7 @@ wrf-gui = "wrf.ui:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-wrf = ["data/*.toml", "data/*.json"]
+wrf = ["data/*.toml", "data/*.json", "data/*.gz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

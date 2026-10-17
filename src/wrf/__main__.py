@@ -135,6 +135,12 @@ def print_report(r: RunReport) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from wrf import config
+
+    config.add_bundled_tools_to_path()
+    for stream in (sys.stdout, sys.stderr):  # a Windows console (cp1252) must not crash on a Cyrillic or Chinese video title
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     args = build_parser().parse_args(argv)
     def progress(msg: str) -> None:
         print(f"... {msg}", flush=True)

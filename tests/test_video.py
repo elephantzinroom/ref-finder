@@ -303,3 +303,28 @@ def test_preferred_channels_come_first_by_author_or_title():
     assert [h.url for h in video.prefer_channels([a, b, c, d], chans)] == ["u3", "u4", "u2", "u1"]
     assert video.preferred_channels()["history"] == ["C&Rsenal", "Forgotten Weapons"]
     assert "Brownells" in video.preferred_channels()["disassembly"]
+
+
+def test_fixed_windows_cover_a_long_clip_back_to_back():
+    w = video.fixed_windows(100.0)
+    assert w[0][0] == 0.0 and w[-1][1] == 100.0 and all(a[1] == b[0] for a, b in zip(w, w[1:]))
+    assert all(e - s >= video.SEGMENT_SECONDS / 3 for s, e in w) and video.fixed_windows(0) == []
+    assert video.fixed_windows(10.0) == [(0.0, 10.0)] and video.fixed_windows(31.0) == [(0.0, 15.0), (15.0, 31.0)]
+
+
+def test_a_long_video_gets_fixed_windows_without_scene_detection(monkeypatch, tmp_path):
+    monkeypatch.setattr(video, "clip_seconds", lambda p: 1080.0)
+    assert video.find_scenes(tmp_path / "x.mp4") == video.fixed_windows(1080.0)
+
+
+def test_cli_survives_a_console_that_cannot_print_the_title(monkeypatch, capsys):
+    import io
+    import sys
+
+    from wrf import __main__ as cli
+
+    narrow = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
+    monkeypatch.setattr(sys, "stdout", narrow)
+    monkeypatch.setattr(sys, "stderr", narrow)
+    assert cli.main(["Glock 17", "--provider", "fixtures", "--video"]) == 1  # prints the plain error, does not crash
+    print("\u0410\u041a-74 \u0444\u043e\u0442\u043e")  # would raise UnicodeEncodeError before the fix

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -10,12 +12,24 @@ from dotenv import dotenv_values
 
 # Repo root when running from a source checkout (src/wrf/config.py -> repo).
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-SITES_FILE = PROJECT_ROOT / "config" / "sites.toml"
-ENV_FILE = PROJECT_ROOT / ".env"
-SAVED_PAGES_DIR = PROJECT_ROOT / "saved_pages"  # pages saved from the user's own browser (saved_pages.py), gitignored
-SETTINGS_FILE = PROJECT_ROOT / "settings.json"  # board size etc., local and gitignored
-CACHE_DIR = PROJECT_ROOT / "cache"
-OUTPUT_DIR = PROJECT_ROOT / "output"
+# Installed (PyInstaller) app: read-only files sit next to the exe, everything the app writes goes to the user's folders.
+FROZEN = bool(getattr(sys, "frozen", False))
+APP_DIR = Path(sys.executable).parent if FROZEN else PROJECT_ROOT
+DATA_DIR = (Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "WeaponReferenceFinder") if FROZEN else PROJECT_ROOT
+SITES_FILE = APP_DIR / "config" / "sites.toml"
+ENV_FILE = DATA_DIR / ".env"
+SAVED_PAGES_DIR = DATA_DIR / "saved_pages"  # developer test aid (saved_pages.py), gitignored, never shipped
+SETTINGS_FILE = DATA_DIR / "settings.json"  # board size etc., local and gitignored
+CACHE_DIR = DATA_DIR / "cache"
+OUTPUT_DIR = (Path.home() / "Documents" / "WeaponReferenceFinder" / "output") if FROZEN else PROJECT_ROOT / "output"
+
+
+def add_bundled_tools_to_path() -> None:
+    """Installed app: put the ffmpeg folder that ships next to the exe on PATH (yt-dlp and video.py find it there)."""
+    ffmpeg = APP_DIR / "ffmpeg"
+    if FROZEN and ffmpeg.is_dir() and str(ffmpeg) not in os.environ.get("PATH", ""):
+        os.environ["PATH"] = str(ffmpeg) + os.pathsep + os.environ.get("PATH", "")
+
 
 # Quality and download limits (tune on fixtures / real runs).
 MIN_LONG_SIDE = 1200  # px, long side of the image

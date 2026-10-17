@@ -118,8 +118,35 @@ def pick_frame(times: list[float], blur: list[float], fill: list[float], **kw) -
 
 # -- external tools ----------------------------------------------------------------
 
+SCENE_DETECT_MAX_SECONDS = 60.0  # PySceneDetect decodes every frame (~40 frames/s here: 13 minutes for an 18-minute 1080p video)
+SEGMENT_SECONDS = 15.0  # longer videos are cut into windows of this length instead (sampling does not need real cuts)
+
+
+def clip_seconds(path: Path) -> float:
+    cap = cv2.VideoCapture(str(path))
+    try:
+        frames, fps = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS)
+    finally:
+        cap.release()
+    return frames / fps if fps and frames > 0 else 0.0
+
+
+def fixed_windows(duration: float, length: float = SEGMENT_SECONDS) -> list[tuple[float, float]]:
+    """Back-to-back windows of `length` seconds covering the clip (the last one may be shorter, at least a third of `length`)."""
+    if duration <= 0:
+        return []
+    count = max(1, int(duration // length))
+    edges = [i * length for i in range(count)] + [duration]
+    if count > 1 and duration - edges[-2] < length / 3:  # a stub at the end joins the window before it
+        edges.pop(-2)
+    return list(zip(edges, edges[1:]))
+
+
 def find_scenes(path: Path) -> list[tuple[float, float]]:
-    """Scene (start, end) seconds via PySceneDetect; the whole clip if no cut is found."""
+    """Scene (start, end) seconds: PySceneDetect for a short clip (the whole clip if no cut is found), fixed windows for a long one."""
+    duration = clip_seconds(path)
+    if duration > SCENE_DETECT_MAX_SECONDS:
+        return fixed_windows(duration)
     from scenedetect import ContentDetector, detect
 
     def secs(tc) -> float:  # `.seconds` in PySceneDetect 0.7, get_seconds() before
@@ -128,12 +155,7 @@ def find_scenes(path: Path) -> list[tuple[float, float]]:
     scenes = [(secs(s), secs(e)) for s, e in detect(str(path), ContentDetector())]
     if scenes:
         return scenes
-    cap = cv2.VideoCapture(str(path))
-    try:
-        frames, fps = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS)
-    finally:
-        cap.release()
-    return [(0.0, frames / fps)] if fps and frames else []
+    return [(0.0, duration)] if duration else []
 
 
 def extract_frame(video: Path, seconds: float, dest: Path) -> bool:

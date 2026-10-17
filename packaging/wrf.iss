@@ -1,0 +1,29 @@
+; Inno Setup script: per-user install (no admin rights), unsigned first release. Built by tools/build_installer.py.
+#define AppName "Weapon Reference Finder"
+#ifndef AppVersion
+  #define AppVersion "0.1.0"
+#endif
+[Setup]
+AppId={{6F3C2F0E-5C0B-4C1D-9A55-WRF000000001}
+AppName={#AppName}
+AppVersion={#AppVersion}
+DefaultDirName={autopf}\{#AppName}
+DefaultGroupName={#AppName}
+PrivilegesRequired=lowest
+OutputDir=..\dist\installer
+OutputBaseFilename=WeaponReferenceFinder-Setup-{#AppVersion}
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayIcon={app}\WeaponReferenceFinder.exe
+[Files]
+Source: "..\dist\WeaponReferenceFinder\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+[Icons]
+Name: "{group}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"; Tasks: desktopicon
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+[Run]
+Filename: "{app}\WeaponReferenceFinder.exe"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent

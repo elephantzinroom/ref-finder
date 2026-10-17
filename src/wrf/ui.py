@@ -305,6 +305,9 @@ class MainWindow(QWidget):
 
 
 def main(argv: list[str] | None = None) -> int:
+    from wrf import config
+
+    config.add_bundled_tools_to_path()
     argv = list(sys.argv[1:] if argv is None else argv)
     runner: Runner = default_runner
     if "--provider" in argv and argv[argv.index("--provider") + 1] == "fixtures":

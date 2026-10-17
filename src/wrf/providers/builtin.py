@@ -175,8 +175,9 @@ class BuiltinProvider:
     # -- helpers --------------------------------------------------------------------------------
     def _selected(self, hint: str | None) -> list[str]:
         """Which of our engines a SearXNG-style hint ("yandex images,google images") asks for; all of ours otherwise."""
-        names = [n for n in self.enabled if hint and n in hint.lower()]
-        return names or list(self.enabled)
+        live = [n for n in self.enabled if self._health[n]["status"] == "ok"]
+        names = [n for n in live if hint and n in hint.lower()]
+        return names or live  # a hint that names only skipped engines falls back to the engines that still work
 
     def _wait(self, engine: str) -> None:
         gap = self._last.get(engine, 0.0) + self.delay - time.monotonic()
@@ -211,8 +212,15 @@ class BuiltinProvider:
     def search(self, query: str, site: str | None = None, limit: int = 50, *, engines: str | None = None,
                language: str | None = None, pages: int | None = None) -> list[Candidate]:
         q = f"{query} {site}" if site else query
+        chosen = self._selected(engines)
+        out = self._ask(chosen, q, query, limit, language, pages)
+        if not out and engines:  # the hinted engines gave nothing (blocked): ask the other working engines instead
+            out = self._ask([n for n in self._selected(None) if n not in chosen], q, query, limit, language, pages)
+        return out
+
+    def _ask(self, names: list[str], q: str, query: str, limit: int, language: str | None, pages: int | None) -> list[Candidate]:
         per_engine: list[list[Candidate]] = []
-        for engine in self._selected(engines):
+        for engine in names:
             health = self._health[engine]
             if health["status"] != "ok":
                 continue  # skipped for the rest of the run

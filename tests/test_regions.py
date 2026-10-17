@@ -68,7 +68,7 @@ def test_eastern_gun_spends_most_regional_budget_in_russian_region():
     by = regions.summary(q)
     assert by["ru"] == max(v for k, v in by.items() if k != "global")
     ru = [x for x in q if x.region == "ru"]
-    assert any(x.kind == "local" and x.text == "АК-74" and x.engines == "yandex images" and x.language == "ru"
+    assert any(x.kind == "local" and x.text.startswith("АК-74") and x.engines == "yandex images" and x.language == "ru"
                for x in ru)
     seed_sites = {x.site for x in ru if x.kind == "seed"}
     assert seed_sites and seed_sites <= {"osob.store", "mag-shp.ru", "artemida-hunter.ru", "rosalon.ru",
@@ -166,7 +166,7 @@ def test_forum_detail_queries_use_the_regions_language_after_the_first_seed():
     q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 16, REGIONS)
     ru = [x for x in q if x.region == "ru"]
     forum = [x for x in ru if x.kind == "forum"]
-    assert forum and forum[0].text == "АК-74 фото подробно" and forum[0].language == "ru"
+    assert forum and forum[0].text == "АК-74 неполная разборка" and forum[0].language == "ru"
     kinds = [x.kind for x in ru]
     assert kinds.index("forum") == kinds.index("seed") + 1  # right after the first seed
     assert REGIONS["forum_terms"]["ru"][:3] == ["фото подробно", "неполная разборка", "клейма"]
@@ -221,7 +221,7 @@ def test_home_country_region_always_gets_a_share_then_the_bloc_split_as_before()
     bal = [x for x in q if x.region == "sr"]
     assert bal[0].kind == "seed" and bal[0].language == "sr"  # the home region searches its best seed first
     assert any(x.kind == "local" and x.language == "sr" for x in bal)
-    assert any(x.kind == "forum" and x.text.endswith("fotografije detalji") for x in
+    assert any(x.kind in ("forum", "local") and x.text.endswith("fotografije detalji") for x in
                regions.plan("Zastava M70", origin_in("RS"), NO_SITES, 40, REGIONS) if x.region == "sr")
 
 
@@ -299,8 +299,30 @@ def test_serbian_region_searches_latin_and_cyrillic():
     o = origin_in("RS", sr="Застава М70", hr="Zastava M70")
     q = [x for x in regions.plan("Zastava M70", o, NO_SITES, 40, REGIONS) if x.region == "sr" and x.kind == "local"]
     texts = [x.text for x in q]
-    assert texts[0] == "Zastava M70" and "Застава М70" in texts
+    assert texts[0] == "Zastava M70 fotografije detalji" and any(t.startswith("Застава М70") for t in texts)
     only_cyr = origin_in("RS", sr="Застава М70")
     q2 = [x.text for x in regions.plan("Zastava M70", only_cyr, NO_SITES, 40, REGIONS) if x.region == "sr" and x.kind == "local"]
-    assert q2[0] == "Zastava M70" and "Застава М70" in q2  # the Latin form is made from the Cyrillic label
+    assert q2[0] == "Zastava M70 fotografije detalji" and any(t.startswith("Застава М70") for t in q2)  # the Latin form is made from the Cyrillic label
     assert REGIONS["regions"]["cau"]["langs"][:3] == ["ka", "hy", "az"]
+
+
+def test_a_regional_query_without_a_separate_local_name_carries_the_languages_detail_word():
+    o = origin_in("AT", de="Glock 17")  # German name equals the English one
+    q = regions.plan("Glock 17", o, NO_SITES, 40, REGIONS)
+    dach = [x for x in q if x.region == "dach" and x.kind == "local"]
+    assert dach and all(x.text == "Glock 17 Detailfotos" for x in dach)
+    assert not any(x.kind == "forum" and x.text == "Glock 17 Detailfotos" for x in q)  # not asked twice
+
+
+def test_a_regional_query_with_its_own_local_name_also_gets_a_detail_word():
+    o = origin_in("RU", ru="АК-74")
+    q = [x for x in regions.plan("AK-74", o, NO_SITES, 40, REGIONS) if x.region == "ru" and x.kind == "local"]
+    assert q and q[0].text == "АК-74 фото подробно"
+
+
+def test_hyphenated_form_of_a_cyrillic_model_name_is_queried_too():
+    assert regions.hyphenated("\u0410\u041a74") == "\u0410\u041a-74" and regions.hyphenated("\u0410\u041a-74") is None
+    assert regions.hyphenated("AK74") is None and regions.hyphenated("\u0420\u041f\u041a74 \u043f\u0443\u043b\u0435\u043c\u0451\u0442") == "\u0420\u041f\u041a-74 \u043f\u0443\u043b\u0435\u043c\u0451\u0442"
+    o = origin_in("RU", ru="\u0410\u041a74")
+    q = [x.text for x in regions.plan("AK-74", o, NO_SITES, 40, REGIONS) if x.region == "ru" and x.kind == "local"]
+    assert any(t.startswith("\u0410\u041a74 ") for t in q) and any(t.startswith("\u0410\u041a-74 ") for t in q)

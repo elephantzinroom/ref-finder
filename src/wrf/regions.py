@@ -15,11 +15,12 @@ Order of the result (earlier entries survive a small budget):
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 
 from wrf import config
 from wrf.config import SiteList
-from wrf.origin import Origin, has_cyrillic, load_regions, sr_latin
+from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin
 
 DETAIL_SHARE = 0.30  # of the budget, at least one query when there is room
 HIGH_SITE_SHARE = 0.25  # at most this share of the remaining budget goes to the user's top sites
@@ -49,6 +50,17 @@ def allocate(total: int, shares: list[tuple[str, float]]) -> dict[str, int]:
     for name in order[:leftover]:
         out[name] += 1
     return out
+
+
+_CYR_NUMBER = re.compile(r"([А-Яа-яЁё]{2,})(\d)")
+
+
+def hyphenated(text: str) -> str | None:
+    """'АК74' -> 'АК-74' (a Cyrillic model name written without its hyphen); None when there is nothing to change."""
+    if not has_cyrillic(text):
+        return None
+    out = _CYR_NUMBER.sub(lambda m: m.group(1) + "-" + m.group(2), text)
+    return out if out != text else None
 
 
 def local_name(gun: str, region: dict, origin: Origin | None) -> str:
@@ -84,12 +96,26 @@ def region_candidates(
         if cyr and has_cyrillic(text):
             text = sr_latin(text)
     lang = region["langs"][0] if region.get("langs") else None
+    terms = list(forum_terms or [])
+    # The engines ignore the language setting, so the query TEXT carries the language: every local-engine query is the local
+    # name plus one of the language's detail words (a bare name would often repeat the English query, e.g. Glock 17 in German).
+    # Site-restricted seed queries stay bare (the site already narrows them); forum queries get the words left over.
+    engines = region.get("engines", [])
+    words = [f" {terms[k % len(terms)]}" if terms else "" for k in range(len(engines))]
+    terms = terms[len(engines):]
     local = [
-        Query(text, engines=e.get("engines"), language=e.get("language"), region=region_name, kind="local")
-        for e in region.get("engines", [])
+        Query(text + w, engines=e.get("engines"), language=e.get("language"), region=region_name, kind="local")
+        for e, w in zip(engines, words)
     ]
+    hy = hyphenated(text)
+    if hy and local:  # the table has 'АК74': people also write 'АК-74', and the engines treat them as different queries
+        allwords = list(forum_terms or [])
+        word2 = f" {allwords[1] if len(allwords) > 1 else allwords[0]}" if allwords else ""  # a different detail word than the first query
+        local.insert(1, Query(hy + word2, engines=engines[0].get("engines"), language=engines[0].get("language"),
+                              region=region_name, kind="local"))
     if cyr and cyr != text and local:
-        local.insert(1, Query(cyr, engines="yandex images", language="sr", region=region_name, kind="local"))
+        cyr_word = next((t for t in (forum_terms or []) if has_cyrillic(t)), "")
+        local.insert(1, Query(f"{cyr} {cyr_word}".strip(), engines="yandex images", language="sr", region=region_name, kind="local"))
     seeds = [
         Query(text, site=s["domain"], language=lang, region=region_name, kind="seed")
         for s in region.get("seeds", [])
@@ -102,11 +128,12 @@ def region_candidates(
         if d not in seed_domains
     ]
     forum = [
-        Query(f"{text} {t}", language=lang, region=region_name, kind="forum") for t in (forum_terms or [])
+        Query(f"{text} {t}", language=lang, region=region_name, kind="forum") for t in terms
     ]
+    head = 2 if hy else 1  # the hyphenated Cyrillic form is asked right after the first local query
     if home:  # the gun's home country: its best verified site first (swisswaffen for Swiss guns)
-        return seeds[:1] + local[:1] + forum[:1] + seeds[1:] + picked + local[1:] + forum[1:]
-    return local[:1] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[1:] + forum[1:]
+        return seeds[:1] + local[:head] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
+    return local[:head] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
 
 
 MAX_GLOBAL_SEEDS = 2  # museum seeds searched per run: the first one always, the others rotate with the gun

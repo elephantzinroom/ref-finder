@@ -226,3 +226,17 @@ def test_usable_is_false_when_every_engine_is_blocked():
     p = provider(lambda r: httpx.Response(429, text="slow down"))
     assert p.search("Glock 17 pistol", pages=1) == []
     assert not p.usable()
+
+
+def test_a_hint_naming_only_blocked_engines_falls_back_to_the_working_ones():
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.host)
+        return httpx.Response(429, text="slow") if request.url.host == "www.startpage.com" else httpx.Response(200, text=YANDEX)
+
+    p = provider(handler)
+    assert p.search("Glock 17 pistol", engines="google images,startpage images", pages=1)  # blocked hint -> others answer
+    seen.clear()
+    assert p.search("Glock 17 pistol again", engines="google images,startpage images", pages=1)
+    assert "www.startpage.com" not in seen and "yandex.ru" in seen

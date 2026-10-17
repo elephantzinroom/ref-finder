@@ -128,6 +128,8 @@ def print_report(r: RunReport) -> None:
         for line in funnel.format_lines(r.funnel):
             print("    " + line)
         print("  " + funnel.explain(r.funnel))
+    if r.failed:
+        print(f"  {len(r.failed)} pictures could not be downloaded: list in {r.failed_path}")
     if r.pur_path:
         print(f"  board: {r.pur_path}")
     elif r.pur_error:

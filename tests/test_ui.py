@@ -208,3 +208,28 @@ def test_deeper_search_checkbox_is_off_by_default_remembered_and_passed_to_the_r
     assert seen == [True]
     again = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert again.deep_box.isChecked()
+
+
+def test_a_run_with_failed_downloads_asks_once_and_opens_the_list_only_on_yes(app, tmp_path, monkeypatch):
+    from wrf import failures, launch
+    from wrf.download import FetchResult
+    from wrf.models import Candidate
+
+    path = failures.write(failures.from_results([FetchResult(Candidate("https://a/x.jpg", None, "a", None, None, "x"), error="404")]), tmp_path)
+    opened, asked = [], []
+    monkeypatch.setattr(launch, "open_in_notepad", lambda p: opened.append(p) or True)
+
+    def make(answer):
+        w = ui.MainWindow(runner=lambda g, p, s: None, open_board=lambda p: True, settings_path=tmp_path / "s.json")
+        w._ask_open_failed = lambda n: asked.append(n) or answer
+        return w
+
+    report = pipeline.RunReport(gun="x", out_dir=tmp_path)
+    report.failed, report.failed_path = [object()] * 7, path
+    make(False)._offer_failed_list(report)
+    assert asked == [7] and opened == []
+    make(True)._offer_failed_list(report)
+    assert opened == [path]
+    clean = pipeline.RunReport(gun="x", out_dir=tmp_path)
+    make(True)._offer_failed_list(clean)
+    assert len(asked) == 2  # no failures: no question

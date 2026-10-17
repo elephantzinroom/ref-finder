@@ -37,6 +37,8 @@ class RunReport:
     host_capped: int = 0  # pictures left out because one image host already had its share (pipeline.cap_per_host)
     conditions: tuple = ()  # wear conditions found in the query (condition.py)
     wear_labels: dict = field(default_factory=dict)  # pictures per condition in the wear section
+    failed: list = field(default_factory=list)  # failures.Failure: pictures that could not be downloaded (failed_downloads.txt)
+    failed_path: object = None  # Path of failed_downloads.txt
     drop_log: list = field(default_factory=list)  # (rule, file, title, page, rival margin) of pictures dropped by the wrong-gun rules, for checking by eye
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
     rival_lost: int = 0  # dropped: looks clearly more like a gun of another type (CLIP rival margin)

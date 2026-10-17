@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QProgressBar,
     QPlainTextEdit,
     QPushButton,
@@ -282,6 +283,19 @@ class MainWindow(QWidget):
             self.details.setPlainText("\n".join(lines))
         if report.pur_path is not None and not self._open_board(report.pur_path):
             self.status.setText(self.status.text() + f" Open it yourself: {report.pur_path}")
+        self._offer_failed_list(report)
+
+    def _offer_failed_list(self, report: RunReport) -> None:
+        """At the end of a run with failed downloads: ask once whether to open failed_downloads.txt in Notepad."""
+        if not report.failed or report.failed_path is None:
+            return
+        if self._ask_open_failed(len(report.failed)):
+            launch.open_in_notepad(report.failed_path)
+
+    def _ask_open_failed(self, count: int) -> bool:
+        answer = QMessageBox.question(self, "Pictures not downloaded", f"{count} pictures couldn't be downloaded. Open the list?",
+                                      QMessageBox.Open | QMessageBox.No, QMessageBox.Open)
+        return answer == QMessageBox.Open
 
     def _on_failed(self, message: str) -> None:
         self.bar.setValue(0)

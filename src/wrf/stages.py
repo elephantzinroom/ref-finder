@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (blocklist, checks, config, dedupe, disassembled, documents, download, expand, fakes, fullsize, games, guard, layout,
+from wrf import (blocklist, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import recover
 from wrf.config import SiteList
@@ -127,7 +127,9 @@ def expand_pass(
     if cands:
         progress(f"downloading {len(cands)} images from expanded pages")
         results = download.fetch_all(cands, images_dir, **kwargs)
-        records = download.to_records(results) + recover.recover(results, images_dir, yandex, **polite)
+        repaired = recover.recover(results, images_dir, yandex, **polite)
+        records = download.to_records(results) + repaired
+        report.failed += failures.drop_recovered(failures.from_results(results), repaired)
         kept, _ = checks.basic(records, keep_blurry="blurry" in off)
     detail("expansion: download + checks")
     diagrams: list[ImageRecord] = []

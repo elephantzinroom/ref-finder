@@ -22,6 +22,7 @@ from wrf import (
     config,
     dedupe,
     download,
+    failures,
     export,
     expand,
     filters,
@@ -278,6 +279,7 @@ def run(
     records = download.to_records(results)
     report.downloaded = len(records)
     report.download_failed = len(results) - len(records)
+    report.failed = failures.from_results(results)  # listed in failed_downloads.txt unless a copy is found below
     if expand_pages is None:  # offline fixtures have made-up page URLs: never fetch them
         expand_pages = getattr(provider, "name", "") != "fixtures"
     polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
@@ -288,6 +290,7 @@ def run(
         report.wayback = sum(1 for r in repaired if r.candidate.via == "archive")
         report.yandex_copies = sum(1 for r in repaired if r.candidate.via == "yandex")
         records += repaired
+        report.failed = failures.drop_recovered(report.failed, repaired)
 
     lap("download")
     progress("checking quality")
@@ -361,6 +364,7 @@ def run(
     }
 
     export.export_all(board, out_dir, extras)
+    report.failed_path = failures.write(report.failed, out_dir)
     all_on_board = [r for sec in board.values() for r in sec]
     report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate))
     report.expanded_kept = sum(

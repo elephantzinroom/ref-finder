@@ -105,6 +105,24 @@ def gather(
     return per_query
 
 
+def cap_per_host(candidates: list[Candidate], cap: int) -> tuple[list[Candidate], int]:
+    """At most `cap` pictures per image host, in the order given (so the best-ranked of each host stay). One host is downloaded from
+    one file per second, so a host with 60 thumbnails would otherwise decide how long the whole stage takes. Returns (kept, dropped)."""
+    seen: dict[str, int] = {}
+    kept: list[Candidate] = []
+    for c in candidates:
+        host = blocklist.host_of(c.image_url)
+        seen[host] = seen.get(host, 0) + 1
+        if not host or seen[host] <= cap:
+            kept.append(c)
+    return kept, len(candidates) - len(kept)
+
+
+def host_cap_for(board_size: int | None) -> int:
+    """MAX_PER_HOST for a 60-picture board, more for bigger boards (40% of the board), x3 for 'Max'."""
+    return max(config.MAX_PER_HOST, int(0.4 * board_size)) if board_size else 3 * config.MAX_PER_HOST
+
+
 def interleave(per_query: list[list[Candidate]], cap: int | None = None) -> list[Candidate]:
     """Round-robin across queries so each gets an even share of the cap.
 
@@ -150,6 +168,13 @@ def run(
         score_fn = classify.score
     out_dir = (output_root or config.OUTPUT_DIR) / export.slugify(gun)
     report = RunReport(gun=gun, out_dir=out_dir)
+    last = [time.monotonic()]
+
+    def lap(stage: str) -> None:  # seconds since the previous lap, kept per stage in the report (summary line "Time: ...")
+        now = time.monotonic()
+        report.timings[stage] = report.timings.get(stage, 0.0) + now - last[0]
+        last[0] = now
+
 
     where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
     regions_data = origin_lookup.load_regions()
@@ -166,6 +191,7 @@ def run(
         bl = bl.without_stock()
     eff = effort.for_count(board_size, deep)
     report.deep = deep
+    report.board_size = board_size or None
     if deep:  # also download from sites that ask for a long Crawl-delay
         download_kwargs = {**(download_kwargs or {}), "skip_over": None}  # more pictures asked = more searching (never lower filters)
     queries = regions.plan(
@@ -201,6 +227,7 @@ def run(
         report.archive_gallery = len(archived)
         saved_pdfs += archived_pdfs
     report.found = sum(len(lst) for lst in per_query)
+    lap("search")
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
@@ -223,6 +250,7 @@ def run(
     # cap after the prefilter, split evenly across queries, so --max counts images worth
     # downloading and the plain query cannot crowd out the site-restricted ones
     candidates = interleave(filtered, max_images)
+    candidates, report.host_capped = cap_per_host(candidates, host_cap_for(board_size))
     report.candidates = len(candidates)
 
     images_dir = cache_dir or config.CACHE_DIR / "images"
@@ -242,9 +270,11 @@ def run(
         report.yandex_copies = sum(1 for r in repaired if r.candidate.via == "yandex")
         records += repaired
 
+    lap("download")
     progress("checking quality")
     kept, dropped = checks.basic(records, keep_blurry="blurry" in off)
     report.dropped = dict(Counter(d.reason for d in dropped))
+    lap("checks")
 
     # Thumbnails (reported small, or small once downloaded): follow the source page for
     # the full-size original, then judge the originals like any other image.
@@ -265,6 +295,7 @@ def run(
         report.upgraded = len(better)
         kept += better
 
+    lap("originals")
     progress("removing duplicates")
     # a mainstream copy (Pinterest ...) always loses against the same picture from another site
     unique, dup_map = dedupe.collapse(
@@ -273,11 +304,13 @@ def run(
     )
     report.duplicates = len(dup_map)
 
+    lap("dedupe")
     progress(f"classifying {len(unique)} images")
     scored = score_fn(unique, gun)
     disassembled.apply_text(scored)
 
     scored = stages.image_filters(scored, report, off)
+    lap("clip")
 
     progress("sorting")
     fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
@@ -291,6 +324,7 @@ def run(
             effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
         board = sort_records(scored, sites)
+    lap("expansion")
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
     report.board_size = board_size or None
     board, extras = select_board(board, board_size)
@@ -310,9 +344,10 @@ def run(
     )
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.funnel = funnel.build(report)
-    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report)) if n]
+    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.timing_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
+    lap("export")
     if store_path is not None:  # learn from this run: which domains gave good images
         try:
             on_board = [r for sec in board.values() for r in sec]
@@ -327,6 +362,7 @@ def run(
         except OSError:
             pass  # a read-only cache must never break a run
 
+    lap("learn")
     progress("writing PureRef board")
     pur_file = out_dir / f"{export.slugify(gun)}.pur"
     try:
@@ -335,4 +371,5 @@ def run(
     except Exception as exc:  # the folders are the fallback, never fail the run
         pur_file.unlink(missing_ok=True)
         report.pur_error = f"{type(exc).__name__}: {exc}"
+    lap("board file")
     return report

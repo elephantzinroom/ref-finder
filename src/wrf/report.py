@@ -34,6 +34,9 @@ class RunReport:
     diagram_pages: int = 0  # drawing pages rendered from them (section Diagrams and manuals)
     yandex_copies: int = 0  # unreachable images recovered from Yandex's cached copy
     engine_health: dict = field(default_factory=dict)  # engine -> 'ok (...)' / 'skipped for this run: ...' (built-in search)
+    host_capped: int = 0  # pictures left out because one image host already had its share (pipeline.cap_per_host)
+    timing_detail: dict = field(default_factory=dict)  # seconds of sub-steps inside a stage
+    timings: dict = field(default_factory=dict)  # seconds per stage: search, download, originals, checks, clip, expansion, export
     engines_unavailable: bool = False  # every built-in search engine was blocked this run
     direct_sites: list = field(default_factory=list)  # sites searched on their own search pages instead (direct.py)
     deep: bool = False  # the Deeper search was on

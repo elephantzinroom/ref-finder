@@ -84,6 +84,7 @@ GAME_MAX = 0.9
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain
+MAX_PER_HOST = 25  # most pictures downloaded from one image host per batch for a 60-picture board (a host is read one file per DOMAIN_DELAY)
 USER_AGENT = "WeaponRefFinder/0.1 (reference-photo tool for 3D artists)"
 
 PRIORITIES = ("high", "medium", "low")

@@ -106,3 +106,29 @@ def test_per_domain_delay_enforced():
     same, other = asyncio.run(run())
     assert same >= 0.38  # two enforced gaps of 0.2 s
     assert other < 0.15  # different hosts do not wait for each other
+
+
+def test_a_site_waiting_for_its_turn_does_not_hold_a_transfer_slot():
+    import asyncio
+    import time
+
+    async def scenario():
+        throttle = download.DomainThrottle(delay=0.3)
+        sem = asyncio.Semaphore(1)  # a single slot
+        t0 = time.monotonic()
+        starts = {}
+
+        async def one(host, n):
+            await throttle.wait(host, sem)
+            starts[(host, n)] = time.monotonic() - t0
+            await asyncio.sleep(0.01)
+            sem.release()
+
+        # three requests to one slow site and one to another: the other site must not queue behind the slow site's delays
+        await asyncio.gather(one("slow.example", 1), one("slow.example", 2), one("slow.example", 3), one("fast.example", 1))
+        return starts
+
+    starts = asyncio.run(scenario())
+    assert starts[("fast.example", 1)] < 0.25  # served while the slow site was still waiting
+    slow = sorted(v for k, v in starts.items() if k[0] == "slow.example")
+    assert slow[1] - slow[0] >= 0.29 and slow[2] - slow[1] >= 0.29  # the site's own delay still holds

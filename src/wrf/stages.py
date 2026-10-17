@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -59,11 +60,23 @@ def expand_pass(
     pages = expand.choose_pages(board, sites, bl, **({"limit": effort.expand_pages, "per_domain": effort.per_domain} if effort else {}))
     if not pages and not extra_pdfs:
         return scored
+    t0 = time.monotonic()
+
+    def detail(name: str) -> None:  # seconds spent inside this pass, shown after the stage times in the summary
+        nonlocal t0
+        now = time.monotonic()
+        report.timing_detail[name] = report.timing_detail.get(name, 0.0) + now - t0
+        t0 = now
+
     progress(f"expanding {len(pages)} source pages")
     pdf_urls: list[str] = list(extra_pdfs or [])  # PDFs linked from saved pages come first
     report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, **({"max_new": effort.max_new, "thread_pages": effort.thread_pages, "budget": effort.budget} if effort else {})) if pages else (0, [])
+    detail("expansion: read pages")
     cands = [c for c in blocklist.filter_candidates(fullsize.upgrade(museums.full_size(found)), bl)[0]
              if c.image_url not in known_urls]  # known bigger versions first (museums, full-size rules)
+    from wrf import pipeline as _pipeline  # the same per-site cap as the first download (imported here: pipeline imports this module)
+
+    cands, _ = _pipeline.cap_per_host(cands, _pipeline.host_cap_for(report.board_size))
     kwargs = download_kwargs or {}
     polite = {k: v for k, v in kwargs.items() if k in ("delay", "transport")}
     kept: list[ImageRecord] = []
@@ -72,6 +85,7 @@ def expand_pass(
         results = download.fetch_all(cands, images_dir, **kwargs)
         records = download.to_records(results) + recover.recover(results, images_dir, yandex, **polite)
         kept, _ = checks.basic(records, keep_blurry="blurry" in off)
+    detail("expansion: download + checks")
     diagrams: list[ImageRecord] = []
     if pdf_urls and out_dir is not None:
         progress(f"reading {min(len(pdf_urls), documents.MAX_PDFS)} PDF documents")
@@ -85,6 +99,7 @@ def expand_pass(
         kept = [r for r in kept if r.candidate.source != "pdf-photo"] + checked
         diagrams, _ = checks.basic(diagrams, keep_blurry=True)
         report.diagram_pages = len(diagrams)
+    detail("expansion: PDFs")
     report.expanded_added = len(kept)
     older = scored
     fresh: list[ImageRecord] = []
@@ -97,7 +112,9 @@ def expand_pass(
         winners = {id(r) for r in unique}
         fresh = [r for r in kept if id(r) in winners]
         older = [r for r in scored if id(r) in winners]
+    detail("expansion: dedupe")
     scored_new = score_fn(fresh, gun) if fresh else []
     disassembled.apply_text(scored_new)
     new = image_filters(scored_new, report, off)
+    detail("expansion: CLIP")
     return older + new + diagrams

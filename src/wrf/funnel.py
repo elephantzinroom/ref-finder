@@ -36,7 +36,9 @@ def build(report) -> list[Step]:
     drop("video game / 3D render sites and words", _n(report, "blocked_games"))
     drop("search result says it is too small", _n(report, "skipped_small"))
     sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show
-    drop("cut by the --max limit", max(0, left - sent) if sent is not None else 0)
+    capped = _n(report, "host_capped")
+    drop("cut by the --max limit", max(0, left - sent - capped) if sent is not None else 0)
+    drop("too many from one image site (per-site cap)", capped)
     drop("download failed", _n(report, "download_failed"))
     drop("added: Yandex copies of unreachable images", -_n(report, "yandex_copies"))
     drop("added: Web Archive copies of dead image links", -_n(report, "wayback"))
@@ -110,3 +112,15 @@ def explain(steps: list[Step]) -> str:
         return "Nothing was removed."
     parts = [f"{s.label} ({s.dropped})" for s in losses]
     return "Biggest losses: " + "; ".join(parts) + "."
+
+
+def timing_line(report) -> str:
+    """'Time: search 41 s, download 120 s ... (total 341 s)' for the run summary."""
+    t = getattr(report, "timings", None) or {}
+    if not t:
+        return ""
+    line = "Time: " + ", ".join(f"{k} {v:.0f} s" for k, v in t.items() if v >= 0.5) + f" (total {sum(t.values()):.0f} s)."
+    more = getattr(report, "timing_detail", None) or {}
+    if more:
+        line += " Inside: " + ", ".join(f"{k} {v:.0f} s" for k, v in more.items() if v >= 0.5) + "."
+    return line

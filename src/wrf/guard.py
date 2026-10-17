@@ -202,7 +202,10 @@ def vet(
         c = rec.candidate
         by_domain.setdefault(c.domain.lower(), []).append((c.image_url, c.page_url or "", c.title))
     newly_blocked: dict[str, str] = {}
-    for region, domain, entry in learned.pending(store, sites, seeds)[:max_domains]:
+    todo = learned.pending(store, sites, seeds)[:max_domains]
+
+    def check(item) -> tuple[str | None, bool]:
+        region, domain, entry = item
         reason = images_trip(by_domain.get(domain, []))
         failed = False
         if reason is None:
@@ -217,6 +220,16 @@ def vet(
                 reason = page_trips(html)
                 if reason:
                     break
+        return reason, failed
+
+    if len(todo) > 1:  # different domains are different sites: check them at the same time (each is still read one page at a time)
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=len(todo)) as pool:
+            verdicts = list(pool.map(check, todo))
+    else:
+        verdicts = [check(item) for item in todo]
+    for (region, domain, entry), (reason, failed) in zip(todo, verdicts):
         if reason:
             learned.block(store, domain, reason)
             newly_blocked[domain] = reason

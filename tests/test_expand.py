@@ -266,3 +266,35 @@ def test_museum_photos_found_on_expanded_pages_are_taken_at_full_size(tmp_path):
                  score_fn=_good, page_fetch=lambda url: html,
                  download_kwargs={"transport": httpx.MockTransport(handler), "delay": 0})
     assert asked == ["https://ems.dimu.org/image/AAA?dimension=4000x4000"]
+
+
+def test_pages_of_different_sites_are_read_together_but_one_site_never_twice_at_once():
+    import threading
+    import time as _t
+
+    from wrf import blocklist as bl_mod
+
+    busy, overlap, peak, seen_order = {}, [], [0], []
+    lock = threading.Lock()
+    running = [0]
+
+    def fetch(url):
+        host = bl_mod.host_of(url)
+        with lock:
+            busy[host] = busy.get(host, 0) + 1
+            if busy[host] > 1:
+                overlap.append(host)
+            running[0] += 1
+            peak[0] = max(peak[0], running[0])
+        _t.sleep(0.05)
+        with lock:
+            busy[host] -= 1
+            running[0] -= 1
+            seen_order.append(url)
+        return f'<html><body><img src="{url}/p.jpg"></body></html>'
+
+    pages = [Candidate(f"https://{h}/page{i}", f"https://{h}/page{i}", h, None, None, "x")
+             for i in range(2) for h in ("a.example", "b.example", "c.example", "d.example")]
+    read, found = expand.collect(pages, fetch, blocklist.load(), thread_pages=1)
+    assert read == 8 and not overlap and peak[0] >= 2  # sites overlapped, a single site did not
+    assert [c.image_url for c in found] == [f"{p.page_url}/p.jpg" for p in pages]  # result keeps the order of the chosen pages

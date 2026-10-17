@@ -521,3 +521,14 @@ def test_game_results_are_dropped_before_download_and_counted(tmp_path):
     )
     assert report.blocked_games >= 2
     assert report.candidates == 1  # only the museum photo is attempted
+
+
+def test_one_image_host_cannot_fill_the_download_set():
+    from wrf.models import Candidate
+
+    cands = [Candidate(f"https://i.ytimg.com/vi/{i}/hq.jpg", None, "youtube.com", None, None, "x") for i in range(40)]
+    cands += [Candidate(f"https://other{i}.example/a.jpg", None, "other.example", None, None, "x") for i in range(5)]
+    kept, dropped = pipeline.cap_per_host(cands, 25)
+    assert dropped == 15 and len(kept) == 30 and sum("ytimg" in c.image_url for c in kept) == 25
+    assert [c.image_url for c in kept if "ytimg" in c.image_url] == [c.image_url for c in cands[:25]]  # the first (best-ranked) stay
+    assert pipeline.host_cap_for(60) == 25 and pipeline.host_cap_for(200) == 80 and pipeline.host_cap_for(0) == 75

@@ -92,12 +92,17 @@ class DomainThrottle:
     def too_slow(self, host: str) -> bool:
         return self.skip_over is not None and self._delay_for(host) > self.skip_over
 
-    async def wait(self, host: str) -> None:
+    async def wait(self, host: str, sem: asyncio.Semaphore | None = None) -> None:
+        """Wait for this site's turn (its delay since the last request). With `sem`, the transfer slot is taken AFTER the delay has
+        passed and while still holding the site's turn, so a site that must be waited for never occupies a slot that another
+        site could use; the caller releases `sem` when its request is done."""
         lock = self._locks.setdefault(host, asyncio.Lock())
         async with lock:
             gap = self._last.get(host, float("-inf")) + self._delay_for(host) - time.monotonic()
             if gap > 0:
                 await asyncio.sleep(gap)
+            if sem is not None:
+                await sem.acquire()
             self._last[host] = time.monotonic()
 
 
@@ -172,8 +177,8 @@ async def _fetch_one(
             raise ValueError(f"unsupported URL scheme {scheme!r}")
         if throttle.too_slow(urlparse(url).hostname or ""):
             raise ValueError("skipped: the site asks for a long Crawl-delay (only the Deeper search waits that long)")
-        async with sem:
-            await throttle.wait(urlparse(url).hostname or "")
+        await throttle.wait(urlparse(url).hostname or "", sem)
+        try:
             try:
                 return FetchResult(cand, path=await _get_polite(client, url, cache_dir, max_bytes, throttle))
             except Exception:
@@ -185,6 +190,8 @@ async def _fetch_one(
                     cand.original_url, cand.via = cand.original_url or cand.image_url, "archive"
                 cand.image_url, cand.fallback_url = cand.fallback_url, ""
                 return FetchResult(cand, path=path)
+        finally:
+            sem.release()
     except Exception as exc:  # one bad image must never stop the run
         return FetchResult(cand, error=f"{type(exc).__name__}: {exc}")
 
@@ -195,7 +202,7 @@ async def fetch_all_async(
     *,
     delay: float = config.DOMAIN_DELAY,
     max_bytes: int = config.MAX_BYTES,
-    concurrency: int = 8,
+    concurrency: int = 16,  # sites downloaded from at the same time; each site still one request at a time with its delay
     transport: httpx.AsyncBaseTransport | None = None,
     skip_over: float | None = config.LONG_CRAWL_DELAY,
 ) -> list[FetchResult]:

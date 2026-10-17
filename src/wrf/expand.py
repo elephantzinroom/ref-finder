@@ -183,33 +183,61 @@ def parse_pdfs(html: str, base_url: str) -> list[str]:
     return out
 
 
-def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, *, pdfs: list[str] | None = None,
-            budget: float = BUDGET_SECONDS,
-            thread_pages: int = THREAD_PAGES, max_new: int = MAX_NEW,
-            clock: Callable[[], float] = time.monotonic) -> tuple[int, list[Candidate]]:
-    """Fetch the pages and return (pages read, new candidates). Stops at the time budget."""
-    deadline = clock() + budget
-    read, found, known = 0, [], set()
-    for cand in pages:
+MAX_PAGE_WORKERS = 8  # sites read at the same time; one site is always read by one worker, one request at a time, with its delay
+
+
+def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, thread_pages: int, deadline: float,
+               clock: Callable[[], float]) -> list[tuple[int, list[str], str, str, str]]:
+    """Read one site's chosen pages (and the next pages of a thread) in order. Returns (page index, images, page url, title, PDFs)."""
+    out = []
+    for index, cand in pages:
         url, visited = cand.page_url, set()
         for _ in range(thread_pages):
-            if clock() > deadline or len(found) >= max_new or url in visited:
+            if clock() > deadline or url in visited:
                 break
             visited.add(url)
             html = fetch(url)
             if html is None or html is guard.DISALLOWED or guard.page_trips(html, bl):
                 break  # unreadable, forbidden by robots.txt, or an airsoft / game page
-            read += 1
             images, nxt, title = parse_page(html, url)
-            if pdfs is not None:
-                pdfs += [u for u in parse_pdfs(html, url) if u not in pdfs]
-            for image in images:
-                if image not in known:
-                    known.add(image)
-                    found.append(Candidate(image, url, cand.domain, None, None, "expand", title=title))
+            out.append((index, images, url, title, parse_pdfs(html, url)))
             if not nxt or blocklist.host_of(nxt) != blocklist.host_of(url):
                 break
             url = nxt
+    return out
+
+
+def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, *, pdfs: list[str] | None = None,
+            budget: float = BUDGET_SECONDS,
+            thread_pages: int = THREAD_PAGES, max_new: int = MAX_NEW,
+            clock: Callable[[], float] = time.monotonic, workers: int = MAX_PAGE_WORKERS) -> tuple[int, list[Candidate]]:
+    """Fetch the pages and return (pages read, new candidates). Stops at the time budget.
+
+    Pages of different sites are read at the same time (up to `workers`); every site still gets one request at a time with its
+    delay, so the load on a site is the same as before. The result is put back in the order of `pages`."""
+    deadline = clock() + budget
+    by_host: dict[str, list[tuple[int, Candidate]]] = {}
+    for i, cand in enumerate(pages):
+        by_host.setdefault(blocklist.host_of(cand.page_url), []).append((i, cand))
+    if workers > 1 and len(by_host) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=min(workers, len(by_host))) as pool:
+            parts = list(pool.map(lambda group: _read_site(group, fetch, bl, thread_pages, deadline, clock), by_host.values()))
+    else:
+        parts = [_read_site(group, fetch, bl, thread_pages, deadline, clock) for group in by_host.values()]
+    reads = sorted((r for part in parts for r in part), key=lambda r: r[0])
+    read, found, known = 0, [], set()
+    for index, images, url, title, page_pdfs in reads:
+        if len(found) >= max_new:
+            break
+        read += 1
+        if pdfs is not None:
+            pdfs += [u for u in page_pdfs if u not in pdfs]
+        for image in images:
+            if image not in known:
+                known.add(image)
+                found.append(Candidate(image, url, pages[index].domain, None, None, "expand", title=title))
     return read, found[:max_new]
 
 

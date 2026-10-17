@@ -35,6 +35,13 @@ class RunReport:
     yandex_copies: int = 0  # unreachable images recovered from Yandex's cached copy
     engine_health: dict = field(default_factory=dict)  # engine -> 'ok (...)' / 'skipped for this run: ...' (built-in search)
     host_capped: int = 0  # pictures left out because one image host already had its share (pipeline.cap_per_host)
+    conditions: tuple = ()  # wear conditions found in the query (condition.py)
+    wear_labels: dict = field(default_factory=dict)  # pictures per condition in the wear section
+    drop_log: list = field(default_factory=list)  # (rule, file, title, page, rival margin) of pictures dropped by the wrong-gun rules, for checking by eye
+    other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
+    rival_lost: int = 0  # dropped: looks clearly more like a gun of another type (CLIP rival margin)
+    cluster_lost: int = 0  # dropped: text does not name the gun and the picture is unlike the ones that do (stages.consensus)
+    expand_skipped: int = 0  # pictures on expanded pages that sat in related / recommended / sidebar blocks (not collected)
     timing_detail: dict = field(default_factory=dict)  # seconds of sub-steps inside a stage
     timings: dict = field(default_factory=dict)  # seconds per stage: search, download, originals, checks, clip, expansion, export
     engines_unavailable: bool = False  # every built-in search engine was blocked this run

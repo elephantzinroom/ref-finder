@@ -87,7 +87,19 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Lab
         labels.append(_Label(f"{SECTION_LABELS[name]} ({len(recs)})", 0.0, y))
         y += LABEL_BAND
         x = 0.0
+        sub = ""
         for rec in recs:
+            tag = rec.placement.label if rec.placement else ""
+            if tag and tag != sub:  # a new sub-label (wear condition): its own small heading and a fresh row
+                from wrf import condition
+
+                if x > 0:
+                    x = 0.0
+                    y += ROW_HEIGHT + GAP
+                n = sum(1 for r in recs if r.placement and r.placement.label == tag)
+                labels.append(_Label(f"{condition.label(tag)} ({n})", 0.0, y))
+                y += LABEL_BAND / 2
+                sub = tag
             png, pw, ph = to_png(Path(rec.path))
             w = ROW_HEIGHT * pw / ph
             if x > 0 and x + w > ROW_WIDTH:  # wrap

@@ -29,7 +29,8 @@ log = logging.getLogger(__name__)
 
 ENGINE_DELAY = 2.0  # seconds between two requests to the same engine
 RETRY_PAUSE = 20.0  # seconds before the one retry of a dropped connection
-MIN_RELEVANT = 0.2  # share of the first results that must mention a query word, else the engine is called unusable
+MIN_RELEVANT = 0.1  # share of the first results that must mention a query word, else the answer counts as unrelated
+UNRELATED_LIMIT = 2  # unrelated answers IN A ROW before an engine is called blocked (one odd answer, e.g. to a condition query, is not)
 _BING_ITEM = re.compile(r'class="iusc"[^>]*\sm="([^"]+)"')
 _BING_SIZE = re.compile(r'class="img_info[^"]*"><span class="nowrap">(\d+)(?:&#215;|x|×)(\d+)</span>')
 
@@ -54,7 +55,7 @@ def query_words(query: str) -> set[str]:
     return words
 
 
-def relevant(items: list[Candidate], query: str, top: int = 10) -> bool:
+def relevant(items: list[Candidate], query: str, top: int = 30) -> bool:
     """True when enough of the first results mention a word of the query (no words to check = True)."""
     words = query_words(query)
     head = items[:top]
@@ -205,8 +206,14 @@ class BuiltinProvider:
         if blocked(r):
             raise Blocked(f"captcha or block (HTTP {r.status_code})")
         items = parse(r.text)
-        if page == 1 and items and not relevant(items, check_query):
-            raise Blocked("answered with results unrelated to the search (quiet block)")
+        if page == 1 and items:
+            if relevant(items, check_query):
+                self._health[engine]["unrelated"] = 0
+            else:
+                self._health[engine]["unrelated"] = self._health[engine].get("unrelated", 0) + 1
+                if self._health[engine]["unrelated"] >= UNRELATED_LIMIT:
+                    raise Blocked("answered with results unrelated to the search (quiet block)")
+                return []  # this one answer is not used; the next one decides
         return items
 
     # -- the provider interface ---------------------------------------------------------------------

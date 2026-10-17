@@ -45,8 +45,24 @@ def is_right_gun(s: Scores, minimum: float = config.RIGHT_GUN_MIN) -> bool:
     return s.right_gun >= minimum
 
 
-def assign_section(s: Scores) -> str:
-    """SPEC order: disassembled (a field strip is not a close-up), close-up, worn whole gun, side, orthos, else angles."""
+def condition_label(s: Scores, asked: tuple[str, ...] = ()) -> str:
+    """The wear condition a picture shows: the best of the ASKED conditions when one reaches CONDITION_MIN (so "rust" is not lost to a
+    stronger "dirty" score), else the best of all; 'other' when none does."""
+    if s.condition:
+        best = max((c for c in asked if c in s.condition), key=lambda c: s.condition[c], default=None)
+        if best is not None and s.condition[best] >= config.CONDITION_MIN:
+            return best
+        key, p = max(s.condition.items(), key=lambda kv: kv[1])
+        if p >= config.CONDITION_MIN:
+            return key
+    return "other"
+
+
+def assign_section(s: Scores, asked: tuple[str, ...] = ()) -> str:
+    """SPEC order: disassembled (a field strip is not a close-up), close-up, worn whole gun, side, orthos, else angles.
+    In a condition search (`asked`), a picture that shows any wear condition clearly goes to `wear` first."""
+    if asked and condition_label(s, asked) != "other":
+        return "wear"
     if s.disassembled >= config.DISASSEMBLED_MIN:
         return "disassembled"
     if s.closeup >= config.CLOSEUP_MIN:
@@ -136,6 +152,7 @@ def sort_records(
     records: list[ImageRecord],
     sites: SiteList,
     learned: dict[str, float] | None = None,
+    asked: tuple[str, ...] = (),
 ) -> dict[str, list[ImageRecord]]:
     """Drop wrong-gun images, assign sections, rank, and set `placement` on every kept record.
 
@@ -152,19 +169,34 @@ def sort_records(
             rec.placement = None
             continue
         else:
-            section = assign_section(rec.scores)
+            section = assign_section(rec.scores, asked)
         site = domain_score(rec.candidate.domain, sites, learned)
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
         prio = credits.is_priority(rec.candidate)  # a priority photographer is never ranked down as mainstream
         main = candidate_is_mainstream(rec.candidate, sites) and not prio
         score = rank_score(rec.scores, section, site, size) + (credits.BONUS if prio else 0.0)
+        if asked and section == "wear":  # best match to the asked condition first; surplus / used-gun auctions rank up
+            from wrf import condition
+
+            match = max((rec.scores.condition.get(c, 0.0) for c in asked), default=0.0)
+            score = 0.6 * match + 0.4 * score + (0.05 if condition.is_auction(rec.candidate.domain) else 0.0)
         out[section].append((rec.scores.blurry, main, score, i, rec))
 
     board: dict[str, list[ImageRecord]] = {}
     for name in SECTIONS:
         # sharp before blurry, other sites before the mainstream group, then best score
-        ranked = sorted(out[name], key=lambda t: (t[0], t[1], -t[2], t[3]))
+        if asked and name == "wear":  # sub-labels: the asked conditions first (in the order typed), then the others
+            order = list(asked)
+
+            def group(rec) -> int:
+                lab = condition_label(rec.scores, asked)
+                return order.index(lab) if lab in order else len(order) + (0 if lab != "other" else 1)
+
+            ranked = sorted(out[name], key=lambda t: (t[0], t[1], group(t[4]), -t[2], t[3]))
+        else:
+            ranked = sorted(out[name], key=lambda t: (t[0], t[1], -t[2], t[3]))
         for rank, (_, _, score, _, rec) in enumerate(ranked, start=1):
-            rec.placement = Placement(section=name, rank=rank, score=round(score, 4))
+            rec.placement = Placement(section=name, rank=rank, score=round(score, 4),
+                                      label=condition_label(rec.scores, asked) if asked and name == "wear" else "")
         board[name] = [rec for *_, rec in ranked]
     return board

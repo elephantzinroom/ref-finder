@@ -6,8 +6,10 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import (blocklist, checks, dedupe, disassembled, documents, download, expand, fakes, fullsize, games, guard, layout,
-                 museums, safety)
+import numpy as np
+
+from wrf import (blocklist, checks, config, dedupe, disassembled, documents, download, expand, fakes, fullsize, games, guard, layout,
+                 museums, rivals, safety)
 from wrf import recover
 from wrf.config import SiteList
 from wrf.models import ImageRecord
@@ -30,6 +32,44 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str]) -> lis
     scored, fakes_ = fakes.split_fakes(scored)
     report.fake_image += len(fakes_)
     return scored
+
+
+def _log(report, rule: str, records: list[ImageRecord]) -> None:
+    """Remember the dropped pictures (file, title, page) so a run can be checked by eye; the files stay in the cache until the end of the run."""
+    for r in records:
+        if len(report.drop_log) < 400:
+            report.drop_log.append((rule, str(r.path or ""), r.candidate.title[:60], r.candidate.page_url or "", round(r.scores.rival, 2)))
+
+
+def consensus(scored: list[ImageRecord], report, gun: str, keys: set[str]) -> list[ImageRecord]:
+    """The wrong-gun check for the one place wrong guns come from: pictures found by PAGE EXPANSION on pages whose title / address does not
+    name the gun (a forum profile feed, a shop's other listings). On the SPAS-12 check 30 of 31 wrong pictures were of this kind, and
+    judging every picture this way dropped good AK-74 parts, field-strips and drawings, so pictures found by a search query and pictures
+    whose own text names the gun are never judged. A judged picture is dropped when
+      - it looks clearly more like a gun of ANOTHER type than like ours (CLIP rival margin; close-ups and field-strips excepted), or
+      - it is unlike the pictures whose text names the gun (mean cosine of its 3 nearest named neighbours < CLUSTER_MIN; needs at least
+        CLUSTER_SEEDS named pictures, otherwise this part is skipped)."""
+    if gun == "gun" or not keys or not config.GUN_RULES:
+        return scored
+    named = [rivals.names_ours(rivals.candidate_text(r.candidate), keys) for r in scored]
+    seeds = [r for r, n in zip(scored, named) if n and r.embedding is not None and r.scores.right_gun >= config.RIGHT_GUN_MIN]
+    bank = np.stack([r.embedding for r in seeds]) if len(seeds) >= config.CLUSTER_SEEDS else None
+    kept, rival_lost, cluster_lost = [], [], []
+    for r, n in zip(scored, named):
+        if n or r.embedding is None or r.candidate.source != "expand":
+            kept.append(r)
+        elif (r.scores.rival < config.RIVAL_MARGIN_MIN and r.scores.closeup < config.CLOSEUP_MIN
+              and r.scores.disassembled < config.DISASSEMBLED_MIN):
+            rival_lost.append(r)
+        elif bank is not None and float(np.sort(bank @ r.embedding)[::-1][:3].mean()) < config.CLUSTER_MIN:
+            cluster_lost.append(r)
+        else:
+            kept.append(r)
+    report.rival_lost += len(rival_lost)
+    report.cluster_lost += len(cluster_lost)
+    _log(report, "rival", rival_lost)
+    _log(report, "cluster", cluster_lost)
+    return kept
 
 
 def expand_pass(
@@ -70,13 +110,17 @@ def expand_pass(
 
     progress(f"expanding {len(pages)} source pages")
     pdf_urls: list[str] = list(extra_pdfs or [])  # PDFs linked from saved pages come first
-    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, **({"max_new": effort.max_new, "thread_pages": effort.thread_pages, "budget": effort.budget} if effort else {})) if pages else (0, [])
+    stats: dict = {}
+    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, stats=stats, **({"max_new": effort.max_new, "thread_pages": effort.thread_pages, "budget": effort.budget} if effort else {})) if pages else (0, [])
     detail("expansion: read pages")
+    report.expand_skipped += stats.get("skipped", 0)  # pictures inside related / recommended / sidebar blocks, not collected
     cands = [c for c in blocklist.filter_candidates(fullsize.upgrade(museums.full_size(found)), bl)[0]
              if c.image_url not in known_urls]  # known bigger versions first (museums, full-size rules)
     from wrf import pipeline as _pipeline  # the same per-site cap as the first download (imported here: pipeline imports this module)
 
     cands, _ = _pipeline.cap_per_host(cands, _pipeline.host_cap_for(report.board_size))
+    cands, other = rivals.drop_other_gun(cands, gun)  # a page titled "Franchi Spas 15" is not a SPAS-12 page
+    report.other_gun += other
     kwargs = download_kwargs or {}
     polite = {k: v for k, v in kwargs.items() if k in ("delay", "transport")}
     kept: list[ImageRecord] = []

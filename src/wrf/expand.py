@@ -41,6 +41,17 @@ _JUNK = re.compile(
     r"placeholder|gravatar|captcha|/ads?/|advert|/flags?/|/rank|/badges?/|pixel|tracking|1x1",
     re.IGNORECASE,
 )
+# Blocks that are not the page's own gallery: related / similar / recommended / other listings, sidebars, menus, footers, comments ...
+# Pictures inside them belong to OTHER guns (an auction lot page lists a dozen unrelated lots), so they are not collected.
+_SKIP_BLOCK = re.compile(
+    r"related|similar|recommend|also[-_ ]?(viewed|bought|like|seen)|you[-_ ]?(may|might)|more[-_ ]?(from|like|items|products)|"
+    r"other[-_ ]?(listings|items|products|lots|guns|offers|auctions)|suggest|upsell|cross[-_ ]?sell|sidebar|widget|footer|"
+    r"navigation|(^|[-_ ])nav([-_ ]|$)|menu|comment|advert|promo|recently|popular|trending|latest[-_ ]|top[-_ ]?(sellers|rated)|"
+    r"you[-_ ]?viewed|history|newsletter|breadcrumb",
+    re.IGNORECASE,
+)
+_SKIP_TAGS = {"aside", "nav", "footer", "header"}
+_VOID_TAGS = {"img", "br", "hr", "input", "meta", "link", "source", "area", "base", "col", "embed", "param", "track", "wbr"}
 _NEXT_TEXT = {"next", "next page", "next »", "›", "»", "→", ">", "следующая", "далее", "вперед", "weiter",
               "další", "dalsi", "dalej", "następna", "nastepna"}
 
@@ -78,13 +89,23 @@ class _Page(HTMLParser):
         self._a_next = ""
         self._a_any = ""  # href of the enclosing <a>, whatever it points to
         self._a_text = ""
+        self._stack: list[tuple[str, bool]] = []  # open elements and whether each one is a skipped block
+        self._skip = 0  # how many skipped blocks we are inside
+        self.skipped = 0  # pictures left out because they sat inside such a block
 
     def _add(self, url: str) -> None:
         if url and not url.startswith("data:"):
-            self.images.append(url.strip())
+            if self._skip:
+                self.skipped += 1
+            else:
+                self.images.append(url.strip())
 
     def handle_starttag(self, tag, attrs):
         a = {k.lower(): (v or "") for k, v in attrs}
+        if tag not in _VOID_TAGS:
+            bad = config.GUN_RULES and tag in _SKIP_TAGS or config.GUN_RULES and bool(_SKIP_BLOCK.search(" ".join((a.get("class", ""), a.get("id", ""), a.get("aria-label", "")))))
+            self._stack.append((tag, bad))
+            self._skip += bad
         if tag == "title":
             self._in_title = True
         elif tag == "meta" and (a.get("property") or a.get("name") or "").lower() in ("og:image", "og:image:url"):
@@ -110,6 +131,11 @@ class _Page(HTMLParser):
             self._add(largest_srcset(a.get("srcset", "")))
 
     def handle_endtag(self, tag):
+        for i in range(len(self._stack) - 1, -1, -1):  # close the matching element (and any element left unclosed inside it)
+            if self._stack[i][0] == tag:
+                self._skip -= sum(1 for _, bad in self._stack[i:] if bad)
+                del self._stack[i:]
+                break
         if tag == "title":
             self._in_title = False
         elif tag == "a":
@@ -126,13 +152,16 @@ class _Page(HTMLParser):
         self._a_text += data
 
 
-def parse_page(html: str, base_url: str) -> tuple[list[str], str | None, str]:
-    """(absolute image URLs in page order, next-page URL or None, page title)."""
+def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[list[str], str | None, str]:
+    """(absolute image URLs in page order, next-page URL or None, page title). Pictures inside related / similar / recommended /
+    sidebar blocks are left out; `stats["skipped"]` counts them when a dict is given."""
     parser = _Page()
     try:
         parser.feed(html)
     except Exception:  # broken markup: keep what was read
         pass
+    if stats is not None:
+        stats["skipped"] = stats.get("skipped", 0) + parser.skipped
     out: list[str] = []
     for raw in parser.images:
         url = urljoin(base_url, raw)
@@ -140,6 +169,20 @@ def parse_page(html: str, base_url: str) -> tuple[list[str], str | None, str]:
             out.append(url)
     nxt = urljoin(base_url, parser.next) if parser.next else None
     return out[:PER_PAGE], nxt, parser.title.strip()
+
+
+# Pages that list one person's posts or a search / tag / category feed are not "the page of this gun": expanding them pulls in pictures of
+# every gun that person posted about (a forum profile feed gave an HK MR762, AR-15 pistols and suppressors for a SPAS-12 search).
+_FEED_PAGE = re.compile(
+    r"/(profile|profiles|members?|users?|author|authors|tag|tags|search|archive|archives|category|categories|feed|feeds|"
+    r"whats-?new|activity|newest|latest)/|/content/page/|[?&](do|action|act)=(search|findpost|getnew|getdaily)|"
+    r"[?&]type=forums_topic_post",
+    re.IGNORECASE,
+)
+
+
+def is_feed_page(url: str) -> bool:
+    return bool(_FEED_PAGE.search(url or ""))
 
 
 def choose_pages(board: dict[str, list[ImageRecord]], sites: SiteList, bl: blocklist.Blocklist,
@@ -157,7 +200,7 @@ def choose_pages(board: dict[str, list[ImageRecord]], sites: SiteList, bl: block
         page = c.page_url or ""
         host = blocklist.host_of(page)
         if (urlparse(page).scheme not in ("http", "https") or page in seen_pages or c.timestamp is not None
-                or is_image_url(page) or page == c.image_url):
+                or is_image_url(page) or page == c.image_url or (config.GUN_RULES and is_feed_page(page))):
             continue
         if is_mainstream(normalise(host), sites) or any(blocklist.domain_matches(host, d) for d in learned.NOT_SOURCES):
             continue  # mainstream sites and platforms (YouTube, VK, Facebook ...) are never expanded
@@ -187,7 +230,7 @@ MAX_PAGE_WORKERS = 8  # sites read at the same time; one site is always read by 
 
 
 def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, thread_pages: int, deadline: float,
-               clock: Callable[[], float]) -> list[tuple[int, list[str], str, str, str]]:
+               clock: Callable[[], float], stats: dict | None = None) -> list[tuple[int, list[str], str, str, str]]:
     """Read one site's chosen pages (and the next pages of a thread) in order. Returns (page index, images, page url, title, PDFs)."""
     out = []
     for index, cand in pages:
@@ -199,7 +242,7 @@ def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blockli
             html = fetch(url)
             if html is None or html is guard.DISALLOWED or guard.page_trips(html, bl):
                 break  # unreadable, forbidden by robots.txt, or an airsoft / game page
-            images, nxt, title = parse_page(html, url)
+            images, nxt, title = parse_page(html, url, stats)
             out.append((index, images, url, title, parse_pdfs(html, url)))
             if not nxt or blocklist.host_of(nxt) != blocklist.host_of(url):
                 break
@@ -210,7 +253,8 @@ def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blockli
 def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, *, pdfs: list[str] | None = None,
             budget: float = BUDGET_SECONDS,
             thread_pages: int = THREAD_PAGES, max_new: int = MAX_NEW,
-            clock: Callable[[], float] = time.monotonic, workers: int = MAX_PAGE_WORKERS) -> tuple[int, list[Candidate]]:
+            clock: Callable[[], float] = time.monotonic, workers: int = MAX_PAGE_WORKERS,
+            stats: dict | None = None) -> tuple[int, list[Candidate]]:
     """Fetch the pages and return (pages read, new candidates). Stops at the time budget.
 
     Pages of different sites are read at the same time (up to `workers`); every site still gets one request at a time with its
@@ -223,9 +267,9 @@ def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist,
         from concurrent.futures import ThreadPoolExecutor
 
         with ThreadPoolExecutor(max_workers=min(workers, len(by_host))) as pool:
-            parts = list(pool.map(lambda group: _read_site(group, fetch, bl, thread_pages, deadline, clock), by_host.values()))
+            parts = list(pool.map(lambda group: _read_site(group, fetch, bl, thread_pages, deadline, clock, stats), by_host.values()))
     else:
-        parts = [_read_site(group, fetch, bl, thread_pages, deadline, clock) for group in by_host.values()]
+        parts = [_read_site(group, fetch, bl, thread_pages, deadline, clock, stats) for group in by_host.values()]
     reads = sorted((r for part in parts for r in part), key=lambda r: r[0])
     read, found, known = 0, [], set()
     for index, images, url, title, page_pdfs in reads:

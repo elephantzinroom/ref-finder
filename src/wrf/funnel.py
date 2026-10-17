@@ -34,6 +34,7 @@ def build(report) -> list[Step]:
     drop("stock photo sites / watermark URLs", _n(report, "blocked_stock"))
     drop("airsoft / replica words (title, URL, domain)", _n(report, "blocked_text"))
     drop("video game / 3D render sites and words", _n(report, "blocked_games"))
+    drop("names a different gun (title / address)", _n(report, "other_gun"))
     drop("search result says it is too small", _n(report, "skipped_small"))
     sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show
     capped = _n(report, "host_capped")
@@ -53,6 +54,8 @@ def build(report) -> list[Step]:
     drop("collage / infographic / text-heavy", _n(report, "collages"))
     drop("video game or 3D render look (image)", _n(report, "game_image"))
     drop("airsoft or toy look (image)", _n(report, "fake_image"))
+    drop("looks like a rival gun of another type (CLIP)", _n(report, "rival_lost"))
+    drop("text does not name the gun and unlike the pictures that do", _n(report, "cluster_lost"))
     drop("not the right gun", _n(report, "wrong_gun"))
     cut = _n(report, "board_cut")
     drop("over the board size (saved in the extra folder)", cut)
@@ -124,3 +127,15 @@ def timing_line(report) -> str:
     if more:
         line += " Inside: " + ", ".join(f"{k} {v:.0f} s" for k, v in more.items() if v >= 0.5) + "."
     return line
+
+
+def condition_line(report) -> str:
+    """'Condition search: oil. Wear section: oil 9, rust 2 ...' (empty for a normal run)."""
+    asked = getattr(report, "conditions", ()) or ()
+    if not asked:
+        return ""
+    from wrf import condition
+
+    counts = getattr(report, "wear_labels", {}) or {}
+    shown = ", ".join(f"{condition.label(k)} {n}" for k, n in counts.items())
+    return f"Condition search: {', '.join(condition.label(c) for c in asked)}. Wear section: {shown or 'nothing found'}."

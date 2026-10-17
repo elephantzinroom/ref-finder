@@ -298,3 +298,34 @@ def test_pages_of_different_sites_are_read_together_but_one_site_never_twice_at_
     read, found = expand.collect(pages, fetch, blocklist.load(), thread_pages=1)
     assert read == 8 and not overlap and peak[0] >= 2  # sites overlapped, a single site did not
     assert [c.image_url for c in found] == [f"{p.page_url}/p.jpg" for p in pages]  # result keeps the order of the chosen pages
+
+
+def test_pictures_in_related_and_sidebar_blocks_are_not_collected():
+    html = """<html><head><title>SPAS-12 lot</title><meta property="og:image" content="https://a.example/main.jpg"></head><body>
+    <div class="lot-gallery"><img src="https://a.example/g1.jpg"><p>unclosed paragraph<img data-src="https://a.example/g2.jpg"></div>
+    <div class="related-products"><ul><li><img src="https://a.example/ar15-pistol.jpg"><li><img src="https://a.example/other-gun.jpg"></ul></div>
+    <section id="similar_items"><div><img src="https://a.example/trapdoor.jpg"></div></section>
+    <aside><img src="https://a.example/aside.jpg"></aside>
+    <div class="content"><img src="https://a.example/g3.jpg"></div>
+    <footer><img src="https://a.example/footer.jpg"></footer>
+    </body></html>"""
+    stats: dict = {}
+    images, _, title = expand.parse_page(html, "https://a.example/lot/1", stats)
+    names = [i.rsplit("/", 1)[1] for i in images]
+    assert names == ["main.jpg", "g1.jpg", "g2.jpg", "g3.jpg"] and title == "SPAS-12 lot"
+    assert stats["skipped"] == 5
+
+
+def test_an_unclosed_tag_inside_a_skipped_block_does_not_hide_the_rest_of_the_page():
+    html = '<div class="recommended"><p>text<img src="https://a.example/x.jpg"></div><div class="gallery"><img src="https://a.example/ok.jpg"></div>'
+    images, _, _ = expand.parse_page(html, "https://a.example/")
+    assert [i.rsplit("/", 1)[1] for i in images] == ["ok.jpg"]
+
+
+def test_profile_and_feed_pages_are_not_expanded():
+    for url in ("https://www.sturmgewehr.com/forums/index.php?/profile/11151-mfp-autos/content/page/14/&type=forums_topic_post",
+                "https://example.com/tag/spas-12/", "https://example.com/members/joe.12/", "https://example.com/search/?q=spas"):
+        assert expand.is_feed_page(url), url
+    for url in ("https://forum.guns.ru/forummessage/359/2825732.html", "https://www.all4shooters.com/en/shooting/shotguns/franchi-spas-12/",
+                "https://forum.example/threads/spas-12-pics.123/page-2", "https://x.example/gallery/page/2/"):
+        assert not expand.is_feed_page(url), url

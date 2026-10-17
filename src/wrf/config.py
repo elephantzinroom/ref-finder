@@ -57,6 +57,11 @@ CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
 # kits) on a 442-picture Swiss gallery, so the threshold is 0.9. Text terms (disassembled.py) raise the score to this value.
 DISASSEMBLED_MIN = 0.9
 WORN_MIN = 0.5  # "worn, scratched gun" probability
+GUN_RULES = os.environ.get("WRF_GUN_RULES", "on") != "off"  # the wrong-gun rules (name check, rival margin, cluster check, feed pages, related blocks); "off" only for A/B tests
+RIVAL_MARGIN_MIN = -2.0  # a picture that looks this much more like a rival gun (of another type) than like ours is dropped (checked on SPAS-12: keeps 53 of 54 right ones)
+CLUSTER_MIN = 0.92  # a picture whose text does not name the gun must be this similar (mean of its 3 nearest) to the pictures whose text does
+CLUSTER_SEEDS = 8  # ... and the check only runs when at least this many pictures name the gun
+CONDITION_MIN = 0.5  # wear-condition probability (condition search only, wear_clip.py) that puts a picture in the wear section
 # Angle sections (checked by eye on 92 real whole-gun images, see DECISIONS):
 STRAIGHT_MIN = 0.45  # side-profile probability needed for `side` (strict)
 ORTHO_MIN = 0.6  # front/rear/top probability needed for `orthos` (strict; "front" fires on

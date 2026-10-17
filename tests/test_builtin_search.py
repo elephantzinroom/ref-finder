@@ -79,8 +79,10 @@ def test_http_429_and_unrelated_answers_also_skip_the_engine():
 
     p = provider(handler)
     assert p.search("Glock 17 pistol", pages=1) == []
+    assert p.health()["bing"].startswith("ok")  # one unrelated answer alone does not block an engine
+    assert p.search("Glock 17 pistol again", pages=1) == []
     h = p.health()
-    assert "HTTP 429" in h["yandex"] and "unrelated" in h["bing"]
+    assert "HTTP 429" in h["yandex"] and "unrelated" in h["bing"]  # two in a row do
 
 
 def test_engine_hints_pick_our_engines_and_unknown_hints_use_both():

@@ -84,3 +84,16 @@ def test_onnx_scores_match_torch_on_a_few_pictures(tmp_path, monkeypatch):
     classify.text_bank.cache_clear()
     assert (ft * fo).sum(axis=1).min() > 0.999 and (bt.right_gun * bo.right_gun).sum(axis=1).min() > 0.999
     assert abs(bt.logit_scale - bo.logit_scale) < 1e-3
+
+
+def test_the_licence_file_generator_lists_bundled_libraries_and_the_required_notices(tmp_path):
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import build_licenses
+
+    text = build_licenses.build(tmp_path).read_text(encoding="utf-8-sig")
+    for must in ("LGPL-3.0", "PySide6", "FFmpeg", "CLIP model", "OpenAI", "GNU GENERAL PUBLIC LICENSE 3.0", "numpy", "onnxruntime"):
+        assert must in text, must
+    assert "pyinstaller " not in text.lower().split("=== licence texts ===")[0].split("=== bundled libraries")[1]

@@ -22,6 +22,7 @@ class Candidate:
     fallback_url: str = ""  # the original URL when image_url was rewritten to a bigger version (fullsize.py)
     original_url: str = ""  # the search result's image URL when the picture came from a copy (recover.py)
     via: str = ""  # how it was fetched when not the normal way: "yandex" | "archive" (sources.csv fetched_via)
+    query: str = ""  # the search query (and site) that found it; page expansion / video / archive pictures keep their source instead
     credit: str = ""  # priority photographer found on the file page (credits.py), e.g. "Vitaly V. Kuzmin"
 
 
@@ -41,6 +42,8 @@ class Scores:
     oblique: float = 0.0  # 0 = flat straight-on profile, 1 = oblique/foreshortened view
     collage: float = 0.0  # collage / infographic / multi-gun comparison / text-heavy
     clutter: float = 0.0  # cluttered or lifestyle scene instead of a clean gun shot
+    condition: dict[str, float] = field(default_factory=dict)  # wear-condition probabilities (only filled for a condition search)
+    rival: float = 0.0  # how much more it looks like the searched gun than like the best rival gun of another type (CLIP logit units, rivals.py); 0 = not scored
     blur: float = 0.0  # raw Laplacian variance, not normalised
     blurry: bool = False  # below the sharpness floor but kept (blurry filter switched off): ranks last
 
@@ -52,6 +55,7 @@ class Placement:
     section: str  # side | orthos | angles | closeups | wear
     rank: int  # 1-based inside the section
     score: float = 0.0  # ranking score inside the section (0-1)
+    label: str = ""  # sub-label inside the section (the wear condition for a condition search)
 
 
 @dataclass
@@ -64,3 +68,4 @@ class ImageRecord:
     height: int = 0
     scores: Scores = field(default_factory=Scores)
     placement: Placement | None = None
+    embedding: object = None  # CLIP image embedding (unit vector), kept for the run's cluster check (stages.consensus)

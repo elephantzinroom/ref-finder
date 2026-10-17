@@ -1,0 +1,557 @@
+# Wear / condition search data (src/wrf/condition.py). Written 2026-10-17 from general language knowledge, NOT yet checked by native
+# speakers: only English, Russian and German were checked against how owners write. Others (especially ka, hy, az, he, bg, ro, hu, fi,
+# tr, ko, ja, zh) need a native look; a missing entry falls back to English.
+#
+# [words.<lang>] <condition> = [terms]: words that mark a condition in the user's query AND the first few are used as search terms.
+#   A trailing * means any ending ("ржав*" = ржавый, ржавая ...). A term with a space is a phrase. zh / ja / ko match as substrings.
+# [owners.en]: the phrases English-speaking owners write next to a gun for that condition (used in search queries).
+# [generic.<lang>]: noun = the word for "gun"; range / torture / maintenance / used = extra query words for those kinds of pages.
+# [auction]: domains of auction sites; with a condition in the query their pictures (surplus / used guns) rank up in the wear section.
+# [clip.<condition>]: CLIP prompts (positive); `negative` is the contrast ("clean gun").
+
+[conditions]
+order = ["oil", "grease", "carbon", "dirty", "rust", "pitting", "holster_wear", "finish_wear", "scratches", "cerakote_chip", "bluing_worn"]
+
+[labels]
+oil = "oil"
+grease = "grease"
+carbon = "carbon"
+dirty = "dirty"
+rust = "rust"
+pitting = "pitting"
+holster_wear = "holster wear"
+finish_wear = "finish wear"
+scratches = "scratches"
+cerakote_chip = "cerakote chips"
+bluing_worn = "worn bluing"
+other = "other wear"
+
+[clip]
+negative = ["a clean, new gun with a perfect factory finish", "a clean polished gun, spotless and unworn"]
+oil = ["a close-up of oily, wet gun metal with a shiny film of oil", "a gun covered in lubricating oil", "a wet oiled bolt carrier"]
+grease = ["a gun coated in thick grease", "cosmoline preservative grease on a rifle", "greasy gun parts with a thick layer of grease"]
+carbon = ["carbon fouling on a bolt carrier", "black soot and carbon buildup on gun parts", "a bolt carrier caked with burnt powder residue"]
+dirty = ["a dirty gun covered in dirt and grime", "a filthy neglected firearm", "a muddy dusty gun"]
+rust = ["rusty gun steel", "a rusted firearm with orange rust", "corroded rusty metal parts of a gun"]
+pitting = ["deep rust pitting on gun steel", "a pitted corroded barrel surface", "a close-up of pitted gun metal"]
+holster_wear = ["holster wear on a pistol, finish rubbed off the edges", "a carried pistol with the finish worn off by a holster", "silver wear marks along the slide edges of a pistol"]
+finish_wear = ["worn finish on a pistol slide", "a heavily used gun with the finish worn down to bare metal", "bare metal showing through worn finish"]
+scratches = ["a gun covered in scratches and scuff marks", "scratched and scuffed gun metal", "a gun with many scratches and dings"]
+cerakote_chip = ["chipped cerakote coating on a gun", "gun coating peeling and chipping off", "flaked paint on a firearm showing bare metal"]
+bluing_worn = ["worn bluing on a revolver or rifle", "blued steel with the bluing worn thin", "bluing worn off to grey metal at the edges"]
+
+[auction]
+domains = ["rockislandauction.com", "gunbroker.com", "morphyauctions.com", "luckyshoot.eu", "livebid.cz", "icollector.com", "proxibid.com"]
+
+[owners.en]
+oil = ["wet bolt carrier", "oiled", "lubricated", "lube"]
+grease = ["greased", "cosmoline", "thick grease"]
+carbon = ["carbon buildup", "carbon fouling", "after 1000 rounds", "dirty bolt carrier"]
+dirty = ["dirty after range", "after 1000 rounds", "dirty"]
+rust = ["rust pitting", "rusty", "rust"]
+pitting = ["pitting", "pitted"]
+holster_wear = ["holster wear", "carry wear"]
+finish_wear = ["finish wear", "worn finish"]
+scratches = ["scratches", "scratched"]
+cerakote_chip = ["cerakote chipping", "chipped cerakote"]
+bluing_worn = ["worn bluing", "bluing wear"]
+
+[generic.en]
+noun = "gun"
+range = "range report"
+torture = "torture test"
+maintenance = "maintenance cleaning"
+used = "used surplus"
+
+[words.en]
+oil = ["oil", "oiled", "oily", "lube", "lubed", "lubricated", "lubrication", "wet"]
+grease = ["grease", "greased", "greasy", "cosmoline"]
+carbon = ["carbon buildup", "carbon build up", "carbon fouling", "carbon residue", "carbon deposits", "fouling", "fouled", "soot", "sooty", "residue", "buildup", "gunk"]
+dirty = ["dirty", "filthy", "grimy", "grime", "muddy", "dusty", "neglected"]
+rust = ["rust", "rusty", "rusted", "rusting", "corrosion", "corroded", "oxidized", "oxidised"]
+pitting = ["pitting", "pitted", "pits"]
+holster_wear = ["holster wear", "holster rub", "carry wear", "holstered"]
+finish_wear = ["finish wear", "worn finish", "finish worn", "edge wear", "worn out", "worn", "wear"]
+scratches = ["scratch", "scratches", "scratched", "scuffed", "scuffs", "dings"]
+cerakote_chip = ["cerakote chip", "cerakote chipped", "cerakote chipping", "chipped cerakote", "chipped paint", "paint chips", "chipped", "chipping", "coating wear"]
+bluing_worn = ["bluing worn", "worn bluing", "blueing worn", "bluing wear", "thin bluing", "bluing loss"]
+
+[generic.ru]
+noun = "оружие"
+range = "отчёт со стрельбы"
+torture = "тест на надёжность"
+maintenance = "чистка обслуживание"
+used = "б/у"
+
+[words.ru]
+oil = ["смазка", "смазанный", "смазк*", "смазан*", "масл*", "маслян*", "масло"]
+grease = ["пушсало", "пушечн* смазк*", "консервационн* смазк*", "густая смазка"]
+carbon = ["нагар", "нагара", "нагаром", "закопчённ*", "закопченн*", "копоть"]
+dirty = ["грязный", "грязная", "грязн*", "грязь", "запущенн*", "пыльн*"]
+rust = ["ржавчина", "ржавый", "ржавая", "ржав*", "коррози*", "окислени*"]
+pitting = ["раковины", "коррозионные раковины", "язвы"]
+holster_wear = ["потертости от кобуры", "потёртости от кобуры", "износ от кобуры"]
+finish_wear = ["износ покрытия", "потёртое покрытие", "потертое покрытие", "потёртый", "потертый", "износ", "потертости", "потёртости"]
+scratches = ["царапины", "поцарапанный", "царапина", "царапин*", "поцарапан*"]
+cerakote_chip = ["облупленная краска", "облупилась", "сколы покрытия", "сколы", "скол покрытия"]
+bluing_worn = ["потертое воронение", "потёртое воронение", "стёртое воронение", "воронение стёрто", "износ воронения"]
+
+[generic.de]
+noun = "Waffe"
+range = "Schießbericht"
+torture = "Dauertest"
+maintenance = "Reinigung Wartung"
+used = "gebraucht"
+
+[words.de]
+oil = ["öl", "geölt", "ölig*", "schmiere", "geschmiert"]
+grease = ["fett", "gefettet", "schmierfett", "kosmolin"]
+carbon = ["schmauch", "schmauchspuren", "ruß", "rußig*", "pulverrückstände", "verkokt*"]
+dirty = ["dreckig", "schmutzig", "verschmutzt", "dreckig*", "schmutzig*", "verschmutzt*", "verdreckt*", "staubig*"]
+rust = ["rost", "rostig*", "verrostet*", "korrosion"]
+pitting = ["lochfraß", "narben"]
+holster_wear = ["holsterspuren", "holsterabrieb", "holster wear"]
+finish_wear = ["abnutzung", "abgenutzt*", "gebrauchsspuren", "verschleiß"]
+scratches = ["kratzer", "zerkratzt*", "kratzspuren", "schrammen"]
+cerakote_chip = ["abgeplatzt*", "abplatzer", "lack abgeplatzt", "cerakote abgeplatzt"]
+bluing_worn = ["brünierung abgenutzt", "abgenutzte brünierung", "brünierung verschlissen"]
+
+[generic.cs]
+noun = "zbraň"
+range = "test na střelnici"
+torture = "zátěžový test"
+maintenance = "čištění údržba"
+used = "bazar"
+
+[words.cs]
+oil = ["olej", "olejem", "naolejovan*", "mazivo", "namazan*"]
+grease = ["tuk", "vazelína", "konzervační tuk"]
+carbon = ["nános", "nánosy", "saze", "spálený prach"]
+dirty = ["špinavá", "špinavý", "zanedbaná", "špinav*", "zanedban*", "zaprášen*"]
+rust = ["rez", "rezav*", "koroze", "zrezivěl*"]
+pitting = ["důlky", "důlková koroze"]
+holster_wear = ["opotřebení od pouzdra", "stopy po pouzdru"]
+finish_wear = ["opotřebení", "opotřebovan*", "ošoupan*"]
+scratches = ["škrábance", "poškrában*"]
+cerakote_chip = ["odprýskaný lak", "odprýsknutý lak", "odřený lak", "odprysky"]
+bluing_worn = ["odřené černění", "oprýskané černění", "ošoupané černění"]
+
+[generic.pl]
+noun = "broń"
+range = "test na strzelnicy"
+torture = "test wytrzymałości"
+maintenance = "czyszczenie konserwacja"
+used = "używana"
+
+[words.pl]
+oil = ["olej", "oliwa", "naoliwion*", "smar", "smarowan*"]
+grease = ["smar stały", "wazelina", "tłuszcz"]
+carbon = ["nagar", "nagary", "osad", "kopeć"]
+dirty = ["brudna", "brudny", "zabrudzona", "brudn*", "zabrudzon*", "zaniedban*"]
+rust = ["rdza", "zardzewiał*", "korozja"]
+pitting = ["wżery", "wżerów"]
+holster_wear = ["przetarcia od kabury", "ślady kabury"]
+finish_wear = ["zużycie", "zużyt*", "wytart*"]
+scratches = ["rysy", "zarysowan*", "zadrapania"]
+cerakote_chip = ["odpryski", "odprysk lakieru", "obita farba"]
+bluing_worn = ["wytarte oksydowanie", "starte oksydowanie", "oksydowanie starte"]
+
+[generic.fr]
+noun = "arme"
+range = "essai au stand"
+torture = "test d'endurance"
+maintenance = "nettoyage entretien"
+used = "occasion"
+
+[words.fr]
+oil = ["huilé", "lubrifié", "huile", "huilé*", "lubrifié*", "graissé*"]
+grease = ["graisse", "graisseux", "cosmoline"]
+carbon = ["calamine", "encrassement", "suie", "encrassé*"]
+dirty = ["crasseux", "poussiéreux", "encrassé*"]
+rust = ["rouille", "rouillé*", "corrosion"]
+pitting = ["piqûres", "piqué*"]
+holster_wear = ["usure de holster", "usure étui", "marques d'étui"]
+finish_wear = ["usure", "usé*", "finition usée"]
+scratches = ["rayures", "rayé*", "éraflures"]
+cerakote_chip = ["peinture écaillée", "écaillé*", "cerakote écaillé"]
+bluing_worn = ["bronzage usé", "brunissage usé"]
+
+[generic.it]
+noun = "arma"
+range = "prova al poligono"
+torture = "prova di resistenza"
+maintenance = "pulizia manutenzione"
+used = "usata"
+
+[words.it]
+oil = ["olio", "oliata", "oliato", "lubrificat*"]
+grease = ["grasso", "ingrassat*"]
+carbon = ["incrostazioni", "fuliggine", "residui di polvere"]
+dirty = ["sporca", "sporco", "polverosa", "sporc*", "sudici*", "polveros*"]
+rust = ["ruggine", "arrugginit*", "corrosione"]
+pitting = ["vaiolatura", "puntinatura", "vaiolat*"]
+holster_wear = ["usura da fondina", "segni di fondina"]
+finish_wear = ["usura", "usat*", "consumat*"]
+scratches = ["graffi", "graffiat*", "rigature"]
+cerakote_chip = ["vernice scheggiata", "scheggiat*"]
+bluing_worn = ["brunitura consumata", "brunitura usurata"]
+
+[generic.es]
+noun = "arma"
+range = "prueba de campo"
+torture = "prueba de resistencia"
+maintenance = "limpieza mantenimiento"
+used = "usada"
+
+[words.es]
+oil = ["aceite", "aceitad*", "lubricad*", "engrasad*"]
+grease = ["grasa", "engrasad*", "cosmoline"]
+carbon = ["carbonilla", "hollín", "residuos de pólvora"]
+dirty = ["sucia", "sucio", "mugrienta", "polvorienta"]
+rust = ["óxido", "oxidad*", "herrumbre", "corrosión"]
+pitting = ["picaduras", "picad*"]
+holster_wear = ["desgaste de funda", "marcas de funda"]
+finish_wear = ["desgaste", "desgastad*", "acabado gastado"]
+scratches = ["arañazos", "rayad*", "rayones"]
+cerakote_chip = ["pintura desconchada", "desconchad*"]
+bluing_worn = ["pavonado desgastado", "pavón gastado"]
+
+[generic.pt]
+noun = "arma"
+range = "teste no estande"
+torture = "teste de resistência"
+maintenance = "limpeza manutenção"
+used = "usada"
+
+[words.pt]
+oil = ["óleo", "oleada", "oleado", "lubrificad*"]
+grease = ["graxa", "engraxad*"]
+carbon = ["fuligem", "resíduos de pólvora", "carbonização"]
+dirty = ["suja", "sujo", "empoeirad*"]
+rust = ["ferrugem", "enferrujad*", "corrosão"]
+pitting = ["pites", "corrosão por pite"]
+holster_wear = ["desgaste de coldre", "marcas de coldre"]
+finish_wear = ["desgaste", "desgastad*"]
+scratches = ["arranhões", "riscos", "arranhad*"]
+cerakote_chip = ["pintura descascada", "descascad*"]
+bluing_worn = ["oxidação desgastada", "pavonado desgastado"]
+
+[generic.uk]
+noun = "зброя"
+range = "звіт зі стрільби"
+torture = "тест на надійність"
+maintenance = "чистка обслуговування"
+used = "б/в"
+
+[words.uk]
+oil = ["мастило", "змащена", "мастил*", "змащен*", "масл*"]
+grease = ["пушсало", "консерваційн* мастил*"]
+carbon = ["нагар", "кіптяв*", "закопчен*"]
+dirty = ["брудний", "брудна", "запилений", "брудн*", "запилен*", "занедбан*"]
+rust = ["іржавий", "іржава", "іржа", "іржав*", "корозі*"]
+pitting = ["раковини", "виразки"]
+holster_wear = ["потертості від кобури"]
+finish_wear = ["зношена", "потерта", "зношен*", "потертост*", "потерт*"]
+scratches = ["подряпини", "подряпана", "подряпин*", "подряпан*"]
+cerakote_chip = ["облупилась фарба", "сколи", "облуплен*"]
+bluing_worn = ["стерте воронення", "зношене воронення"]
+
+[generic.hr]
+noun = "oružje"
+range = "test na streljani"
+torture = "test izdržljivosti"
+maintenance = "čišćenje održavanje"
+used = "rabljeno"
+
+[words.hr]
+oil = ["ulje", "ulj*", "podmazan*", "уље"]
+grease = ["masnoća", "mast za oružje"]
+carbon = ["čađ", "naslage", "nagar"]
+dirty = ["prljavo", "prljav", "zapušteno", "prljav*", "zapušten*"]
+rust = ["hrđa", "zahrđal*", "korozija", "рђа"]
+pitting = ["jamice", "točkasta korozija"]
+holster_wear = ["habanje od futrole", "tragovi futrole"]
+finish_wear = ["istrošen*", "habanje", "ohabano"]
+scratches = ["ogrebotine", "ogrebano", "ogrebotin*"]
+cerakote_chip = ["oštećen lak", "otpala boja", "ljuštenje boje"]
+bluing_worn = ["istrošeno brunirano", "istrošen brunir"]
+
+[generic.sr]
+noun = "oružje"
+range = "test na strelištu"
+torture = "test izdržljivosti"
+maintenance = "čišćenje održavanje"
+used = "polovno"
+
+[words.sr]
+oil = ["ulje", "podmazan*", "уље", "подмазан*"]
+grease = ["mast", "маст"]
+carbon = ["čađ", "nagar", "чађ", "нагар"]
+dirty = ["prljavo", "prljav", "прљаво", "prljav*", "прљав*"]
+rust = ["rđa", "zarđal*", "рђа", "зарђал*"]
+pitting = ["rupice", "рупице"]
+holster_wear = ["habanje od futrole"]
+finish_wear = ["istrošen*", "хабање", "истрошен*"]
+scratches = ["ogrebotine", "огреботине"]
+cerakote_chip = ["otpala boja", "oštećen lak"]
+bluing_worn = ["istrošeno brunirano"]
+
+[generic.bg]
+noun = "оръжие"
+range = "тест на стрелбището"
+torture = "тест за надеждност"
+maintenance = "почистване поддръжка"
+used = "втора употреба"
+
+[words.bg]
+oil = ["масло", "смазан*", "омаслен*"]
+grease = ["грес", "консервационна смазка"]
+carbon = ["нагар", "сажди", "обгорял*"]
+dirty = ["мръсен", "мръсна", "запуснат", "мръсн*", "запуснат*"]
+rust = ["ръжда", "ръждясал*", "корозия"]
+pitting = ["ямки", "питинг"]
+holster_wear = ["износване от кобур"]
+finish_wear = ["износен*", "износване"]
+scratches = ["драскотини", "издраскан*"]
+cerakote_chip = ["олющена боя", "олющване"]
+bluing_worn = ["износено воронение"]
+
+[generic.ro]
+noun = "armă"
+range = "test la poligon"
+torture = "test de anduranță"
+maintenance = "curățare întreținere"
+used = "second hand"
+
+[words.ro]
+oil = ["ulei", "uns*", "lubrifiat*"]
+grease = ["unsoare", "vaselină"]
+carbon = ["calamină", "funingine", "depuneri"]
+dirty = ["murdar", "murdară", "prăfuit", "murdar*", "prăfuit*"]
+rust = ["rugină", "ruginit*", "coroziune"]
+pitting = ["pitting", "ciupituri"]
+holster_wear = ["uzură de toc", "urme de toc"]
+finish_wear = ["uzură", "uzat*"]
+scratches = ["zgârieturi", "zgâriat*"]
+cerakote_chip = ["vopsea scorojită", "scorojit*"]
+bluing_worn = ["brunare uzată"]
+
+[generic.hu]
+noun = "fegyver"
+range = "lőtér teszt"
+torture = "tartóssági teszt"
+maintenance = "tisztítás karbantartás"
+used = "használt"
+
+[words.hu]
+oil = ["olaj", "olajos", "olajozott", "kenés", "kenve"]
+grease = ["zsír", "zsíros", "kenőzsír"]
+carbon = ["lőpor-lerakódás", "korom", "kormos", "lerakódás"]
+dirty = ["koszos", "piszkos", "elhanyagolt"]
+rust = ["rozsda", "rozsdás", "korrózió"]
+pitting = ["lyukkorrózió", "pontkorrózió"]
+holster_wear = ["tok kopás", "tok nyomok"]
+finish_wear = ["kopás", "kopott"]
+scratches = ["karcolások", "karcos", "karcolás"]
+cerakote_chip = ["lepattogzott festék", "lepattogzott"]
+bluing_worn = ["kopott brünírozás"]
+
+[generic.sv]
+noun = "vapen"
+range = "skjuttest"
+torture = "uthållighetstest"
+maintenance = "rengöring underhåll"
+used = "begagnad"
+
+[words.sv]
+oil = ["olja", "oljad*", "smord*", "smörjd*"]
+grease = ["fett", "fettad*"]
+carbon = ["sot", "sotig*", "beläggningar"]
+dirty = ["smutsig", "smutsigt", "skitig", "smutsig*", "skitig*"]
+rust = ["rost", "rostig*", "korrosion"]
+pitting = ["gropfrätning", "gropar"]
+holster_wear = ["hölsterslitage", "hölsterspår"]
+finish_wear = ["slitage", "sliten", "slitna"]
+scratches = ["repor", "repad*"]
+cerakote_chip = ["flagnad färg", "flagnande"]
+bluing_worn = ["nött brunering"]
+
+[generic.fi]
+noun = "ase"
+range = "ammuntatesti"
+torture = "kestävyystesti"
+maintenance = "puhdistus huolto"
+used = "käytetty"
+
+[words.fi]
+oil = ["öljy", "öljytty", "öljyinen", "rasva"]
+grease = ["rasva", "rasvattu"]
+carbon = ["noki", "nokinen", "nokea"]
+dirty = ["likainen", "likaantunut"]
+rust = ["ruoste", "ruosteinen", "korroosio"]
+pitting = ["kuoppakorroosio", "kuopat"]
+holster_wear = ["kotelon kulumat", "kotelon jäljet"]
+finish_wear = ["kuluma", "kulunut", "kulumat"]
+scratches = ["naarmut", "naarmuinen"]
+cerakote_chip = ["maali lohkeillut", "lohkeillut"]
+bluing_worn = ["kulunut kuumasinistys"]
+
+[generic.tr]
+noun = "silah"
+range = "atış testi"
+torture = "dayanıklılık testi"
+maintenance = "temizlik bakım"
+used = "ikinci el"
+
+[words.tr]
+oil = ["yağ", "yağlı", "yağlanmış"]
+grease = ["gres", "gresli"]
+carbon = ["kurum", "is", "karbon birikimi"]
+dirty = ["kirli", "pis"]
+rust = ["pas", "paslı", "korozyon"]
+pitting = ["çukurlaşma", "çukurcuk"]
+holster_wear = ["kılıf aşınması", "kılıf izleri"]
+finish_wear = ["aşınma", "aşınmış"]
+scratches = ["çizik", "çizikler", "çizilmiş"]
+cerakote_chip = ["boya dökülmesi", "kaplama sıyrılmış"]
+bluing_worn = ["aşınmış mavileme"]
+
+[generic.zh]
+noun = "枪"
+range = "靶场测试"
+torture = "极限测试"
+maintenance = "保养 清洁"
+used = "二手"
+
+[words.zh]
+oil = ["枪油", "润滑", "上油"]
+grease = ["润滑脂", "油脂"]
+carbon = ["积碳", "碳垢"]
+dirty = ["脏", "肮脏", "污垢"]
+rust = ["生锈", "锈蚀", "锈"]
+pitting = ["点蚀", "锈斑"]
+holster_wear = ["枪套磨损"]
+finish_wear = ["磨损", "磨损严重"]
+scratches = ["划痕", "刮痕"]
+cerakote_chip = ["涂层脱落", "掉漆"]
+bluing_worn = ["烤蓝磨损", "发黑磨损"]
+
+[generic.ja]
+noun = "銃"
+range = "射撃レポート"
+torture = "耐久テスト"
+maintenance = "手入れ 清掃"
+used = "中古"
+
+[words.ja]
+oil = ["オイル", "注油", "油"]
+grease = ["グリース"]
+carbon = ["カーボン", "すす", "スス"]
+dirty = ["汚れ", "汚い"]
+rust = ["錆", "サビ", "錆び"]
+pitting = ["孔食", "ピッティング"]
+holster_wear = ["ホルスター摩耗", "ホルスター擦れ"]
+finish_wear = ["摩耗", "使用感"]
+scratches = ["傷", "キズ"]
+cerakote_chip = ["塗装剥がれ", "コーティング剥がれ"]
+bluing_worn = ["ブルーイング摩耗", "ブルーイング剥がれ"]
+
+[generic.ko]
+noun = "총"
+range = "사격 후기"
+torture = "내구성 테스트"
+maintenance = "청소 관리"
+used = "중고"
+
+[words.ko]
+oil = ["오일", "기름", "윤활"]
+grease = ["그리스"]
+carbon = ["카본", "그을음"]
+dirty = ["더러운", "오염"]
+rust = ["녹", "녹슨", "부식"]
+pitting = ["피팅", "부식 구멍"]
+holster_wear = ["홀스터 마모"]
+finish_wear = ["마모", "닳은"]
+scratches = ["흠집", "스크래치"]
+cerakote_chip = ["도장 벗겨짐", "코팅 벗겨짐"]
+bluing_worn = ["블루잉 마모"]
+
+[generic.he]
+noun = "נשק"
+range = "ביקורת ירי"
+torture = "מבחן עמידות"
+maintenance = "ניקוי תחזוקה"
+used = "משומש"
+
+[words.he]
+oil = ["שמן", "משומן"]
+grease = ["גריז", "משומן בגריז"]
+carbon = ["פיח", "פיחם"]
+dirty = ["מלוכלך", "מזוהם"]
+rust = ["חלודה", "חלוד", "קורוזיה"]
+pitting = ["פיטינג", "בורות"]
+holster_wear = ["בלאי נרתיק"]
+finish_wear = ["בלאי", "שחוק"]
+scratches = ["שריטות", "שרוט"]
+cerakote_chip = ["קילוף צבע", "צבע מתקלף"]
+bluing_worn = ["חיממון שחוק"]
+
+[generic.ka]
+noun = "იარაღი"
+range = "სროლის მიმოხილვა"
+torture = "გამძლეობის ტესტი"
+maintenance = "წმენდა მოვლა"
+used = "მეორადი"
+
+[words.ka]
+oil = ["ზეთი", "გაზეთილი", "ზეთიანი"]
+grease = ["ცხიმი", "გრიზი"]
+carbon = ["ჭვარტლი", "ნახშირი"]
+dirty = ["ბინძური", "მტვრიანი"]
+rust = ["ჟანგი", "დაჟანგული", "კოროზია"]
+pitting = ["ორმოები"]
+holster_wear = ["ქარქაშის ნაკვალევი"]
+finish_wear = ["ცვეთა", "გაცვეთილი"]
+scratches = ["ნაკაწრები", "დაკაწრული"]
+cerakote_chip = ["დაცლილი საღებავი"]
+bluing_worn = ["გაცვეთილი ბლუინგი"]
+
+[generic.hy]
+noun = "զենք"
+range = "կրակոցի ակնարկ"
+torture = "դիմացկունության թեստ"
+maintenance = "մաքրում խնամք"
+used = "օգտագործված"
+
+[words.hy]
+oil = ["յուղ", "յուղած", "յուղոտ"]
+grease = ["քսուք", "ճարպ"]
+carbon = ["մուր", "մրոտ"]
+dirty = ["կեղտոտ", "փոշոտ"]
+rust = ["ժանգ", "ժանգոտ", "կոռոզիա"]
+pitting = ["փոսիկներ"]
+holster_wear = ["պատյանի հետքեր"]
+finish_wear = ["մաշվածություն", "մաշված"]
+scratches = ["քերծվածքներ", "քերծված"]
+cerakote_chip = ["կեղևված ներկ"]
+bluing_worn = ["մաշված կապտացում"]
+
+[generic.az]
+noun = "silah"
+range = "atış icmalı"
+torture = "davamlılıq testi"
+maintenance = "təmizlik qulluq"
+used = "işlənmiş"
+
+[words.az]
+oil = ["yağ", "yağlı", "yağlanmış"]
+grease = ["sürtkü", "konsistent yağ"]
+carbon = ["is", "kömür çöküntüsü"]
+dirty = ["çirkli", "tozlu"]
+rust = ["pas", "paslı", "korroziya"]
+pitting = ["çuxurlar", "pitinq"]
+holster_wear = ["qılaf izləri"]
+finish_wear = ["köhnəlmə", "köhnəlmiş"]
+scratches = ["cızıqlar", "cızılmış"]
+cerakote_chip = ["boya qopması"]
+bluing_worn = ["köhnəlmiş mavilənmə"]

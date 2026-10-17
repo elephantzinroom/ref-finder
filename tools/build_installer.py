@@ -52,6 +52,13 @@ def main() -> int:
         "FFmpeg is licensed under the LGPL 3 or later (this build: --enable-version3, no --enable-gpl, no nonfree). The ffmpeg program and\n"
         "its DLLs in the 'ffmpeg' folder are unmodified builds from https://github.com/BtbN/FFmpeg-Builds (win64-lgpl-shared). FFmpeg\n"
         "source code: https://ffmpeg.org/download.html . You may replace the DLLs with your own build of the same libraries.\n", encoding="utf-8")
+    # third-party licences: the combined file (every bundled library, the CLIP weights, notices for Qt for Python and FFmpeg) and the LGPL / GPL texts
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_licenses
+
+    print(build_licenses.build(lic))
+    for name in ("LGPL-3.0.txt", "GPL-3.0.txt"):
+        shutil.copy(ROOT / "packaging" / "licenses" / name, lic / name)
     iscc = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe"
     run([iscc, ROOT / "packaging" / "wrf.iss"])
     print(f"built in {time.time() - t0:.0f} s")

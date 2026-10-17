@@ -278,7 +278,7 @@ def assign_engines(queries: list[Query], bloc: str) -> list[Query]:
     rotation = ENGINE_ROTATION.get(bloc, ENGINE_ROTATION["both"])
     out, n = [], 0
     for q in queries:
-        if q.engines is None and not q.region and q.kind in ("site", "detail", "seed"):
+        if q.engines is None and not q.region and q.kind in ("site", "detail", "seed", "condition"):
             q = replace(q, engines=rotation[n % len(rotation)])
             n += 1
         out.append(q)

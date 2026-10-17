@@ -1,0 +1,176 @@
+"""Guns that get mistaken for the searched gun, and a check of picture text against the names of other guns.
+
+CLIP's "a photo of a real <gun> firearm" against generic negatives cannot tell a SPAS-12 from an HK MR762 (it scored 0.95), so the
+searched gun is also scored AGAINST named rivals and must clearly win (`Scores.rival`). `pick` chooses the rivals: common guns of every
+kind, the guns of the same type (guessed from the name), and guns of the same maker or sharing the model word. `names_other_gun`
+drops a picture whose title / URL names a different gun from origins.json and does not name ours.
+"""
+
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+
+from wrf import config, origin
+from wrf.origin import normalise
+
+COMMON = ["AR-15 rifle", "AK-47 rifle", "Glock 17 pistol", "Remington 870 pump-action shotgun", "M1911 pistol", "Mosin-Nagant rifle"]
+TYPES = {
+    "shotgun": (("shotgun", "spas", "benelli", "mossberg", "remington 870", "winchester 1897", "ithaca", "saiga 12", "ksg", "aa 12", "striker",
+                 "m1014", "model 12", "browning auto 5", "stoeger", "beretta 1301", "m4 super 90"),
+                ["Remington 870 pump-action shotgun", "Mossberg 500 pump-action shotgun", "Benelli M4 semi-automatic shotgun", "Franchi SPAS-15",
+                 "Winchester Model 1897 trench shotgun", "Ithaca 37 pump shotgun", "Saiga-12 shotgun", "KelTec KSG shotgun",
+                 "Browning Auto-5 shotgun", "double-barreled shotgun", "a generic pump-action shotgun"]),
+    "pistol": (("pistol", "revolver", "glock", "m1911", "colt 1911", "hi power", "luger", "walther", "beretta 92", "sig sauer p", "makarov",
+                "tokarev", "cz 75", "usp", "python", "smith wesson", "mauser c96", "tt 33", "browning"),
+               ["Glock 17 pistol", "Colt M1911 pistol", "Beretta 92 pistol", "SIG Sauer P226 pistol", "Walther PPK pistol", "CZ 75 pistol",
+                "Makarov PM pistol", "Tokarev TT-33 pistol", "Luger P08 pistol", "Smith & Wesson Model 29 revolver", "Colt Python revolver",
+                "Browning Hi-Power pistol", "Heckler & Koch USP pistol"]),
+    "smg": (("submachine", "smg", "mp5", "mp 5", "uzi", "thompson", "mp40", "mp 40", "ppsh", "sten", "m3 grease", "mac 10", "sterling", "skorpion"),
+            ["Heckler & Koch MP5 submachine gun", "Uzi submachine gun", "Thompson submachine gun", "MP 40 submachine gun", "PPSh-41 submachine gun",
+             "Sten submachine gun", "M3 Grease Gun", "MAC-10 submachine gun", "Skorpion vz. 61"]),
+    "mg": (("machine gun", "mg 42", "mg 34", "m60", "pkm", "m249", "browning m2", "lewis gun", "vickers", "maxim", "dp 28", "bren"),
+           ["MG 42 machine gun", "M60 machine gun", "PKM machine gun", "M249 SAW", "Browning M2 machine gun", "Lewis gun", "Bren gun"]),
+    "bolt": (("bolt action", "mosin", "mauser 98", "kar98", "lee enfield", "springfield 1903", "model 70", "remington 700", "arisaka", "trapdoor",
+              "springfield 1873", "carcano", "sniper", "svd", "dragunov"),
+             ["Mosin-Nagant rifle", "Mauser Karabiner 98k", "Lee-Enfield rifle", "Springfield M1903 rifle", "Winchester Model 70 hunting rifle",
+              "Remington 700 rifle", "Springfield Model 1873 trapdoor rifle", "Arisaka rifle", "Carcano rifle", "Dragunov SVD",
+              "a scoped bolt-action rifle"]),
+    "rifle": (("rifle", "carbine", "ak 47", "akm", "ak 74", "ar 15", "m16", "m4", "fal", "g3", "scar", "aug", "famas", "sks", "m14", "stgw",
+               "sig 55", "sg 550", "sg 55", "sturmgewehr", "stg 44", "galil", "vz 58", "cetme", "mr762", "mr 762", "hk 416", "garand", "m1 carbine"),
+              ["AR-15 rifle", "AK-47 rifle", "M16 rifle", "FN FAL rifle", "Heckler & Koch G3 rifle", "Heckler & Koch MR762 rifle", "M14 rifle",
+               "SKS carbine", "StG 44", "Steyr AUG", "FAMAS", "SIG SG 550", "FN SCAR rifle", "Galil rifle", "M1 Garand", "AR-15 pistol"]),
+}
+MAX_RIVALS = 28
+
+
+def _digits(text: str) -> set[str]:
+    return set(re.findall(r"\d+", text))
+
+
+def _own_keys(entry: dict | None, gun: str) -> set[str]:
+    """The typed name plus the entry's aliases of THIS model: an alias counts only when its numbers fit ours ('G17', 'AK-74M' for
+    'AK-74'; not 'Glock 19' for 'Glock 17'), so a family entry cannot make its sibling models "ours"."""
+    keys = {normalise(gun)}
+    if entry:
+        mine = _digits(gun)
+        for n in entry.get("n", [])[:30]:
+            if _digits(n) <= mine and (mine or True):
+                keys.add(normalise(n))
+        keys |= {normalise(v) for v in (entry.get("l") or {}).values() if _digits(v) <= mine}
+    return {k for k in keys if k and (len(k) >= 3 or _digits(k))}
+
+
+def _is_ours(name: str, own: set[str]) -> bool:
+    """A rival name that is our gun or a variant of it ('AK-74M' for 'AK-74') is not a rival. A bare brand alias ('glock') does not
+    count: only names with a number or two words (or the typed name itself) name OUR model."""
+    n = normalise(name)
+    specific = {o for o in own if _digits(o) or " " in o} or own
+    return bool(n) and any(n == o or (len(o) >= 4 and len(n) >= 4 and (o in n or n in o)) for o in specific)
+
+
+def pick(gun: str, table: origin.Table | None = None) -> list[str]:
+    """Rival names for `gun`: guns of OTHER types that get mistaken for it (a rifle photographed among shotguns). Same-type and same-family
+    guns (SPAS-15 for SPAS-12) cannot be told apart by this small CLIP model; the name check (names_other_gun) handles those by their
+    titles. Never our own gun or its variants; at most MAX_RIVALS."""
+    table = table or origin.bundled_table()
+    entry = table.find(gun)
+    own = _own_keys(entry, gun)
+    hay = normalise(" ".join([gun] + (entry.get("n", [])[:6] if entry else [])))
+    kinds = [k for k, (words, _) in TYPES.items() if any(w in hay for w in words)]
+    rivals: list[str] = []
+    for kind, (_, names) in TYPES.items():
+        if kind not in kinds:
+            rivals += [n for n in names if "generic" not in n][:5]
+    rivals += [n for n in COMMON if not any(n in TYPES[k][1] for k in kinds)]
+    out: list[str] = []
+    seen: set[str] = set()
+    for r in rivals:
+        key = normalise(r)
+        if key not in seen and not _is_ours(r, own):
+            seen.add(key)
+            out.append(r)
+    return out[:MAX_RIVALS]
+
+
+# ---- name check ---------------------------------------------------------------------------------------------
+
+@lru_cache(maxsize=1)
+def _index() -> dict[str, int]:
+    """normalised gun name -> entry index, only names distinctive enough to be found in a title (5+ letters; with a space or a digit)."""
+    idx: dict[str, int] = {}
+    entries = origin.bundled_table().entries
+    for labels_first in (True, False):  # a name is first given to the entry that has it as its main name (Glock 19 -> the Glock 19 entry)
+        for i, e in enumerate(entries):
+            names = e.get("n", [])[:40]
+            for n in (names[:1] if labels_first else names):
+                k = normalise(n)
+                if len(k) >= 5 and (" " in k or any(c.isdigit() for c in k)) and k not in origin.GENERIC and not k.isdigit():
+                    idx.setdefault(k, i)
+    return idx
+
+
+def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> str | None:
+    """The name of another gun if `text` (title + URL words) names one and does NOT name ours; else None."""
+    table = table or origin.bundled_table()
+    toks = normalise(text).split()
+    if not toks:
+        return None
+    entry = table.find(gun)
+    own = _own_keys(entry, gun)
+    grams = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)}
+    if entry is None:
+        return None  # a name we do not know (an alias such as Stgw 57): cannot tell what is "another" gun, so nothing is dropped
+    specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
+    if any(g in specific or any(o in g for o in specific if len(o) >= 4) for g in grams):
+        return None  # ours is named too
+    idx = _index()
+    own_index = next((i for i, e in enumerate(table.entries) if e is entry), -1) if entry is not None else -1
+    for g in sorted(grams, key=len, reverse=True):
+        i = idx.get(g)
+        if i is not None and i != own_index and not _is_ours(g, own):
+            return g
+    return None
+
+
+# ---- naming: does the text name OUR gun? ---------------------------------------------------------------------
+
+def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
+    """Normalised names that count as naming OUR gun in a title or URL: the typed name, the aliases of this model (own numbers only),
+    and its names in the other languages (origins labels / variants)."""
+    table = table or origin.bundled_table()
+    entry = table.find(gun)
+    keys = set(_own_keys(entry, gun))
+    where = origin.lookup(gun)
+    mine = _digits(gun)
+    for text in list(where.labels.values()) + list(where.variants):
+        if _digits(text) <= mine:
+            keys.add(normalise(text))
+    return {k for k in keys if k and (len(k) >= 4 or _digits(k))}
+
+
+def names_ours(text: str, keys: set[str]) -> bool:
+    """True when `text` (title, page URL, image file name) contains one of our names as whole words."""
+    padded = f" {normalise(text)} "
+    return any(f" {k} " in padded or (len(k) >= 6 and k in padded) for k in keys)
+
+
+def candidate_text(c) -> str:
+    """Title plus the words of the page and image addresses."""
+    from urllib.parse import unquote, urlparse
+
+    bits = [c.title or ""]
+    for url in (c.page_url, c.image_url):
+        if url:
+            u = urlparse(url)
+            bits.append(unquote(u.path) + " " + unquote(u.query))
+    return " ".join(bits)
+
+
+def drop_other_gun(candidates: list, gun: str) -> tuple[list, int]:
+    """Candidates whose title / page address / file name name a DIFFERENT gun and not ours are dropped before anything is downloaded.
+    Returns (kept, dropped)."""
+    if gun == "gun" or not config.GUN_RULES:
+        return candidates, 0
+    kept = [c for c in candidates if names_other_gun(candidate_text(c), gun) is None]
+    return kept, len(candidates) - len(kept)

@@ -181,6 +181,7 @@ class TextBank:
     n_fake: int = 0
     game: np.ndarray | None = None  # rows: mean game direction, mean real direction
     disassembled: np.ndarray | None = None  # rows: mean taken-apart direction, mean complete-gun direction
+    rivals: np.ndarray | None = None  # rows: the searched gun, then named rival guns (rivals.py): the gun must win against them
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
@@ -219,6 +220,10 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_oblique = np.zeros(n)
     if bank.oblique is not None and n:
         p_oblique = softmax(s * image_feats @ bank.oblique.T)[:, 1]
+    p_rival = np.zeros(n)  # margin of the searched gun over the best rival (logit units); 0 = not scored
+    if bank.rivals is not None and n:
+        sims = image_feats @ bank.rivals.T
+        p_rival = s * (sims[:, 0] - sims[:, 1:].max(axis=1))
     p_collage = np.zeros(n)
     if bank.layout is not None and n:
         p_collage = softmax(s * image_feats @ bank.layout.T)[:, : bank.n_collage].sum(axis=1)
@@ -240,6 +245,7 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
             disassembled=float(p_disassembled[i]),
             collage=float(p_collage[i]),
             clutter=float(p_clutter[i]),
+            rival=float(p_rival[i]),
         )
         for i in range(len(image_feats))
     ]
@@ -282,6 +288,18 @@ def _encode_text(prompts: tuple[str, ...]) -> np.ndarray:
     return feats.cpu().numpy().astype(np.float32)
 
 
+def _rival_rows(gun: str) -> np.ndarray | None:
+    """Unit vectors: the searched gun first, then each rival gun (None for "gun" alone: a condition search of any gun)."""
+    if gun == "gun":
+        return None
+    from wrf import rivals
+
+    names = rivals.pick(gun)
+    if not names:
+        return None
+    return _encode_text((gun_prompts(gun)[0],) + tuple(f"a photo of a real {n} firearm" for n in names))
+
+
 def _mean_pair(a: tuple[str, ...], b: tuple[str, ...]) -> np.ndarray:
     """Two unit vectors: the mean embedding of each prompt group."""
     rows = []
@@ -313,6 +331,7 @@ def text_bank(gun: str) -> TextBank:
         layout=_encode_text(COLLAGE_PROMPTS + SINGLE_PROMPTS),
         n_collage=len(COLLAGE_PROMPTS),
         clutter=_encode_text(CLUTTER_PROMPTS),
+        rivals=_rival_rows(gun),
     )
 
 
@@ -339,12 +358,16 @@ def encode_images(paths: list[Path], batch_size: int = BATCH_SIZE) -> np.ndarray
     return np.concatenate(out) if out else np.zeros((0, 512), dtype=np.float32)
 
 
-def score(records: list[ImageRecord], gun: str, batch_size: int = BATCH_SIZE) -> list[ImageRecord]:
-    """Fill CLIP scores on each record in place (blur and the blurry mark are kept) and return the list."""
+def score(records: list[ImageRecord], gun: str, batch_size: int = BATCH_SIZE, extra=None) -> list[ImageRecord]:
+    """Fill CLIP scores on each record in place (blur and the blurry mark are kept) and return the list.
+    `extra(features)` (wear conditions) may return one {name: probability} dict per image, stored in `scores.condition`."""
     if not records:
         return records
     feats = encode_images([Path(r.path) for r in records], batch_size)
-    for rec, sc in zip(records, score_features(feats, text_bank(gun))):
+    more = extra(feats) if extra else [{} for _ in records]
+    for rec, sc, cond, feat in zip(records, score_features(feats, text_bank(gun)), more, feats):
         sc.blur, sc.blurry = rec.scores.blur, rec.scores.blurry
+        sc.condition = cond
         rec.scores = sc
+        rec.embedding = feat
     return records

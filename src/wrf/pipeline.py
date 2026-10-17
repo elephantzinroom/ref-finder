@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import time
+from functools import partial
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -13,6 +14,7 @@ from wrf import (
     archive_index,
     blocklist,
     checks,
+    condition,
     credits,
     direct,
     disassembled,
@@ -32,7 +34,9 @@ from wrf import (
     pur,
     recover,
     regions,
+    rivals,
     stages,
+    wear_clip,
 )
 from wrf import origin as origin_lookup
 from wrf import saved_pages as saved_pages_mod
@@ -100,6 +104,7 @@ def gather(
             if cand.image_url not in seen:
                 seen.add(cand.image_url)
                 cand.region = q.region  # remembered for learning (T15)
+                cand.query = q.text + (f" site:{q.site}" if q.site else "")
                 fresh.append(cand)
         per_query.append(fresh)
     return per_query
@@ -162,12 +167,21 @@ def run(
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
     sites = sites if sites is not None else config.load_sites()
-    if score_fn is None:
-        from wrf import classify  # heavy import (torch): only when really scoring
+    real_scorer = score_fn is None  # the real CLIP scorer (not a test double)
+    if real_scorer:
+        from wrf import classify  # heavy import: only when really scoring
 
         score_fn = classify.score
-    out_dir = (output_root or config.OUTPUT_DIR) / export.slugify(gun)
-    report = RunReport(gun=gun, out_dir=out_dir)
+    typed = gun  # what the user typed ("AR-15 oil"): names the folder and the board
+    parsed = condition.parse(gun)
+    asked = parsed.conditions  # wear conditions in the query; empty = a normal run, nothing below changes
+    if asked:
+        gun = condition.gun_label(parsed)  # "AR-15", or "gun" when only a condition was typed
+        if real_scorer:
+            score_fn = partial(classify.score, extra=wear_clip.condition_scores)
+    out_dir = (output_root or config.OUTPUT_DIR) / export.slugify(typed)
+    report = RunReport(gun=typed, out_dir=out_dir)
+    report.conditions = asked
     last = [time.monotonic()]
 
     def lap(stage: str) -> None:  # seconds since the previous lap, kept per stage in the report (summary line "Time: ...")
@@ -194,10 +208,13 @@ def run(
     report.board_size = board_size or None
     if deep:  # also download from sites that ask for a long Crawl-delay
         download_kwargs = {**(download_kwargs or {}), "skip_over": None}  # more pictures asked = more searching (never lower filters)
-    queries = regions.plan(
-        gun, where, sites, eff.queries, regions_data,
-        learned=learned.suggestions(store, sites, seeds),
-    )
+    if asked:
+        queries = condition.plan(parsed.gun, where, sites, eff.queries, regions_data, asked)
+    else:
+        queries = regions.plan(
+            gun, where, sites, eff.queries, regions_data,
+            learned=learned.suggestions(store, sites, seeds),
+        )
     report.learned_queries = sum(1 for q in queries if q.kind == "learned")
     report.queries = len(queries)
     report.bloc, report.origin_source = where.bloc, where.source
@@ -240,6 +257,8 @@ def run(
         )
         report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
         report.blocked_text += counts.get(blocklist.UNLAWFUL, 0)  # counted with the other text blocks
+        per_query[n], other = rivals.drop_other_gun(per_query[n], gun)  # title / address names a different gun, not ours
+        report.other_gun += other
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
@@ -310,26 +329,31 @@ def run(
     disassembled.apply_text(scored)
 
     scored = stages.image_filters(scored, report, off)
+    gun_keys = rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set()
+    scored = stages.consensus(scored, report, gun, gun_keys)
     lap("clip")
 
     progress("sorting")
     fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
     if expand_pages:  # priority photographers' Commons files: read the credit on the file page
         report.priority_credits = credits.mark(scored, fetch_pages)
-    board = sort_records(scored, sites)
+    board = sort_records(scored, sites, asked=asked)
     if expand_pages:
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
             score_fn=score_fn, fetch=fetch_pages,
             effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
-        board = sort_records(scored, sites)
+        scored = stages.consensus(scored, report, gun, gun_keys)
+        board = sort_records(scored, sites, asked=asked)
     lap("expansion")
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
     report.board_size = board_size or None
     board, extras = select_board(board, board_size)
     report.board_cut = sum(len(v) for v in extras.values())
     report.sections = {name: len(board[name]) for name in SECTIONS}
+    if asked:
+        report.wear_labels = dict(Counter(r.placement.label for r in board["wear"] if r.placement))
     report.section_sizes = {
         name: size_summary([max(r.width, r.height) for r in board[name]])
         for name in SECTIONS
@@ -344,7 +368,7 @@ def run(
     )
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.funnel = funnel.build(report)
-    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.timing_line(report)) if n]
+    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
     lap("export")

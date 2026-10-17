@@ -17,7 +17,7 @@ from wrf.sorter import SECTIONS
 
 CSV_COLUMNS = [
     "file", "section", "rank", "score", "image_url", "page_url", "domain", "video_url", "timestamp",
-    "license", "credit", "fetched_via",
+    "license", "credit", "fetched_via", "label",
 ]  # video_url + timestamp (seconds) are filled only for frames taken from a video
 
 
@@ -31,8 +31,10 @@ def _safe(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9.-]+", "_", text).strip("._") or "unknown"
 
 
-def file_name(rank: int, domain: str, source: Path) -> str:
-    return f"{rank:02d}_{_safe(domain)}{source.suffix.lower() or '.jpg'}"
+def file_name(rank: int, domain: str, source: Path, label: str = "") -> str:
+    """NN_domain.ext, or NN_label_domain.ext when the picture has a sub-label (the wear condition of a condition search)."""
+    tag = f"{_safe(label)}_" if label else ""
+    return f"{rank:02d}_{tag}{_safe(domain)}{source.suffix.lower() or '.jpg'}"
 
 
 EXTRA_DIR = "extra"  # images that passed every filter but did not fit the board size
@@ -62,7 +64,7 @@ def export_folders(
     for name, folder, label, records in groups:
         for rec in records:
             src = Path(rec.path)
-            rel = folder / file_name(rec.placement.rank, rec.candidate.domain, src)
+            rel = folder / file_name(rec.placement.rank, rec.candidate.domain, src, rec.placement.label)
             (out_dir / folder).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, out_dir / rel)
             cand = rec.candidate
@@ -82,6 +84,7 @@ def export_folders(
                     "license": licence,
                     "credit": credit,
                     "fetched_via": cand.via or "original",
+                    "label": rec.placement.label,
                 }
             )
     return rows

@@ -20,7 +20,7 @@ OUTPUT_DIR = PROJECT_ROOT / "output"
 # Quality and download limits (tune on fixtures / real runs).
 MIN_LONG_SIDE = 1200  # px, long side of the image
 BLUR_THRESHOLD = 100.0  # Laplacian variance at 800 px long side; below = blurry (untuned on real photos)
-MAX_QUERIES = 12  # search budget per run (SearXNG is free; engines still get rate-limited)
+MAX_QUERIES = 12  # search budget per run (engines get rate-limited, so the budget stays small)
 QUERY_DELAY = 1.0  # seconds between search queries (engines suspend us when hammered)
 # Extra queries aimed at detail shots, appended to the gun name (spread over MAX_QUERIES).
 DETAIL_TERMS = ("close up", "field strip", "receiver markings", "disassembled", "macro", "left side")

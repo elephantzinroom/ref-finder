@@ -86,7 +86,7 @@ def summary(report: RunReport) -> str:
 def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Settings) -> RunReport:
     from wrf.__main__ import make_provider
 
-    provider, score_fn = make_provider("searxng")
+    provider, score_fn = make_provider("builtin")
     return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, deep=prefs.deep,
                progress=progress)
 

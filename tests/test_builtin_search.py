@@ -130,11 +130,11 @@ def test_the_run_summary_names_each_engines_health(tmp_path):
     assert funnel.engine_line(type("R", (), {})()) == ""
 
 
-def test_builtin_is_selectable_but_searxng_stays_the_default():
+def test_builtin_is_the_default_and_searxng_stays_selectable():
     from wrf import __main__ as cli
 
-    assert cli.build_parser().parse_args(["x"]).provider == "searxng"
-    assert cli.build_parser().parse_args(["x", "--provider", "builtin"]).provider == "builtin"
+    assert cli.build_parser().parse_args(["x"]).provider == "builtin"
+    assert cli.build_parser().parse_args(["x", "--provider", "searxng"]).provider == "searxng"
     provider_, score = cli.make_provider("builtin")
     assert provider_.name == "builtin" and score is None
 

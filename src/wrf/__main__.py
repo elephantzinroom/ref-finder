@@ -1,4 +1,4 @@
-"""Command line entry: wrf "<gun>" [--provider fixtures|searxng] [--max N]."""
+"""Command line entry: wrf "<gun>" [--provider builtin|fixtures|searxng] [--max N]."""
 
 import argparse
 import sys
@@ -16,9 +16,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--provider",
         choices=["searxng", "builtin", "fixtures"],
-        default="searxng",
-        help="where candidate images come from (searxng = local SearXNG, the default; builtin = built-in Yandex/Bing "
-        "search without Docker; fixtures = offline test images, no network)",
+        default="builtin",
+        help="where candidate images come from (builtin = the app's own web search, the default, nothing to install; "
+        "searxng = local SearXNG in Docker, a developer option; fixtures = offline test images, no network)",
     )
     parser.add_argument("--max", type=int, default=None, help="cap on images to process")
     parser.add_argument(
@@ -60,9 +60,11 @@ def make_provider(name: str):
         from wrf.providers.builtin import BuiltinProvider
 
         return BuiltinProvider(), None
-    from wrf.providers.searxng import SearXNGProvider
+    if name == "searxng":
+        from wrf.providers.searxng import SearXNGProvider
 
-    return SearXNGProvider(), None
+        return SearXNGProvider(), None
+    raise ValueError(f"unknown provider {name!r}")
 
 
 def collect_video_frames(gun: str, provider, progress):
@@ -71,7 +73,7 @@ def collect_video_frames(gun: str, provider, progress):
     from wrf import config, video
 
     if not hasattr(provider, "search_videos"):
-        raise RuntimeError("--video needs the searxng provider (not the offline fixtures)")
+        raise RuntimeError("--video needs video search, which only the developer provider has: add --provider searxng (local SearXNG in Docker). The built-in search finds images only.")
     problem = video.check_extras()
     if problem:
         raise RuntimeError(problem)

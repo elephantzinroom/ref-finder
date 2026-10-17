@@ -246,6 +246,19 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
 
 
 @lru_cache(maxsize=1)
+def _onnx():
+    """The onnxruntime CLIP when its files are on disk (models/clip), else None (then torch + open_clip are used).
+    WRF_CLIP_BACKEND=torch forces torch; WRF_CLIP_VARIANT=_int8 picks the quantised files (tests / size experiments)."""
+    import os
+
+    from wrf import clip_onnx
+
+    if os.environ.get("WRF_CLIP_BACKEND") == "torch" or not clip_onnx.available():
+        return None
+    return clip_onnx.ClipOnnx(variant=os.environ.get("WRF_CLIP_VARIANT", ""))
+
+
+@lru_cache(maxsize=1)
 def _load_model():
     """Load CLIP once per process (first call downloads the weights if not cached)."""
     import open_clip
@@ -258,6 +271,8 @@ def _load_model():
 
 
 def _encode_text(prompts: tuple[str, ...]) -> np.ndarray:
+    if _onnx() is not None:
+        return _onnx().encode_text(prompts)
     import torch
 
     model, _, tokenizer = _load_model()
@@ -279,13 +294,13 @@ def _mean_pair(a: tuple[str, ...], b: tuple[str, ...]) -> np.ndarray:
 @lru_cache(maxsize=32)
 def text_bank(gun: str) -> TextBank:
     """Text embeddings for one gun name (cached, so repeat runs/queries cost nothing)."""
-    model, _, _ = _load_model()
+    logit_scale = _onnx().logit_scale if _onnx() is not None else float(_load_model()[0].logit_scale.exp().item())
     return TextBank(
         right_gun=_encode_text(gun_prompts(gun)),
         angle=_encode_text(tuple(ANGLES.values())),
         closeup=_encode_text(CLOSEUP_PROMPTS),
         worn=_encode_text(WORN_PROMPTS),
-        logit_scale=float(model.logit_scale.exp().item()),
+        logit_scale=logit_scale,
         safety=_encode_text(UNSAFE_PROMPTS + SAFE_PROMPTS),
         n_unsafe=len(UNSAFE_PROMPTS),
         blood=_encode_text(BLOOD_PROMPTS + BLOOD_SAFE_PROMPTS),
@@ -303,6 +318,10 @@ def text_bank(gun: str) -> TextBank:
 
 def encode_images(paths: list[Path], batch_size: int = BATCH_SIZE) -> np.ndarray:
     """CLIP image embeddings (N, dim), L2-normalised, batched on CPU."""
+    if _onnx() is not None:
+        out = [_onnx().encode_image_arrays(np.stack([_onnx().preprocess(p) for p in paths[i : i + batch_size]]))
+               for i in range(0, len(paths), batch_size)]
+        return np.concatenate(out) if out else np.zeros((0, 512), dtype=np.float32)
     import torch
     from PIL import Image
 

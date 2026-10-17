@@ -13,8 +13,9 @@ dependencies = [
     "numpy>=1.26",
     "opencv-python-headless>=4.9",
     "imagehash>=4.3",
-    "torch>=2.2",
-    "open_clip_torch>=2.24",
+    "onnxruntime>=1.18",  # MIT: runs CLIP from models/clip (no torch in the shipped app)
+    "onnx>=1.16",  # Apache-2.0: widens the float16-stored model files on load
+    "regex>=2024.0",  # Apache-2.0: the CLIP tokenizer's letter classes
     "python-dotenv>=1.0",
     "pypdf>=4.0",  # BSD: images inside PDFs
     "pypdfium2>=4.30",  # Apache-2.0 / BSD: render drawing pages (never PyMuPDF, it is AGPL)
@@ -22,6 +23,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+# Developer-only: export CLIP to ONNX once (tools/export_clip_onnx.py) and the torch fallback in classify.py when models/clip is absent.
+torch = ["torch>=2.2", "open_clip_torch>=2.24"]
 # Optional window. PySide6 is LGPL, so it is kept out of the core dependencies.
 ui = ["PySide6-Essentials>=6.6"]
 # Optional video-frame module (`wrf "<gun>" --video`); also needs the ffmpeg program installed.

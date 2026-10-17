@@ -23,152 +23,28 @@ from wrf import blocklist, config, download, fullsize, guard, learned
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.sites import is_mainstream, normalise
+from wrf.expand_page import (  # noqa: F401  (re-exported: callers and tests use expand.<name>)
+    PER_PAGE,
+    IMAGE_EXT,
+    _LAZY,
+    _JUNK,
+    _SKIP_BLOCK,
+    _SKIP_TAGS,
+    _VOID_TAGS,
+    _NEXT_TEXT,
+    is_image_url,
+    largest_srcset,
+    _Page,
+    parse_page,
+)
 
 EXPAND_PAGES = 12  # source pages expanded per run
 PER_DOMAIN = 2  # ... at most this many from one site, so one forum cannot use the whole budget
 THREAD_PAGES = 3  # pages followed per forum thread (the first one included)
 BUDGET_SECONDS = 90.0  # time spent fetching pages; the rest of the pages are skipped
-PER_PAGE = 60  # candidates taken from one page
 MAX_NEW = 150  # candidates per run
 WAYBACK_MAX = 15  # dead links retried through the Web Archive per run
 PAGE_BYTES = 1_500_000  # forum pages are long
-
-IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff")
-_LAZY = ("data-src", "data-original", "data-lazy-src", "data-url", "data-full", "data-large",
-         "data-zoom-image", "data-lb-src", "data-image", "data-full-url", "data-hi-res-src")
-_JUNK = re.compile(
-    r"avatar|emoji|emoticon|smilie|icon|logo|sprite|banner|badge|favicon|spacer|blank\.|loader|"
-    r"placeholder|gravatar|captcha|/ads?/|advert|/flags?/|/rank|/badges?/|pixel|tracking|1x1",
-    re.IGNORECASE,
-)
-# Blocks that are not the page's own gallery: related / similar / recommended / other listings, sidebars, menus, footers, comments ...
-# Pictures inside them belong to OTHER guns (an auction lot page lists a dozen unrelated lots), so they are not collected.
-_SKIP_BLOCK = re.compile(
-    r"related|similar|recommend|also[-_ ]?(viewed|bought|like|seen)|you[-_ ]?(may|might)|more[-_ ]?(from|like|items|products)|"
-    r"other[-_ ]?(listings|items|products|lots|guns|offers|auctions)|suggest|upsell|cross[-_ ]?sell|sidebar|widget|footer|"
-    r"navigation|(^|[-_ ])nav([-_ ]|$)|menu|comment|advert|promo|recently|popular|trending|latest[-_ ]|top[-_ ]?(sellers|rated)|"
-    r"you[-_ ]?viewed|history|newsletter|breadcrumb",
-    re.IGNORECASE,
-)
-_SKIP_TAGS = {"aside", "nav", "footer", "header"}
-_VOID_TAGS = {"img", "br", "hr", "input", "meta", "link", "source", "area", "base", "col", "embed", "param", "track", "wbr"}
-_NEXT_TEXT = {"next", "next page", "next »", "›", "»", "→", ">", "следующая", "далее", "вперед", "weiter",
-              "další", "dalsi", "dalej", "następna", "nastepna"}
-
-
-def is_image_url(url: str) -> bool:
-    return urlparse(url).path.lower().endswith(IMAGE_EXT)
-
-
-def largest_srcset(value: str) -> str:
-    """The URL with the biggest width/density descriptor in a srcset attribute ("" if none)."""
-    best, best_size = "", -1.0
-    for part in value.split(","):
-        bits = part.strip().split()
-        if not bits:
-            continue
-        size = 1.0
-        if len(bits) > 1:
-            try:
-                size = float(bits[1].rstrip("wx"))
-            except ValueError:
-                pass
-        if size > best_size:
-            best, best_size = bits[0], size
-    return best
-
-
-class _Page(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.title = ""
-        self.images: list[str] = []
-        self.next: str | None = None
-        self._in_title = False
-        self._a_href = ""  # href of the enclosing <a> when it points to an image file
-        self._a_next = ""
-        self._a_any = ""  # href of the enclosing <a>, whatever it points to
-        self._a_text = ""
-        self._stack: list[tuple[str, bool]] = []  # open elements and whether each one is a skipped block
-        self._skip = 0  # how many skipped blocks we are inside
-        self.skipped = 0  # pictures left out because they sat inside such a block
-
-    def _add(self, url: str) -> None:
-        if url and not url.startswith("data:"):
-            if self._skip:
-                self.skipped += 1
-            else:
-                self.images.append(url.strip())
-
-    def handle_starttag(self, tag, attrs):
-        a = {k.lower(): (v or "") for k, v in attrs}
-        if tag not in _VOID_TAGS:
-            bad = config.GUN_RULES and tag in _SKIP_TAGS or config.GUN_RULES and bool(_SKIP_BLOCK.search(" ".join((a.get("class", ""), a.get("id", ""), a.get("aria-label", "")))))
-            self._stack.append((tag, bad))
-            self._skip += bad
-        if tag == "title":
-            self._in_title = True
-        elif tag == "meta" and (a.get("property") or a.get("name") or "").lower() in ("og:image", "og:image:url"):
-            self._add(a.get("content", ""))
-        elif tag == "link" and "next" in a.get("rel", "").lower().split() and a.get("href"):
-            self.next = self.next or a["href"]
-        elif tag == "a":
-            href = a.get("href", "")
-            self._a_href = href if is_image_url(href) else ""
-            self._a_next = href if "next" in a.get("rel", "").lower().split() else ""
-            self._a_any = href
-            self._a_text = ""
-            if self._a_href:
-                self._add(href)
-            if self._a_next:
-                self.next = self.next or self._a_next
-        elif tag == "img":
-            if self._a_href:  # a link to the full-size file is already taken; the <img> is its thumbnail
-                return
-            big = largest_srcset(a.get("srcset", "") or a.get("data-srcset", ""))
-            self._add(big or next((a[k] for k in _LAZY if a.get(k)), "") or a.get("src", ""))
-        elif tag in ("source",):
-            self._add(largest_srcset(a.get("srcset", "")))
-
-    def handle_endtag(self, tag):
-        for i in range(len(self._stack) - 1, -1, -1):  # close the matching element (and any element left unclosed inside it)
-            if self._stack[i][0] == tag:
-                self._skip -= sum(1 for _, bad in self._stack[i:] if bad)
-                del self._stack[i:]
-                break
-        if tag == "title":
-            self._in_title = False
-        elif tag == "a":
-            text = self._a_text.strip().lower()
-            if self._a_any and not is_image_url(self._a_any) and fullsize.FULL_TEXT.match(text):
-                self._add(self._a_any)  # "Full size", "Original", "Vollbild" ... may point to a viewer URL
-            if not self.next and text in _NEXT_TEXT and self._a_any:
-                self.next = self._a_any
-            self._a_href = self._a_next = self._a_any = ""
-
-    def handle_data(self, data):
-        if self._in_title:
-            self.title += data
-        self._a_text += data
-
-
-def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[list[str], str | None, str]:
-    """(absolute image URLs in page order, next-page URL or None, page title). Pictures inside related / similar / recommended /
-    sidebar blocks are left out; `stats["skipped"]` counts them when a dict is given."""
-    parser = _Page()
-    try:
-        parser.feed(html)
-    except Exception:  # broken markup: keep what was read
-        pass
-    if stats is not None:
-        stats["skipped"] = stats.get("skipped", 0) + parser.skipped
-    out: list[str] = []
-    for raw in parser.images:
-        url = urljoin(base_url, raw)
-        if urlparse(url).scheme in ("http", "https") and url not in out and not _JUNK.search(url):
-            out.append(url)
-    nxt = urljoin(base_url, parser.next) if parser.next else None
-    return out[:PER_PAGE], nxt, parser.title.strip()
 
 
 # Pages that list one person's posts or a search / tag / category feed are not "the page of this gun": expanding them pulls in pictures of

@@ -233,3 +233,22 @@ def test_a_run_with_failed_downloads_asks_once_and_opens_the_list_only_on_yes(ap
     clean = pipeline.RunReport(gun="x", out_dir=tmp_path)
     make(True)._offer_failed_list(clean)
     assert len(asked) == 2  # no failures: no question
+
+
+def test_selftest_types_the_gun_presses_go_and_writes_a_result(app, tmp_path, monkeypatch):
+    import json
+
+    out = tmp_path / "result.json"
+    monkeypatch.setattr(ui.QApplication, "exec", lambda self: (wait_until(app, lambda: out.exists(), 120), 0)[1])
+    code = ui.main(["--provider", "fixtures", "--selftest", "Glock 17", "--out", str(out)])
+    assert code == 0 and out.exists()
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["gun"] == "Glock 17" and data["ok"] is True and data["placed"] > 0 and "Glock 17" in data["window_text"]
+    assert ui_selftest_parse(["--selftest", "SPAS-12", "--out", "r.json"]) == ("SPAS-12", __import__("pathlib").Path("r.json"))
+    assert ui_selftest_parse(["--selftest"]) == (None, None)
+
+
+def ui_selftest_parse(argv):
+    from wrf import ui_selftest
+
+    return ui_selftest.parse(argv)

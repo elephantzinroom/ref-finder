@@ -1,0 +1,34 @@
+"""The worker thread of the window and the default runner (the real pipeline with the built-in search). Re-exported by ui.py."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from PySide6.QtCore import QThread, Signal
+
+from wrf import settings
+from wrf.pipeline import RunReport, run
+
+Runner = Callable[[str, Callable[[str], None], settings.Settings], RunReport]
+
+def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Settings) -> RunReport:
+    from wrf.__main__ import make_provider
+
+    provider, score_fn = make_provider("builtin")
+    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, deep=prefs.deep,
+               progress=progress)
+
+class Worker(QThread):
+    progress = Signal(str)
+    finished_ok = Signal(object)  # RunReport
+    failed = Signal(str)
+
+    def __init__(self, runner: Runner, gun: str, prefs: settings.Settings):
+        super().__init__()
+        self._runner, self._gun, self._prefs = runner, gun, prefs
+
+    def run(self) -> None:  # runs in the worker thread
+        try:
+            self.finished_ok.emit(self._runner(self._gun, self.progress.emit, self._prefs))
+        except Exception as exc:  # shown as a plain message, never a traceback
+            self.failed.emit(str(exc) or type(exc).__name__)

@@ -58,18 +58,20 @@ def read(path: Path) -> SavedPage | None:
     if not url:
         return None  # without an address relative links cannot be resolved
     images, _, title = expand.parse_page(html, url)
-    # parse_page caps one page at expand.PER_PAGE; a saved gallery is read in full
+    # parse_page caps one page at expand_page.PER_PAGE; a saved gallery is read in full
     images = _all_images(html, url, images)
     return SavedPage(path, url, title, images[:MAX_PER_PAGE], expand.parse_pdfs(html, url))
 
 
 def _all_images(html: str, url: str, first: list[str]) -> list[str]:
-    old = expand.PER_PAGE
-    expand.PER_PAGE = MAX_PER_PAGE
+    from wrf import expand_page  # PER_PAGE lives where parse_page reads it
+
+    old = expand_page.PER_PAGE
+    expand_page.PER_PAGE = MAX_PER_PAGE
     try:
         return expand.parse_page(html, url)[0]
     finally:
-        expand.PER_PAGE = old
+        expand_page.PER_PAGE = old
 
 
 def names_for(gun: str, origin: Origin | None) -> list[str]:

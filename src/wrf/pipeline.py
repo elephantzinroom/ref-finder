@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import inspect
 import time
 from functools import partial
 from collections import Counter
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from wrf import (
@@ -35,6 +33,7 @@ from wrf import (
     originals,
     pur,
     recover,
+    pipeline_end,
     regions,
     rivals,
     stages,
@@ -43,108 +42,13 @@ from wrf import (
 from wrf import origin as origin_lookup
 from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
+from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave  # noqa: F401  (re-exported)
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
-from wrf.regions import Query
 from wrf.report import RunReport  # noqa: F401  (re-exported: other modules import it from here)
 from wrf.sites import candidate_is_mainstream
-from wrf.sorter import SECTIONS, select_board, sort_records
-
-
-def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
-    """(min, median, max) of long-side pixel sizes; (0, 0, 0) for an empty list."""
-    if not long_sides:
-        return (0, 0, 0)
-    ordered = sorted(long_sides)
-    return (ordered[0], ordered[len(ordered) // 2], ordered[-1])
-
-
-def _accepts_hints(provider: Provider) -> bool:
-    """True if provider.search takes the planner's per-query `engines` / `language` hints."""
-    try:
-        params = inspect.signature(provider.search).parameters
-    except (TypeError, ValueError):
-        return False
-    return "engines" in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
-
-
-def _accepts(provider: Provider, name: str) -> bool:
-    try:
-        params = inspect.signature(provider.search).parameters
-    except (TypeError, ValueError):
-        return False
-    return name in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
-
-
-def gather(
-    provider: Provider,
-    queries: list[Query],
-    sleep: Callable[[float], None] = time.sleep,
-    *,
-    per_query_limit: int | None = None,
-    pages: int | None = None,
-) -> list[list[Candidate]]:
-    """Run every planned query; one result list per query, in query order.
-
-    An image URL appears only in the first query that returned it, so lists never overlap.
-    Providers may set `query_delay` (seconds) to pause between queries.
-    """
-    delay = getattr(provider, "query_delay", 0.0)
-    hints = _accepts_hints(provider)
-    seen: set[str] = set()
-    per_query: list[list[Candidate]] = []
-    for n, q in enumerate(queries):
-        if n and delay > 0:
-            sleep(delay)
-        kwargs = {"engines": q.engines, "language": q.language} if hints else {}
-        if per_query_limit and _accepts(provider, "limit"):
-            kwargs["limit"] = per_query_limit
-        if pages and hints and _accepts(provider, "pages"):
-            kwargs["pages"] = pages
-        fresh: list[Candidate] = []
-        for cand in provider.search(q.text, site=q.site, **kwargs):
-            if cand.image_url not in seen:
-                seen.add(cand.image_url)
-                cand.region = q.region  # remembered for learning (T15)
-                cand.query = q.text + (f" site:{q.site}" if q.site else "")
-                fresh.append(cand)
-        per_query.append(fresh)
-    return per_query
-
-
-def cap_per_host(candidates: list[Candidate], cap: int) -> tuple[list[Candidate], int]:
-    """At most `cap` pictures per image host, in the order given (so the best-ranked of each host stay). One host is downloaded from
-    one file per second, so a host with 60 thumbnails would otherwise decide how long the whole stage takes. Returns (kept, dropped)."""
-    seen: dict[str, int] = {}
-    kept: list[Candidate] = []
-    for c in candidates:
-        host = blocklist.host_of(c.image_url)
-        seen[host] = seen.get(host, 0) + 1
-        if not host or seen[host] <= cap:
-            kept.append(c)
-    return kept, len(candidates) - len(kept)
-
-
-def host_cap_for(board_size: int | None) -> int:
-    """MAX_PER_HOST for a 60-picture board, more for bigger boards (40% of the board), x3 for 'Max'."""
-    return max(config.MAX_PER_HOST, int(0.4 * board_size)) if board_size else 3 * config.MAX_PER_HOST
-
-
-def interleave(per_query: list[list[Candidate]], cap: int | None = None) -> list[Candidate]:
-    """Round-robin across queries so each gets an even share of the cap.
-
-    Takes the best-ranked unused result of each query in turn; a query that runs dry
-    simply hands its share to the others. With no cap this is just a fair ordering.
-    """
-    out: list[Candidate] = []
-    depth = max((len(lst) for lst in per_query), default=0)
-    for i in range(depth):
-        for lst in per_query:
-            if i < len(lst):
-                out.append(lst[i])
-                if cap and len(out) >= cap:
-                    return out
-    return out
+from wrf.pipeline_end import size_summary  # noqa: F401  (re-exported)
+from wrf.sorter import sort_records
 
 
 def run(
@@ -353,61 +257,7 @@ def run(
         scored = stages.consensus(scored, report, gun, gun_keys)
         board = sort_records(scored, sites, asked=asked)
     lap("expansion")
-    report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
-    report.board_size = board_size or None
-    board, extras = select_board(board, board_size)
-    report.board_cut = sum(len(v) for v in extras.values())
-    report.sections = {name: len(board[name]) for name in SECTIONS}
-    if asked:
-        report.wear_labels = dict(Counter(r.placement.label for r in board["wear"] if r.placement))
-    report.section_sizes = {
-        name: size_summary([max(r.width, r.height) for r in board[name]])
-        for name in SECTIONS
-        if board[name]
-    }
-
-    export.export_all(board, out_dir, extras)
-    report.failed_path = failures.write(report.failed, out_dir)
-    all_on_board = [r for sec in board.values() for r in sec]
-    report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate))
-    report.expanded_kept = sum(
-        1 for sec in (*board.values(), *extras.values()) for r in sec if r.candidate.source == "expand"
+    return pipeline_end.finish(
+        report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,
+        seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch, progress=progress, lap=lap,
     )
-    report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
-    report.funnel = funnel.build(report)
-    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.timing_line(report), funnel.condition_line(report)) if n]
-    export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
-
-    lap("export")
-    if store_path is not None:  # learn from this run: which domains gave good images
-        try:
-            on_board = [r for sec in board.values() for r in sec]
-            store = learned.observe(store, on_board, sites, seeds)
-            if learned.pending(store, sites, seeds):
-                progress("checking new learned sites")
-                store, report.learned_blocked = guard.vet(
-                    store, sites, seeds, page_fetch or guard.PageFetcher(), placed=on_board
-                )
-            learned.save(store, store_path)
-            report.learned_domains = sum(len(d) for d in store.values())
-        except OSError:
-            pass  # a read-only cache must never break a run
-
-    lap("learn")
-    progress("writing PureRef board")
-    pur_file = out_dir / f"{export.slugify(gun)}.pur"
-    try:
-        pur.write_board(board, pur_file)
-        report.pur_path = pur_file
-    except Exception as exc:  # the folders are the fallback, never fail the run
-        pur_file.unlink(missing_ok=True)
-        report.pur_error = f"{type(exc).__name__}: {exc}"
-    try:  # clean the picture cache: unused pictures go, remembered rejections stay in a small index (cache.py); never fails the run
-        report.cache_cleanup = cache.finish_run(images_dir, board, extras, report.rejected)
-        report.cache_mb = cache.size_mb(images_dir.parent if images_dir.name == "images" else images_dir)
-        with open(out_dir / "run_summary.txt", "a", encoding="utf-8") as fh:
-            fh.write(chr(10) + funnel.cache_line(report) + chr(10))
-    except OSError:
-        pass
-    lap("board file")
-    return report

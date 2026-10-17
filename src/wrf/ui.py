@@ -29,83 +29,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import effort, filters, funnel, launch, settings
+from wrf import effort, filters, funnel, launch, settings, ui_selftest
 from wrf.pipeline import RunReport, run
+from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
+from wrf.ui_text import FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 
-# Progress messages from pipeline.run -> percent complete (prefix match, in run order).
-_STAGES = (
-    ("searching", 5),
-    ("downloading", 20),
-    ("checking", 55),
-    ("looking", 60),
-    ("removing", 65),
-    ("classifying", 70),
-    ("sorting", 90),
-    ("writing", 95),
-)
-
-# one checkbox per switchable filter; checked = the filter is ON (default)
-FILTER_TEXT = {
-    "graphic": "Remove graphic content (blood, injuries)",
-    "stock": "Remove stock photo sites",
-    "blurry": "Remove blurry images (unchecked: kept, ranked last)",
-}
 
 SLIDER_MAX = 300  # the slider's end; the number box goes further (up to settings.MAX_BOARD_SIZE)
-
-Runner = Callable[[str, Callable[[str], None], settings.Settings], RunReport]
-
-
-def stage_percent(message: str) -> int | None:
-    """Map a pipeline progress message to 0-100, or None if it is not a known stage."""
-    for prefix, percent in _STAGES:
-        if message.startswith(prefix):
-            return percent
-    return None
-
-
-def summary(report: RunReport) -> str:
-    """One plain sentence about what the run produced."""
-    if report.placed == 0:
-        return f"No usable images found for {report.gun}. Try a more specific name."
-    text = f"{report.placed} images sorted for {report.gun}."
-    if report.board_cut:
-        text += f" {report.board_cut} more good ones are in the extra folder."
-    if report.board_size and report.placed < report.board_size:
-        text += f" Only {report.placed} of the {report.board_size} asked for passed the filters (they are never lowered)."
-    if report.unsafe:
-        text += f" {report.unsafe} removed by the content filter."
-    if report.expanded_pages:
-        text += " " + funnel.expansion_line(report)
-    if report.filters_off:
-        text += " " + filters.off_line(report.filters_off)
-    if report.pur_path is None:
-        text += f" Board not written; see folder {report.out_dir}."
-    return text
-
-
-def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Settings) -> RunReport:
-    from wrf.__main__ import make_provider
-
-    provider, score_fn = make_provider("builtin")
-    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, deep=prefs.deep,
-               progress=progress)
-
-
-class Worker(QThread):
-    progress = Signal(str)
-    finished_ok = Signal(object)  # RunReport
-    failed = Signal(str)
-
-    def __init__(self, runner: Runner, gun: str, prefs: settings.Settings):
-        super().__init__()
-        self._runner, self._gun, self._prefs = runner, gun, prefs
-
-    def run(self) -> None:  # runs in the worker thread
-        try:
-            self.finished_ok.emit(self._runner(self._gun, self.progress.emit, self._prefs))
-        except Exception as exc:  # shown as a plain message, never a traceback
-            self.failed.emit(str(exc) or type(exc).__name__)
 
 
 class MainWindow(QWidget):
@@ -120,6 +50,7 @@ class MainWindow(QWidget):
         self._settings_path = settings_path
         self.prefs = settings.load(settings_path)
         self._worker: Worker | None = None
+        self.on_finished = None  # optional callback(report, error): used by the --selftest of an installed build
         self.setWindowTitle("Weapon Reference Finder")
         self.setMinimumWidth(520)
 
@@ -284,6 +215,8 @@ class MainWindow(QWidget):
         if report.pur_path is not None and not self._open_board(report.pur_path):
             self.status.setText(self.status.text() + f" Open it yourself: {report.pur_path}")
         self._offer_failed_list(report)
+        if self.on_finished:
+            self.on_finished(report, None)
 
     def _offer_failed_list(self, report: RunReport) -> None:
         """At the end of a run with failed downloads: ask once whether to open failed_downloads.txt in Notepad."""
@@ -300,6 +233,8 @@ class MainWindow(QWidget):
     def _on_failed(self, message: str) -> None:
         self.bar.setValue(0)
         self.status.setText(f"Something went wrong: {message}")
+        if self.on_finished:
+            self.on_finished(None, message)
 
     def _cleanup(self) -> None:
         if self._worker is not None:
@@ -335,6 +270,9 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication.instance() or QApplication(sys.argv[:1])
     window = MainWindow(runner)
     window.show()
+    gun, out = ui_selftest.parse(argv)
+    if gun:
+        ui_selftest.attach(app, window, gun, out)
     return app.exec()
 
 

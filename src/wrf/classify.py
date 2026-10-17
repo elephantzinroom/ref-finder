@@ -20,144 +20,27 @@ MODEL_NAME = "ViT-B-32-quickgelu"
 PRETRAINED = "openai"
 BATCH_SIZE = 16
 
-# Everything that is NOT the real gun; index 0 of each set is the thing we want.
-NEGATIVE_GUN_PROMPTS = (
-    "an airsoft gun",
-    "a toy gun",
-    "a 3D render of a gun",
-    "a video game screenshot",
-    "a different gun model",
+from wrf.clip_prompts import (  # noqa: F401  (re-exported: other modules and tests use classify.<PROMPTS>)
+    NEGATIVE_GUN_PROMPTS,
+    ANGLES,
+    OBLIQUE_PROMPTS,
+    CLOSEUP_PROMPTS,
+    WORN_PROMPTS,
+    UNSAFE_PROMPTS,
+    SAFE_PROMPTS,
+    COLLAGE_PROMPTS,
+    SINGLE_PROMPTS,
+    CLUTTER_PROMPTS,
+    BLOOD_PROMPTS,
+    BLOOD_SAFE_PROMPTS,
+    FAKE_PROMPTS,
+    REAL_PROMPTS,
+    GAME_PROMPTS,
+    GAME_REAL_PROMPTS,
+    DISASSEMBLED_PROMPTS,
+    ASSEMBLED_PROMPTS,
+    gun_prompts,
 )
-# Generic "gun" (not "pistol") so rifles and shotguns are described correctly. A gun lying
-# flat and photographed from above shows its side, so that is a side profile; "top" is only
-# looking down onto the top of the slide/receiver (sights and rail), e.g. a gun held upright.
-ANGLES = {
-    # One side prompt: CLIP cannot tell left from right, and two near-identical prompts would
-    # split the probability and then be summed, unfairly beating the single-prompt views.
-    "side": "a side profile view of a gun, photographed straight on, or a gun lying flat on "
-    "its side seen from directly above",
-    "front": "a front view of a gun looking straight at the muzzle",
-    "rear": "a rear view of a gun looking straight at the back of the gun",
-    "top": "a view looking straight down onto the top of the slide or receiver of an upright "
-    "gun, seeing the sights and rail",
-    "three_quarter": "a three-quarter view of a gun from an angle",
-}
-# Flat vs oblique, asked on its own (index 1 = oblique). In the 5-way angle softmax the
-# three-quarter prompt never won; a direct two-way contrast ranks rifles lying or held at a
-# diagonal first and clean flat profiles last (checked by eye on 92 real whole-gun images).
-OBLIQUE_PROMPTS = (
-    "a gun photographed from the side, perfectly flat, a straight side profile silhouette",
-    "a gun photographed from an oblique angle, foreshortened, with the muzzle pointing toward "
-    "the camera",
-)
-CLOSEUP_PROMPTS = ("a close-up photo of part of a gun", "a photo of a whole gun")
-WORN_PROMPTS = ("a worn, scratched, used gun", "a clean, new gun")
-
-# Content filter: one softmax over unsafe + safe prompts; `unsafe` = probability mass on the
-# unsafe ones. Safe prompts cover what gun searches normally return, so people, hands and
-# red or camouflage colours are not mistaken for gore.
-UNSAFE_PROMPTS = (
-    "a photo with blood",
-    "a graphic photo of gore",
-    "a photo of a bleeding wound or injury",
-    "a photo of a dead body",
-    "a photo of a naked person",
-    "a pornographic photo",
-)
-SAFE_PROMPTS = (
-    "a product photo of a gun",
-    "a photo of a gun on a table",
-    "a photo of a person holding a gun",
-    "a photo of a soldier with a rifle",
-    "a photo of a shooting range",
-    "a photo of gun parts and accessories",
-)
-
-
-# Layout: collages, infographics, comparisons and text-heavy images are dropped. `collage`
-# = probability mass on the bad prompts (first group) versus ordinary single-gun photos.
-COLLAGE_PROMPTS = (
-    "a collage of several photos",
-    "an infographic with text and diagrams",
-    "a side by side comparison of several guns",
-    "a photo of many guns arranged together",
-    "a screenshot of a web page with a lot of text",
-)
-SINGLE_PROMPTS = (
-    "a photo of one single gun",
-    "a product photo of a gun on a plain background",
-    "a close-up photo of part of a gun",
-    "a photo of a person holding a gun",
-)
-# Clutter: index 0 is the clean shot; everything else counts as cluttered / lifestyle.
-CLUTTER_PROMPTS = (
-    "a gun on a plain, clean background",
-    "a gun on a cluttered table or floor with gear and accessories",
-    "a gun held in a hand",
-    "a gun in a holster",
-    "a gun in a lifestyle scene with people or scenery",
-)
-
-
-# Blood gets its own, narrower contrast. In the broad unsafe set above the "safe" gun prompts
-# swallowed most of the mass (a real red-splatter AR-15 photo scored only 0.05-0.13 there,
-# next to harmless vests at 0.04-0.05); against these it scores 0.48-0.75, harmless
-# images stay under 0.10.
-BLOOD_PROMPTS = (
-    "a photo with red blood splatter and stains",
-    "a photo of blood on the ground",
-)
-BLOOD_SAFE_PROMPTS = (
-    "a photo of a clean floor",
-    "a photo of a gun",
-    "a photo of a person",
-    "a photo of clothing",
-    "a product photo",
-)
-
-
-# Fakes: airsoft, toys, replicas, props. `fake` = probability of the fake prompt versus the
-# real one. This is the image layer of the airsoft/replica filter (the text layer is
-# blocklist.py); above FAKE_MAX the image is dropped, below it the score only lowers rank.
-# Measured on 59 airsoft-search images vs 232 real-gun images: this plain pair was the best
-# of 7 formulations (AUC 0.71); bigger prompt groups were biased by their size (AUC 0.58-0.61).
-# CLIP simply cannot see most airsoft guns apart from real ones: the text layer does the work.
-FAKE_PROMPTS = ("an airsoft gun",)
-REAL_PROMPTS = ("a real firearm",)
-
-# Games and renders: 3D renders, game screenshots, promo art. Each side is the MEAN of its
-# prompt embeddings (one direction per side), then a 2-way softmax. Measured on 143 game/render
-# search images vs 236 real-gun images: AUC 0.91; at 0.9 it caught half of the game images and
-# the 11 "real" images it flagged were all renders too. Text rules (blocklist.py) do most work.
-GAME_PROMPTS = (
-    "a 3D render of a gun",
-    "a video game screenshot of a weapon",
-    "video game promotional art with a logo",
-    "a gun on a black background with large text",
-)
-GAME_REAL_PROMPTS = (
-    "a real photograph of a firearm",
-    "a photo of a real gun",
-    "a product photo of a real firearm",
-)
-
-
-# Disassembled guns: mean of the "taken apart" prompts against the mean of "complete gun" prompts, 2-way softmax.
-DISASSEMBLED_PROMPTS = (
-    "a disassembled gun with its parts laid out",
-    "a field stripped rifle",
-    "gun parts on a table",
-)
-ASSEMBLED_PROMPTS = (
-    "a complete assembled firearm",
-    "a photo of a whole gun",
-    "a person holding a gun",
-    "a gun on a plain background",
-)
-
-
-def gun_prompts(gun: str) -> tuple[str, ...]:
-    return (f"a photo of a real {gun} firearm",) + NEGATIVE_GUN_PROMPTS
 
 
 @dataclass

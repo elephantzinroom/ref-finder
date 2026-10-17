@@ -73,7 +73,7 @@ def collect_video_frames(gun: str, provider, progress):
     from wrf import config, video
 
     if not hasattr(provider, "search_videos"):
-        raise RuntimeError("--video needs video search, which only the developer provider has: add --provider searxng (local SearXNG in Docker). The built-in search finds images only.")
+        raise RuntimeError("--video needs a provider with video search (not the offline fixtures)")
     problem = video.check_extras()
     if problem:
         raise RuntimeError(problem)

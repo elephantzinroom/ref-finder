@@ -273,7 +273,7 @@ def test_cli_video_needs_searxng_and_extras(monkeypatch, capsys):
     from wrf import __main__ as cli
 
     assert cli.main(["Glock 17", "--provider", "fixtures", "--video"]) == 1
-    assert "--provider searxng" in capsys.readouterr().err
+    assert "video search" in capsys.readouterr().err
     monkeypatch.setattr(video, "check_extras", lambda: 'video extras missing (yt-dlp); run: pip install -e ".[video]"')
     monkeypatch.setattr(cli, "make_provider", lambda name: (SearXNGProvider("http://x.test"), None))
     assert cli.main(["Glock 17", "--video"]) == 1

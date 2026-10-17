@@ -13,6 +13,7 @@ from pathlib import Path
 from wrf import (
     archive_index,
     blocklist,
+    cache,
     checks,
     condition,
     credits,
@@ -274,6 +275,7 @@ def run(
     report.candidates = len(candidates)
 
     images_dir = cache_dir or config.CACHE_DIR / "images"
+    candidates, report.skipped_known = cache.skip_known(candidates, images_dir, off)  # rejected in an earlier run, for a reason that still applies
     progress(f"downloading {len(candidates)} images")
     results = download.fetch_all(candidates, images_dir, **(download_kwargs or {}))
     records = download.to_records(results)
@@ -296,6 +298,7 @@ def run(
     progress("checking quality")
     kept, dropped = checks.basic(records, keep_blurry="blurry" in off)
     report.dropped = dict(Counter(d.reason for d in dropped))
+    stages.remember(report, [(d.record, d.reason) for d in dropped if d.reason in ("small", "blurry", "broken")])
     lap("checks")
 
     # Thumbnails (reported small, or small once downloaded): follow the source page for
@@ -399,5 +402,12 @@ def run(
     except Exception as exc:  # the folders are the fallback, never fail the run
         pur_file.unlink(missing_ok=True)
         report.pur_error = f"{type(exc).__name__}: {exc}"
+    try:  # clean the picture cache: unused pictures go, remembered rejections stay in a small index (cache.py); never fails the run
+        report.cache_cleanup = cache.finish_run(images_dir, board, extras, report.rejected)
+        report.cache_mb = cache.size_mb(images_dir.parent if images_dir.name == "images" else images_dir)
+        with open(out_dir / "run_summary.txt", "a", encoding="utf-8") as fh:
+            fh.write(chr(10) + funnel.cache_line(report) + chr(10))
+    except OSError:
+        pass
     lap("board file")
     return report

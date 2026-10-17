@@ -139,3 +139,12 @@ def condition_line(report) -> str:
     counts = getattr(report, "wear_labels", {}) or {}
     shown = ", ".join(f"{condition.label(k)} {n}" for k, n in counts.items())
     return f"Condition search: {', '.join(condition.label(c) for c in asked)}. Wear section: {shown or 'nothing found'}."
+
+
+def cache_line(report) -> str:
+    """'Cache: 41 MB (this run deleted 120 unused pictures, 310 MB) ...' for Details, the summary file and the command line."""
+    done = getattr(report, "cache_cleanup", None) or {}
+    freed = f"; this run deleted {done.get('removed', 0)} unused pictures ({done.get('freed_bytes', 0) / 1e6:.0f} MB)" if done else ""
+    known = _n(report, "skipped_known") + _n(report, "skipped_known_expand")
+    skipped = f"; {known} pictures rejected in an earlier run were not downloaded again" if known else ""
+    return f"Cache: {getattr(report, 'cache_mb', 0.0):.0f} MB{freed}{skipped}. Pictures that are not on the board are deleted at the end of every run; copies of used pictures after 7 days without use."

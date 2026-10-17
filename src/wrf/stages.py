@@ -10,6 +10,7 @@ import numpy as np
 
 from wrf import (blocklist, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
+from wrf import cache as cache_
 from wrf import recover
 from wrf.config import SiteList
 from wrf.models import ImageRecord
@@ -25,13 +26,25 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str]) -> lis
     else:
         safety.discard_files(flagged)  # never keep flagged images on disk
         report.unsafe += len(flagged)
+        remember(report, [(r, "graphic") for r in flagged])
     scored, collages = layout.split_collages(scored)
     report.collages += len(collages)
+    remember(report, [(r, "collage") for r in collages])
     scored, games_ = games.split_games(scored)
     report.game_image += len(games_)
+    remember(report, [(r, "game") for r in games_])
     scored, fakes_ = fakes.split_fakes(scored)
     report.fake_image += len(fakes_)
+    remember(report, [(r, "fake") for r in fakes_])
     return scored
+
+
+def remember(report, items: list[tuple[ImageRecord, str]]) -> None:
+    """Note pictures rejected for a reason that is about the picture alone (cache.py keeps them in a small index for the next run)."""
+    for rec, reason in items:
+        for url in {rec.candidate.image_url, rec.candidate.original_url}:
+            if url:
+                report.rejected[download.cache_key(url)] = reason
 
 
 def _log(report, rule: str, records: list[ImageRecord]) -> None:
@@ -119,6 +132,7 @@ def expand_pass(
     from wrf import pipeline as _pipeline  # the same per-site cap as the first download (imported here: pipeline imports this module)
 
     cands, _ = _pipeline.cap_per_host(cands, _pipeline.host_cap_for(report.board_size))
+    cands, report.skipped_known_expand = cache_.skip_known(cands, images_dir, off)
     cands, other = rivals.drop_other_gun(cands, gun)  # a page titled "Franchi Spas 15" is not a SPAS-12 page
     report.other_gun += other
     kwargs = download_kwargs or {}
@@ -130,7 +144,8 @@ def expand_pass(
         repaired = recover.recover(results, images_dir, yandex, **polite)
         records = download.to_records(results) + repaired
         report.failed += failures.drop_recovered(failures.from_results(results), repaired)
-        kept, _ = checks.basic(records, keep_blurry="blurry" in off)
+        kept, dropped_ = checks.basic(records, keep_blurry="blurry" in off)
+        remember(report, [(d.record, d.reason) for d in dropped_ if d.reason in ("small", "blurry", "broken")])
     detail("expansion: download + checks")
     diagrams: list[ImageRecord] = []
     if pdf_urls and out_dir is not None:

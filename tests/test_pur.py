@@ -96,13 +96,20 @@ def test_labels_follow_section_order_and_skip_empty(tmp_path):
     # wear label and the other-angles label come after the side band, in SPEC order
 
 
-def test_embedded_pngs_decode_and_are_capped(tmp_path):
+def test_embedded_pngs_decode_at_full_original_resolution(tmp_path):
     out = tmp_path / "b.pur"
     pur.write_board(board(tmp_path), out)
     data = out.read_bytes()
     sizes = [Image.open(io.BytesIO(data[s:e])).size for s, e in parse(data)["spans"]]
-    assert sizes[0] == (2048, 1365)  # 3000x2000 capped at 2048 long side
-    assert sizes[1:] == [(1600, 1000), (900, 1200), (1200, 1200)]
+    assert sizes == [(3000, 2000), (1600, 1000), (900, 1200), (1200, 1200)]  # no downscaling
+
+
+def test_a_cap_can_still_be_asked_for(tmp_path):
+    Image.new("RGB", (3000, 2000), (10, 20, 30)).save(tmp_path / "big.jpg")
+    _, w, h = pur.to_png(tmp_path / "big.jpg", max_side=1000)
+    assert (w, h) == (1000, 667)
+    _, w, h = pur.to_png(tmp_path / "big.jpg")
+    assert (w, h) == (3000, 2000)
 
 
 def test_layout_stacks_sections_and_wraps_rows(tmp_path):

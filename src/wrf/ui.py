@@ -279,7 +279,7 @@ class MainWindow(QWidget):
         self.bar.setValue(100)
         self.status.setText(summary(report))
         if report.funnel:
-            lines = funnel.format_lines(report.funnel) + ["", funnel.explain(report.funnel)]
+            lines = funnel.format_lines(report.funnel) + ["", funnel.explain(report.funnel), "", funnel.cache_line(report)]
             self.details.setPlainText("\n".join(lines))
         if report.pur_path is not None and not self._open_board(report.pur_path):
             self.status.setText(self.status.text() + f" Open it yourself: {report.pur_path}")

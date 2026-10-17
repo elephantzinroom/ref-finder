@@ -30,7 +30,7 @@ SECTION_LABELS = {
     "diagrams": "Diagrams and manuals",
 }
 
-PUR_MAX_SIDE = 2048  # px; PNGs embedded in the board are downscaled to this long side
+PUR_MAX_SIDE = None  # px; None = embed every picture at its full original resolution (set a number to downscale to that long side)
 ROW_HEIGHT = 500.0  # canvas units per image row
 ROW_WIDTH = 7000.0  # rows wrap beyond this width
 GAP = 40.0  # between images
@@ -58,12 +58,12 @@ class _Label:
     y: float
 
 
-def to_png(path: Path, max_side: int = PUR_MAX_SIDE) -> tuple[bytes, int, int]:
-    """Re-encode any image as PNG (the only embedded format), capped at `max_side`."""
+def to_png(path: Path, max_side: int | None = PUR_MAX_SIDE) -> tuple[bytes, int, int]:
+    """Re-encode any image as PNG (the only embedded format), at full resolution unless `max_side` caps the long side."""
     with Image.open(path) as im:
         im.load()
         im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
-        if max(im.size) > max_side:
+        if max_side and max(im.size) > max_side:
             scale = max_side / max(im.size)
             im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
         buf = io.BytesIO()

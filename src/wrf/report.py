@@ -37,6 +37,11 @@ class RunReport:
     host_capped: int = 0  # pictures left out because one image host already had its share (pipeline.cap_per_host)
     conditions: tuple = ()  # wear conditions found in the query (condition.py)
     wear_labels: dict = field(default_factory=dict)  # pictures per condition in the wear section
+    rejected: dict = field(default_factory=dict)  # url hash -> reason, for pictures rejected for a reason about the picture alone (cache.py)
+    skipped_known: int = 0  # candidates not downloaded: rejected in an earlier run for a reason that still applies
+    skipped_known_expand: int = 0
+    cache_cleanup: dict = field(default_factory=dict)  # {removed, freed_bytes, kept} of the clean-up at the end of the run
+    cache_mb: float = 0.0  # size of the cache folder after the clean-up
     failed: list = field(default_factory=list)  # failures.Failure: pictures that could not be downloaded (failed_downloads.txt)
     failed_path: object = None  # Path of failed_downloads.txt
     drop_log: list = field(default_factory=list)  # (rule, file, title, page, rival margin) of pictures dropped by the wrong-gun rules, for checking by eye

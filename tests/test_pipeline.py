@@ -266,7 +266,7 @@ def test_cli_rejects_unknown_provider():
     import pytest
 
     with pytest.raises(SystemExit):
-        cli.main(["Glock 17", "--provider", "serpapi"])
+        cli.main(["Glock 17", "--provider", "nonsense"])
 
 
 def test_run_report_records_the_routing_decision(tmp_path):

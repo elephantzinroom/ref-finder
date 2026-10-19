@@ -22,7 +22,7 @@ from urllib.parse import quote, urlparse
 
 import httpx
 
-from wrf import config, download, expand
+from wrf import config, download, expand, runctl
 from wrf.models import Candidate, ImageRecord
 
 MAX_LOOKUPS = 8  # Yandex pages per run
@@ -73,7 +73,7 @@ class YandexCopies:
     def __init__(self, transport: httpx.BaseTransport | None = None, delay: float = YANDEX_DELAY,
                  limit: int = MAX_LOOKUPS):
         self.delay, self.limit, self.used, self.blocked, self._last = delay, limit, 0, False, 0.0
-        self._client = httpx.Client(headers={"User-Agent": config.USER_AGENT}, timeout=httpx.Timeout(20.0),
+        self._client = httpx.Client(headers={"User-Agent": config.USER_AGENT}, timeout=httpx.Timeout(20.0, connect=config.CONNECT_TIMEOUT),
                                     follow_redirects=True, transport=transport)
 
     def find(self, cand: Candidate) -> str:
@@ -84,7 +84,7 @@ class YandexCopies:
         text = f"{urlparse(cand.image_url).hostname or ''} {name}"
         gap = self._last + self.delay - time.monotonic()
         if gap > 0 and self.delay:
-            time.sleep(gap)
+            runctl.current().sleep(gap, "the archive")
         self._last = time.monotonic()
         try:
             r = self._client.get(SEARCH, params={"text": text})

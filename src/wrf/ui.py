@@ -29,8 +29,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import effort, filters, funnel, launch, settings, ui_selftest
+from wrf import effort, filters, funnel, launch, runctl, settings, ui_selftest
 from wrf.pipeline import RunReport, run
+from wrf.ui_stop import StopMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 from wrf.ui_text import FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 
@@ -38,7 +39,7 @@ from wrf.ui_text import FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F4
 SLIDER_MAX = 300  # the slider's end; the number box goes further (up to settings.MAX_BOARD_SIZE)
 
 
-class MainWindow(QWidget):
+class MainWindow(StopMixin, QWidget):
     def __init__(
         self,
         runner: Runner = default_runner,
@@ -58,6 +59,10 @@ class MainWindow(QWidget):
         self.box.setPlaceholderText("Type a gun name, e.g. Glock 17 Gen 4")
         self.go = QPushButton("Go")
         self.go.setDefault(True)
+        self.stop = QPushButton("Stop")  # shown only while a search runs
+        self.stop.setVisible(False)
+        self._control = None  # the runctl.RunControl of the search in progress
+        self._closing = False  # the user chose "Stop the search and close": the window closes when the board is written
         self.deep_box = QCheckBox("Deeper search")  # third deliberate option (DECISIONS): slower, about 3x the searching
         self.deep_box.setChecked(self.prefs.deep)
         self.deep_box.toggled.connect(self._deep_toggled)
@@ -107,6 +112,7 @@ class MainWindow(QWidget):
         row.addWidget(self.box, 1)
         row.addWidget(self.deep_box)
         row.addWidget(self.go)
+        row.addWidget(self.stop)
         layout = QVBoxLayout(self)
         layout.addLayout(row)
         size_row = QHBoxLayout()
@@ -129,6 +135,7 @@ class MainWindow(QWidget):
         self.details_button.toggled.connect(self.details.setVisible)
 
         self.go.clicked.connect(self.start)
+        self.stop.clicked.connect(self.stop_search)
         self.box.returnPressed.connect(self.start)
 
     # -- actions -------------------------------------------------------------------
@@ -142,6 +149,7 @@ class MainWindow(QWidget):
         self.bar.setValue(0)
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()
+        self._control = runctl.arm(runctl.LONG_BUDGET if (self.prefs.deep or not self.prefs.board_size) else runctl.NORMAL_BUDGET)
         self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
@@ -204,7 +212,7 @@ class MainWindow(QWidget):
         percent = stage_percent(message)
         if percent is not None:
             self.bar.setValue(percent)
-        self.status.setText(message[:1].upper() + message[1:] + "...")
+        self.status.setText(message[:1].upper() + message[1:] + ("" if message.startswith(("waiting", "stopping")) else "..."))
 
     def _on_done(self, report: RunReport) -> None:
         self.bar.setValue(100)
@@ -212,23 +220,14 @@ class MainWindow(QWidget):
         if report.funnel:
             lines = funnel.format_lines(report.funnel) + ["", funnel.explain(report.funnel), "", funnel.cache_line(report)]
             self.details.setPlainText("\n".join(lines))
-        if report.pur_path is not None and not self._open_board(report.pur_path):
+        if self._closing:  # the user is leaving: no board opening, no questions
+            pass
+        elif report.pur_path is not None and not self._open_board(report.pur_path):
             self.status.setText(self.status.text() + f" Open it yourself: {report.pur_path}")
-        self._offer_failed_list(report)
+        if not self._closing:
+            self._offer_failed_list(report)
         if self.on_finished:
             self.on_finished(report, None)
-
-    def _offer_failed_list(self, report: RunReport) -> None:
-        """At the end of a run with failed downloads: ask once whether to open failed_downloads.txt in Notepad."""
-        if not report.failed or report.failed_path is None:
-            return
-        if self._ask_open_failed(len(report.failed)):
-            launch.open_in_notepad(report.failed_path)
-
-    def _ask_open_failed(self, count: int) -> bool:
-        answer = QMessageBox.question(self, "Pictures not downloaded", f"{count} pictures couldn't be downloaded. Open the list?",
-                                      QMessageBox.Open | QMessageBox.No, QMessageBox.Open)
-        return answer == QMessageBox.Open
 
     def _on_failed(self, message: str) -> None:
         self.bar.setValue(0)
@@ -236,28 +235,21 @@ class MainWindow(QWidget):
         if self.on_finished:
             self.on_finished(None, message)
 
-    def closeEvent(self, event) -> None:
-        """A search cannot be stopped half way, and Qt aborts the whole program if a running thread is destroyed: so the window stays open
-        until the search is finished."""
-        if self._worker is not None and self._worker.isRunning():
-            event.ignore()
-            self.status.setText("A search is still running. Wait until it has finished, then close the window.")
-        else:
-            event.accept()
-
-    def wait_for_worker(self) -> None:
-        """Block until a running search thread has finished (called before the program leaves main())."""
-        if self._worker is not None and self._worker.isRunning():
-            self._worker.wait()
-
     def _cleanup(self) -> None:
         if self._worker is not None:
             self._worker.deleteLater()
             self._worker = None
+        self._control = None
+        runctl.disarm()
         self._set_busy(False)
+        if self._closing:
+            self._closing = False
+            self.close()
 
     def _set_busy(self, busy: bool) -> None:
         self.go.setEnabled(not busy)
+        self.stop.setVisible(busy)
+        self.stop.setEnabled(busy)
         self.box.setEnabled(not busy)
         self.slider.setEnabled(not busy and not self.max_box.isChecked())
         self.spin.setEnabled(not busy and not self.max_box.isChecked())

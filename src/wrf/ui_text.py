@@ -36,8 +36,14 @@ def stage_percent(message: str) -> int | None:
 def summary(report: RunReport) -> str:
     """One plain sentence about what the run produced."""
     if report.placed == 0:
+        if report.stopped_early:
+            return f"Stopped early ({report.stopped_early}) before any usable image was found for {report.gun}."
         return f"No usable images found for {report.gun}. Try a more specific name."
     text = f"{report.placed} images sorted for {report.gun}."
+    if report.stopped_early:
+        text = f"Stopped early ({report.stopped_early}): " + text[0].lower() + text[1:]
+    if report.skipped_sites:
+        text += f" Skipped for this run: {', '.join(sorted(report.skipped_sites))} (listed in failed_downloads.txt)."
     if report.board_cut:
         text += f" {report.board_cut} more good ones are in the extra folder."
     if report.board_size and report.placed < report.board_size:

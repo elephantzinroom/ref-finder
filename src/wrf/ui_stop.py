@@ -1,0 +1,48 @@
+"""The window's Stop button, the 'Stop the search and close?' question, and the end-of-run question about failed downloads (a mixin of MainWindow)."""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import QMessageBox
+
+from wrf import launch
+
+
+class StopMixin:
+    def stop_search(self) -> None:
+        """The Stop button: the search finishes or drops what it is doing, keeps what it found and writes the board from it."""
+        if self._control is not None and self._worker is not None:
+            self._control.cancel("stopped by the user")
+            self.stop.setEnabled(False)
+            self.status.setText("Stopping: finishing what was already found...")
+
+    def _ask_stop_and_close(self) -> bool:
+        answer = QMessageBox.question(self, "Search running", "Stop the search and close?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        return answer == QMessageBox.Yes
+
+    def closeEvent(self, event) -> None:
+        """Qt aborts the whole program if a running thread is destroyed, so a running search is stopped first and the window closes when
+        the thread has finished (the board is still written from what was found)."""
+        if self._worker is not None and self._worker.isRunning():
+            event.ignore()
+            if not self._closing and self._ask_stop_and_close():
+                self._closing = True
+                self.stop_search()
+        else:
+            event.accept()
+
+    def wait_for_worker(self) -> None:
+        """Block until a running search thread has finished (called before the program leaves main())."""
+        if self._worker is not None and self._worker.isRunning():
+            self._worker.wait()
+
+    def _offer_failed_list(self, report: RunReport) -> None:
+        """At the end of a run with failed downloads: ask once whether to open failed_downloads.txt in Notepad."""
+        if not report.failed or report.failed_path is None:
+            return
+        if self._ask_open_failed(len(report.failed)):
+            launch.open_in_notepad(report.failed_path)
+
+    def _ask_open_failed(self, count: int) -> bool:
+        answer = QMessageBox.question(self, "Pictures not downloaded", f"{count} pictures couldn't be downloaded. Open the list?",
+                                      QMessageBox.Open | QMessageBox.No, QMessageBox.Open)
+        return answer == QMessageBox.Open

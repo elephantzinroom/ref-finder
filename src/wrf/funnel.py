@@ -118,6 +118,17 @@ def explain(steps: list[Step]) -> str:
     return "Biggest losses: " + "; ".join(parts) + "."
 
 
+def stopped_line(report) -> str:
+    """First note of the summary when the run ended early, and the sites that were skipped."""
+    lines = []
+    if getattr(report, "stopped_early", ""):
+        lines.append(f"Stopped early ({report.stopped_early}): the board was written from what had been found so far.")
+    skipped = getattr(report, "skipped_sites", None) or {}
+    if skipped:
+        lines.append("Sites skipped in this run: " + ", ".join(f"{h} ({why})" for h, why in sorted(skipped.items())) + ".")
+    return "\n".join(lines)
+
+
 def timing_line(report) -> str:
     """'Time: search 41 s, download 120 s ... (total 341 s)' for the run summary."""
     t = getattr(report, "timings", None) or {}

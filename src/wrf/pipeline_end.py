@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import cache, export, failures, filters, fullsize, funnel, guard, learned, pur
+from wrf import cache, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -35,7 +35,9 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     }
 
     export.export_all(board, out_dir, extras)
-    report.failed_path = failures.write(report.failed, out_dir)
+    ctl = runctl.current()
+    report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
+    report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites)
     all_on_board = [r for sec in board.values() for r in sec]
     report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate))
     report.expanded_kept = sum(
@@ -43,7 +45,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     )
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.funnel = funnel.build(report)
-    notes = [n for n in (filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.timing_line(report), funnel.condition_line(report)) if n]
+    notes = [n for n in (funnel.stopped_line(report), filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
     lap("export")

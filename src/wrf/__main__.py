@@ -1,9 +1,10 @@
 """Command line entry: wrf "<gun>" [--provider builtin|fixtures|searxng] [--max N]."""
 
 import argparse
+import signal
 import sys
 
-from wrf import effort, filters, funnel, launch, settings as settings_mod
+from wrf import effort, filters, funnel, launch, runctl, settings as settings_mod
 from wrf.pipeline import RunReport, run
 
 
@@ -88,6 +89,8 @@ def collect_video_frames(gun: str, provider, progress):
 
 def print_report(r: RunReport) -> None:
     print(f"\n{r.gun}: {r.placed} images placed -> {r.out_dir}")
+    if funnel.stopped_line(r):
+        print("  " + funnel.stopped_line(r).replace("\n", "\n  "))
     if r.bloc:
         where = ", ".join(f"{k} {v}" for k, v in r.queries_by_region.items())
         print(f"  origin: {r.bloc} ({r.origin_source}) | queries by region: {where}")
@@ -137,6 +140,14 @@ def print_report(r: RunReport) -> None:
         print(f"  board not written ({r.pur_error}); use the folders in {r.out_dir}")
 
 
+def _on_ctrl_c(control) -> None:
+    """First Ctrl+C asks the run to stop (it writes the board from what it has); a second one ends the program at once."""
+    if control.cancelled:
+        raise KeyboardInterrupt
+    print("  Stopping: finishing what was already found (press Ctrl+C again to quit at once)", flush=True)
+    control.cancel("stopped by the user")
+
+
 def main(argv: list[str] | None = None) -> int:
     from wrf import config
 
@@ -157,20 +168,30 @@ def main(argv: list[str] | None = None) -> int:
         if deep:
             print(f"  Deeper search is on: about {effort.extra_minutes(board_size)} more minutes", flush=True)
         frames, video_note = [], None
-        if args.video:
-            frames, video_note = collect_video_frames(args.gun, provider, progress)
-        report = run(
-            args.gun,
-            provider,
-            max_images=args.max,
-            board_size=board_size,
-            allow=allow,
-            deep=deep,
-            saved_pages=args.page,
-            score_fn=score_fn,
-            extra_candidates=frames,
-            progress=progress,
-        )
+        budget = runctl.LONG_BUDGET if (deep or not board_size) else runctl.NORMAL_BUDGET
+        with runctl.running(progress, budget) as control:
+            try:
+                previous = signal.signal(signal.SIGINT, lambda *_: _on_ctrl_c(control))  # first Ctrl+C: stop cleanly and write what was found
+            except ValueError:  # not the main thread (tests): no handler
+                previous = None
+            try:
+                if args.video:
+                    frames, video_note = collect_video_frames(args.gun, provider, progress)
+                report = run(
+                    args.gun,
+                    provider,
+                    max_images=args.max,
+                    board_size=board_size,
+                    allow=allow,
+                    deep=deep,
+                    saved_pages=args.page,
+                    score_fn=score_fn,
+                    extra_candidates=frames,
+                    progress=progress,
+                )
+            finally:
+                if previous is not None:
+                    signal.signal(signal.SIGINT, previous)
     except Exception as exc:  # show a plain message instead of a traceback
         print(f"wrf: {exc}", file=sys.stderr)
         return 1

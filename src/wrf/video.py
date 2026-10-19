@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -21,7 +22,7 @@ from urllib.parse import urlparse
 
 import cv2
 
-from wrf import checks, config
+from wrf import checks, config, runctl
 from wrf.models import Candidate
 from wrf.video_sampling import (  # noqa: F401  (re-exported: tests and callers use video.<name>)
     SAMPLE_POSITIONS,
@@ -131,6 +132,16 @@ def clip_fill(paths: list[Path]) -> list[float]:
     return [float(v) for v in classify.softmax(scale * feats @ bank.T)[:, 0]]
 
 
+def _watch(deadline: float):
+    """yt-dlp progress hook: ends the download when the run is stopped or this video takes longer than VIDEO_DEADLINE."""
+    def hook(_status) -> None:
+        if runctl.current().stop_requested():
+            raise RuntimeError("stopped: the run was stopped")
+        if time.monotonic() > deadline:
+            raise TimeoutError("timed out: the video took too long")
+    return hook
+
+
 def download_video(url: str, out_dir: Path, ydl_factory: Callable | None = None) -> Path:
     """Download the best video stream (no audio needed). Raises on failure."""
     if ydl_factory is None:
@@ -147,6 +158,7 @@ def download_video(url: str, out_dir: Path, ydl_factory: Callable | None = None)
         "socket_timeout": 20,
         "retries": 2,
         "max_filesize": config.VIDEO_MAX_BYTES,
+        "progress_hooks": [_watch(time.monotonic() + config.VIDEO_DEADLINE)],
     }
     with ydl_factory(opts) as ydl:
         info = ydl.extract_info(url, download=False)
@@ -232,6 +244,8 @@ def collect(
     queries = [f"{gun} {name}" for name in channels["history"]] + [gun, f"{gun} review", f"{gun} close up"]
     queries += [f"{gun} disassembly {name}" for name in channels["disassembly"][:2]]
     for query in queries:
+        if runctl.current().stop_requested():
+            break
         for hit in searcher.search_videos(query):
             if hit.url not in seen:
                 seen.add(hit.url)
@@ -239,6 +253,8 @@ def collect(
     hits = prefer_channels(hits, channels)
     result.found = len(hits)
     for hit in hits[:max_videos]:
+        if runctl.current().stop_requested():
+            break
         progress(f"downloading video: {hit.title[:50] or hit.url}")
         try:
             path = downloader(hit.url, work_dir / "videos")

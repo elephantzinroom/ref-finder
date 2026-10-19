@@ -20,7 +20,7 @@ from urllib.parse import unquote, urlparse
 
 import httpx
 
-from wrf import config
+from wrf import config, runctl
 from wrf.models import Candidate
 
 MAX_PDFS = 3  # per run
@@ -47,12 +47,13 @@ def download_pdfs(urls: list[str], out_dir: Path, *, delay: float = config.DOMAI
     with httpx.Client(headers={"User-Agent": config.USER_AGENT}, timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
                       follow_redirects=True, transport=transport) as client:
         for url in dict.fromkeys(urls):
-            if len(done) >= limit:
+            if len(done) >= limit or runctl.current().stop_requested():
                 break
             host = urlparse(url).hostname or ""
             gap = last.get(host, 0.0) + delay - time.monotonic()
             if gap > 0 and delay:
-                time.sleep(gap)
+                if not runctl.current().sleep(gap, f"site {host}"):
+                    break
             last[host] = time.monotonic()
             try:
                 with client.stream("GET", url) as r:

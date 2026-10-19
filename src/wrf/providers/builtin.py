@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from wrf import config, recover
+from wrf import config, recover, runctl
 from wrf.models import Candidate
 from wrf.providers import yandex_video
 from wrf.origin import normalise
@@ -170,7 +170,7 @@ class BuiltinProvider:
                  engines: tuple[str, ...] = ("yandex", "startpage", "brave", "bing")):
         self.delay, self.max_pages, self.enabled = delay, max_pages, engines
         self._client = httpx.Client(headers={"User-Agent": config.USER_AGENT, "Accept-Language": "en,ru;q=0.8"},
-                                    timeout=httpx.Timeout(config.REQUEST_TIMEOUT), follow_redirects=True, transport=transport)
+                                    timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT), follow_redirects=True, transport=transport)
         self._last: dict[str, float] = {}
         self._health: dict[str, dict] = {k: {"status": "ok", "requests": 0, "results": 0} for k in engines}
 
@@ -184,12 +184,14 @@ class BuiltinProvider:
     def _wait(self, engine: str) -> None:
         gap = self._last.get(engine, 0.0) + self.delay - time.monotonic()
         if gap > 0 and self.delay:
-            time.sleep(gap)
+            runctl.current().sleep(gap, f"search engine {engine}")
         self._last[engine] = time.monotonic()
 
     def _fetch(self, engine: str, query: str, page: int, language: str | None, check_query: str = "") -> list[Candidate]:
         check_query = check_query or query
         label, url, params, parse, blocked = ENGINES[engine]
+        if runctl.current().stop_requested():
+            raise Blocked("stopped")
         self._wait(engine)
         r = None
         for attempt in (1, 2):  # a dropped connection is tried once more after a pause (rate limiting often looks like this)
@@ -200,7 +202,7 @@ class BuiltinProvider:
                 if attempt == 2:
                     raise Blocked(f"unreachable ({type(exc).__name__})") from exc
                 if self.delay:
-                    time.sleep(RETRY_PAUSE)
+                    runctl.current().sleep(RETRY_PAUSE, f"search engine {engine} (retry)")
                 self._last[engine] = time.monotonic()
         self._health[engine]["requests"] += 1
         if blocked(r):

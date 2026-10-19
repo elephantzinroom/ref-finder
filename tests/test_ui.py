@@ -254,27 +254,71 @@ def ui_selftest_parse(argv):
     return ui_selftest.parse(argv)
 
 
-def test_the_window_cannot_be_closed_while_a_search_is_running_and_main_waits_for_the_worker(app, tmp_path):
+def _wait_for(holder):
+    import time
+
+    for _ in range(1000):
+        if "control" in holder:
+            return
+        time.sleep(0.01)
+
+
+def test_closing_during_a_search_asks_then_stops_it_cleanly_and_closes(app, tmp_path):
     import threading
 
     from PySide6.QtGui import QCloseEvent
 
     gate = threading.Event()
+    holder = {}
 
     def runner(gun, progress, prefs):
-        gate.wait(30)
-        return pipeline.RunReport(gun=gun, out_dir=tmp_path)
+        _wait_for(holder)
+        holder["control"].sleep(30)  # a "search" that only ends when Stop is pressed
+        gate.set()
+        return pipeline.RunReport(gun=gun, out_dir=tmp_path, stopped_early="stopped by the user")
 
     w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=tmp_path / "s.json")
     w.box.setText("Glock 17")
     w.go.click()
     assert wait_until(app, lambda: w._worker is not None and w._worker.isRunning(), 10)
+    holder["control"] = w._control
+    assert w.stop.isVisibleTo(w) and w.stop.isEnabled() and not w.go.isEnabled()
+    asked = []
+    w._ask_stop_and_close = lambda: asked.append(1) or False
     event = QCloseEvent()
     w.closeEvent(event)
-    assert not event.isAccepted() and "still running" in w.status.text()  # the window stays: a running thread must never be destroyed
-    gate.set()
+    assert asked and not event.isAccepted() and not w._control.cancelled  # "No": the search goes on
+    w._ask_stop_and_close = lambda: True
+    event = QCloseEvent()
+    w.closeEvent(event)
+    assert not event.isAccepted() and w._control.cancelled  # "Yes": stopping; the window closes when the thread has finished
+    assert wait_until(app, lambda: gate.is_set() and w._worker is None, 20)
     w.wait_for_worker()
-    assert wait_until(app, lambda: w._worker is None, 10)
     done = QCloseEvent()
     w.closeEvent(done)
     assert done.isAccepted()
+    assert not w.stop.isVisibleTo(w)
+
+
+def test_the_stop_button_cancels_and_the_summary_says_stopped_early(app, tmp_path):
+    import threading
+
+    holder = {}
+
+    def runner(gun, progress, prefs):
+        _wait_for(holder)
+        holder["control"].sleep(30)
+        return pipeline.RunReport(gun=gun, out_dir=tmp_path, sections={"side": 7}, stopped_early="stopped by the user")
+
+    w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=tmp_path / "s.json")
+    w.box.setText("Glock 17")
+    w.go.click()
+    assert wait_until(app, lambda: w._worker is not None and w._worker.isRunning(), 10)
+    holder["control"] = w._control
+    w.stop.click()
+    assert w._control.cancelled and not w.stop.isEnabled()
+    assert wait_until(app, lambda: w._worker is None, 20)
+    assert w.status.text().startswith("Stopped early (stopped by the user)")
+    assert w.go.isEnabled()
+
+

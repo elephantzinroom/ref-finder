@@ -85,7 +85,7 @@ async def _collect(
     sem = asyncio.Semaphore(4)
     async with httpx.AsyncClient(
         headers={"User-Agent": config.USER_AGENT},
-        timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
+        timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT),
         follow_redirects=True,
         transport=transport,
     ) as client:

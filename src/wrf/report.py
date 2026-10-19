@@ -52,6 +52,8 @@ class RunReport:
     accessories_kept: int = 0  # ... or kept in the last section because the filter is off
     expand_skipped: int = 0  # pictures on expanded pages that sat in related / recommended / sidebar blocks (not collected)
     timing_detail: dict = field(default_factory=dict)  # seconds of sub-steps inside a stage
+    stopped_early: str = ""  # why the run ended before it was done: "stopped by the user" / "time budget used up" (runctl.py)
+    skipped_sites: dict = field(default_factory=dict)  # host -> why nothing more was asked from it in this run (did not answer / long wait)
     timings: dict = field(default_factory=dict)  # seconds per stage: search, download, originals, checks, clip, expansion, export
     engines_unavailable: bool = False  # every built-in search engine was blocked this run
     direct_sites: list = field(default_factory=list)  # sites searched on their own search pages instead (direct.py)

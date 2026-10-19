@@ -19,7 +19,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-from wrf import blocklist, config, download, fullsize, guard, learned
+from wrf import blocklist, config, download, fullsize, guard, learned, runctl
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.sites import is_mainstream, normalise
@@ -112,7 +112,7 @@ def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blockli
     for index, cand in pages:
         url, visited = cand.page_url, set()
         for _ in range(thread_pages):
-            if clock() > deadline or url in visited:
+            if clock() > deadline or url in visited or runctl.current().cancelled:
                 break
             visited.add(url)
             html = fetch(url)

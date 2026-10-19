@@ -19,6 +19,7 @@ from wrf import (
     disassembled,
     effort,
     config,
+    runctl,
     dedupe,
     download,
     failures,
@@ -51,7 +52,7 @@ from wrf.pipeline_end import size_summary  # noqa: F401  (re-exported)
 from wrf.sorter import sort_records
 
 
-def run(
+def _run(
     gun: str,
     provider: Provider,
     *,
@@ -190,7 +191,8 @@ def run(
         expand_pages = getattr(provider, "name", "") != "fixtures"
     polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
     yandex = None
-    if expand_pages:  # dead image links: one try at the Web Archive copy
+    stop = runctl.current().stop_requested
+    if expand_pages and not stop():  # dead image links: one try at the Web Archive copy
         yandex = recover.YandexCopies()  # one budget of Yandex lookups for the whole run
         repaired = recover.recover(results, images_dir, yandex, **polite)
         report.wayback = sum(1 for r in repaired if r.candidate.via == "archive")
@@ -214,7 +216,7 @@ def run(
     ]
     if upgrade_originals is None:  # offline fixtures have made-up page URLs: never fetch them
         upgrade_originals = getattr(provider, "name", "") != "fixtures"
-    if thumbnails and upgrade_originals:
+    if thumbnails and upgrade_originals and not stop():
         progress(f"looking for full-size originals ({min(len(thumbnails), eff.upgrades)} pages)")
         originals_ = originals.upgrade(thumbnails, images_dir, limit=eff.upgrades, **polite)
         report.upgrade_tried = len(originals_)
@@ -248,7 +250,7 @@ def run(
     if expand_pages:  # priority photographers' Commons files: read the credit on the file page
         report.priority_credits = credits.mark(scored, fetch_pages)
     board = sort_records(scored, sites, asked=asked)
-    if expand_pages:
+    if expand_pages and not stop():
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
             score_fn=score_fn, fetch=fetch_pages,
@@ -261,3 +263,10 @@ def run(
         report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,
         seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch, progress=progress, lap=lap,
     )
+
+
+def run(gun: str, provider: Provider, **kwargs) -> RunReport:
+    """One search run (see _run for the options). Wrapped in a RunControl: Stop, the time budget and the status line's waits."""
+    budget = runctl.LONG_BUDGET if (kwargs.get("deep") or not kwargs.get("board_size")) else runctl.NORMAL_BUDGET
+    with runctl.running(kwargs.get("progress") or (lambda msg: None), budget):
+        return _run(gun, provider, **kwargs)

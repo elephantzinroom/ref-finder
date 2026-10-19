@@ -18,7 +18,7 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
-from wrf import blocklist, config, learned
+from wrf import blocklist, config, learned, runctl
 from wrf.config import SiteList
 from wrf.models import Candidate
 
@@ -26,6 +26,7 @@ PAGE_BYTES = 400 * 1024  # default cap per page
 GAME_HITS = 2  # game / render words in the title, description and headings (one stray "3D models" is fine)
 BODY_HITS = 3  # airsoft words in the page body (outside title/description/headings) that trip it
 MAX_CRAWL_DELAY = 30.0  # seconds; longer Crawl-delay values are shortened to this (Royal Armouries asks 20)
+PAGES_PER_SITE = 20  # pages a run may read from one site: a Crawl-delay x this must fit the site's share of the time budget
 DISALLOWED = object()  # fetch result: robots.txt forbids the page (we then trust the image text only)
 
 Fetch = Callable[[str], "str | object | None"]
@@ -116,26 +117,37 @@ class PageFetcher:
         self._slowed: set[str] = set()  # hosts that answered 429 once (we waited and retried)
         self._cooling: set[str] = set()  # hosts that answered 429 twice: no more requests this run
         self._crawl: dict[str, float] = {}  # host -> Crawl-delay from its robots.txt (seconds)
+        self._misses: dict[str, int] = {}  # consecutive "did not answer" per host
         self._client = httpx.Client(
             headers={"User-Agent": config.USER_AGENT},
-            timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
+            timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT),
             follow_redirects=True,
             transport=transport,
         )
 
-    def _wait(self, host: str) -> None:
+    def _wait(self, host: str) -> bool:
+        """Wait for this host's turn (interruptible, announced in the status line). False when the run was stopped meanwhile."""
         delay = max(self.delay, self._crawl.get(host, 0.0))
         gap = self._last.get(host, 0.0) + delay - time.monotonic()
-        if gap > 0 and delay:
-            time.sleep(gap)
+        if gap > 0 and delay and not runctl.current().sleep(gap, f"site {host}"):
+            return False
         self._last[host] = time.monotonic()
+        return True
+
+    def _missed(self, host: str) -> None:
+        """One connect failure / timeout. DEAD_AFTER in a row and the host is given up for this run."""
+        self._misses[host] = self._misses.get(host, 0) + 1
+        if self._misses[host] >= config.DEAD_AFTER:
+            self._cooling.add(host)
+            runctl.current().skip_site(host, "did not answer")
 
     def _allowed(self, url: str) -> bool:
         host = urlparse(url).netloc
         if host not in self._robots:
             parser = RobotFileParser()
             try:
-                self._wait(host)
+                if host in self._cooling or not self._wait(host):
+                    return False
                 r = self._client.get(f"{urlparse(url).scheme}://{host}/robots.txt")
                 parser.parse(r.text.splitlines() if r.status_code == 200 else [])
                 self._robots[host] = parser
@@ -144,8 +156,14 @@ class PageFetcher:
                     self._crawl[host] = min(float(asked), MAX_CRAWL_DELAY)
                     if self.skip_over is not None and float(asked) > self.skip_over:
                         self._too_slow.add(host)  # only the Deeper search waits that long
+                        runctl.current().skip_site(host, f"long wait (Crawl-delay {float(asked):.0f} s)")
+                    elif self._crawl[host] * PAGES_PER_SITE > runctl.current().site_budget():
+                        self._too_slow.add(host)  # its delays would use up more of the run than one site may
+                        runctl.current().skip_site(host, f"long wait (Crawl-delay {self._crawl[host]:.0f} s)")
+                self._misses[host] = 0
             except httpx.HTTPError:
                 self._robots[host] = None  # unreachable: the page fetch will fail the same way
+                self._missed(host)
         parser = self._robots[host]
         return True if parser is None else parser.can_fetch(config.USER_AGENT, url)
 
@@ -155,10 +173,12 @@ class PageFetcher:
         if not self._allowed(url):
             return DISALLOWED
         host = urlparse(url).netloc
-        if host in self._cooling or host in self._too_slow:
-            return None  # this host already told us to slow down twice in this run
+        if host in self._cooling or host in self._too_slow or runctl.current().stop_requested():
+            return None  # this host already told us to slow down twice in this run (or the run was stopped)
+        deadline = time.monotonic() + config.PAGE_DEADLINE
         try:
-            self._wait(host)
+            if not self._wait(host):
+                return None
             with self._client.stream("GET", url) as r:
                 if r.status_code == 429:  # asked to slow down: wait (Retry-After, max 30 s), retry once, then stop
                     wait = min(MAX_CRAWL_DELAY, float(r.headers.get("retry-after", "") or 0) or 10.0)
@@ -167,7 +187,8 @@ class PageFetcher:
                         self._cooling.add(host)
                         return None
                     self._slowed.add(host)
-                    time.sleep(wait)
+                    if not runctl.current().sleep(wait, f"site {host} (rate limit)"):
+                        return None
                     self._crawl[host] = max(self._crawl.get(host, 0.0), wait)
                     return self(url)
                 if r.status_code >= 400 or "html" not in r.headers.get("content-type", "html").lower():
@@ -175,9 +196,13 @@ class PageFetcher:
                 body = bytearray()
                 for chunk in r.iter_bytes():
                     body.extend(chunk)
-                    if len(body) >= self.max_bytes:
+                    if len(body) >= self.max_bytes or time.monotonic() > deadline or runctl.current().cancelled:
                         break
+            self._misses[host] = 0
             return bytes(body[: self.max_bytes]).decode(r.encoding or "utf-8", errors="replace")
+        except (httpx.ConnectError, httpx.TimeoutException):
+            self._missed(host)
+            return None
         except httpx.HTTPError:
             return None
 

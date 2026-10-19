@@ -66,7 +66,7 @@ def test_page_fetcher_honours_crawl_delay_up_to_a_cap(monkeypatch):
     assert fetch("https://museum.example/object/1") == "<html></html>"
     assert fetch("https://museum.example/object/2") == "<html></html>"
     assert fetch("https://museum.example/search/?q=x") is guard.DISALLOWED
-    assert pauses and max(pauses) > 3.0  # the second page waited out (most of) the 5 s crawl delay
+    assert pauses and sum(pauses) > 3.0  # the second page waited out (most of) the 5 s crawl delay (in quarter-second slices)
     assert guard.MAX_CRAWL_DELAY >= 20.0  # Royal Armouries asks for 20 s
 
 
@@ -95,7 +95,7 @@ def test_page_fetcher_backs_off_once_on_429_then_stops_for_that_host(monkeypatch
 
     fetch = guard.PageFetcher(delay=1.0, transport=httpx.MockTransport(handler))
     assert fetch("https://met.example/a") is None  # 429, waited 7 s, 429 again: gives up
-    assert 7.0 in pauses and calls.count("/a") == 2
+    assert 7 <= sum(pauses) < 20 and calls.count("/a") == 2
     assert fetch("https://met.example/ok") is None  # the host is left alone for the rest of the run
     assert fetch("https://other.example/ok") == "<html></html>"
 

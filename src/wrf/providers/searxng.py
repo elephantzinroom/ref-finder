@@ -74,7 +74,7 @@ class SearXNGProvider:
         self.max_pages = max_pages
         self._client = httpx.Client(
             headers={"User-Agent": config.USER_AGENT},
-            timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
+            timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT),
             transport=transport,
         )
 

@@ -17,7 +17,7 @@ from urllib.request import url2pathname
 
 import httpx
 
-from wrf import config
+from wrf import config, runctl
 from wrf.models import Candidate, ImageRecord
 
 _CONTENT_TYPE_EXT = {
@@ -41,6 +41,11 @@ class FetchResult:
     @property
     def ok(self) -> bool:
         return self.path is not None
+
+
+def _unanswered(exc: BaseException) -> bool:
+    """The site did not answer at all (connect failed / timed out), as opposed to answering with an error."""
+    return isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.PoolTimeout, asyncio.TimeoutError))
 
 
 def cache_key(url: str) -> str:
@@ -76,6 +81,18 @@ class DomainThrottle:
         self._overrides: dict[str, float] | None = None
         self._locks: dict[str, asyncio.Lock] = {}
         self._last: dict[str, float] = {}
+        self.failures: dict[str, int] = {}  # consecutive "did not answer" per host
+        self.dead: set[str] = set()  # hosts that stopped answering in this run: nothing more is asked from them
+
+    def answered(self, host: str) -> None:
+        self.failures[host] = 0
+
+    def no_answer(self, host: str) -> bool:
+        """Note one connect failure / timeout; True when the host is now given up for this run (DEAD_AFTER in a row)."""
+        self.failures[host] = self.failures.get(host, 0) + 1
+        if self.failures[host] >= config.DEAD_AFTER:
+            self.dead.add(host)
+        return host in self.dead
 
     def _delay_for(self, host: str) -> float:
         """The run's delay, or a site's own Crawl-delay from regions.toml [host_delays] (when delays are on at all)."""
@@ -92,6 +109,9 @@ class DomainThrottle:
     def too_slow(self, host: str) -> bool:
         return self.skip_over is not None and self._delay_for(host) > self.skip_over
 
+    def total_wait(self, host: str, files: int) -> float:
+        return self._delay_for(host) * files
+
     async def wait(self, host: str, sem: asyncio.Semaphore | None = None) -> None:
         """Wait for this site's turn (its delay since the last request). With `sem`, the transfer slot is taken AFTER the delay has
         passed and while still holding the site's turn, so a site that must be waited for never occupies a slot that another
@@ -99,8 +119,8 @@ class DomainThrottle:
         lock = self._locks.setdefault(host, asyncio.Lock())
         async with lock:
             gap = self._last.get(host, float("-inf")) + self._delay_for(host) - time.monotonic()
-            if gap > 0:
-                await asyncio.sleep(gap)
+            if gap > 0 and not await runctl.current().asleep(gap, f"site {host}"):
+                raise asyncio.CancelledError("stopped")
             if sem is not None:
                 await sem.acquire()
             self._last[host] = time.monotonic()
@@ -153,7 +173,8 @@ async def _get_polite(client, url, cache_dir, max_bytes, throttle) -> Path:
         if exc.response.status_code != 429:
             raise
         wait = min(30.0, float(exc.response.headers.get("retry-after", "") or 0) or 5.0)
-        await asyncio.sleep(wait if throttle.delay else 0)
+        if throttle.delay and not await runctl.current().asleep(wait, "the site's rate limit"):
+            raise asyncio.CancelledError("stopped")
         return await _fetch_http(client, url, cache_dir, max_bytes)
 
 
@@ -170,28 +191,40 @@ async def _fetch_one(
     if hit:
         return FetchResult(cand, path=hit)
     scheme = urlparse(url).scheme.lower()
+    host = urlparse(url).hostname or ""
     try:
+        if runctl.current().stop_requested():
+            raise ValueError("stopped: the run was stopped before this picture was fetched")
+        if host in throttle.dead:
+            why = runctl.current().skipped_sites.get(host, "did not answer")
+            raise ValueError(f"skipped: {why} - nothing more was asked from this site in this run")
         if scheme == "file":
             return FetchResult(cand, path=_copy_local(url, cache_dir, max_bytes))
         if scheme not in ("http", "https"):
             raise ValueError(f"unsupported URL scheme {scheme!r}")
         if throttle.too_slow(urlparse(url).hostname or ""):
             raise ValueError("skipped: the site asks for a long Crawl-delay (only the Deeper search waits that long)")
-        await throttle.wait(urlparse(url).hostname or "", sem)
+        await throttle.wait(host, sem)
         try:
             try:
-                return FetchResult(cand, path=await _get_polite(client, url, cache_dir, max_bytes, throttle))
-            except Exception:
-                if not cand.fallback_url:
+                path = await asyncio.wait_for(_get_polite(client, url, cache_dir, max_bytes, throttle), config.FILE_DEADLINE)
+                throttle.answered(host)
+                return FetchResult(cand, path=path)
+            except Exception as first:
+                if _unanswered(first) and throttle.no_answer(host):
+                    runctl.current().skip_site(host, "did not answer")
+                if not cand.fallback_url or host in throttle.dead:
                     raise
                 # a rewritten (bigger) URL that fails: fall back to the original URL
-                path = await _get_polite(client, cand.fallback_url, cache_dir, max_bytes, throttle)
+                path = await asyncio.wait_for(_get_polite(client, cand.fallback_url, cache_dir, max_bytes, throttle), config.FILE_DEADLINE)
                 if "web.archive.org" in cand.fallback_url:  # recorded in sources.csv: image_url = the live address, via = archive
                     cand.original_url, cand.via = cand.original_url or cand.image_url, "archive"
                 cand.image_url, cand.fallback_url = cand.fallback_url, ""
                 return FetchResult(cand, path=path)
         finally:
             sem.release()
+    except asyncio.CancelledError as exc:  # raised by our own interrupted wait; a real task cancel is re-raised by asyncio itself
+        return FetchResult(cand, error=f"ValueError: stopped: {exc}")
     except Exception as exc:  # one bad image must never stop the run
         return FetchResult(cand, error=f"{type(exc).__name__}: {exc}")
 
@@ -208,16 +241,32 @@ async def fetch_all_async(
 ) -> list[FetchResult]:
     cache_dir.mkdir(parents=True, exist_ok=True)
     throttle = DomainThrottle(delay, skip_over)
+    _skip_long_waits(candidates, throttle)
     sem = asyncio.Semaphore(concurrency)
     async with httpx.AsyncClient(
         headers={"User-Agent": config.USER_AGENT},
-        timeout=httpx.Timeout(config.REQUEST_TIMEOUT),
+        timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT),
         follow_redirects=True,
         transport=transport,
     ) as client:
         return await asyncio.gather(
             *(_fetch_one(client, c, cache_dir, throttle, sem, max_bytes) for c in candidates)
         )
+
+
+def _skip_long_waits(candidates: list[Candidate], throttle: DomainThrottle) -> None:
+    """A site whose polite delay x its number of pictures would use more than its share of the run's time is skipped for this run."""
+    ctl = runctl.current()
+    counts: dict[str, int] = {}
+    for c in candidates:
+        if urlparse(c.image_url).scheme.lower() in ("http", "https"):
+            h = urlparse(c.image_url).hostname or ""
+            counts[h] = counts.get(h, 0) + 1
+    for host, n in counts.items():
+        wait = throttle.total_wait(host, n)
+        if wait > ctl.site_budget():
+            throttle.dead.add(host)
+            ctl.skip_site(host, f"long wait ({wait / 60:.0f} min of polite delays for {n} pictures)")
 
 
 def fetch_all(candidates: list[Candidate], cache_dir: Path | None = None, **kwargs) -> list[FetchResult]:

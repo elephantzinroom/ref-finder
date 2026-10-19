@@ -36,6 +36,12 @@ def reason(error: str | None) -> str:
     e = (error or "").lower()
     if "crawl-delay" in e:
         return "the site asks for a long wait between pictures (only the Deeper search waits that long)"
+    if "stopped" in e:
+        return "the run was stopped before this picture was fetched"
+    if "skipped: did not answer" in e:
+        return "the site stopped answering, so nothing more was asked from it in this run"
+    if "skipped: long wait" in e:
+        return "the site's polite delays would take too long for this run (the Deeper search waits longer)"
     if "file too large" in e:
         return "the picture is too big"
     if "timeout" in e or "timed out" in e:
@@ -71,14 +77,15 @@ def drop_recovered(failed: list[Failure], recovered) -> list[Failure]:
     return [f for f in failed if f.candidate.image_url not in got and (f.candidate.original_url or "") not in got]
 
 
-def render(failed: list[Failure]) -> str:
+def render(failed: list[Failure], skipped: dict[str, str] | None = None) -> str:
+    head = ["Sites skipped in this run (nothing more was asked from them): " + ", ".join(f"{h} ({why})" for h, why in sorted(skipped.items())), ""] if skipped else []
     if not failed:
-        return "No pictures failed to download in this run.\n"
+        return "\n".join(head + ["No pictures failed to download in this run.", ""])
     by_site: dict[str, list[Failure]] = {}
     for f in failed:
         by_site.setdefault(f.candidate.domain or urlparse(f.candidate.image_url).hostname or "unknown site", []).append(f)
     sites = sorted(by_site.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-    lines = [f"Pictures that could not be downloaded: {len(failed)} from {len(sites)} sites (sites with the most failures first).",
+    lines = head + [f"Pictures that could not be downloaded: {len(failed)} from {len(sites)} sites (sites with the most failures first).",
              "These passed every filter but the download failed. Open the page address in your browser to look at the picture or save it by hand.", ""]
     for domain, items in sites:
         lines.append(f"== {domain}  ({len(items)} picture{'s' if len(items) != 1 else ''})")
@@ -89,8 +96,8 @@ def render(failed: list[Failure]) -> str:
     return "\n".join(lines)
 
 
-def write(failed: list[Failure], out_dir: Path) -> Path:
+def write(failed: list[Failure], out_dir: Path, skipped: dict[str, str] | None = None) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / NAME
-    path.write_text(render(failed), encoding="utf-8-sig", newline="\r\n")
+    path.write_text(render(failed, skipped), encoding="utf-8-sig", newline="\r\n")
     return path

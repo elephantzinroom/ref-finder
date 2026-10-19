@@ -1,0 +1,57 @@
+"""Accessories (pouches, holsters, bayonets, slings, cleaning kits, tools, caps / covers, cases): the text side.
+
+CLIP scores every picture for "an accessory on its own" against "the gun or a part of it" (`Scores.accessory`; magazines count as the gun).
+Words in a title or address (data/accessories.toml, every region language) can only RAISE that score for a picture CLIP already finds
+somewhat accessory-like: a photo of a rifle "with bayonet" in its title is still a rifle. Above config.ACCESSORY_MIN the picture is an
+accessory: dropped while the "accessories" filter is on (the default), kept in the last board section "Accessories" when it is off.
+"""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import unquote
+
+from wrf import config
+from wrf.blocklist import _term_pattern
+from wrf.models import Candidate, ImageRecord
+
+DATA = Path(__file__).parent / "data" / "accessories.toml"
+TEXT_FLOOR = 0.3  # CLIP must already find the picture somewhat accessory-like before a word can raise it
+
+
+@lru_cache(maxsize=1)
+def _patterns() -> tuple[re.Pattern, ...]:
+    with open(DATA, "rb") as fh:
+        terms = tomllib.load(fh)["terms"]
+    words = [w for lang in terms.values() for w in lang]
+    return tuple(_term_pattern(w) for w in dict.fromkeys(w.casefold() for w in words))
+
+
+def text_hit(cand: Candidate) -> bool:
+    text = " ".join([cand.title or "", unquote(cand.image_url or ""), unquote(cand.page_url or "")]).casefold()
+    return any(p.search(text) for p in _patterns())
+
+
+def apply_text(records: list[ImageRecord]) -> int:
+    """Raise the accessory score of text hits that CLIP already leans towards; returns how many records were raised."""
+    n = 0
+    for rec in records:
+        s = rec.scores
+        if TEXT_FLOOR <= s.accessory < config.ACCESSORY_MIN and text_hit(rec.candidate):
+            s.accessory = config.ACCESSORY_MIN
+            n += 1
+    return n
+
+
+def is_accessory(rec: ImageRecord) -> bool:
+    return rec.scores.accessory >= config.ACCESSORY_MIN
+
+
+def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
+    """(not accessories, accessories). Text hits first raise the score of pictures CLIP already leans towards (apply_text)."""
+    apply_text(records)
+    keep = [r for r in records if not is_accessory(r)]
+    return keep, [r for r in records if is_accessory(r)]

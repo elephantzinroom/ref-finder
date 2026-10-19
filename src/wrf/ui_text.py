@@ -23,6 +23,7 @@ FILTER_TEXT = {
     "graphic": "Remove graphic content (blood, injuries)",
     "stock": "Remove stock photo sites",
     "blurry": "Remove blurry images (unchecked: kept, ranked last)",
+    "accessories": "Remove accessories: pouches, holsters, bayonets, slings, cases, cleaning kits (unchecked: kept in a last section)",
 }
 
 def stage_percent(message: str) -> int | None:

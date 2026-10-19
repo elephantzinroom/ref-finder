@@ -65,13 +65,34 @@ def gather(
     return per_query
 
 
-def cap_per_host(candidates: list[Candidate], cap: int) -> tuple[list[Candidate], int]:
-    """At most `cap` pictures per image host, in the order given (so the best-ranked of each host stay). One host is downloaded from
-    one file per second, so a host with 60 thumbnails would otherwise decide how long the whole stage takes. Returns (kept, dropped)."""
+THUMBNAIL_HOSTS = ("ytimg.com", "youtube.com", "ggpht.com")  # video thumbnails: dozens per search, each costs the 1 s per-site delay
+UNCAPPED_MAINSTREAM = ("wikimedia.org",)  # in the mainstream group for ranking, but a source of open-licence photos
+
+
+def low_value(c: Candidate, sites) -> bool:
+    """Hosts whose pictures are many and cheap: YouTube thumbnails and the mainstream image hosts (Pinterest, Reddit, Imgur, wallpaper sites).
+    Never the Web Archive file index, verified seeds, museums, forums, shops or any other site."""
+    from wrf.sites import candidate_is_mainstream
+
+    hosts = [blocklist.host_of(c.image_url), c.domain or ""]
+    if any(h == t or h.endswith("." + t) for h in hosts for t in THUMBNAIL_HOSTS):
+        return True
+    if any(h == t or h.endswith("." + t) for h in hosts for t in UNCAPPED_MAINSTREAM):
+        return False
+    return candidate_is_mainstream(c, sites)
+
+
+def cap_per_host(candidates: list[Candidate], cap: int, only=None) -> tuple[list[Candidate], int]:
+    """At most `cap` pictures per image host, in the order given (so the best-ranked of each host stay). One host is downloaded from one
+    file per second, so 60 thumbnails from one host would decide how long the whole stage takes. With `only` (a function of a candidate),
+    only the candidates it accepts are capped: low-value hosts, see `low_value`. Returns (kept, dropped)."""
     seen: dict[str, int] = {}
     kept: list[Candidate] = []
     for c in candidates:
         host = blocklist.host_of(c.image_url)
+        if only is not None and not only(c):
+            kept.append(c)
+            continue
         seen[host] = seen.get(host, 0) + 1
         if not host or seen[host] <= cap:
             kept.append(c)

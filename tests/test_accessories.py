@@ -1,0 +1,92 @@
+"""Accessories filter (4th switchable filter) and the section fixes: drawings -> Diagrams, complete guns never 'disassembled' by words alone."""
+
+import pytest
+
+from wrf import accessories, cache, config, disassembled, filters, funnel, sorter, stages
+from wrf.models import Candidate, ImageRecord, Scores
+from wrf.report import RunReport
+from pathlib import Path
+
+
+def rec(title="", accessory=0.0, drawing=0.0, dis=0.0, worn=0.0, closeup=0.0, name="x", side=0.9):
+    sc = Scores(right_gun=0.9, angle={"side": side, "front": 0.0, "rear": 0.0, "top": 0.0, "three_quarter": 0.0}, accessory=accessory, drawing=drawing,
+                disassembled=dis, worn=worn, closeup=closeup)
+    r = ImageRecord(candidate=Candidate(f"https://a.example/{name}.jpg", "https://a.example/p", "a.example", 2000, 1500, "builtin:yandex", title=title), path=None)
+    r.width, r.height, r.scores = 2000, 1500, sc
+    return r
+
+
+@pytest.mark.parametrize("title", ["Stgw 57 leather pouch", "Bajonett Stgw 57", "подсумок для магазинов", "kabura na pistolet", "pouzdro na zbraň",
+                                   "ładownica", "bagnet wz. 57", "fondina Beretta", "baïonnette", "枪套", "ホルスター", "rifle sling", "gun case", "cleaning kit"])
+def test_accessory_words_in_many_languages_are_found(title):
+    assert accessories.text_hit(Candidate("https://a/x.jpg", None, "a", None, None, "x", title=title)), title
+
+
+@pytest.mark.parametrize("title", ["Stgw 57 magazine", "Magazin Stgw 57", "cartridge case", "case hardened receiver", "dust cover", "Sturmgewehr 57", "AK-74 side view"])
+def test_magazines_and_gun_words_are_not_accessory_words(title):
+    assert not accessories.text_hit(Candidate("https://a/x.jpg", None, "a", None, None, "x", title=title)), title
+
+
+def test_a_word_only_raises_a_picture_clip_already_leans_towards():
+    gun_with_bayonet = rec("Stgw 57 with bayonet fixed", accessory=0.05)
+    leaning = rec("Bajonett", accessory=0.5)
+    assert accessories.apply_text([gun_with_bayonet, leaning]) == 1
+    assert gun_with_bayonet.scores.accessory == 0.05 and leaning.scores.accessory == config.ACCESSORY_MIN  # a whole rifle "with bayonet" stays a rifle
+
+
+def test_filter_on_drops_accessories_and_off_keeps_them_for_the_last_section():
+    pouch, gun = rec("pouch", accessory=0.95, name="p"), rec("Stgw 57", accessory=0.1, name="g")
+    r1 = RunReport(gun="x", out_dir=Path("."))
+    assert stages.image_filters([pouch, gun], r1, frozenset()) == [gun] and r1.accessories_dropped == 1 and r1.drop_log[0][0] == "accessory"
+    r2 = RunReport(gun="x", out_dir=Path("."))
+    out = stages.image_filters([pouch, gun], r2, frozenset({"accessories"}))
+    assert set(map(id, out)) == {id(pouch), id(gun)} and r2.accessories_kept == 1 and r2.accessories_dropped == 0
+    board = sorter.sort_records(out, sites())
+    assert [r.candidate.title for r in board["accessories"]] == ["pouch"] and list(board)[-1] == "accessories"
+
+
+def sites():
+    from wrf.config import SiteList
+
+    return SiteList()
+
+
+def test_the_filter_is_the_fourth_switch_and_everything_that_lists_filters_knows_it():
+    assert filters.FILTERS == ("graphic", "stock", "blurry", "accessories") and filters.parse("accessories") == frozenset({"accessories"})
+    assert "accessories" in filters.off_line({"accessories"})
+    from wrf import ui_text
+
+    assert "accessories" in ui_text.FILTER_TEXT and "magazines" not in ui_text.FILTER_TEXT["accessories"].lower().replace("accessories", "")
+    report = RunReport(gun="x", out_dir=Path("."))
+    report.accessories_dropped = 7
+    assert any(step.label.startswith("accessories") and step.dropped == 7 for step in funnel.build(report))
+
+
+def test_drawings_and_book_scans_go_to_diagrams_never_wear_or_closeups():
+    s = rec(worn=0.95, drawing=0.9, closeup=0.9).scores
+    assert sorter.assign_section(s) == "diagrams"
+    assert sorter.assign_section(rec(worn=0.95, drawing=0.1).scores) == "wear"  # a real worn gun still goes to wear
+
+
+def test_a_complete_gun_with_a_field_strip_title_is_not_disassembled_but_a_taken_apart_one_is():
+    complete = rec("Stgw 57 field strip", dis=0.1)
+    apart = rec("Stgw 57 field strip", dis=0.6)
+    assert disassembled.apply_text([complete, apart]) == 1
+    assert sorter.assign_section(complete.scores) == "side" and sorter.assign_section(apart.scores) == "disassembled"
+
+
+def test_an_accessory_rejected_once_is_not_downloaded_again_unless_the_filter_is_off(tmp_path):
+    from wrf import download
+
+    images = tmp_path / "images"
+    images.mkdir()
+    c = Candidate("https://a.example/pouch.jpg", None, "a.example", None, None, "x")
+    cache.finish_run(images, {}, {}, {download.cache_key(c.image_url): "accessory"})
+    assert cache.skip_known([c], images, frozenset()) == ([], 1)
+    assert cache.skip_known([c], images, frozenset({"accessories"})) == ([c], 0)
+
+
+def test_the_accessories_section_has_its_own_folder_and_board_label():
+    from wrf import pur
+
+    assert "accessories" in sorter.SECTIONS and "Accessories" in pur.SECTION_LABELS["accessories"]

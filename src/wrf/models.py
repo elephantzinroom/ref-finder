@@ -42,6 +42,8 @@ class Scores:
     oblique: float = 0.0  # 0 = flat straight-on profile, 1 = oblique/foreshortened view
     collage: float = 0.0  # collage / infographic / multi-gun comparison / text-heavy
     clutter: float = 0.0  # cluttered or lifestyle scene instead of a clean gun shot
+    accessory: float = 0.0  # an accessory on its own (pouch, holster, bayonet, sling, case ...) against the gun or a part of it (accessories.py)
+    drawing: float = 0.0  # a drawing, blueprint or scanned book page against a photograph (goes to Diagrams)
     condition: dict[str, float] = field(default_factory=dict)  # wear-condition probabilities (only filled for a condition search)
     rival: float = 0.0  # how much more it looks like the searched gun than like the best rival gun of another type (CLIP logit units, rivals.py); 0 = not scored
     blur: float = 0.0  # raw Laplacian variance, not normalised

@@ -374,3 +374,47 @@ def test_mod_means_ministry_of_defence_in_host_names_but_still_game_mod_in_title
     assert blocklist.check(cand(page="https://www.gov.uk/mod.html", domain="mod.uk")) is None
     assert blocklist.check(cand(title="Makarov pistol mod for Skyrim")) == blocklist.GAME_TEXT
     assert blocklist.check(cand(title="Zastava M70 Mod. 91 rifle")) is None
+
+
+# ---- air guns (2026-10-19) ------------------------------------------------------------------
+
+AIR_TITLES = [
+    "Gletcher PM CO2 pistol 4.5 mm", "Crosman air rifle .177 pellet", "Walther PPK/S air pistol", "Umarex Beretta 92 CO2 blowback",
+    "Daisy BB gun Red Ryder", "Smith Wesson M&P pellet pistol", "Colt 1911 gas blowback GBB", "KWC Makarov co2 blowback pistol",
+    "Пневматический пистолет Макарова МР-654К", "Пневматика Gamo", "Luftpistole Walther PPK", "Luftgewehr Diana 34", "vzduchovka Slavia 630",
+    "wiatrówka Gamo", "pistolet pneumatyczny Glock 17", "Glock 17 .177 BB CO2", "Pistolet à air comprimé Glock", "pistola ad aria compressa Beretta 92",
+    "气枪 格洛克", "エアガン グロック17", "에어건 글록", "luftpistol Glock 17", "pistola de aire comprimido Glock",
+]
+
+
+@pytest.mark.parametrize("title", AIR_TITLES)
+def test_air_guns_are_blocked_in_every_language(title):
+    assert blocklist.check(cand(title=title)) == blocklist.AIRSOFT_TEXT, title
+
+
+REAL_TITLES = [
+    "PM Makarov pistol", "Makarov PM blowback slide cycling", "Makarov blowback operated pistol (simple blowback action)",
+    "Walther PPK", "Walther PPK/S by Umarex under licence", "Umarex", "Gamo", "Crosman", "Gletcher",
+    "Walther P38 receiver", "00 buck pellets in a SPAS-12 shell", "Franchi SPAS-12 shotgun",
+    "Deactivated Walther PPK Umarex CO2", "Glock 17 Gen 4", "Mosin Nagant 91/30",
+]
+
+
+@pytest.mark.parametrize("title", REAL_TITLES)
+def test_real_guns_are_kept_blowback_alone_and_a_maker_alone_do_not_block(title):
+    assert blocklist.check(cand(title=title)) is None, title
+
+
+def test_a_maker_blocks_only_together_with_an_air_gun_word():
+    assert blocklist.check(cand(title="Umarex Walther PPK")) is None
+    assert blocklist.check(cand(title="Umarex Walther PPK/S CO2")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(title="Gletcher PM blowback")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(title="Gamo pellets")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(title="Makarov blowback")) is None
+    assert blocklist.check(cand(title="Deactivated Gletcher PM CO2 blowback")) is None  # the allow-list (deactivated / training / cutaway) still wins
+
+
+def test_the_clip_replica_prompt_is_in_the_fake_question():
+    from wrf import classify
+
+    assert "a CO2 air pistol replica" in classify.FAKE_PROMPTS and "an airsoft gun" in classify.FAKE_PROMPTS

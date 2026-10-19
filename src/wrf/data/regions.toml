@@ -334,26 +334,36 @@ en = [
   "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
   "bb gun", "bb guns", "toy gun", "toy guns", "prop gun", "prop guns", "cosplay",
   "3d printed", "nerf", "rubber gun", "rubber guns",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "air pistol", "air pistols", "air rifle", "air rifles", "airgun", "airguns", "air gun", "air guns", "pellet gun", "pellet guns", "pellet pistol", "pellet rifle", "bb pistol", "bb rifle", ".177", ".22 pellet", "4.5 mm", "4.5mm", "co2 pistol", "co2 pistols", "co2 rifle", "co2 gun", "co2 blowback", "gas blowback", "gbb", "gbbr", "pcp rifle", "spring piston rifle",
 ]
 ru = [
   "страйкбол", "страйкбола", "страйкболе", "страйкбольный", "страйкбольная", "страйкбольное",
   "страйкбольные", "реплика", "реплики", "муляж", "муляжи", "игрушечный", "игрушечная",
   "игрушечное", "игрушечные", "косплей", "нерф", "резиновый пистолет",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "пневматический пистолет", "пневматическая винтовка", "пневматическое оружие", "пневматика", "пневматики", "пневматический", "пневматическая", "пневматические", "пневматическое", "пневматику", "газобаллонный", "газобаллонная", "воздушка", "воздушки", "co2 пистолет", "4.5 мм", "4,5 мм",
 ]
 cs = [
   "airsoft", "airsoftová", "airsoftové", "airsoftový", "airsoftové zbraně", "replika",
   "repliky", "softair", "atrapa", "atrapy", "hračka", "hračky", "cosplay", "kostýmní",
   "gumová zbraň",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "vzduchovka", "vzduchovky", "vzduchovku", "vzduchová pistole", "vzduchová puška", "vzduchové zbraně", "kuličkovka", "co2 pistole", "4,5 mm",
 ]
 de = [
   "airsoft", "softair", "replika", "replik", "replikat", "attrappe", "attrappen", "atrappe",
   "spielzeugpistole", "spielzeugwaffe", "spielzeug", "cosplay",
   "gelblaster", "kostümwaffe", "gummipistole",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "luftpistole", "luftpistolen", "luftgewehr", "luftgewehre", "luftdruckwaffe", "luftdruckwaffen", "druckluftwaffe", "co2-pistole", "co2 pistole", "co2 waffe", "diabolo", "diabolos", "4,5 mm", "kugelspritze",
 ]
 pl = [
   "airsoft", "airsoftowa", "airsoftowy", "airsoftowe", "asg", "replika", "repliki",
   "atrapa", "atrapy", "zabawka", "zabawki", "zabawkowy", "rekwizyt", "rekwizyty", "cosplay",
   "kostiumowy", "gumowy pistolet",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "wiatrówka", "wiatrówki", "wiatrówkę", "wiatrówek", "pistolet pneumatyczny", "karabinek pneumatyczny", "karabin pneumatyczny", "broń pneumatyczna", "pistolet na kulki", "pistolet co2", "4,5 mm",
 ]
 
 
@@ -361,57 +371,94 @@ pl = [
 zh = [
   "气枪", "仿真枪", "玩具枪", "水弹", "水弹枪", "软弹", "软弹枪", "电动玩具枪", "bb弹", "道具枪",
   "模型枪", "彩弹", "真人cs",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "空气枪", "汽枪", "二氧化碳手枪", "BB枪", "弹珠枪", "co2手枪", "气动手枪",
 ]
 ja = [
   "エアガン", "モデルガン", "エアソフト", "エアーソフトガン", "ガスガン", "電動ガン", "bb弾", "サバゲー",
   "玩具銃", "トイガン", "ガスブローバック", "コスプレ",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "エアーガン", "エアライフル", "エアピストル", "co2ガン",
 ]
-ko = ["에어소프트", "비비탄", "에어건", "모형총", "장난감총", "가스건", "전동건", "코스프레"]
+ko = ["에어소프트", "비비탄", "에어건", "모형총", "장난감총", "가스건", "전동건", "코스프레", "공기총", "비비탄총", "co2 권총", "가스 블로우백"]
 uk = [
   "страйкбол", "страйкболу", "страйкбольний", "страйкбольна", "страйкбольне", "страйкбольні",
   "репліка", "репліки", "муляж", "муляжі", "іграшковий", "іграшкова", "іграшкове", "іграшкові",
   "косплей", "нерф",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "пневматичний пістолет", "пневматична гвинтівка", "пневматична зброя", "пневматика", "пневматичний", "пневматична", "пневматичні", "co2 пістолет",
 ]
 hr = [
   "ersoft", "ерсофт", "gel blaster", "bb pištolj", "bb puška", "replika oružja",
   "airsoft", "replika", "replike", "imitacija", "imitacije", "igračka", "igračke", "igračka pištolj",
   "аирсофт", "реплика", "реплике", "имитација", "играчка", "играчке", "cosplay",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "zračni pištolj", "zračna puška", "zračno oružje", "zračni", "vazdušni pištolj", "vazdušna puška", "vazdušno oružje", "co2 pištolj", "4,5 mm",
 ]
 bg = [
   "airsoft", "еърсофт", "страйкбол", "реплика", "реплики", "играчка", "играчки", "имитация", "косплей",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "пневматичен пистолет", "пневматична пушка", "въздушен пистолет", "въздушна пушка", "пневматичен", "пневматика", "co2 пистолет",
 ]
 hu = [
   "airsoft", "replika", "replikák", "játékfegyver", "játék fegyver", "játékpisztoly", "softair", "cosplay",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "légpuska", "légpisztoly", "légfegyver", "légfegyverek", "co2 pisztoly", "diabolo", "4,5 mm",
 ]
 ro = [
   "airsoft", "replică", "replici", "jucărie", "jucării", "pistol de jucărie", "armă de jucărie",
   "imitație", "cosplay",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "pistol cu aer comprimat", "carabină cu aer comprimat", "pușcă cu aer comprimat", "arma cu aer comprimat", "pistol airgun", "pistol co2", "pistol pcp", "4,5 mm",
 ]
-fi = ["airsoft", "replika", "replikat", "lelu", "leluase", "lelupistooli", "softair", "cosplay"]
+fi = ["airsoft", "replika", "replikat", "lelu", "leluase", "lelupistooli", "softair", "cosplay", "ilmapistooli", "ilmakivääri", "ilma-ase", "ilma-aseet", "co2-pistooli", "4,5 mm"]
 sv = [
   "airsoft", "replika", "repliker", "leksak", "leksaker", "leksakspistol", "attrapp", "attrapper", "cosplay",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "luftpistol", "luftgevär", "luftvapen", "co2-pistol", "4,5 mm",
 ]
 it = [
   "softair", "airsoft", "replica", "repliche", "giocattolo", "giocattoli", "pistola giocattolo", "cosplay",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "pistola ad aria compressa", "carabina ad aria compressa", "pistola ad aria", "pistola a co2", "carabina a co2", "arma ad aria compressa", "ad aria compressa", "4,5 mm",
 ]
 fr = [
   "airsoft", "réplique", "répliques", "replique", "repliques", "jouet", "jouets", "pistolet jouet",
   "pistolet à billes", "cosplay",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "pistolet à air comprimé", "carabine à air comprimé", "arme à air comprimé", "pistolet à plomb", "carabine à plomb", "pistolet co2", "pistolet à bille", "4,5 mm",
 ]
 es = [
   "airsoft", "réplica", "réplicas", "replica", "replicas", "juguete", "juguetes", "pistola de juguete",
   "cosplay",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "pistola de aire comprimido", "carabina de aire comprimido", "pistola de aire", "rifle de aire", "arma de aire comprimido", "pistola co2", "pistola de balines", "4,5 mm",
 ]
 pt = [
   "airsoft", "réplica", "réplicas", "replica", "replicas", "brinquedo", "brinquedos", "pistola de brinquedo",
   "cosplay",
+  # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
+  "pistola de pressão", "carabina de pressão", "arma de pressão", "pistola de ar comprimido", "pistola co2", "chumbinho", "chumbinhos", "4,5 mm",
 ]
-tr = ["airsoft", "replika", "replikası", "oyuncak", "oyuncak silah", "oyuncak tabanca", "cosplay"]
-he = ["איירסופט", "רפליקה", "צעצוע", "אקדח צעצוע", "קוספליי"]
-ka = ["ეირსოფტი", "ეარსოფტი", "სათამაშო იარაღი", "airsoft"]
-hy = ["էյրսոֆթ", "խաղալիք զենք", "airsoft"]
-az = ["airsoft", "oyuncaq silah", "replika"]
+tr = ["airsoft", "replika", "replikası", "oyuncak", "oyuncak silah", "oyuncak tabanca", "cosplay", "havalı tabanca", "havalı tüfek", "hava tabancası", "havalı silah", "havalı silahlar", "co2 tabanca", "bilyalı tabanca", "4,5 mm"]
+he = ["איירסופט", "רפליקה", "צעצוע", "אקדח צעצוע", "קוספליי", "אקדח אוויר", "רובה אוויר", "אקדח co2"]
+ka = ["ეირსოფტი", "ეარსოფტი", "სათამაშო იარაღი", "airsoft", "პნევმატური იარაღი", "პნევმატური", "საჰაერო იარაღი", "პნევმატური პისტოლეტი"]
+hy = ["էյրսոֆթ", "խաղալիք զենք", "airsoft", "օդաճնշական", "օդաճնշական զենք", "օդային զենք"]
+az = ["airsoft", "oyuncaq silah", "replika", "pnevmatik", "pnevmatik silah", "pnevmatik tapança", "havalı silah", "havalı tapança"]
 
+
+
+[blocked.air]
+# Air-gun makers whose names ALSO sit on real firearms (Umarex owns Walther, Gletcher copies the Makarov and the Nagant): the brand alone never
+# blocks a picture, the brand together with one of these air-gun words does ("Umarex Walther PPK" stays, "Umarex Walther PPK/S CO2 blowback" goes).
+# "blowback" alone is a real firearm action (Makarov, Walther) and is not a term on its own.
+brands = ["umarex", "gletcher", "crosman", "gamo", "kwc"]
+hints = [
+  "co2", "bb", "bbs", "pellet", "pellets", "pellet gun", "airgun", "air gun", "air pistol", "air rifle", ".177", "4.5 mm", "4.5mm", "4,5 mm",
+  "gbb", "blowback", "gas blowback", "airsoft", "пневматика", "пневматический", "пневматическая", "пневматические", "пневматическое", "пневматичний",
+  "luftpistole", "luftgewehr", "vzduchovka", "vzduchová pistole", "wiatrówka", "pistolet pneumatyczny", "pistola de aire", "pistolet à air comprimé",
+  "havalı", "气枪", "エアガン", "에어건",
+]
 
 [blocked.allow]
 # Deactivated, training and cutaway guns are REAL guns (often the best reference photos), so

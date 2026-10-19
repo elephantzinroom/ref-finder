@@ -236,6 +236,20 @@ class MainWindow(QWidget):
         if self.on_finished:
             self.on_finished(None, message)
 
+    def closeEvent(self, event) -> None:
+        """A search cannot be stopped half way, and Qt aborts the whole program if a running thread is destroyed: so the window stays open
+        until the search is finished."""
+        if self._worker is not None and self._worker.isRunning():
+            event.ignore()
+            self.status.setText("A search is still running. Wait until it has finished, then close the window.")
+        else:
+            event.accept()
+
+    def wait_for_worker(self) -> None:
+        """Block until a running search thread has finished (called before the program leaves main())."""
+        if self._worker is not None and self._worker.isRunning():
+            self._worker.wait()
+
     def _cleanup(self) -> None:
         if self._worker is not None:
             self._worker.deleteLater()
@@ -273,7 +287,9 @@ def main(argv: list[str] | None = None) -> int:
     gun, out = ui_selftest.parse(argv)
     if gun:
         ui_selftest.attach(app, window, gun, out)
-    return app.exec()
+    code = app.exec()
+    window.wait_for_worker()
+    return code
 
 
 if __name__ == "__main__":

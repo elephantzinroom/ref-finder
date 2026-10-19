@@ -103,7 +103,8 @@ def test_fixtures_run_end_to_end(tmp_path):
     assert report.unsafe == 1  # flagged.jpg: content filter
     assert report.collages == 1  # collage.jpg: layout filter
     assert report.wrong_gun == 1
-    assert report.sections == {"side": 2, "orthos": 2, "angles": 1, "closeups": 1, "wear": 1, "disassembled": 0, "diagrams": 0}
+    # the one fixture that scores "worn" 0.5-0.85 is no longer wear (WORN_MIN is 0.85 since 2026-10-19): it is an ordinary angle shot
+    assert report.sections == {"side": 2, "orthos": 2, "angles": 2, "closeups": 1, "wear": 0, "disassembled": 0, "diagrams": 0, "accessories": 0}
     out = tmp_path / "output" / "glock-17"
     assert report.out_dir == out
     for section, n in report.sections.items():
@@ -128,7 +129,7 @@ def test_fixtures_run_end_to_end(tmp_path):
     assert report.upgrade_tried == 0 and report.upgraded == 0
     # per-section long-side pixel sizes: (min, median, max)
     assert report.section_sizes["side"] == (1500, 1600, 1600)
-    assert set(report.section_sizes) == {"side", "orthos", "angles", "closeups", "wear"}
+    assert set(report.section_sizes) == {"side", "orthos", "angles", "closeups"}
     # listed high-priority sites outrank unlisted ones in the same section
     side = [r for r in rows if r["section"] == "side"]
     assert side[0]["domain"] == "smugmug.com"
@@ -523,12 +524,22 @@ def test_game_results_are_dropped_before_download_and_counted(tmp_path):
     assert report.candidates == 1  # only the museum photo is attempted
 
 
-def test_one_image_host_cannot_fill_the_download_set():
+def test_only_low_value_hosts_are_capped_never_a_gallery_seed_or_museum():
+    from wrf.config import SiteList
     from wrf.models import Candidate
 
-    cands = [Candidate(f"https://i.ytimg.com/vi/{i}/hq.jpg", None, "youtube.com", None, None, "x") for i in range(40)]
-    cands += [Candidate(f"https://other{i}.example/a.jpg", None, "other.example", None, None, "x") for i in range(5)]
-    kept, dropped = pipeline.cap_per_host(cands, 25)
-    assert dropped == 15 and len(kept) == 30 and sum("ytimg" in c.image_url for c in kept) == 25
-    assert [c.image_url for c in kept if "ytimg" in c.image_url] == [c.image_url for c in cands[:25]]  # the first (best-ranked) stay
+    sites = SiteList(mainstream=["pinimg.com", "wikimedia.org"])
+    thumbs = [Candidate(f"https://i.ytimg.com/vi/{i}/hq.jpg", None, "youtube.com", None, None, "x") for i in range(40)]
+    pins = [Candidate(f"https://i.pinimg.com/{i}.jpg", None, "pinterest.com", None, None, "x") for i in range(40)]
+    gallery = [Candidate(f"https://www.swisswaffen.com/full/bilder/stgw57/a{i:04d}.jpg", None, "swisswaffen.com", None, None, "archive") for i in range(200)]
+    commons = [Candidate(f"https://upload.wikimedia.org/x/{i}.jpg", None, "commons.wikimedia.org", None, None, "x") for i in range(40)]
+    museum = [Candidate(f"https://www.rijksmuseum.nl/m/{i}.jpg", None, "rijksmuseum.nl", None, None, "x") for i in range(40)]
+    allc = thumbs + pins + gallery + commons + museum
+    kept, dropped = pipeline.cap_per_host(allc, 25, only=lambda c: pipeline.low_value(c, sites))
+    assert dropped == 30 and len(kept) == len(allc) - 30  # 15 thumbnails and 15 pins over the cap, nothing else touched
+    assert sum("swisswaffen" in c.image_url for c in kept) == 200 and sum("wikimedia" in c.image_url for c in kept) == 40
+    assert sum("rijksmuseum" in c.image_url for c in kept) == 40 and sum("ytimg" in c.image_url for c in kept) == 25
+    assert [c.image_url for c in kept if "ytimg" in c.image_url] == [c.image_url for c in thumbs[:25]]  # the best-ranked stay
+    plain, n = pipeline.cap_per_host(thumbs, 25)  # without a filter every host is capped (the old behaviour)
+    assert n == 15 and len(plain) == 25
     assert pipeline.host_cap_for(60) == 25 and pipeline.host_cap_for(200) == 80 and pipeline.host_cap_for(0) == 75

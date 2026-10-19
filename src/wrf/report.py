@@ -48,6 +48,8 @@ class RunReport:
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
     rival_lost: int = 0  # dropped: looks clearly more like a gun of another type (CLIP rival margin)
     cluster_lost: int = 0  # dropped: text does not name the gun and the picture is unlike the ones that do (stages.consensus)
+    accessories_dropped: int = 0  # pouches, holsters, bayonets, slings ... removed by the accessories filter (accessories.py)
+    accessories_kept: int = 0  # ... or kept in the last section because the filter is off
     expand_skipped: int = 0  # pictures on expanded pages that sat in related / recommended / sidebar blocks (not collected)
     timing_detail: dict = field(default_factory=dict)  # seconds of sub-steps inside a stage
     timings: dict = field(default_factory=dict)  # seconds per stage: search, download, originals, checks, clip, expansion, export

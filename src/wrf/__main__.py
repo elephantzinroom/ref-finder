@@ -28,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--allow", default=None, metavar="LIST", type=filters.parse,
-        help="switch filters OFF for this run: any of graphic,stock,blurry (comma separated; none = all on). "
+        help="switch filters OFF for this run: any of graphic,stock,blurry,accessories (comma separated; none = all on). "
         "Default: the choice saved in the window. Blurry images stay but rank last.",
     )
     parser.add_argument(

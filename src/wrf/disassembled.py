@@ -1,8 +1,8 @@
 """Text side of the Disassembled section: words in the title / URLs that say the gun is taken apart.
 
 The words live in regions.toml [disassembly_terms] (every region language). A hit raises
-`scores.disassembled` to config.DISASSEMBLED_MIN for an image that is the right gun (CLIP stays the judge of
-everything else).
+`scores.disassembled` to config.DISASSEMBLED_MIN for an image CLIP already finds somewhat taken apart (>= TEXT_FLOOR); a complete gun
+is never moved by words alone.
 """
 
 from __future__ import annotations
@@ -15,6 +15,9 @@ from wrf import config
 from wrf.blocklist import _term_pattern
 from wrf.models import Candidate, ImageRecord
 from wrf.origin import load_regions
+
+
+TEXT_FLOOR = 0.5  # CLIP "taken apart" probability a picture needs before a title word may lift it to the bar
 
 
 @lru_cache(maxsize=1)
@@ -34,7 +37,9 @@ def apply_text(records: list[ImageRecord]) -> int:
     """Raise the score of text hits; returns how many records were raised."""
     n = 0
     for rec in records:
-        if rec.scores.disassembled < config.DISASSEMBLED_MIN and text_hit(rec.candidate):
+        # a word alone is not enough: a complete assembled gun with "field strip" in its title goes to side / angles. CLIP must already
+        # see something taken apart (TEXT_FLOOR); the word then lifts it over the bar.
+        if TEXT_FLOOR <= rec.scores.disassembled < config.DISASSEMBLED_MIN and text_hit(rec.candidate):
             rec.scores.disassembled = config.DISASSEMBLED_MIN
             n += 1
     return n

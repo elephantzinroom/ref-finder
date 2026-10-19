@@ -32,7 +32,7 @@ def test_words_also_work_in_urls_and_every_language_has_terms():
 
 
 def test_text_raises_the_score_and_the_section_comes_before_closeups():
-    r = ImageRecord(candidate=cand(title="AK-74 field strip"), scores=Scores(right_gun=0.9, closeup=0.9, angle={"side": 0.9}))
+    r = ImageRecord(candidate=cand(title="AK-74 field strip"), scores=Scores(right_gun=0.9, closeup=0.9, disassembled=0.6, angle={"side": 0.9}))
     other = ImageRecord(candidate=cand(title="AK-74"), scores=Scores(right_gun=0.9, closeup=0.9))
     assert disassembled.apply_text([r, other]) == 1
     assert r.scores.disassembled == config.DISASSEMBLED_MIN

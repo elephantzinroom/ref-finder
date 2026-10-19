@@ -42,7 +42,7 @@ from wrf import (
 from wrf import origin as origin_lookup
 from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
-from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave  # noqa: F401  (re-exported)
+from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave, low_value  # noqa: F401  (re-exported)
 from wrf.models import Candidate, ImageRecord
 from wrf.providers.base import Provider
 from wrf.report import RunReport  # noqa: F401  (re-exported: other modules import it from here)
@@ -175,7 +175,7 @@ def run(
     # cap after the prefilter, split evenly across queries, so --max counts images worth
     # downloading and the plain query cannot crowd out the site-restricted ones
     candidates = interleave(filtered, max_images)
-    candidates, report.host_capped = cap_per_host(candidates, host_cap_for(board_size))
+    candidates, report.host_capped = cap_per_host(candidates, host_cap_for(board_size), only=lambda c: low_value(c, sites))
     report.candidates = len(candidates)
 
     images_dir = cache_dir or config.CACHE_DIR / "images"

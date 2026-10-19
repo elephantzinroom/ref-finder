@@ -51,6 +51,7 @@ def build(report) -> list[Step]:
     drop("added: drawing pages from PDF documents", -_n(report, "diagram_pages"))
     drop("duplicates", _n(report, "duplicates"))
     drop("graphic content", _n(report, "unsafe"))
+    drop("accessories (pouches, holsters, bayonets, slings, cases ...)", _n(report, "accessories_dropped"))
     drop("collage / infographic / text-heavy", _n(report, "collages"))
     drop("video game or 3D render look (image)", _n(report, "game_image"))
     drop("airsoft or toy look (image)", _n(report, "fake_image"))

@@ -18,6 +18,9 @@ def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Se
     return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, deep=prefs.deep,
                progress=progress)
 
+_RUNNING: set = set()  # a search thread is kept referenced until it has finished: Qt aborts the whole program if a running QThread is destroyed
+
+
 class Worker(QThread):
     progress = Signal(str)
     finished_ok = Signal(object)  # RunReport
@@ -26,6 +29,11 @@ class Worker(QThread):
     def __init__(self, runner: Runner, gun: str, prefs: settings.Settings):
         super().__init__()
         self._runner, self._gun, self._prefs = runner, gun, prefs
+
+    def start(self, *args) -> None:
+        _RUNNING.add(self)
+        self.finished.connect(lambda: _RUNNING.discard(self))
+        super().start(*args)
 
     def run(self) -> None:  # runs in the worker thread
         try:

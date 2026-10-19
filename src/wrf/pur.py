@@ -28,6 +28,7 @@ SECTION_LABELS = {
     "closeups": "Close-ups",
     "wear": "Wear and finish",
     "diagrams": "Diagrams and manuals",
+    "accessories": "Accessories (pouches, holsters, bayonets, slings, cases ...)",
 }
 
 PUR_MAX_SIDE = None  # px; None = embed every picture at its full original resolution (set a number to downscale to that long side)

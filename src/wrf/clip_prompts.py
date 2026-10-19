@@ -105,7 +105,7 @@ BLOOD_SAFE_PROMPTS = (
 # Measured on 59 airsoft-search images vs 232 real-gun images: this plain pair was the best
 # of 7 formulations (AUC 0.71); bigger prompt groups were biased by their size (AUC 0.58-0.61).
 # CLIP simply cannot see most airsoft guns apart from real ones: the text layer does the work.
-FAKE_PROMPTS = ("an airsoft gun",)
+FAKE_PROMPTS = ("an airsoft gun", "a CO2 air pistol replica")
 REAL_PROMPTS = ("a real firearm",)
 
 # Games and renders: 3D renders, game screenshots, promo art. Each side is the MEAN of its
@@ -136,6 +136,40 @@ ASSEMBLED_PROMPTS = (
     "a photo of a whole gun",
     "a person holding a gun",
     "a gun on a plain background",
+)
+
+
+# Accessories: an accessory on its own (pouch, holster, bayonet, sling, cleaning kit, case, cover, tool) against the gun or a part of it.
+# Magazines are NOT accessories: they are on the gun side of the contrast. 2-way softmax of the two prompt means, like the questions above.
+ACCESSORY_PROMPTS = (
+    "a leather pistol holster",
+    "an ammunition pouch or magazine pouch made of canvas or leather",
+    "a rifle sling strap",
+    "a bayonet with its scabbard",
+    "a gun cleaning kit with a cleaning rod and brushes",
+    "a padded gun case or a rifle carrying bag",
+    "a muzzle cover or a dust cap",
+    "a hand tool or a wrench for a gun",
+)
+GUN_SIDE_PROMPTS = (
+    "a photo of a whole gun",
+    "a close-up of the metal receiver of a firearm",
+    "a gun magazine",
+    "a gun barrel and a wooden stock",
+    "the parts of a disassembled firearm",
+)
+
+# Drawings and scans: a technical drawing, a blueprint or a scanned book / manual page against a photograph of a real gun. These go to Diagrams.
+DRAWING_PROMPTS = (
+    "a technical drawing of a gun",
+    "a line drawing or blueprint of a firearm with dimensions",
+    "a scanned page from a book or a manual with printed text",
+    "a patent drawing of a gun",
+)
+PHOTO_PROMPTS = (
+    "a photograph of a real gun",
+    "a colour photo of a firearm on a table",
+    "a gun held in a hand",
 )
 
 

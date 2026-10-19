@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (blocklist, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (accessories, blocklist, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -27,6 +27,14 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str]) -> lis
         safety.discard_files(flagged)  # never keep flagged images on disk
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
+    scored, accessories_ = accessories.split(scored)
+    if "accessories" in off:  # user's choice: they stay and go to the last section
+        report.accessories_kept += len(accessories_)
+        scored = scored + accessories_
+    else:
+        report.accessories_dropped += len(accessories_)
+        _log(report, "accessory", accessories_)
+        remember(report, [(r, "accessory") for r in accessories_])
     scored, collages = layout.split_collages(scored)
     report.collages += len(collages)
     remember(report, [(r, "collage") for r in collages])
@@ -36,6 +44,7 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str]) -> lis
     scored, fakes_ = fakes.split_fakes(scored)
     report.fake_image += len(fakes_)
     remember(report, [(r, "fake") for r in fakes_])
+    _log(report, "fake", fakes_)
     return scored
 
 
@@ -131,7 +140,7 @@ def expand_pass(
              if c.image_url not in known_urls]  # known bigger versions first (museums, full-size rules)
     from wrf import pipeline as _pipeline  # the same per-site cap as the first download (imported here: pipeline imports this module)
 
-    cands, _ = _pipeline.cap_per_host(cands, _pipeline.host_cap_for(report.board_size))
+    cands, _ = _pipeline.cap_per_host(cands, _pipeline.host_cap_for(report.board_size), only=lambda c: _pipeline.low_value(c, sites))
     cands, report.skipped_known_expand = cache_.skip_known(cands, images_dir, off)
     cands, other = rivals.drop_other_gun(cands, gun)  # a page titled "Franchi Spas 15" is not a SPAS-12 page
     report.other_gun += other

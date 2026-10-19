@@ -1,6 +1,6 @@
 ﻿import pytest
 
-from wrf import sorter
+from wrf import config, sorter
 from wrf.config import Site, SiteList
 from wrf.models import Candidate, ImageRecord, Scores
 
@@ -29,7 +29,7 @@ def test_order_closeup_beats_worn_and_angle():
 
 
 def test_order_worn_beats_angle():
-    assert sorter.assign_section(scores(worn=0.7, side=0.9)) == "wear"
+    assert sorter.assign_section(scores(worn=0.9, side=0.9)) == "wear"
 
 
 def test_side_wins_when_it_is_the_best_and_clear_enough():
@@ -84,7 +84,7 @@ def test_three_quarter_and_unsure_go_to_angles():
 
 def test_threshold_edges():
     assert sorter.assign_section(scores(closeup=0.5)) == "closeups"
-    assert sorter.assign_section(scores(closeup=0.49, worn=0.5)) == "wear"
+    assert sorter.assign_section(scores(closeup=0.49, worn=0.9)) == "wear"
     assert sorter.assign_section(scores(side=0.45)) == "side"
     assert sorter.assign_section(scores(side=0.44)) == "angles"
     assert sorter.assign_section(scores(front=0.6, side=0.1, three_quarter=0.1)) == "orthos"
@@ -191,11 +191,11 @@ def test_sections_fixed_order_exactly_one_each_and_ranks_contiguous():
         rec("b", scores(side=0.6, three_quarter=0.3)),
         rec("c", scores(front=0.8)),
         rec("d", scores(closeup=0.9)),
-        rec("e", scores(worn=0.8)),
+        rec("e", scores(worn=0.9)),
         rec("f", scores(three_quarter=0.9)),
     ]
     board = sorter.sort_records(recs, SITES)
-    assert list(board) == ["side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams"]
+    assert list(board) == ["side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams", "accessories"]
     placed = [r for section in board.values() for r in section]
     assert len(placed) == len(recs) and len({id(r) for r in placed}) == len(recs)
     for name, section in board.items():
@@ -314,3 +314,11 @@ def test_select_board_no_limit_or_big_enough_keeps_everything():
     for size in (None, 0, -5, 6, 100):
         kept, extra = sorter.select_board(board, size)
         assert kept is board and all(not v for v in extra.values())
+
+
+def test_a_clean_front_or_top_view_goes_to_orthos_even_when_the_worn_score_is_middling():
+    top = scores(worn=0.79, top=0.89, side=0.01)  # a Savage top view that scored 0.79 on "worn" went to wear before
+    assert sorter.assign_section(top) == "orthos"
+    assert sorter.assign_section(scores(worn=0.6, side=0.9)) == "side"  # a clean side profile that CLIP calls 0.6 worn stays a side profile
+    assert sorter.assign_section(scores(worn=0.9, top=0.9)) == "wear"  # clearly worn still goes to wear
+    assert config.WORN_MIN >= 0.8

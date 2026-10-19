@@ -148,7 +148,7 @@ def test_filters_are_collapsed_on_by_default_and_remembered(app, tmp_path):
 
     w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert not w.filters_box.isVisible() and not w.filters_button.isChecked()  # collapsed
-    assert set(w.filter_checks) == {"graphic", "stock", "blurry"}
+    assert set(w.filter_checks) == {"graphic", "stock", "blurry", "accessories"}
     assert all(c.isChecked() for c in w.filter_checks.values())  # every filter ON
     w.filter_checks["blurry"].setChecked(False)  # allow blurry images
     assert settings.load(path).allow == ["blurry"]  # remembered at once
@@ -252,3 +252,29 @@ def ui_selftest_parse(argv):
     from wrf import ui_selftest
 
     return ui_selftest.parse(argv)
+
+
+def test_the_window_cannot_be_closed_while_a_search_is_running_and_main_waits_for_the_worker(app, tmp_path):
+    import threading
+
+    from PySide6.QtGui import QCloseEvent
+
+    gate = threading.Event()
+
+    def runner(gun, progress, prefs):
+        gate.wait(30)
+        return pipeline.RunReport(gun=gun, out_dir=tmp_path)
+
+    w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=tmp_path / "s.json")
+    w.box.setText("Glock 17")
+    w.go.click()
+    assert wait_until(app, lambda: w._worker is not None and w._worker.isRunning(), 10)
+    event = QCloseEvent()
+    w.closeEvent(event)
+    assert not event.isAccepted() and "still running" in w.status.text()  # the window stays: a running thread must never be destroyed
+    gate.set()
+    w.wait_for_worker()
+    assert wait_until(app, lambda: w._worker is None, 10)
+    done = QCloseEvent()
+    w.closeEvent(done)
+    assert done.isAccepted()

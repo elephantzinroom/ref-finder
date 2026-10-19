@@ -18,3 +18,30 @@ def _no_archive_index(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(archive_index, "INDEX", tmp_path_factory.mktemp("no_index") / "none.json")
     yield
     archive_index.load.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _qt_cleanup():
+    """After every test: let running search threads finish and destroy every window NOW. A window kept alive by the traceback of a FAILED test
+    (or by a thread still finishing) used to be destroyed at a random later moment and Qt then aborted the whole test run, hiding the real failure."""
+    yield
+    import sys
+
+    if "PySide6.QtWidgets" not in sys.modules:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance()
+    if app is None:
+        return
+    from wrf import ui_worker
+
+    for worker in list(ui_worker._RUNNING):
+        worker.wait(120000)
+    app.processEvents()
+    for widget in app.topLevelWidgets():
+        widget.hide()
+        widget.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    app.processEvents()

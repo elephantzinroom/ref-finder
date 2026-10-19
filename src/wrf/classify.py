@@ -39,6 +39,10 @@ from wrf.clip_prompts import (  # noqa: F401  (re-exported: other modules and te
     GAME_REAL_PROMPTS,
     DISASSEMBLED_PROMPTS,
     ASSEMBLED_PROMPTS,
+    ACCESSORY_PROMPTS,
+    GUN_SIDE_PROMPTS,
+    DRAWING_PROMPTS,
+    PHOTO_PROMPTS,
     gun_prompts,
 )
 
@@ -64,6 +68,8 @@ class TextBank:
     n_fake: int = 0
     game: np.ndarray | None = None  # rows: mean game direction, mean real direction
     disassembled: np.ndarray | None = None  # rows: mean taken-apart direction, mean complete-gun direction
+    accessory: np.ndarray | None = None  # rows: mean accessory direction, mean gun-or-part direction
+    drawing: np.ndarray | None = None  # rows: mean drawing / scan direction, mean photograph direction
     rivals: np.ndarray | None = None  # rows: the searched gun, then named rival guns (rivals.py): the gun must win against them
 
 
@@ -97,6 +103,12 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
     p_game = np.zeros(n)
     if bank.game is not None and n:
         p_game = softmax(s * image_feats @ bank.game.T)[:, 0]
+    p_accessory = np.zeros(n)
+    if bank.accessory is not None and n:
+        p_accessory = softmax(s * image_feats @ bank.accessory.T)[:, 0]
+    p_drawing = np.zeros(n)
+    if bank.drawing is not None and n:
+        p_drawing = softmax(s * image_feats @ bank.drawing.T)[:, 0]
     p_disassembled = np.zeros(n)
     if bank.disassembled is not None and n:
         p_disassembled = softmax(s * image_feats @ bank.disassembled.T)[:, 0]
@@ -126,6 +138,8 @@ def score_features(image_feats: np.ndarray, bank: TextBank) -> list[Scores]:
             fake=float(p_fake[i]),
             game=float(p_game[i]),
             disassembled=float(p_disassembled[i]),
+            accessory=float(p_accessory[i]),
+            drawing=float(p_drawing[i]),
             collage=float(p_collage[i]),
             clutter=float(p_clutter[i]),
             rival=float(p_rival[i]),
@@ -211,6 +225,8 @@ def text_bank(gun: str) -> TextBank:
         n_fake=len(FAKE_PROMPTS),
         game=_mean_pair(GAME_PROMPTS, GAME_REAL_PROMPTS),
         disassembled=_mean_pair(DISASSEMBLED_PROMPTS, ASSEMBLED_PROMPTS),
+        accessory=_mean_pair(ACCESSORY_PROMPTS, GUN_SIDE_PROMPTS),
+        drawing=_mean_pair(DRAWING_PROMPTS, PHOTO_PROMPTS),
         layout=_encode_text(COLLAGE_PROMPTS + SINGLE_PROMPTS),
         n_collage=len(COLLAGE_PROMPTS),
         clutter=_encode_text(CLUTTER_PROMPTS),

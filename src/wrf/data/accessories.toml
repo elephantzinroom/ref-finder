@@ -1,0 +1,40 @@
+# Accessories: pouches, holsters, bayonets, slings, cleaning kits, tools, caps / covers, cases (src/wrf/accessories.py).
+# Words in a title or address only RAISE the CLIP accessory score of a picture (a photo of a rifle "with bayonet" in its title is still a rifle);
+# CLIP decides. Magazines are NOT accessories: they stay with the gun, so no magazine word is here ("magazine pouch" is: it is the pouch).
+# Whole words / phrases, case-insensitive; a space in a phrase also matches "-" or "_". Bare "case" and "cover" are left out on purpose
+# (cartridge case, case hardened, dust cover are real gun words).
+[terms]
+en = ["pouch", "pouches", "holster", "holsters", "bayonet", "bayonets", "scabbard", "scabbards", "sling", "slings", "rifle sling", "cleaning kit",
+      "cleaning rod", "cleaning kits", "tool kit", "toolkit", "muzzle cover", "muzzle cap", "muzzle plug", "lens cap", "scope cover", "gun case", "rifle case",
+      "pistol case", "carry case", "carrying case", "hard case", "soft case", "gun bag", "rifle bag", "range bag", "carry bag", "cartridge pouch", "ammo pouch",
+      "magazine pouch", "bandolier", "belt loop", "oil bottle", "cleaning brush", "combination tool"]
+de = ["tasche", "taschen", "etui", "futteral", "holster", "bajonett", "bajonette", "riemen", "gewehrriemen", "tragriemen", "tragegurt", "reinigungsset",
+      "putzzeug", "putzstock", "reinigungsstock", "werkzeug", "mündungskappe", "mündungsschoner", "patronentasche", "magazintasche", "gewehrtasche",
+      "waffenkoffer", "gewehrfutteral", "scheide", "bajonettscheide", "ölflasche"]
+ru = ["сумка", "сумки", "подсумок", "подсумки", "кобура", "кобуры", "штык", "штыки", "штык-нож", "штыка", "ремень", "ремни", "оружейный ремень", "чехол", "чехлы",
+      "набор для чистки", "шомпол", "ножны", "кейс", "патронташ", "сумка для магазинов", "масленка", "инструмент для чистки"]
+cs = ["pouzdro", "pouzdra", "bodák", "bodáky", "řemen", "řemeny", "popruh", "brašna", "brašny", "kufr", "kufřík", "čisticí sada", "pochva", "sumka", "pouzdro na zbraň",
+      "pouzdro na zásobníky"]
+pl = ["ładownica", "ładownice", "kabura", "kabury", "bagnet", "bagnety", "pas nośny", "pasek do karabinu", "futerał", "pokrowiec", "torba na broń", "walizka",
+      "zestaw do czyszczenia", "pochwa", "ładownica na magazynki", "przybornik"]
+fr = ["baïonnette", "baionnette", "baïonnettes", "étui", "holster", "bretelle", "sangle", "trousse de nettoyage", "housse", "mallette", "giberne", "fourreau",
+      "porte-chargeur", "pochette", "bandoulière"]
+it = ["baionetta", "baionette", "fondina", "fondine", "cinghia", "tracolla", "custodia", "astuccio", "kit di pulizia", "fodero", "borsa", "valigetta",
+      "portacaricatori", "cartucciera"]
+es = ["bayoneta", "bayonetas", "funda", "pistolera", "correa", "bolsa", "maletín", "kit de limpieza", "vaina", "cartuchera", "portacargadores"]
+pt = ["baioneta", "baionetas", "coldre", "coldres", "correia", "bolsa", "estojo", "kit de limpeza", "bainha", "cartucheira", "porta-carregadores"]
+uk = ["сумка", "підсумок", "кобура", "штик", "штик-ніж", "ремінь", "чохол", "набір для чищення", "шомпол", "піхви", "кейс"]
+hr = ["korice", "futrola", "futrole", "bajoneta", "bajonete", "remen", "torba", "kofer", "set za čišćenje", "držač okvira"]
+bg = ["щик", "щикове", "кобур", "ремък", "чанта", "калъф", "комплект за почистване", "ножница"]
+ro = ["baionetă", "baionete", "toc", "toc pistol", "curea", "geantă", "husă", "tecă", "trusă de curățare", "port-încărcător"]
+hu = ["szurony", "szuronyok", "tok", "pisztolytok", "szíj", "fegyverszíj", "táska", "tisztítókészlet", "hüvely", "tár tok"]
+sv = ["bajonett", "bajonetter", "hölster", "gevärsrem", "väska", "fodral", "rengöringskit", "balja", "magasinsväska"]
+fi = ["pistin", "kotelo", "olkahihna", "kiväärin hihna", "laukku", "puhdistussarja", "huotra", "lipasteline", "lippaskotelo"]
+tr = ["süngü", "kılıf", "kayış", "çanta", "temizlik seti", "tüfek askısı", "şarjör kılıfı", "tabanca kılıfı"]
+zh = ["枪套", "刺刀", "枪带", "背带", "弹药包", "弹匣包", "枪包", "擦枪", "刺刀鞘", "清洁套装"]
+ja = ["ホルスター", "銃剣", "スリング", "ポーチ", "ガンケース", "ケース", "清掃キット", "ガンバッグ"]
+ko = ["홀스터", "총검", "슬링", "파우치", "케이스", "청소 키트", "총기 가방"]
+he = ["נרתיק", "כידון", "רצועה", "תיק נשק"]
+ka = ["ქამარი", "ხიშტი", "ჩანთა"]
+hy = ["սվին", "պայուսակ", "գոտի"]
+az = ["süngü", "qın", "kəmər", "çanta"]

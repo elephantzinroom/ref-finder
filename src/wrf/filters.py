@@ -1,18 +1,21 @@
-"""The three filters the user may switch off (everything else is always on).
+"""The four filters the user may switch off (everything else is always on).
 
 graphic: blood, injury, dead bodies, nudity (CLIP content filter). Allowed images stay on the board.
 stock:   stock-photo sites and watermarked preview URLs. Allowed ones are no longer blocked.
 blurry:  images below the sharpness floor. Allowed ones are kept but rank below every sharp image.
+accessories: pouches, holsters, bayonets, slings, cleaning kits, tools, caps / covers, cases (magazines are NOT accessories). Allowed ones are
+         kept in the last board section "Accessories".
 Always on, no switch: airsoft/replicas, games/renders, collages, too small, broken, duplicates.
 """
 
 from __future__ import annotations
 
-FILTERS = ("graphic", "stock", "blurry")
+FILTERS = ("graphic", "stock", "blurry", "accessories")
 LABELS = {
     "graphic": "graphic content (blood, injuries)",
     "stock": "stock photo sites",
     "blurry": "blurry images (ranked last)",
+    "accessories": "accessories (kept in their own last section)",
 }
 
 

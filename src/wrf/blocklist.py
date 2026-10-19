@@ -41,6 +41,8 @@ class Blocklist:
     unlawful: tuple[re.Pattern, ...] = ()
     game_terms: tuple[re.Pattern, ...] = ()  # render/game words and game titles
     game_partial_terms: tuple[re.Pattern, ...] = ()  # only checked on partial domains
+    air_brands: tuple[re.Pattern, ...] = ()  # air-gun makers that also sit on real firearms (Umarex / Walther): block only together with air_hints
+    air_hints: tuple[re.Pattern, ...] = ()
 
     def without_stock(self) -> "Blocklist":
         """A copy that lets stock-photo sites and watermark URLs through (user switched the filter off)."""
@@ -93,6 +95,8 @@ def build(data: dict) -> Blocklist:
         watermark=tuple(re.compile(p, re.IGNORECASE) for p in blocked.get("watermark_patterns", [])),
         terms=patterns,
         allow=allow,
+        air_brands=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("brands", [])),
+        air_hints=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("hints", [])),
     )
 
 
@@ -144,6 +148,9 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
         if any(p.search(text) for p in bl.allow):
             return None
         return AIRSOFT_TEXT
+    if bl.air_brands and any(p.search(text) for p in bl.air_brands) and any(p.search(text) for p in bl.air_hints):
+        # "Umarex" alone owns real Walthers and "blowback" alone is a real firearm action; the maker together with an air-gun word is a replica
+        return None if any(p.search(text) for p in bl.allow) else AIRSOFT_TEXT
     return game_reason(hosts, text, bl)
 
 

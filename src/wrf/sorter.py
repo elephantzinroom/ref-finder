@@ -13,7 +13,7 @@ from wrf.models import ImageRecord, Placement, Scores
 from wrf import credits
 from wrf.sites import candidate_is_mainstream, domain_score
 
-SECTIONS = ("side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams")  # fixed board order
+SECTIONS = ("side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams", "accessories")  # fixed board order; accessories only with the filter off
 
 BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 
@@ -28,6 +28,7 @@ WEIGHTS: dict[str, dict[str, float]] = {
     "closeups": {"angle": 0.00, "macro": 0.35, "worn": 0.10, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
     "disassembled": {"angle": 0.00, "detail": 0.30, "gun": 0.20, "disassembled": 0.20, "site": 0.10, "size": 0.20},
     "diagrams": {"site": 0.2, "size": 0.8},  # drawing pages of PDFs: no photo scores apply
+    "accessories": {"site": 0.2, "size": 0.8},  # nothing to rank by: the biggest, best-sourced first
     "wear": {"angle": 0.00, "macro": 0.10, "worn": 0.35, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
 }
 
@@ -61,6 +62,10 @@ def condition_label(s: Scores, asked: tuple[str, ...] = ()) -> str:
 def assign_section(s: Scores, asked: tuple[str, ...] = ()) -> str:
     """SPEC order: disassembled (a field strip is not a close-up), close-up, worn whole gun, side, orthos, else angles.
     In a condition search (`asked`), a picture that shows any wear condition clearly goes to `wear` first."""
+    if s.drawing >= config.DRAWING_MIN:
+        return "diagrams"  # drawings and scanned book pages: never wear, never a close-up
+    if s.accessory >= config.ACCESSORY_MIN:
+        return "accessories"  # only reaches the board when the accessories filter is off
     if asked and condition_label(s, asked) != "other":
         return "wear"
     if s.disassembled >= config.DISASSEMBLED_MIN:

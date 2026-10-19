@@ -36,3 +36,11 @@ def test_allowed_filters_round_trip_and_unknown_names_are_dropped(tmp_path):
     path.write_text('{"allow": "stock"}', encoding="utf-8")  # damaged type: back to all filters on
     assert settings.load(path).allow == []
     assert settings.Settings().allow == []  # every filter is ON by default
+
+
+def test_a_fresh_install_starts_with_a_board_of_60(tmp_path):
+    from wrf import settings
+
+    assert settings.DEFAULT_BOARD_SIZE == 60
+    assert settings.load(tmp_path / "does-not-exist.json").board_size == 60  # no saved file: the shipped default
+    assert settings.load(tmp_path / "does-not-exist.json").deep is False and settings.load(tmp_path / "does-not-exist.json").allow == []

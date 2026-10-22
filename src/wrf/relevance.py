@@ -7,11 +7,12 @@ loose (config.UNRELATED_MIN): only clearly unrelated pictures go. The gate is no
 
 from __future__ import annotations
 
-from wrf import config
+from wrf import accessories, config
 from wrf.models import ImageRecord
 
 
 def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(related, unrelated)."""
-    keep = [r for r in records if r.scores.unrelated < config.UNRELATED_MIN]
-    return keep, [r for r in records if r.scores.unrelated >= config.UNRELATED_MIN]
+    gone = [r for r in records if r.scores.unrelated >= config.UNRELATED_MIN and not accessories.rifle_grenade(r.candidate)]
+    ids = {id(r) for r in gone}
+    return [r for r in records if id(r) not in ids], gone

@@ -172,7 +172,7 @@ class Recording(FixturesProvider):
 
 
 def test_second_fixtures_run_uses_a_domain_learned_in_the_first(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "MAX_QUERIES", 60)  # room for every candidate query
+    monkeypatch.setattr(config, "MAX_QUERIES", 60)  # room for every candidate query (and the view queries)
     path = tmp_path / "learned_sites.json"
     kwargs = dict(
         sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",

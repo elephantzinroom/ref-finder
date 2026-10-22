@@ -414,7 +414,8 @@ def test_a_maker_blocks_only_together_with_an_air_gun_word():
     assert blocklist.check(cand(title="Deactivated Gletcher PM CO2 blowback")) is None  # the allow-list (deactivated / training / cutaway) still wins
 
 
-def test_the_clip_replica_prompt_is_in_the_fake_question():
+def test_the_clip_replica_prompt_is_not_in_the_fake_question():
     from wrf import classify
 
-    assert "a CO2 air pistol replica" in classify.FAKE_PROMPTS and "an airsoft gun" in classify.FAKE_PROMPTS
+    # removed 2026-10-22: it scored real Makarovs / Walther PPKs 0.85-0.99 (CO2 copies look identical); the text rules carry the air-gun block
+    assert "a CO2 air pistol replica" not in classify.FAKE_PROMPTS and "an airsoft gun" in classify.FAKE_PROMPTS

@@ -17,7 +17,7 @@ from urllib.request import url2pathname
 
 import httpx
 
-from wrf import config, runctl
+from wrf import config, download_plan, runctl
 from wrf.models import Candidate, ImageRecord
 
 _CONTENT_TYPE_EXT = {
@@ -205,8 +205,6 @@ async def _fetch_one(
             return FetchResult(cand, path=_copy_local(url, cache_dir, max_bytes))
         if scheme not in ("http", "https"):
             raise ValueError(f"unsupported URL scheme {scheme!r}")
-        if throttle.too_slow(urlparse(url).hostname or ""):
-            raise ValueError("skipped: the site asks for a long Crawl-delay (only the Deeper search waits that long)")
         await throttle.wait(host, sem)
         try:
             try:
@@ -244,7 +242,7 @@ async def fetch_all_async(
 ) -> list[FetchResult]:
     cache_dir.mkdir(parents=True, exist_ok=True)
     throttle = DomainThrottle(delay, skip_over)
-    _skip_long_waits(candidates, throttle)
+    download_plan.skip_long_waits(candidates, throttle)
     sem = asyncio.Semaphore(concurrency)
     async with httpx.AsyncClient(
         headers={"User-Agent": config.USER_AGENT},
@@ -255,43 +253,6 @@ async def fetch_all_async(
         return await asyncio.gather(
             *(_fetch_one(client, c, cache_dir, throttle, sem, max_bytes) for c in candidates)
         )
-
-
-def best_first(cands: list[Candidate], n: int) -> list[Candidate]:
-    """The `n` pictures worth fetching first: the largest ones, taken in turn from each page so the views stay varied."""
-    groups: dict[str, list[Candidate]] = {}
-    for c in sorted(cands, key=lambda c: -((c.width or 0) * (c.height or 0))):
-        groups.setdefault(c.page_url or c.image_url, []).append(c)
-    ranked = sorted(groups.values(), key=lambda g: -((g[0].width or 0) * (g[0].height or 0)))
-    out: list[Candidate] = []
-    for rnd in range(max(len(g) for g in ranked) if ranked else 0):
-        out += [g[rnd] for g in ranked if rnd < len(g)]
-        if len(out) >= n:
-            break
-    return out[:n]
-
-
-def _skip_long_waits(candidates: list[Candidate], throttle: DomainThrottle) -> None:
-    """A site whose polite delay x its number of pictures would use more than its share of the run's time is skipped for this run."""
-    ctl = runctl.current()
-    counts: dict[str, int] = {}
-    for c in candidates:
-        if urlparse(c.image_url).scheme.lower() in ("http", "https"):
-            h = urlparse(c.image_url).hostname or ""
-            counts[h] = counts.get(h, 0) + 1
-    for host, n in counts.items():
-        wait = throttle.total_wait(host, n)
-        if wait <= ctl.site_budget():
-            continue
-        fits = int(ctl.site_budget() // throttle._delay_for(host))
-        if fits < 1:  # not even one picture fits
-            throttle.dead.add(host)
-            ctl.skip_site(host, f"long wait ({wait / 60:.0f} min of polite delays for {n} pictures)")
-            continue
-        mine = [c for c in candidates if (urlparse(c.image_url).hostname or "") == host]
-        keep = {c.image_url for c in best_first(mine, fits)}
-        throttle.dropped |= {c.image_url for c in mine} - keep
-        ctl.skip_site(host, f"partial: the {fits} best of {n} pictures ({wait / 60:.0f} min of polite delays would be too long for this run)")
 
 
 def fetch_all(candidates: list[Candidate], cache_dir: Path | None = None, **kwargs) -> list[FetchResult]:

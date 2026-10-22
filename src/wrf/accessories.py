@@ -47,6 +47,19 @@ def text_hit(cand: Candidate) -> bool:
     return any(p.search(text) for p in _patterns())
 
 
+@lru_cache(maxsize=1)
+def _rifle_grenades() -> tuple[re.Pattern, ...]:
+    with open(DATA, "rb") as fh:
+        terms = tomllib.load(fh).get("rifle_grenade", {})
+    return tuple(_term_pattern(w) for w in dict.fromkeys(w.casefold() for lang in terms.values() for w in lang))
+
+
+def rifle_grenade(cand: Candidate) -> bool:
+    """Title / address names a rifle grenade (fired from the gun): an accessory, never unrelated, never general militaria."""
+    text = _text(cand)
+    return any(p.search(text) for p in _rifle_grenades())
+
+
 def militaria_hit(cand: Candidate) -> bool:
     """General militaria words (medal, sword, grenade, helmet, uniform ...) and no gun-accessory word."""
     text = _text(cand)
@@ -56,7 +69,7 @@ def militaria_hit(cand: Candidate) -> bool:
 def drop_militaria(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(kept, dropped). General militaria is never a gun accessory: dropped whatever the accessories filter says. Only pictures CLIP does not
     see a gun in (accessory score at or above TEXT_FLOOR) are judged by their words, so a rifle on a "uniform and rifle" page stays."""
-    gone = [r for r in records if r.scores.accessory >= TEXT_FLOOR and militaria_hit(r.candidate)]
+    gone = [r for r in records if r.scores.accessory >= TEXT_FLOOR and militaria_hit(r.candidate) and not rifle_grenade(r.candidate)]
     ids = {id(r) for r in gone}
     return [r for r in records if id(r) not in ids], gone
 
@@ -79,5 +92,8 @@ def is_accessory(rec: ImageRecord) -> bool:
 def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(not accessories, accessories). Text hits first raise the score of pictures CLIP already leans towards (apply_text)."""
     apply_text(records)
+    for r in records:
+        if rifle_grenade(r.candidate):
+            r.scores.accessory = max(r.scores.accessory, config.ACCESSORY_MIN)
     keep = [r for r in records if not is_accessory(r)]
     return keep, [r for r in records if is_accessory(r)]

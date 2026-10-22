@@ -74,6 +74,29 @@ def is_ambiguous(gun: str) -> bool:
     return bool(words) and all(len(t) <= 4 for t in words)  # every word is short: no maker or long name (Walther, Zastava, Glock) to anchor it
 
 
+def view_queries(gun: str, origin: Origin | None, regions: dict, budget: int) -> list[Query]:
+    """A few view-targeted queries ("<gun> front view", "<gun> top view", the same words in a region's language): the Orthos section needs
+    straight front / rear / top photos, which a plain gun-name query rarely returns. an eighth of the queries (at least 1 English + 1 local), more in bigger searches."""
+    terms = regions.get("view_terms", {})
+    en = terms.get("en", [])
+    total = max(2, budget // 8)  # an eighth of the queries, at least one English and one local
+    n_en = min(len(en), (total + 1) // 2)
+    n_local = min(4, total - n_en)
+    out = [Query(f"{gun} {t}", kind="view") for t in en[:n_en]]
+    order = [r for r in [home_region(origin, regions)] if r] + [r for r, _ in regions.get("routing", {}).get(origin.bloc if origin else "both", [])]
+    done: set[str] = set()
+    for r in order:
+        reg = regions.get("regions", {}).get(r)
+        lang = ((reg or {}).get("langs") or [None])[0]
+        if reg is None or r in done or lang not in terms or lang == "en":
+            continue
+        done.add(r)
+        out.append(Query(f"{local_name(gun, reg, origin)} {terms[lang][0]}", language=lang, region=r, kind="view"))
+        if len(done) >= n_local:
+            break
+    return out
+
+
 def hyphenated(text: str) -> str | None:
     """'АК74' -> 'АК-74' (a Cyrillic model name written without its hyphen); None when there is nothing to change."""
     if not has_cyrillic(text):
@@ -229,6 +252,10 @@ def plan(
         queries += [Query(f"{gun} {w}", kind="variant") for w in words]
         left -= len(words)
 
+    if budget >= 10:  # straight views for the Orthos section: English ones, then one in the language of a region (the gun's home first)
+        views = view_queries(gun, origin, regions, budget)
+        queries += views
+        left -= len(views)
     n_detail = min(len(config.DETAIL_TERMS), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
     queries += [Query(f"{gun} {t}", kind="detail") for t in config.DETAIL_TERMS[:n_detail]]
     left -= n_detail

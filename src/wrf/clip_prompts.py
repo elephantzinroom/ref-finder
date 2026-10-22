@@ -105,7 +105,9 @@ BLOOD_SAFE_PROMPTS = (
 # Measured on 59 airsoft-search images vs 232 real-gun images: this plain pair was the best
 # of 7 formulations (AUC 0.71); bigger prompt groups were biased by their size (AUC 0.58-0.61).
 # CLIP simply cannot see most airsoft guns apart from real ones: the text layer does the work.
-FAKE_PROMPTS = ("an airsoft gun", "a CO2 air pistol replica")
+# 2026-10-22: "a CO2 air pistol replica" was removed. It scored real Makarovs and Walther PPKs 0.85-0.99 (CO2 copies look identical in photos), so
+# real pistols were lost; air guns are caught by the text rules (blocked.terms, [blocked.air]).
+FAKE_PROMPTS = ("an airsoft gun",)
 REAL_PROMPTS = ("a real firearm",)
 
 # Games and renders: 3D renders, game screenshots, promo art. Each side is the MEAN of its
@@ -201,6 +203,9 @@ UNRELATED_PROMPTS = (
     "furniture or household goods",
     "a mobile phone or a computer",
     "a screenshot of a web page with a price list",
+    "a box of cartridges or loose ammunition with no gun",
+    "an illustration, cartoon or character art",
+    "a map or a screenshot of a website",
 )
 
 

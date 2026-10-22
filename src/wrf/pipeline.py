@@ -241,7 +241,8 @@ def _run(
     scored = score_fn(unique, gun)
     disassembled.apply_text(scored)
 
-    scored = stages.image_filters(scored, report, off)
+    own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else None
+    scored = stages.image_filters(scored, report, off, own_type, gun)
     gun_keys = rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set()
     scored = stages.consensus(scored, report, gun, gun_keys)
     lap("clip")

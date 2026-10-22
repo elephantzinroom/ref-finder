@@ -3,6 +3,18 @@
 # CLIP decides. Magazines are NOT accessories: they stay with the gun, so no magazine word is here ("magazine pouch" is: it is the pouch).
 # Whole words / phrases, case-insensitive; a space in a phrase also matches "-" or "_". Bare "case" and "cover" are left out on purpose
 # (cartridge case, case hardened, dust cover are real gun words).
+[rifle_grenade]
+# Rifle grenades are fired from the gun (Stgw 57 has a grenade-launching sight and muzzle): an accessory when the filter is off, never dropped by the
+# unrelated gate or the militaria rule. Whole phrases.
+en = ["rifle grenade", "rifle grenades", "grenade launcher sight", "grenade launching"]
+de = ["gewehrgranate", "gewehrgranaten", "gewehr-granate", "gewehrgranatenvisier"]
+ru = ["ружейная граната", "ружейные гранаты", "винтовочная граната"]
+fr = ["grenade à fusil", "grenades à fusil"]
+it = ["granata da fucile", "granate da fucile"]
+cs = ["puškový granát"]
+pl = ["granat nasadkowy", "granat karabinowy"]
+es = ["granada de fusil"]
+
 [terms]
 en = ["pouch", "pouches", "holster", "holsters", "bayonet", "bayonets", "scabbard", "scabbards", "sling", "slings", "rifle sling", "cleaning kit",
       "cleaning rod", "cleaning kits", "tool kit", "toolkit", "muzzle cover", "muzzle cap", "muzzle plug", "lens cap", "scope cover", "gun case", "rifle case",

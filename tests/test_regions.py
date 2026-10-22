@@ -6,7 +6,7 @@ from wrf import config, regions
 from wrf.config import Site, SiteList
 from wrf.origin import Origin, load_regions
 
-REGIONS = load_regions()
+REGIONS = {k: v for k, v in load_regions().items() if k != "view_terms"}  # the view queries (test_views.py) are tested on their own; these tests count the other queries
 NO_SITES = SiteList()
 TWO_HIGH = SiteList(sites=[Site("smugmug.com", "high"), Site("rockislandauction.com", "high")])
 

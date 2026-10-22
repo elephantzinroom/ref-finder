@@ -93,6 +93,20 @@ def pick(gun: str, table: origin.Table | None = None) -> list[str]:
     return out[:MAX_RIVALS]
 
 
+COARSE = {"pistol": "pistol", "smg": "smg", "shotgun": "shotgun", "rifle": "rifle", "bolt": "rifle"}
+
+
+def gun_type(gun: str, table: origin.Table | None = None) -> str | None:
+    """pistol | rifle | smg | shotgun when the name says so unambiguously (machine guns, unknown names: None)."""
+    table = table or origin.bundled_table()
+    entry = table.find(gun)
+    hay = normalise(" ".join([gun] + (entry.get("n", [])[:6] if entry else [])))
+    kinds = {COARSE[k] for k, (words, _) in TYPES.items() if k in COARSE and any(w in hay for w in words)}
+    if any(w in hay for w in TYPES["mg"][0]):
+        return None
+    return kinds.pop() if len(kinds) == 1 else None
+
+
 # ---- name check ---------------------------------------------------------------------------------------------
 
 @lru_cache(maxsize=1)

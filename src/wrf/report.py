@@ -48,6 +48,7 @@ class RunReport:
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
     rival_lost: int = 0  # dropped: looks clearly more like a gun of another type (CLIP rival margin)
     cluster_lost: int = 0  # dropped: text does not name the gun and the picture is unlike the ones that do (stages.consensus)
+    other_type: int = 0  # a clearly different gun TYPE (pistol / rifle / SMG / shotgun) than the searched gun's (gun_type.py)
     militaria: int = 0  # general militaria (medals, swords, grenades, helmets, uniforms ...), never an accessory (accessories.py)
     unrelated: int = 0  # electronics, appliances, clothing, medals, other militaria ... removed by the universal gate (relevance.py)
     accessories_dropped: int = 0  # pouches, holsters, bayonets, slings ... removed by the accessories filter (accessories.py)

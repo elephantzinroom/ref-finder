@@ -38,6 +38,7 @@ MAX_QUERIES = 12  # search budget per run (engines get rate-limited, so the budg
 QUERY_DELAY = 1.0  # seconds between search queries (engines suspend us when hammered)
 # Extra queries aimed at detail shots, appended to the gun name (spread over MAX_QUERIES).
 DETAIL_TERMS = ("close up", "field strip", "receiver markings", "disassembled", "macro", "left side")
+LONG_SITE_SECONDS = 150.0  # polite waiting one site with a long Crawl-delay may use in a normal run: it gets that many pictures / pages, not none
 LONG_CRAWL_DELAY = 10.0  # seconds: sites asking for more are skipped in a normal run (allowed by the Deeper search)
 MAX_UPGRADES = 25  # source pages followed per run to find full-size originals
 # Optional video module (`--video`)
@@ -64,6 +65,10 @@ GUN_RULES = os.environ.get("WRF_GUN_RULES", "on") != "off"  # the wrong-gun rule
 RIVAL_MARGIN_MIN = -2.0  # a picture that looks this much more like a rival gun (of another type) than like ours is dropped (checked on SPAS-12: keeps 53 of 54 right ones)
 CLUSTER_MIN = 0.92  # a picture whose text does not name the gun must be this similar (mean of its 3 nearest) to the pictures whose text does
 CLUSTER_SEEDS = 8  # ... and the check only runs when at least this many pictures name the gun
+OTHER_TYPE_MIN = 0.9  # probability of ANOTHER gun type (pistol / rifle / SMG / shotgun, gun_type.py) needed to drop a picture ...
+OWN_TYPE_MAX = 0.1  # ... while the searched gun's own type stays below this
+OTHER_TYPE_STRICT = 0.99  # shotgun vs rifle / SMG (long guns that fool a small CLIP model): probability of the other type ...
+OWN_TYPE_STRICT = 0.01  # ... and the most the searched type may have
 UNRELATED_MIN = 0.7  # unrelated-object probability (relevance.py) above which a picture is dropped, whatever its text says (loose; calibrated 2026-10-22)
 ACCESSORY_MIN = 0.8  # accessory-on-its-own probability (accessories.py) above which a picture is an accessory
 DRAWING_MIN = 0.8  # drawing / scanned-page probability above which a picture goes to Diagrams, whatever else it looks like

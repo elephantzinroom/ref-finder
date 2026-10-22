@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from wrf import accessories, blocklist, config, download, origin, regions, relevance
+from wrf import accessories, blocklist, config, download, download_plan, origin, regions, relevance
 from wrf.models import Candidate, ImageRecord, Scores
 
 
@@ -65,6 +65,62 @@ def test_general_militaria_is_dropped_but_gun_accessories_stay():
 def test_best_first_takes_the_largest_and_keeps_views_varied():
     cands = [Candidate(f"https://s.example/{n}.jpg", f"https://s.example/page{n % 5}", "s.example", 100 + n, 100 + n, "t") for n in range(40)]
     cands.append(Candidate("https://s.example/huge.jpg", "https://s.example/page-huge", "s.example", 6000, 4000, "t"))
-    got = download.best_first(cands, 10)
+    got = download_plan.best_first(cands, 10)
     assert len(got) == 10 and got[0].image_url.endswith("huge.jpg")
     assert len({c.page_url for c in got}) >= 5  # not ten pictures of one page
+
+
+def test_rifle_grenades_are_accessories_not_unrelated_and_not_militaria():
+    grenade = rec("SWISS FLYING CARROTS: Stgw. 57 Rifle Grenades", unrelated=0.99, accessory=0.4)
+    plain = rec("WW2 US Mk II pineapple grenade inert", unrelated=0.99, accessory=0.4)
+    keep, gone = relevance.split([grenade, plain])
+    assert keep == [grenade] and gone == [plain]  # the gate leaves the rifle grenade alone
+    kept, dropped = accessories.drop_militaria([grenade, rec("Stgw 57 Gewehrgranate", accessory=0.4)])
+    assert not dropped
+    kept, acc = accessories.split([grenade])
+    assert acc == [grenade] and grenade.scores.accessory >= config.ACCESSORY_MIN
+
+
+def test_gun_type_comes_from_the_name_and_machine_guns_are_never_checked():
+    from wrf import gun_type, rivals
+
+    assert rivals.gun_type("Glock 17") == "pistol" and rivals.gun_type("Walther PPK") == "pistol"
+    assert rivals.gun_type("Stgw 57") == "rifle" and rivals.gun_type("AK-74") == "rifle"
+    assert rivals.gun_type("MG 42 machine gun") is None and rivals.gun_type("Some Unknown Thing") is None
+    records = [rec(unrelated=0.0)]
+    assert gun_type.split(records, None, "x") == (records, [])  # no own type: nothing dropped
+    assert gun_type.split(records, "pistol", "x") == (records, [])  # no embeddings (offline scorer): nothing dropped
+
+
+def test_a_long_crawl_delay_limits_a_site_instead_of_skipping_it(monkeypatch):
+    from wrf import runctl
+
+    thr = download.DomainThrottle(1.0, skip_over=config.LONG_CRAWL_DELAY)
+    monkeypatch.setattr(download.DomainThrottle, "_delay_for", lambda self, host: 30.0)
+    cands = [Candidate(f"https://forum.example/{n}.jpg", f"https://forum.example/p{n}", "forum.example", 800 + n, 600, "t") for n in range(40)]
+    with runctl.running(lambda m: None, 1200) as ctl:
+        download_plan.skip_long_waits(cands, thr)
+    assert len(cands) - len(thr.dropped) == int(config.LONG_SITE_SECONDS // 30)  # 5 pictures of 40
+    assert "forum.example" not in thr.dead and ctl.skipped_sites["forum.example"].startswith("partial")
+    deep = download.DomainThrottle(1.0, skip_over=None)
+    with runctl.running(lambda m: None, 1200) as ctl:
+        download_plan.skip_long_waits(cands, deep)
+    assert len(cands) - len(deep.dropped) == int(1200 * 0.4 // 30)  # the Deeper search: its whole share
+
+
+def test_page_fetcher_reads_a_few_pages_of_a_slow_site():
+    import httpx
+
+    from wrf import guard, runctl
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nCrawl-delay: 30\n")
+        return httpx.Response(200, text="<html></html>", headers={"content-type": "text/html"})
+
+    with runctl.running(lambda m: None, 1200) as ctl:
+        fetch = guard.PageFetcher(delay=1.0, transport=httpx.MockTransport(handler))
+        fetch._wait = lambda host: True  # no real 30 s waits in a test
+        got = [fetch(f"https://slow.example/{n}") for n in range(8)]
+    assert got.count("<html></html>") == 5 and got[5] is None  # 150 s / 30 s = 5 pages
+    assert ctl.skipped_sites["slow.example"].startswith("partial: 5 pages")

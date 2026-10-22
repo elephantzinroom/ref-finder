@@ -53,6 +53,7 @@ def build(report) -> list[Step]:
     drop("duplicates", _n(report, "duplicates"))
     drop("graphic content", _n(report, "unsafe"))
     drop("not about firearms (electronics, appliances, clothing, medals ...)", _n(report, "unrelated"))
+    drop("clearly another type of gun (pistol / rifle / SMG / shotgun)", _n(report, "other_type"))
     drop("general militaria (medals, swords, grenades, uniforms ...)", _n(report, "militaria"))
     drop("accessories (pouches, holsters, bayonets, slings, cases ...)", _n(report, "accessories_dropped"))
     drop("collage / infographic / text-heavy", _n(report, "collages"))

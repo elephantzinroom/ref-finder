@@ -245,8 +245,10 @@ def test_global_seed_domains_are_seeds_and_their_stored_blocks_are_ignored():
     assert not learned.eligible("digitaltmuseum.se", SITES, seeds)  # never learned, so never vetted or blocked
 
 
-def test_slow_sites_are_skipped_in_a_normal_run_and_waited_for_in_the_deep_search():
+def test_slow_sites_get_a_few_pages_in_a_normal_run_and_more_in_the_deep_search(monkeypatch):
     import httpx
+
+    monkeypatch.setattr(guard.runctl.time, "sleep", lambda s: None)  # the 20 s Crawl-delay waits are not really waited
 
     def handler(request):
         if request.url.path == "/robots.txt":
@@ -254,7 +256,8 @@ def test_slow_sites_are_skipped_in_a_normal_run_and_waited_for_in_the_deep_searc
         return httpx.Response(200, text="<html>ok</html>", headers={"content-type": "text/html"})
 
     slow = guard.PageFetcher(delay=1.0, transport=httpx.MockTransport(handler))
-    assert slow("https://slow.example/a") is None  # asks 20 s, a normal run does not wait that long
+    assert slow("https://slow.example/a") == "<html>ok</html>"  # asks 20 s: a normal run reads a few pages (150 s / 20 s = 7), not none
+    assert slow._quota["slow.example"] == 6 and "slow.example" not in slow._too_slow
     deep = guard.PageFetcher(delay=0.001, transport=httpx.MockTransport(handler), skip_over=None)
     assert deep("https://slow.example/a") == "<html>ok</html>"  # the real wait is the Crawl-delay, capped at 30 s
-    assert "slow.example" not in deep._too_slow and "slow.example" in slow._too_slow
+    assert "slow.example" not in deep._too_slow and "slow.example" not in deep._quota

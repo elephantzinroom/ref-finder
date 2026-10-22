@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (accessories, blocklist, relevance, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (accessories, blocklist, gun_type, relevance, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -17,7 +17,7 @@ from wrf.models import ImageRecord
 from wrf.sites import candidate_is_mainstream
 
 
-def image_filters(scored: list[ImageRecord], report, off: frozenset[str]) -> list[ImageRecord]:
+def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_type: str | None = None, gun: str = "") -> list[ImageRecord]:
     """Graphic content, collages, game/render look, airsoft look. Counters add up across calls."""
     scored, flagged = safety.split_unsafe(scored)
     if "graphic" in off:  # user's choice: keep them (and their files)
@@ -35,6 +35,10 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str]) -> lis
     report.militaria += len(militaria_)
     _log(report, "militaria", militaria_)
     remember(report, [(r, "unrelated") for r in militaria_])
+    scored, other_type_ = gun_type.split(scored, own_type, gun)  # a clearly different TYPE (rifle on a pistol board); never by model
+    report.other_type += len(other_type_)
+    _log(report, "other_type", other_type_)
+    remember(report, [(r, "other_type") for r in other_type_])
     scored, accessories_ = accessories.split(scored)
     if "accessories" in off:  # user's choice: they stay and go to the last section
         report.accessories_kept += len(accessories_)
@@ -193,6 +197,6 @@ def expand_pass(
     detail("expansion: dedupe")
     scored_new = score_fn(fresh, gun) if fresh else []
     disassembled.apply_text(scored_new)
-    new = image_filters(scored_new, report, off)
+    new = image_filters(scored_new, report, off, rivals.gun_type(gun) if gun != "gun" else None, gun)
     detail("expansion: CLIP")
     return older + new + diagrams

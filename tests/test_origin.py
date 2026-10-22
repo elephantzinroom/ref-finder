@@ -11,7 +11,7 @@ import pytest
 
 from wrf import origin
 
-REGIONS = origin.load_regions()
+REGIONS = {k: v for k, v in origin.load_regions().items() if k != "view_terms"}  # view queries: see test_views.py
 ROOT = Path(__file__).resolve().parents[1]
 
 

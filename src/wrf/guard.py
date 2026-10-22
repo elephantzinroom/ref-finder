@@ -117,6 +117,7 @@ class PageFetcher:
         self._slowed: set[str] = set()  # hosts that answered 429 once (we waited and retried)
         self._cooling: set[str] = set()  # hosts that answered 429 twice: no more requests this run
         self._crawl: dict[str, float] = {}  # host -> Crawl-delay from its robots.txt (seconds)
+        self._quota: dict[str, int] = {}  # host -> pages it may still be asked for (a long Crawl-delay limits a site, it does not exclude it)
         self._misses: dict[str, int] = {}  # consecutive "did not answer" per host
         self._client = httpx.Client(
             headers={"User-Agent": config.USER_AGENT},
@@ -154,12 +155,16 @@ class PageFetcher:
                 asked = parser.crawl_delay(config.USER_AGENT)  # honoured, capped so one site cannot stall a run
                 if asked and self.delay:
                     self._crawl[host] = min(float(asked), MAX_CRAWL_DELAY)
+                    allowance = runctl.current().site_budget()
                     if self.skip_over is not None and float(asked) > self.skip_over:
-                        self._too_slow.add(host)  # only the Deeper search waits that long
+                        allowance = min(allowance, config.LONG_SITE_SECONDS)  # a normal run reads a few pages of a slow site; the Deeper search more
+                    pages = int(allowance // self._crawl[host])
+                    if pages < 1:
+                        self._too_slow.add(host)  # not even one page fits
                         runctl.current().skip_site(host, f"long wait (Crawl-delay {float(asked):.0f} s)")
-                    elif self._crawl[host] * PAGES_PER_SITE > runctl.current().site_budget():
-                        self._too_slow.add(host)  # its delays would use up more of the run than one site may
-                        runctl.current().skip_site(host, f"long wait (Crawl-delay {self._crawl[host]:.0f} s)")
+                    elif pages < PAGES_PER_SITE:
+                        self._quota[host] = pages
+                        runctl.current().skip_site(host, f"partial: {pages} pages (Crawl-delay {float(asked):.0f} s)")
                 self._misses[host] = 0
             except httpx.HTTPError:
                 self._robots[host] = None  # unreachable: the page fetch will fail the same way
@@ -175,6 +180,10 @@ class PageFetcher:
         host = urlparse(url).netloc
         if host in self._cooling or host in self._too_slow or runctl.current().stop_requested():
             return None  # this host already told us to slow down twice in this run (or the run was stopped)
+        if host in self._quota:
+            if self._quota[host] <= 0:
+                return None
+            self._quota[host] -= 1
         deadline = time.monotonic() + config.PAGE_DEADLINE
         try:
             if not self._wait(host):

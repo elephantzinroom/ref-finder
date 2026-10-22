@@ -570,6 +570,21 @@ titles = [
 # Forum-style detail queries per language (T30): owners' photo threads, range reports, field strips,
 # markings. The first term of a region's language is searched after its first seed; the others only
 # when budget is left. Keys are language codes (regions.<name>.langs[0]).
+# View-targeted queries (2026-10-22): straight front / muzzle / top / rear views for the Orthos section. Per language; a run asks a few of them
+# (regions.plan: one English + one local at a normal size, more in bigger searches). Keys are language codes like [forum_terms].
+[view_terms]
+en = ["front view", "top view", "muzzle view", "rear view sights", "from above"]
+ru = ["вид спереди", "вид сверху", "вид сзади"]
+de = ["Ansicht von vorne", "von oben", "Ansicht von hinten"]
+cs = ["pohled zepředu", "shora", "pohled zezadu"]
+pl = ["widok z przodu", "z góry", "widok z tyłu"]
+fr = ["vue de face", "vue de dessus", "vue arrière"]
+it = ["vista frontale", "vista dall'alto"]
+es = ["vista frontal", "vista desde arriba"]
+uk = ["вигляд спереду", "вигляд зверху"]
+hr = ["pogled sprijeda", "pogled odozgo"]
+zh = ["正面图", "俯视图"]
+
 [forum_terms]
 en = ["photo thread", "detail pics", "range report", "field strip", "markings"]
 ru = ["фото подробно", "неполная разборка", "клейма", "обзор фото"]

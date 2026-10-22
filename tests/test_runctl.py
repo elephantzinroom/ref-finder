@@ -148,7 +148,7 @@ def test_page_fetcher_skips_a_crawl_delay_that_does_not_fit_the_budget():
             return httpx.Response(200, text="User-agent: *\nCrawl-delay: 25\n")
         return httpx.Response(200, text="<html></html>", headers={"content-type": "text/html"})
 
-    with runctl.running(lambda m: None, 600) as ctl:  # 40 % = 240 s; 25 s x 20 pages = 500 s
+    with runctl.running(lambda m: None, 20) as ctl:  # 40 % = 8 s: not even one page at a 25 s Crawl-delay
         fetch = guard.PageFetcher(delay=1.0, transport=httpx.MockTransport(handler), skip_over=None)
         assert fetch("https://strict.example/a") is None
     assert "long wait" in ctl.skipped_sites["strict.example"]

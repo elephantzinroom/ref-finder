@@ -143,6 +143,6 @@ def test_downloads_from_slow_sites_are_skipped_unless_deep(tmp_path):
     c = Candidate("https://forum.guns.ru/a.jpg", None, "forum.guns.ru", None, None, "t")
     t = httpx.MockTransport(lambda r: httpx.Response(200, content=b"x", headers={"content-type": "image/jpeg"}))
     skipped = download.fetch_all([c], tmp_path / "a", delay=1.0, transport=t, skip_over=10.0)
-    assert not skipped[0].ok and "Crawl-delay" in skipped[0].error
+    assert skipped[0].ok  # a long Crawl-delay limits a site (a few pictures in a normal run), it does not exclude it
     assert download.DomainThrottle(1.0, 10.0).too_slow("forum.guns.ru") and not download.DomainThrottle(1.0).too_slow("forum.guns.ru")
     assert not download.DomainThrottle(1.0, 10.0).too_slow("shop.example")

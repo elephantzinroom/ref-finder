@@ -10,6 +10,14 @@ def _no_real_saved_pages(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _own_data_dir(tmp_path_factory, monkeypatch):
+    """Tests take their instance lock in their own folder, so a program the developer has running never makes a test refuse to start."""
+    from wrf import config
+
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path_factory.mktemp("data_dir"))
+
+
+@pytest.fixture(autouse=True)
 def _no_archive_index(tmp_path_factory, monkeypatch):
     """Runs in tests do not pick up galleries from the shipped Web Archive index (tests of that module opt in)."""
     from wrf import archive_index

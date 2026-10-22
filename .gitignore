@@ -11,3 +11,4 @@ saved_pages/
 models/
 build/
 dist/
+instance.lock

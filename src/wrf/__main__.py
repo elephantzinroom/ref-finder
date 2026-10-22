@@ -4,7 +4,7 @@ import argparse
 import signal
 import sys
 
-from wrf import effort, filters, funnel, launch, runctl, settings as settings_mod
+from wrf import effort, filters, funnel, launch, runctl, single, settings as settings_mod
 from wrf.pipeline import RunReport, run
 
 
@@ -156,6 +156,17 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     args = build_parser().parse_args(argv)
+    lock = single.InstanceLock()
+    if not lock.acquire():  # one copy at a time (window or command line)
+        print(single.MESSAGE)
+        return 1
+    try:
+        return _run_cli(args)
+    finally:
+        lock.release()
+
+
+def _run_cli(args) -> int:
     def progress(msg: str) -> None:
         print(f"... {msg}", flush=True)
 

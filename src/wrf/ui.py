@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import effort, filters, funnel, launch, runctl, settings, ui_selftest
+from wrf import effort, filters, funnel, launch, runctl, settings, single, ui_selftest, ui_single
 from wrf.pipeline import RunReport, run
 from wrf.ui_stop import StopMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
@@ -274,13 +274,19 @@ def main(argv: list[str] | None = None) -> int:
                        board_size=prefs.board_size, progress=progress)
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    lock = single.InstanceLock()
+    if not lock.acquire():  # one copy at a time: bring the running window to the front and leave
+        ui_single.raise_running_window()
+        return 0
     window = MainWindow(runner)
+    listener = ui_single.Listener(window)  # noqa: F841  (kept alive until main() ends)
     window.show()
     gun, out = ui_selftest.parse(argv)
     if gun:
         ui_selftest.attach(app, window, gun, out)
     code = app.exec()
     window.wait_for_worker()
+    lock.release()
     return code
 
 

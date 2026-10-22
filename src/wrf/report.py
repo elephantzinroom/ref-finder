@@ -48,6 +48,8 @@ class RunReport:
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
     rival_lost: int = 0  # dropped: looks clearly more like a gun of another type (CLIP rival margin)
     cluster_lost: int = 0  # dropped: text does not name the gun and the picture is unlike the ones that do (stages.consensus)
+    militaria: int = 0  # general militaria (medals, swords, grenades, helmets, uniforms ...), never an accessory (accessories.py)
+    unrelated: int = 0  # electronics, appliances, clothing, medals, other militaria ... removed by the universal gate (relevance.py)
     accessories_dropped: int = 0  # pouches, holsters, bayonets, slings ... removed by the accessories filter (accessories.py)
     accessories_kept: int = 0  # ... or kept in the last section because the filter is off
     expand_skipped: int = 0  # pictures on expanded pages that sat in related / recommended / sidebar blocks (not collected)
@@ -67,6 +69,7 @@ class RunReport:
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
     collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy
     blocked_stock: int = 0  # stock photo sites and watermark/preview URLs (never downloaded)
+    not_gun: int = 0  # electronics / appliance words or part numbers in the title or address (name collisions), never downloaded
     blocked_games: int = 0  # video game / 3D render sites and words (never downloaded)
     blocked_text: int = 0  # airsoft/replica/toy/prop by title, URL or domain (never downloaded)
     game_image: int = 0  # video game / 3D render look, dropped by the image layer

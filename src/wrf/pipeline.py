@@ -164,6 +164,7 @@ def _run(
         )
         report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
         report.blocked_text += counts.get(blocklist.UNLAWFUL, 0)  # counted with the other text blocks
+        report.not_gun += counts.get(blocklist.NOT_GUN, 0)
         per_query[n], other = rivals.drop_other_gun(per_query[n], gun)  # title / address names a different gun, not ours
         report.other_gun += other
     filtered = []

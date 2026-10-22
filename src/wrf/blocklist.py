@@ -25,6 +25,7 @@ AIRSOFT_DOMAIN = "airsoft_domain"
 AIRSOFT_TEXT = "airsoft_text"  # airsoft/replica/toy/prop term in title, URL or domain
 UNLAWFUL = "unlawful"  # sells/trades weapons outside the law, or homemade guns (safety rule)
 GAME_DOMAIN = "game_domain"  # 3D-model / game-mod / game-wiki site
+NOT_GUN = "not_gun"  # electronics / appliance words or an electronics part number in title, URL or domain (a name collision: Stgw 57 vs STGW30NC60WD)
 GAME_TEXT = "game_text"  # render / game title / game words in title, URL or domain
 
 
@@ -43,6 +44,7 @@ class Blocklist:
     game_partial_terms: tuple[re.Pattern, ...] = ()  # only checked on partial domains
     air_brands: tuple[re.Pattern, ...] = ()  # air-gun makers that also sit on real firearms (Umarex / Walther): block only together with air_hints
     air_hints: tuple[re.Pattern, ...] = ()
+    not_gun: tuple[re.Pattern, ...] = ()  # electronics / appliance words and part-number patterns
 
     def without_stock(self) -> "Blocklist":
         """A copy that lets stock-photo sites and watermark URLs through (user switched the filter off)."""
@@ -97,6 +99,8 @@ def build(data: dict) -> Blocklist:
         allow=allow,
         air_brands=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("brands", [])),
         air_hints=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("hints", [])),
+        not_gun=tuple(_term_pattern(t) for t in blocked.get("not_gun", {}).get("terms", []))
+        + tuple(re.compile(r, re.IGNORECASE) for r in blocked.get("not_gun", {}).get("regex", [])),
     )
 
 
@@ -151,6 +155,8 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     if bl.air_brands and any(p.search(text) for p in bl.air_brands) and any(p.search(text) for p in bl.air_hints):
         # "Umarex" alone owns real Walthers and "blowback" alone is a real firearm action; the maker together with an air-gun word is a replica
         return None if any(p.search(text) for p in bl.allow) else AIRSOFT_TEXT
+    if any(p.search(text) for p in bl.not_gun):
+        return NOT_GUN
     return game_reason(hosts, text, bl)
 
 

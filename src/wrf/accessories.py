@@ -30,9 +30,35 @@ def _patterns() -> tuple[re.Pattern, ...]:
     return tuple(_term_pattern(w) for w in dict.fromkeys(w.casefold() for w in words))
 
 
+@lru_cache(maxsize=1)
+def _militaria() -> tuple[re.Pattern, ...]:
+    with open(DATA, "rb") as fh:
+        terms = tomllib.load(fh).get("militaria", {})
+    words = [w for lang in terms.values() for w in lang]
+    return tuple(_term_pattern(w) for w in dict.fromkeys(w.casefold() for w in words))
+
+
+def _text(cand: Candidate) -> str:
+    return " ".join([cand.title or "", unquote(cand.image_url or ""), unquote(cand.page_url or "")]).casefold()
+
+
 def text_hit(cand: Candidate) -> bool:
-    text = " ".join([cand.title or "", unquote(cand.image_url or ""), unquote(cand.page_url or "")]).casefold()
+    text = _text(cand)
     return any(p.search(text) for p in _patterns())
+
+
+def militaria_hit(cand: Candidate) -> bool:
+    """General militaria words (medal, sword, grenade, helmet, uniform ...) and no gun-accessory word."""
+    text = _text(cand)
+    return any(p.search(text) for p in _militaria()) and not any(p.search(text) for p in _patterns())
+
+
+def drop_militaria(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
+    """(kept, dropped). General militaria is never a gun accessory: dropped whatever the accessories filter says. Only pictures CLIP does not
+    see a gun in (accessory score at or above TEXT_FLOOR) are judged by their words, so a rifle on a "uniform and rifle" page stays."""
+    gone = [r for r in records if r.scores.accessory >= TEXT_FLOOR and militaria_hit(r.candidate)]
+    ids = {id(r) for r in gone}
+    return [r for r in records if id(r) not in ids], gone
 
 
 def apply_text(records: list[ImageRecord]) -> int:

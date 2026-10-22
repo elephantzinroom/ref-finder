@@ -87,14 +87,21 @@ def test_a_site_whose_delays_exceed_its_time_share_is_skipped(tmp_path, monkeypa
     def handler(request):
         return httpx.Response(200, content=b"x", headers={"content-type": "image/jpeg"})
 
+    async def no_wait(self, seconds, what=""):
+        return True
+
+    monkeypatch.setattr(runctl.RunControl, "asleep", no_wait)
     monkeypatch.setattr(download.DomainThrottle, "_delay_for", lambda self, host: 20.0 if host == "slow.example" else 0.0)
-    cands = [cand(f"https://slow.example/{n}.jpg") for n in range(100)] + [cand("https://fast.example/a.jpg", "fast.example")]
-    with runctl.running(lambda m: None, 1200) as ctl:  # one site may use 40 % = 480 s; 100 x 20 s = 2000 s
+    big = [Candidate(f"https://slow.example/big{n}.jpg", f"https://slow.example/p{n}", "slow.example", 4000, 3000, "t") for n in range(10)]
+    small = [Candidate(f"https://slow.example/s{n}.jpg", f"https://slow.example/p{n}", "slow.example", 400, 300, "t") for n in range(90)]
+    cands = small + big + [cand("https://fast.example/a.jpg", "fast.example")]
+    with runctl.running(lambda m: None, 1200) as ctl:  # one site may use 40 % = 480 s = 24 pictures at 20 s; it has 100
         results = download.fetch_all(cands, tmp_path, delay=1.0, skip_over=None, transport=httpx.MockTransport(handler))
-    assert results[-1].ok
-    assert not any(r.ok for r in results[:100])
-    assert "long wait" in ctl.skipped_sites["slow.example"]
-    assert "polite delays" in failures.reason(results[0].error)
+    assert results[-1].ok  # the fast site is untouched
+    got = [r.candidate.image_url for r in results[:100] if r.ok]
+    assert len(got) == 24 and all(f"big{n}" in " ".join(got) for n in range(10))  # the 24 best: every large one first, then the rest in turn
+    assert ctl.skipped_sites["slow.example"].startswith("partial: the 24 best of 100")
+    assert "only the best" in failures.reason(next(r.error for r in results[:100] if not r.ok))
 
 
 def test_stop_makes_the_remaining_downloads_fail_fast(tmp_path):

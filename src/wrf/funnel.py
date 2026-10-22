@@ -34,6 +34,7 @@ def build(report) -> list[Step]:
     drop("stock photo sites / watermark URLs", _n(report, "blocked_stock"))
     drop("airsoft / replica words (title, URL, domain)", _n(report, "blocked_text"))
     drop("video game / 3D render sites and words", _n(report, "blocked_games"))
+    drop("electronics / appliance words (name collisions)", _n(report, "not_gun"))
     drop("names a different gun (title / address)", _n(report, "other_gun"))
     drop("search result says it is too small", _n(report, "skipped_small"))
     sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show
@@ -51,6 +52,8 @@ def build(report) -> list[Step]:
     drop("added: drawing pages from PDF documents", -_n(report, "diagram_pages"))
     drop("duplicates", _n(report, "duplicates"))
     drop("graphic content", _n(report, "unsafe"))
+    drop("not about firearms (electronics, appliances, clothing, medals ...)", _n(report, "unrelated"))
+    drop("general militaria (medals, swords, grenades, uniforms ...)", _n(report, "militaria"))
     drop("accessories (pouches, holsters, bayonets, slings, cases ...)", _n(report, "accessories_dropped"))
     drop("collage / infographic / text-heavy", _n(report, "collages"))
     drop("video game or 3D render look (image)", _n(report, "game_image"))
@@ -125,7 +128,7 @@ def stopped_line(report) -> str:
         lines.append(f"Stopped early ({report.stopped_early}): the board was written from what had been found so far.")
     skipped = getattr(report, "skipped_sites", None) or {}
     if skipped:
-        lines.append("Sites skipped in this run: " + ", ".join(f"{h} ({why})" for h, why in sorted(skipped.items())) + ".")
+        lines.append("Sites limited or skipped in this run: " + ", ".join(f"{h} ({why})" for h, why in sorted(skipped.items())) + ".")
     return "\n".join(lines)
 
 

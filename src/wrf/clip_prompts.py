@@ -173,5 +173,36 @@ PHOTO_PROMPTS = (
 )
 
 
+# The universal gate (relevance.py): is the picture about firearms at all? Firearm side: guns, parts, drawings, manuals, accessories, people
+# holding a gun. Unrelated side: things that only share a name or a shop with a gun (electronics, appliances, clothing, medals, other weapons
+# and militaria, vehicles, food, people with no gun, buildings). Loose on purpose: only clearly unrelated pictures are dropped.
+FIREARM_ANY_PROMPTS = (
+    "a photo of a firearm",
+    "a close-up of a part of a firearm",
+    "a technical drawing or blueprint of a firearm",
+    "a page from a gun manual or a gun book",
+    "the parts of a disassembled gun",
+    "a gun magazine, a bayonet, a holster or a gun sling",
+    "a soldier or a person holding a rifle",
+    "a museum display of old firearms",
+)
+UNRELATED_PROMPTS = (
+    "an electronic component or a circuit board",
+    "a kitchen appliance such as an oven",
+    "clothing, a uniform or a hat",
+    "a medal, a badge or a coin",
+    "a sword, a dagger or a knife",
+    "a hand grenade or a bomb",
+    "a military helmet",
+    "food or a drink",
+    "a portrait of a person with no weapon",
+    "a car, a tank or an aeroplane",
+    "a building or a landscape",
+    "furniture or household goods",
+    "a mobile phone or a computer",
+    "a screenshot of a web page with a price list",
+)
+
+
 def gun_prompts(gun: str) -> tuple[str, ...]:
     return (f"a photo of a real {gun} firearm",) + NEGATIVE_GUN_PROMPTS

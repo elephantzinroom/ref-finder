@@ -326,11 +326,15 @@ airsoft_domains = [
   "strikeplanet.ru",
 ]
 # Any domain label starting with one of these is blocked (airsoftmegastore, softair-shop, ...).
-airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strikball"]
+airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strikball", "denix", "kolser", "marushin"]
+# Makers that sell ONLY replicas / non-firing model guns (2026-10-22): their name anywhere in a title or address blocks the picture
+# (see blocked.terms en). Denix (Spain, non-firing replicas), Kolser (Italy, replicas), Marushin (Japan, model guns), Replica Arms,
+# Tanaka Works (Japan, gas model guns), Museum Replicas. Real black-powder makers (Pedersoli, Uberti, Pietta) are NOT here: their guns fire.
 
 [blocked.terms]
 # Whole words / phrases; a space in a phrase also matches "-" or "_".
 en = [
+  "denix", "kolser", "marushin", "replica arms", "tanaka works", "museum replicas",
   "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
   "bb gun", "bb guns", "toy gun", "toy guns", "prop gun", "prop guns", "cosplay",
   "3d printed", "nerf", "rubber gun", "rubber guns",
@@ -447,6 +451,21 @@ hy = ["էյրսոֆթ", "խաղալիք զենք", "airsoft", "օդաճնշակ�
 az = ["airsoft", "oyuncaq silah", "replika", "pnevmatik", "pnevmatik silah", "pnevmatik tapança", "havalı silah", "havalı tapança"]
 
 
+
+[blocked.not_gun]
+# Name collisions (2026-10-22): "Stgw 57" is also the start of STGW30NC60WD, an IGBT transistor, and "MCMO5016STGW" is an oven. Electronics,
+# appliance words and part-number patterns in a title, address or domain drop the picture before it is downloaded.
+terms = [
+  "transistor", "transistors", "igbt", "mosfet", "datasheet", "data sheet", "smd", "capacitor", "capacitors", "resistor", "integrated circuit",
+  "semiconductor", "microcontroller", "circuit board", "oven", "ovens", "microwave", "refrigerator", "washing machine", "hob", "cooker hood",
+  "транзистор", "транзисторы", "микросхема", "конденсатор", "духовой шкаф", "духовка", "духовые шкафы", "варочная панель", "холодильник",
+  "стиральная машина", "duhovoy", "duhovka", "backofen", "einbaubackofen", "herd", "kochfeld", "halbleiter", "tranzistor", "trouba",
+  "four encastrable", "horno", "forno",
+]
+regex = [
+  "(?<![a-z0-9])stgw\\d{2}[a-z]",
+  "(?<![a-z0-9])(?:irf|irg|ixy|fgh|fgl|stp|stw|stb|sth)\\d{2,3}[a-z]",
+]
 
 [blocked.air]
 # Air-gun makers whose names ALSO sit on real firearms (Umarex owns Walther, Gletcher copies the Makarov and the Nagant): the brand alone never

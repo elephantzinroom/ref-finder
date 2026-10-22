@@ -52,7 +52,7 @@ def test_plan_starts_plain_then_sites_then_details():
 @pytest.mark.parametrize("budget", [1, 2, 3, 5, 8, 12, 20, 40])
 def test_never_exceeds_budget_and_always_has_the_plain_query(budget):
     for bloc in ("eastern", "western", "both"):
-        q = regions.plan("AK-74", origin(bloc), TWO_HIGH, budget, REGIONS)
+        q = regions.plan("AK-74 rifle", origin(bloc), TWO_HIGH, budget, REGIONS)
         assert 1 <= len(q) <= budget
         assert q[0].kind == "plain"
         assert len(set(keys(q))) == len(q), "duplicate queries waste budget"
@@ -83,7 +83,7 @@ def test_western_gun_spends_most_regional_budget_in_us_and_dach():
 
 
 def test_both_bloc_touches_cz_pl_and_the_rest():
-    by = regions.summary(regions.plan("CZ 75", origin("both", cs="CZ 75", pl="CZ 75"), NO_SITES, 12, REGIONS))
+    by = regions.summary(regions.plan("CZ 75 pistol", origin("both", cs="CZ 75", pl="CZ 75"), NO_SITES, 12, REGIONS))
     for region in ("cz", "pl", "us", "dach", "ru"):
         assert by.get(region, 0) >= 1, (region, by)
 
@@ -95,7 +95,7 @@ def test_only_verified_seeds_are_searched():
                            "seeds": [{"domain": "ok.example", "verified": True},
                                      {"domain": "unchecked.example", "verified": False}]}},
     }
-    q = regions.plan("X", origin("both"), NO_SITES, 10, regs)
+    q = regions.plan("X rifle", origin("both"), NO_SITES, 10, regs)
     sites = {x.site for x in q if x.site}
     assert sites == {"ok.example"}
 
@@ -109,7 +109,7 @@ def test_unused_slots_move_to_regions_that_have_candidates():
                      "seeds": [{"domain": f"s{i}.example", "verified": True} for i in range(6)]},
         },
     }
-    q = regions.plan("X", origin("both"), NO_SITES, 8, regs)
+    q = regions.plan("X rifle", origin("both"), NO_SITES, 8, regs)
     # budget 8 = plain + 2 details + 5 regional slots; "empty" cannot use its share, "rich" gets all 5
     assert len(q) == 8 and sum(1 for x in q if x.region == "rich") == 5
 
@@ -140,7 +140,7 @@ def test_high_sites_are_limited_so_regions_still_get_budget():
 
 
 def test_summary_counts_global_and_regional():
-    q = regions.plan("AK-74", origin("eastern"), TWO_HIGH, 12, REGIONS)
+    q = regions.plan("AK-74 rifle", origin("eastern"), TWO_HIGH, 12, REGIONS)
     by = regions.summary(q)
     assert by["global"] == 1 + 2 + 4 + 2 and sum(by.values()) == len(q)
 
@@ -163,7 +163,7 @@ def test_engines_named_in_regions_exist_in_the_searxng_settings():
 
 
 def test_forum_detail_queries_use_the_regions_language_after_the_first_seed():
-    q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 16, REGIONS)
+    q = regions.plan("AK-74 rifle", origin("eastern", ru="АК-74"), NO_SITES, 16, REGIONS)
     ru = [x for x in q if x.region == "ru"]
     forum = [x for x in ru if x.kind == "forum"]
     assert forum and forum[0].text == "АК-74 неполная разборка" and forum[0].language == "ru"

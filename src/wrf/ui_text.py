@@ -43,7 +43,7 @@ def summary(report: RunReport) -> str:
     if report.stopped_early:
         text = f"Stopped early ({report.stopped_early}): " + text[0].lower() + text[1:]
     if report.skipped_sites:
-        text += f" Skipped for this run: {', '.join(sorted(report.skipped_sites))} (listed in failed_downloads.txt)."
+        text += f" Limited or skipped for this run: {', '.join(sorted(report.skipped_sites))} (listed in failed_downloads.txt)."
     if report.board_cut:
         text += f" {report.board_cut} more good ones are in the extra folder."
     if report.board_size and report.placed < report.board_size:

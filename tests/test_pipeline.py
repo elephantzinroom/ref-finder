@@ -272,7 +272,7 @@ def test_cli_rejects_unknown_provider():
 
 def test_run_report_records_the_routing_decision(tmp_path):
     report = pipeline.run(
-        "AK-74", FixturesProvider(), sites=SiteList(), cache_dir=tmp_path / "c",
+        "AK-74 rifle", FixturesProvider(), sites=SiteList(), cache_dir=tmp_path / "c",
         output_root=tmp_path / "o", score_fn=fixture_scorer(),
     )
     assert (report.bloc, report.origin_source) == ("eastern", "table")

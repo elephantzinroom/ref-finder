@@ -83,6 +83,7 @@ class DomainThrottle:
         self._last: dict[str, float] = {}
         self.failures: dict[str, int] = {}  # consecutive "did not answer" per host
         self.dead: set[str] = set()  # hosts that stopped answering in this run: nothing more is asked from them
+        self.dropped: set[str] = set()  # picture addresses left out because their site's polite delays would not fit the run (best_first keeps the rest)
 
     def answered(self, host: str) -> None:
         self.failures[host] = 0
@@ -195,6 +196,8 @@ async def _fetch_one(
     try:
         if runctl.current().stop_requested():
             raise ValueError("stopped: the run was stopped before this picture was fetched")
+        if url in throttle.dropped:
+            raise ValueError("skipped: long wait - only the best pictures of this site fit the run's time")
         if host in throttle.dead:
             why = runctl.current().skipped_sites.get(host, "did not answer")
             raise ValueError(f"skipped: {why} - nothing more was asked from this site in this run")
@@ -254,6 +257,20 @@ async def fetch_all_async(
         )
 
 
+def best_first(cands: list[Candidate], n: int) -> list[Candidate]:
+    """The `n` pictures worth fetching first: the largest ones, taken in turn from each page so the views stay varied."""
+    groups: dict[str, list[Candidate]] = {}
+    for c in sorted(cands, key=lambda c: -((c.width or 0) * (c.height or 0))):
+        groups.setdefault(c.page_url or c.image_url, []).append(c)
+    ranked = sorted(groups.values(), key=lambda g: -((g[0].width or 0) * (g[0].height or 0)))
+    out: list[Candidate] = []
+    for rnd in range(max(len(g) for g in ranked) if ranked else 0):
+        out += [g[rnd] for g in ranked if rnd < len(g)]
+        if len(out) >= n:
+            break
+    return out[:n]
+
+
 def _skip_long_waits(candidates: list[Candidate], throttle: DomainThrottle) -> None:
     """A site whose polite delay x its number of pictures would use more than its share of the run's time is skipped for this run."""
     ctl = runctl.current()
@@ -264,9 +281,17 @@ def _skip_long_waits(candidates: list[Candidate], throttle: DomainThrottle) -> N
             counts[h] = counts.get(h, 0) + 1
     for host, n in counts.items():
         wait = throttle.total_wait(host, n)
-        if wait > ctl.site_budget():
+        if wait <= ctl.site_budget():
+            continue
+        fits = int(ctl.site_budget() // throttle._delay_for(host))
+        if fits < 1:  # not even one picture fits
             throttle.dead.add(host)
             ctl.skip_site(host, f"long wait ({wait / 60:.0f} min of polite delays for {n} pictures)")
+            continue
+        mine = [c for c in candidates if (urlparse(c.image_url).hostname or "") == host]
+        keep = {c.image_url for c in best_first(mine, fits)}
+        throttle.dropped |= {c.image_url for c in mine} - keep
+        ctl.skip_site(host, f"partial: the {fits} best of {n} pictures ({wait / 60:.0f} min of polite delays would be too long for this run)")
 
 
 def fetch_all(candidates: list[Candidate], cache_dir: Path | None = None, **kwargs) -> list[FetchResult]:

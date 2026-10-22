@@ -55,6 +55,25 @@ def allocate(total: int, shares: list[tuple[str, float]]) -> dict[str, int]:
 _CYR_NUMBER = re.compile(r"([А-Яа-яЁё]{2,})(\d)")
 
 
+# Names that are short or carry no gun word collide with other things (Stgw 57 = an IGBT transistor, PPK = a company, FAL = a word): for these
+# the plan asks "<name> firearm" and "<name> <gun word in the home language>" and always gives the origin table's full name (Sturmgewehr 57) a slot.
+_GUN_WORDS = {"rifle", "pistol", "gun", "carbine", "revolver", "shotgun", "smg", "firearm", "gewehr", "pistole", "karabiner", "flinte", "maschinenpistole",
+              "винтовка", "автомат", "пистолет", "карабин", "револьвер", "ружье", "ружьё", "пулемет", "пулемёт", "fusil", "pistolet", "carabine",
+              "fucile", "pistola", "escopeta", "puska", "pušk", "puška", "zbraň", "broń", "karabin"}
+_NOT_NAMES = {"gen", "mk", "mod", "model", "type", "no", "mkii", "mkiii", "version", "ver"}
+HOME_GUN_WORD = {"de": "Gewehr", "ru": "оружие", "cs": "zbraň", "pl": "broń", "fr": "arme", "it": "arma", "es": "arma", "pt": "arma", "sv": "gevär",
+                 "hu": "fegyver", "uk": "зброя", "hr": "oružje"}
+
+
+def is_ambiguous(gun: str) -> bool:
+    """A short letters-only token (Stgw, PPK, FAL, SKS, PM) and no gun word in the name."""
+    tokens = re.findall(r"[^\W\d_]+", gun.casefold())
+    if any(t in _GUN_WORDS for t in tokens):
+        return False
+    words = [t for t in tokens if t not in _NOT_NAMES]
+    return bool(words) and all(len(t) <= 4 for t in words)  # every word is short: no maker or long name (Walther, Zastava, Glock) to anchor it
+
+
 def hyphenated(text: str) -> str | None:
     """'АК74' -> 'АК-74' (a Cyrillic model name written without its hyphen); None when there is nothing to change."""
     if not has_cyrillic(text):
@@ -203,6 +222,12 @@ def plan(
     n_high = min(len(high), left, max(1, int(left * HIGH_SITE_SHARE)) if high else 0)
     queries += [Query(gun, site=s.domain, kind="site") for s in high[:n_high]]
     left -= n_high
+
+    if is_ambiguous(gun) and budget >= 8:  # a short name collides with other things: also ask with a gun word (one slot, two with room)
+        home_lang = (regions.get("regions", {}).get(home_region(origin, regions) or "", {}).get("langs") or [None])[0]
+        words = ["firearm"] + ([HOME_GUN_WORD[home_lang]] if home_lang in HOME_GUN_WORD and budget >= 12 else [])
+        queries += [Query(f"{gun} {w}", kind="variant") for w in words]
+        left -= len(words)
 
     n_detail = min(len(config.DETAIL_TERMS), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
     queries += [Query(f"{gun} {t}", kind="detail") for t in config.DETAIL_TERMS[:n_detail]]

@@ -38,3 +38,27 @@ he = ["נרתיק", "כידון", "רצועה", "תיק נשק"]
 ka = ["ქამარი", "ხიშტი", "ჩანთა"]
 hy = ["սվին", "պայուսակ", "գոտի"]
 az = ["süngü", "qın", "kəmər", "çanta"]
+
+# General militaria (2026-10-22): NOT gun accessories, so they are dropped whatever the accessories filter says. A picture is dropped when its
+# title / address has one of these words, no accessory word above, and CLIP does not see a gun in it. Gun tools, cases, pouches, holsters, slings,
+# bayonets and scabbards stay accessories; knives only count as accessories when the word "bayonet" (or a language's equivalent) is there.
+[militaria]
+en = ["medal", "medals", "order of", "insignia", "badge", "badges", "sword", "swords", "broadsword", "dagger", "daggers", "dirk", "knife", "knives",
+      "grenade", "grenades", "helmet", "helmets", "cap", "caps", "peaked cap", "hat", "tunic", "uniform", "uniforms", "jacket", "trousers", "boots", "flag",
+      "banknote", "coin", "coins", "dress", "blouse", "fliegerbluse", "tent", "zeltbahn", "belt", "belts", "webbing", "canteen", "mess tin", "gas mask",
+      "fuze", "fuse", "mine", "shell", "projectile", "bomb", "goggles", "binoculars", "map", "shirt", "coat", "greatcoat", "gloves", "buckle"]
+de = ["orden", "abzeichen", "schwert", "degen", "dolch", "messer", "handgranate", "granate", "helm", "stahlhelm", "mütze", "kappe", "uniform", "jacke",
+      "hose", "stiefel", "fahne", "flagge", "münze", "zelt", "koppel", "gürtel", "feldflasche", "gasmaske", "zünder", "mine", "fernglas"]
+ru = ["медаль", "медали", "орден", "ордена", "знак", "значок", "шашка", "сабля", "меч", "кинжал", "нож", "ножи", "граната", "гранаты", "шлем", "каска",
+      "фуражка", "пилотка", "форма", "гимнастерка", "китель", "шинель", "сапоги", "ботинки", "флаг", "монета", "палатка", "ремень", "фляга", "противогаз",
+      "бинокль", "мина", "снаряд", "бомба", "духовой шкаф", "духовка"]
+fr = ["médaille", "médailles", "insigne", "épée", "sabre", "poignard", "couteau", "grenade", "casque", "képi", "casquette", "uniforme", "veste", "pantalon",
+      "bottes", "drapeau", "pièce", "tente", "ceinturon", "gourde", "masque à gaz", "jumelles"]
+cs = ["medaile", "řád", "odznak", "meč", "šavle", "dýka", "nůž", "granát", "helma", "přilba", "čepice", "uniforma", "kabát", "boty", "vlajka", "mince", "stan",
+      "opasek", "polní láhev", "plynová maska", "dalekohled"]
+pl = ["medal", "order", "odznaka", "miecz", "szabla", "sztylet", "nóż", "granat", "hełm", "czapka", "mundur", "kurtka", "buty", "flaga", "moneta", "namiot",
+      "pas", "manierka", "maska przeciwgazowa", "lornetka"]
+it = ["medaglia", "medaglie", "distintivo", "spada", "sciabola", "pugnale", "coltello", "granata", "elmo", "berretto", "uniforme", "giacca", "stivali",
+      "bandiera", "moneta", "tenda", "cintura", "borraccia", "maschera antigas", "binocolo"]
+es = ["medalla", "medallas", "insignia", "espada", "sable", "daga", "cuchillo", "granada", "casco", "gorra", "uniforme", "chaqueta", "botas", "bandera",
+      "moneda", "tienda de campaña", "cinturón", "cantimplora", "máscara antigás", "prismáticos"]

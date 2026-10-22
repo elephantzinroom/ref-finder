@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (accessories, blocklist, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (accessories, blocklist, relevance, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -27,6 +27,14 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str]) -> lis
         safety.discard_files(flagged)  # never keep flagged images on disk
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
+    scored, unrelated_ = relevance.split(scored)  # electronics, appliances, clothing, medals ...: never on a board
+    report.unrelated += len(unrelated_)
+    _log(report, "unrelated", unrelated_)
+    remember(report, [(r, "unrelated") for r in unrelated_])
+    scored, militaria_ = accessories.drop_militaria(scored)  # medals, swords, grenades, uniforms ...: not gun accessories, dropped in both modes
+    report.militaria += len(militaria_)
+    _log(report, "militaria", militaria_)
+    remember(report, [(r, "unrelated") for r in militaria_])
     scored, accessories_ = accessories.split(scored)
     if "accessories" in off:  # user's choice: they stay and go to the last section
         report.accessories_kept += len(accessories_)

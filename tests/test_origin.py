@@ -326,7 +326,7 @@ def test_variant_queries_are_planned_when_there_is_room():
     from wrf.config import SiteList
 
     o = origin.Origin("vz. 58", "both", country="CS", variants=["Sa vz. 58", "vz. 58 P", "vz. 58 V"])
-    texts = lambda budget: [x.text for x in regions.plan("vz. 58", o, SiteList(), budget, REGIONS) if x.kind == "variant"]  # noqa: E731
+    texts = lambda budget: [x.text for x in regions.plan("vz. 58 rifle", o, SiteList(), budget, REGIONS) if x.kind == "variant"]  # noqa: E731
     assert texts(12) == ["Sa vz. 58"]  # a normal run: one variant
     assert texts(20) == ["Sa vz. 58", "vz. 58 P"]  # a bigger search: two
     assert texts(6) == []  # no room

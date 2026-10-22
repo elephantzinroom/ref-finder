@@ -40,6 +40,8 @@ def reason(error: str | None) -> str:
         return "the run was stopped before this picture was fetched"
     if "skipped: did not answer" in e:
         return "the site stopped answering, so nothing more was asked from it in this run"
+    if "skipped: long wait" in e and "only the best" in e:
+        return "left out: only the best pictures of this site fit the run's time (the Deeper search takes more)"
     if "skipped: long wait" in e:
         return "the site's polite delays would take too long for this run (the Deeper search waits longer)"
     if "file too large" in e:
@@ -78,7 +80,7 @@ def drop_recovered(failed: list[Failure], recovered) -> list[Failure]:
 
 
 def render(failed: list[Failure], skipped: dict[str, str] | None = None) -> str:
-    head = ["Sites skipped in this run (nothing more was asked from them): " + ", ".join(f"{h} ({why})" for h, why in sorted(skipped.items())), ""] if skipped else []
+    head = ["Sites limited or skipped in this run: " + ", ".join(f"{h} ({why})" for h, why in sorted(skipped.items())), ""] if skipped else []
     if not failed:
         return "\n".join(head + ["No pictures failed to download in this run.", ""])
     by_site: dict[str, list[Failure]] = {}

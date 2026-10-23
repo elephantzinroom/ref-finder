@@ -116,7 +116,14 @@ class Table:
         self.entries: list[dict] = data.get("entries", [])
         self.by_name: dict[str, list[tuple[int, int]]] = {}  # name -> [(entry, rank)] rank 0 = label
         self.by_token: dict[str, set[int]] = {}
+        self.by_suffix: dict[str, list[tuple[int, int]]] = {}  # the end of a label without its maker: "heckler koch p 7" -> "p 7" (P7 finds the HK P7)
         for i, entry in enumerate(self.entries):
+            raw = (entry.get("n") or [""])[0]
+            label = [] if "/" in raw else normalise(raw).split()  # "SIG 510 / Stgw.57" is two names in one label, not maker + model
+            for k in range(1, min(3, len(label))):  # only the maker (one or two words) is cut off
+                tail = label[k:]
+                if len(tail) >= 2 and tail[0].isalpha() and any(c.isdigit() for c in tail[-1]):
+                    self.by_suffix.setdefault(" ".join(tail), []).append((i, 1))
             for rank, name in enumerate(entry.get("n", [])):
                 key = normalise(name)
                 if not key:
@@ -132,8 +139,12 @@ class Table:
         # model beats a family that merely lists the name as an alias: AK-74 must not take AK-47's
         # names); entries that carry an origin; more names = better documented
         names = entry.get("n", [])
-        close = SequenceMatcher(None, gram, normalise(names[0])).ratio() if gram and names else 0.0
-        return (-rank, round(close, 3), 1 if entry.get("c") else 0, len(names))
+        label = normalise(names[0]) if names else ""
+        close = SequenceMatcher(None, gram, label).ratio() if gram and names else 0.0
+        # the entry whose OWN label is exactly the typed name wins (Glock 36 for "Glock 36"); then the one whose label ends with it, only the maker
+        # in front ("Heckler & Koch G36" for "G36"): letter-digit joins make "g36" an alias of several guns, the typed name decides
+        exact = 2 if gram and label == gram else 1 if gram and label.endswith(" " + gram) else 0
+        return (exact, -rank, round(close, 3), 1 if entry.get("c") else 0, len(names))
 
     def find(self, query: str) -> dict | None:
         tokens = normalise(query).split()
@@ -147,7 +158,7 @@ class Table:
                 if size == 1 and (len(gram[0]) < 3 or gram[0] in GENERIC or gram[0].isdigit()):
                     continue
                 key = " ".join(gram)
-                hits += [(i, r, key) for i, r in self.by_name.get(key, [])]
+                hits += [(i, r, key) for i, r in self.by_name.get(key, []) or self.by_suffix.get(key, [])]
             if hits:
                 idx, _, _ = max(hits, key=lambda h: self._quality(self.entries[h[0]], h[1], h[2]))
                 return self.entries[idx]

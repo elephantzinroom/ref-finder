@@ -350,3 +350,15 @@ def test_ar15_is_the_colt_entry_like_ar_dash_15_and_names_with_a_number_after_a_
     assert origin.bundled_table().find("ar15")["n"][0] == "Colt AR-15"
     assert origin.normalise("AK-74M") == "ak 74m" and origin.normalise("7.62x39") == "7 62x 39"
     assert origin.normalise("АК74") == origin.normalise("АК-74")  # Cyrillic too
+
+
+def test_a_bare_model_name_finds_the_gun_whose_label_ends_with_it_and_an_exact_label_beats_aliases():
+    """Regression after A3: 'g36' fell to the Glock 36 entry. The typed name decides: exact label first, then a label that is only the maker + the name."""
+    table = origin.bundled_table()
+    first = lambda q: (table.find(q) or {}).get("n", [None])[0]  # noqa: E731
+    cases = {"G36": "Heckler & Koch G36", "g36": "Heckler & Koch G36", "G-36": "Heckler & Koch G36", "Glock 36": "Glock 36", "glock36": "Glock 36",
+             "G3": "Heckler & Koch G3", "G17": "Glock 17", "Glock 17": "Glock 17", "MP5": "Heckler & Koch MP5", "mp-5": "Heckler & Koch MP5",
+             "P7": "Heckler & Koch P7", "p-7": "Heckler & Koch P7", "MP7": "Heckler & Koch MP7", "SA80": "SA80", "SA-80": "SA80"}
+    for typed, label in cases.items():
+        assert first(typed) == label, (typed, first(typed))
+    assert origin.lookup("G36").country == "DE" and origin.lookup("Glock 36").country == "AT"

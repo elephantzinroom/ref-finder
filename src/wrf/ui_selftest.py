@@ -5,18 +5,27 @@ window, the worker thread and the real pipeline all run; the dialogs that need a
 from __future__ import annotations
 
 import json
+import os
+import sys
 import time
 from pathlib import Path
+
+from wrf import launch
 
 
 def attach(app, window, gun: str, out: Path | None) -> None:
     started = time.monotonic()
-    window._open_board = lambda path: True  # do not start PureRef during a self-test
+    open_real = "--selftest-open" in sys.argv  # also open the board for real (PureRef) from this window, to check how it is started
+    if not open_real:
+        window._open_board = lambda path: True  # do not start PureRef during a self-test
     window._ask_open_failed = lambda count: False  # the "Open the list?" question is answered No
 
     def finished(report, error: str | None) -> None:
         result = {"gun": gun, "ok": error is None, "seconds": round(time.monotonic() - started), "error": error,
                   "window_text": window.status.text(), "details_first_lines": window.details.toPlainText().splitlines()[:6]}
+        result["env_inherited"] = sorted(k for k in os.environ if k.upper().startswith(launch._PREFIXES))  # what the program itself runs with
+        result["env_for_other_programs"] = sorted(k for k in launch.clean_env() if k.upper().startswith(launch._PREFIXES))  # what PureRef gets: none
+        result["path_entries_removed"] = len(os.environ.get("PATH", "").split(os.pathsep)) - len(launch.clean_env().get("PATH", "").split(os.pathsep))
         if report is not None:
             result.update(placed=report.placed, extra=report.board_cut, sections=report.sections, timings={k: round(v) for k, v in report.timings.items()},
                           failed_downloads=len(report.failed), pur_mb=round(report.pur_path.stat().st_size / 1e6, 1) if report.pur_path else None,

@@ -76,11 +76,18 @@ def _entry(v: dict) -> dict:
     return out
 
 
+def _is_game_domain(domain: str) -> bool:
+    """A domain of the video-game / 3D-render block list ([blocked.games] domains, e.g. artstation.com): never kept in the learned store, even if an
+    older file or a hand edit has it."""
+    probe = Candidate("", f"https://{normalise(domain)}/", normalise(domain), None, None, "learn")
+    return blocklist.check(probe) == blocklist.GAME_DOMAIN
+
+
 def load(path: Path) -> Store:
     """Missing or broken file -> an empty store."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        regions = {r: {d: _entry(v) for d, v in doms.items()} for r, doms in data.get("regions", {}).items()}
+        regions = {r: {d: _entry(v) for d, v in doms.items() if not _is_game_domain(d)} for r, doms in data.get("regions", {}).items()}
         blocked = {str(d): str(why) for d, why in data.get("blocked", {}).items()}
         return Store(regions, blocked)
     except (OSError, ValueError, TypeError, KeyError, AttributeError):

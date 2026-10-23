@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from wrf import config
+from wrf import config, trace
 from wrf.models import ImageRecord
 
 KINDS = ("pistol", "rifle", "smg", "shotgun")
@@ -52,6 +52,7 @@ def split(records: list[ImageRecord], own: str | None, gun: str) -> tuple[list[I
     from wrf import classify
 
     probs = kind_probs(np.stack([r.embedding for r in judged]), classify.text_bank(gun).logit_scale)
+    trace.current().type_probs(judged, probs, KINDS)
     j = KINDS.index(own)
     gone: list[ImageRecord] = []
     for r, p in zip(judged, probs):

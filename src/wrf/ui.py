@@ -31,15 +31,15 @@ from PySide6.QtWidgets import (
 
 from wrf import effort, filters, funnel, launch, runctl, settings, single, ui_selftest, ui_single
 from wrf.pipeline import RunReport, run
+from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
 from wrf.ui_stop import StopMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 from wrf.ui_text import FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 
 
-SLIDER_MAX = 300  # the slider's end; the number box goes further (up to settings.MAX_BOARD_SIZE)
 
 
-class MainWindow(StopMixin, QWidget):
+class MainWindow(StopMixin, SizeMixin, QWidget):
     def __init__(
         self,
         runner: Runner = default_runner,
@@ -100,6 +100,10 @@ class MainWindow(StopMixin, QWidget):
         self.details_button = QToolButton()
         self.details_button.setText("Details")
         self.details_button.setCheckable(True)
+        self.debug_box = QCheckBox("Save debug report (debug.csv and debug_log.txt next to the board)")
+        self.debug_box.setChecked(self.prefs.debug)
+        self.debug_box.setVisible(False)
+        self.debug_box.toggled.connect(self._save_prefs)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
         self.details.setVisible(False)
@@ -126,6 +130,7 @@ class MainWindow(StopMixin, QWidget):
         layout.addWidget(self.bar)
         layout.addWidget(self.status)
         layout.addWidget(self.details_button)
+        layout.addWidget(self.debug_box)
         layout.addWidget(self.details)
         layout.addStretch(1)  # spare height collects at the bottom: the status line stays right under the progress bar
         self.slider.valueChanged.connect(self._slider_moved)
@@ -133,17 +138,19 @@ class MainWindow(StopMixin, QWidget):
         self.spin.valueChanged.connect(self._spin_changed)
         self.max_box.toggled.connect(self._max_toggled)
         self.filters_button.toggled.connect(lambda on: self._toggle_section(self.filters_box, on))
-        self.details_button.toggled.connect(lambda on: self._toggle_section(self.details, on))
+        self.details_button.toggled.connect(lambda on: self._toggle_section(self.details, on, self.debug_box))
 
         self.go.clicked.connect(self.start)
         self.stop.clicked.connect(self.stop_search)
         self.box.returnPressed.connect(self.start)
 
     # -- actions -------------------------------------------------------------------
-    def _toggle_section(self, widget: QWidget, on: bool) -> None:
+    def _toggle_section(self, widget: QWidget, on: bool, *more: QWidget) -> None:
         """Show or hide Details / Filters and fit the window height to its content: opening grows it, closing shrinks it back (the width the
         user chose stays)."""
         widget.setVisible(on)
+        for extra in more:
+            extra.setVisible(on)
         self.layout().activate()
         if self.isMaximized() or self.isFullScreen():
             return
@@ -160,58 +167,17 @@ class MainWindow(StopMixin, QWidget):
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()
         self._control = runctl.arm(runctl.LONG_BUDGET if (self.prefs.deep or not self.prefs.board_size) else runctl.NORMAL_BUDGET)
-        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep))
+        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
         self._worker.finished.connect(self._cleanup)
         self._worker.start()
 
-    def _count(self) -> int:
-        """The exact number of pictures asked for; 0 = Max."""
-        return 0 if self.max_box.isChecked() else self.spin.value()
-
-    def _slider_moved(self, value: int) -> None:
-        if self.spin.value() != value and (value < SLIDER_MAX or self.spin.value() < SLIDER_MAX):
-            self.spin.blockSignals(True)
-            self.spin.setValue(value)
-            self.spin.blockSignals(False)
-        self._show_board_size(self._count())
-
-    def _spin_changed(self, value: int) -> None:
-        self.slider.blockSignals(True)
-        self.slider.setValue(min(value, SLIDER_MAX))
-        self.slider.blockSignals(False)
-        self._show_board_size(self._count())
-        self._save_prefs()
-
-    def _show_deep_hint(self) -> None:
-        self.deep_box.setToolTip(
-            f"About 3x the searching and more pages per site, also slow sites. Expect about "
-            f"{effort.extra_minutes(self._count())} more minutes. No logins, keys or bot-check workarounds."
-        )
-
-    def _deep_toggled(self, on: bool) -> None:
-        self._show_deep_hint()
-        self._save_prefs()
-
-    def _max_toggled(self, on: bool) -> None:
-        self.spin.setEnabled(not on)
-        self.slider.setEnabled(not on)
-        self._show_board_size(self._count())
-        self._save_prefs()
-
-    def _show_board_size(self, value: int) -> None:
-        if hasattr(self, "deep_box"):
-            self._show_deep_hint()
-        if value == 0:
-            self.slider_label.setText("Images on the board: Max (everything that passes the filters)")
-        else:
-            self.slider_label.setText(f"Images on the board: {value}")
-
     def _save_prefs(self, *_) -> None:
         self.prefs.board_size = self._count()
         self.prefs.deep = self.deep_box.isChecked()
+        self.prefs.debug = self.debug_box.isChecked()
         self.prefs.allow = [n for n, c in self.filter_checks.items() if not c.isChecked()]
         try:
             settings.save(self.prefs, self._settings_path)

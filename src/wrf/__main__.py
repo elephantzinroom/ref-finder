@@ -22,6 +22,8 @@ def build_parser() -> argparse.ArgumentParser:
         "searxng = local SearXNG in Docker, a developer option; fixtures = offline test images, no network)",
     )
     parser.add_argument("--max", type=int, default=None, help="cap on images to process")
+    parser.add_argument("--debug", action="store_true", help="write debug.csv and debug_log.txt next to the board (one row per candidate picture, every verdict and score)")
+    parser.add_argument("--no-debug", action="store_true", help="do not write the debug report (it is on by default during testing)")
     parser.add_argument(
         "--board", type=int, default=None, metavar="N",
         help="images on the board (default: the saved window setting, 60); 0 = no limit. "
@@ -195,6 +197,7 @@ def _run_cli(args) -> int:
                     board_size=board_size,
                     allow=allow,
                     deep=deep,
+                    debug=(args.debug or prefs.debug) and not args.no_debug,
                     saved_pages=args.page,
                     score_fn=score_fn,
                     extra_candidates=frames,

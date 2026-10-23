@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (accessories, blocklist, gun_type, relevance, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (accessories, blocklist, gun_type, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -20,6 +20,7 @@ from wrf.sites import candidate_is_mainstream
 def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_type: str | None = None, gun: str = "") -> list[ImageRecord]:
     """Graphic content, collages, game/render look, airsoft look. Counters add up across calls."""
     scored, flagged = safety.split_unsafe(scored)
+    trace.current().drop(flagged, "safety", "graphic content (injury / gore / nudity / blood)")
     if "graphic" in off:  # user's choice: keep them (and their files)
         report.graphic_kept += len(flagged)
         scored = scored + flagged
@@ -28,18 +29,23 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
     scored, unrelated_ = relevance.split(scored)  # electronics, appliances, clothing, medals ...: never on a board
+    trace.current().drop_each([(r, f"unrelated {r.scores.unrelated:.2f} >= {config.UNRELATED_MIN}") for r in unrelated_], "gate")
     report.unrelated += len(unrelated_)
     _log(report, "unrelated", unrelated_)
     remember(report, [(r, "unrelated") for r in unrelated_])
     scored, militaria_ = accessories.drop_militaria(scored)  # medals, swords, grenades, uniforms ...: not gun accessories, dropped in both modes
     report.militaria += len(militaria_)
+    trace.current().drop(militaria_, "accessory", "general militaria (not a gun accessory)")
     _log(report, "militaria", militaria_)
     remember(report, [(r, "unrelated") for r in militaria_])
     scored, other_type_ = gun_type.split(scored, own_type, gun)  # a clearly different TYPE (rifle on a pistol board); never by model
+    trace.current().drop(other_type_, "type", f"clearly another gun type than {own_type}")
     report.other_type += len(other_type_)
     _log(report, "other_type", other_type_)
     remember(report, [(r, "other_type") for r in other_type_])
     scored, accessories_ = accessories.split(scored)
+    if "accessories" not in off:
+        trace.current().drop(accessories_, "accessory", "gun accessory (filter on)")
     if "accessories" in off:  # user's choice: they stay and go to the last section
         report.accessories_kept += len(accessories_)
         scored = scored + accessories_
@@ -48,12 +54,15 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         _log(report, "accessory", accessories_)
         remember(report, [(r, "accessory") for r in accessories_])
     scored, collages = layout.split_collages(scored)
+    trace.current().drop(collages, "collage", "collage / infographic / text-heavy")
     report.collages += len(collages)
     remember(report, [(r, "collage") for r in collages])
     scored, games_ = games.split_games(scored)
+    trace.current().drop(games_, "game", "video game / render look (image)")
     report.game_image += len(games_)
     remember(report, [(r, "game") for r in games_])
     scored, fakes_ = fakes.split_fakes(scored)
+    trace.current().drop(fakes_, "airsoft", "airsoft / toy look (image)")
     report.fake_image += len(fakes_)
     remember(report, [(r, "fake") for r in fakes_])
     _log(report, "fake", fakes_)
@@ -103,6 +112,8 @@ def consensus(scored: list[ImageRecord], report, gun: str, keys: set[str]) -> li
     report.cluster_lost += len(cluster_lost)
     _log(report, "rival", rival_lost)
     _log(report, "cluster", cluster_lost)
+    trace.current().drop(rival_lost, "consensus", "looks like another gun (rival margin)")
+    trace.current().drop(cluster_lost, "consensus", "unlike the pictures that name the gun (cluster)")
     return kept
 
 
@@ -196,6 +207,7 @@ def expand_pass(
         older = [r for r in scored if id(r) in winners]
     detail("expansion: dedupe")
     scored_new = score_fn(fresh, gun) if fresh else []
+    trace.current().scores(scored_new)
     disassembled.apply_text(scored_new)
     new = image_filters(scored_new, report, off, rivals.gun_type(gun) if gun != "gun" else None, gun)
     detail("expansion: CLIP")

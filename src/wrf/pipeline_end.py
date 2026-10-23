@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import cache, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl
+from wrf import cache, config, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -17,6 +17,40 @@ def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
         return (0, 0, 0)
     ordered = sorted(long_sides)
     return (ordered[0], ordered[len(ordered) // 2], ordered[-1])
+
+
+def mark_final(board: dict, extras: dict, scored: list, asked: tuple) -> None:
+    """Debug report: where every judged picture ended up and which rule decided it."""
+    tr = trace.current()
+    placed = set()
+    for kept, group in (("board", board), ("extra (over the board size)", extras)):
+        for section, recs in group.items():
+            for rec in recs:
+                placed.add(id(rec))
+                rule = "manual diagram page (no photo scores)" if rec.candidate.source == "pdf-diagram" else sorter.decide(rec.scores, asked)[1]
+                tr.final(rec, section, kept, rule)
+    for rec in scored:
+        if id(rec) not in placed:
+            tr.final(rec, "", "no", f"wrong gun: right_gun {rec.scores.right_gun:.2f} < {config.RIGHT_GUN_MIN}")
+
+
+def write_debug(tr, report) -> None:
+    """Debug report files: the picture table and the run's full log (progress, library log lines, summary, counters, drop log)."""
+    out = report.out_dir
+    tr.log("== run summary (run_summary.txt) ==")
+    try:
+        for line in (out / "run_summary.txt").read_text(encoding="utf-8").splitlines():
+            tr.log(line)
+    except OSError:
+        pass
+    for key in ("engine_health", "skipped_sites", "timings", "timing_detail", "stopped_early", "filters_off", "queries_by_region"):
+        tr.log(f"{key}: {getattr(report, key, None)!r}")
+    for rule, path, title, page, rival in report.drop_log:
+        tr.log(f"drop[{rule}] {title!r} {page} rival={rival}")
+    try:
+        tr.write(out)
+    except OSError as exc:
+        tr.log(f"debug report not written: {exc}")
 
 
 def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tuple, board_size: int | None, out_dir: Path, images_dir: Path,
@@ -35,6 +69,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     }
 
     export.export_all(board, out_dir, extras)
+    mark_final(board, extras, scored, asked)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
     report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites)

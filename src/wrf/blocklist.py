@@ -206,7 +206,7 @@ def text_blocked(text: str, bl: Blocklist | None = None) -> bool:
 
 
 def filter_candidates(
-    cands: list[Candidate], bl: Blocklist | None = None
+    cands: list[Candidate], bl: Blocklist | None = None, on_drop=None
 ) -> tuple[list[Candidate], dict[str, int]]:
     """Split off blocked candidates. Returns (kept in input order, {reason: count})."""
     bl = bl or load()
@@ -218,4 +218,6 @@ def filter_candidates(
             kept.append(c)
         else:
             counts[reason] = counts.get(reason, 0) + 1
+            if on_drop is not None:
+                on_drop(c, reason)
     return kept, counts

@@ -62,29 +62,34 @@ def condition_label(s: Scores, asked: tuple[str, ...] = ()) -> str:
 def assign_section(s: Scores, asked: tuple[str, ...] = ()) -> str:
     """SPEC order: disassembled (a field strip is not a close-up), close-up, worn whole gun, side, orthos, else angles.
     In a condition search (`asked`), a picture that shows any wear condition clearly goes to `wear` first."""
+    return decide(s, asked)[0]
+
+
+def decide(s: Scores, asked: tuple[str, ...] = ()) -> tuple[str, str]:
+    """(section, the rule that decided it, in words with the numbers): the debug report prints the rule."""
     if s.drawing >= config.DRAWING_MIN:
-        return "diagrams"  # drawings and scanned book pages: never wear, never a close-up
+        return "diagrams", f"drawing {s.drawing:.2f} >= {config.DRAWING_MIN}"  # drawings and scanned book pages: never wear, never a close-up
     if s.accessory >= config.ACCESSORY_MIN:
-        return "accessories"  # only reaches the board when the accessories filter is off
+        return "accessories", f"accessory {s.accessory:.2f} >= {config.ACCESSORY_MIN}"  # only reaches the board when the accessories filter is off
     if asked and condition_label(s, asked) != "other":
-        return "wear"
+        return "wear", f"asked condition {condition_label(s, asked)}"
     if s.disassembled >= config.DISASSEMBLED_MIN:
-        return "disassembled"
+        return "disassembled", f"disassembled {s.disassembled:.2f} >= {config.DISASSEMBLED_MIN}"
     if s.closeup >= config.CLOSEUP_MIN:
-        return "closeups"
+        return "closeups", f"closeup {s.closeup:.2f} >= {config.CLOSEUP_MIN}"
     if s.worn >= config.WORN_MIN:
-        return "wear"
+        return "wear", f"worn {s.worn:.2f} >= {config.WORN_MIN}"
     side, ortho = side_prob(s), ortho_prob(s)
     three_q = s.angle.get("three_quarter", 0.0)
     if ortho >= config.ORTHO_MIN and ortho > side and ortho >= three_q:
-        return "orthos"  # confident front/rear/top only
-    if s.oblique >= config.OBLIQUE_MIN or (
-        three_q >= config.THREE_QUARTER_MIN and three_q >= config.THREE_QUARTER_RATIO * side
-    ):
-        return "angles"  # clearly oblique or three-quarter: texturing / form reference
+        return "orthos", f"front/rear/top {ortho:.2f} >= {config.ORTHO_MIN} and above side {side:.2f}"  # confident front/rear/top only
+    if s.oblique >= config.OBLIQUE_MIN:
+        return "angles", f"oblique {s.oblique:.2f} >= {config.OBLIQUE_MIN}"  # clearly oblique or three-quarter: texturing / form reference
+    if three_q >= config.THREE_QUARTER_MIN and three_q >= config.THREE_QUARTER_RATIO * side:
+        return "angles", f"three-quarter {three_q:.2f} >= {config.THREE_QUARTER_MIN} and {config.THREE_QUARTER_RATIO} x side {side:.2f}"
     if side >= config.STRAIGHT_MIN and side >= ortho and side >= three_q:
-        return "side"  # strict: confident and not oblique
-    return "angles"
+        return "side", f"side {side:.2f} >= {config.STRAIGHT_MIN}, not oblique ({s.oblique:.2f})"  # strict: confident and not oblique
+    return "angles", f"no view clearly decided (side {side:.2f}, front/rear/top {ortho:.2f}, three-quarter {three_q:.2f})"
 
 
 def size_score(width: int, height: int, floor: int = config.MIN_LONG_SIDE) -> float:

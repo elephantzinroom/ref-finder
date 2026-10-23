@@ -181,10 +181,16 @@ def candidate_text(c) -> str:
     return " ".join(bits)
 
 
-def drop_other_gun(candidates: list, gun: str) -> tuple[list, int]:
+def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]:
     """Candidates whose title / page address / file name name a DIFFERENT gun and not ours are dropped before anything is downloaded.
     Returns (kept, dropped)."""
     if gun == "gun" or not config.GUN_RULES:
         return candidates, 0
-    kept = [c for c in candidates if names_other_gun(candidate_text(c), gun) is None]
+    kept = []
+    for c in candidates:
+        other = names_other_gun(candidate_text(c), gun)
+        if other is None:
+            kept.append(c)
+        elif on_drop is not None:
+            on_drop(c, other)
     return kept, len(candidates) - len(kept)

@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from wrf import (
+    trace,
     archive_index,
     blocklist,
     cache,
@@ -50,6 +51,10 @@ from wrf.report import RunReport  # noqa: F401  (re-exported: other modules impo
 from wrf.sites import candidate_is_mainstream
 from wrf.pipeline_end import size_summary  # noqa: F401  (re-exported)
 from wrf.sorter import sort_records
+
+
+BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
+               blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate"}
 
 
 def _run(
@@ -151,13 +156,16 @@ def _run(
         report.archive_gallery = len(archived)
         saved_pdfs += archived_pdfs
     report.found = sum(len(lst) for lst in per_query)
+    tr = trace.current()
+    for lst in per_query:
+        tr.found(lst)
     lap("search")
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
     per_query = [fullsize.upgrade(museums.full_size(lst)) for lst in per_query]  # known bigger versions first
     for n, lst in enumerate(per_query):
-        per_query[n], counts = blocklist.filter_candidates(lst, bl)
+        per_query[n], counts = blocklist.filter_candidates(lst, bl, on_drop=lambda c, why: tr.drop([c], BLOCK_STAGE.get(why, "airsoft"), why))
         report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)
         report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(
             blocklist.AIRSOFT_TEXT, 0
@@ -165,12 +173,13 @@ def _run(
         report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
         report.blocked_text += counts.get(blocklist.UNLAWFUL, 0)  # counted with the other text blocks
         report.not_gun += counts.get(blocklist.NOT_GUN, 0)
-        per_query[n], other = rivals.drop_other_gun(per_query[n], gun)  # title / address names a different gun, not ours
+        per_query[n], other = rivals.drop_other_gun(per_query[n], gun, on_drop=lambda c, o: tr.drop([c], "name_rival", f"title / address names another gun: {o}"))  # not ours
         report.other_gun += other
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
         kept_q, small_q = checks.split_reported_size(lst)
+        tr.drop(small_q, "size_reported", "reported too small (the page's original is tried)")
         filtered.append(kept_q)
         thumbnails += small_q
     report.skipped_small = len(thumbnails)
@@ -182,12 +191,15 @@ def _run(
 
     images_dir = cache_dir or config.CACHE_DIR / "images"
     candidates, report.skipped_known = cache.skip_known(candidates, images_dir, off)  # rejected in an earlier run, for a reason that still applies
+    wanted = {c.image_url for c in candidates}
+    tr.drop([c for lst in filtered for c in lst if c.image_url not in wanted], "cut", "over the run's picture limit / per-site cap, or rejected in an earlier run")
     progress(f"downloading {len(candidates)} images")
     results = download.fetch_all(candidates, images_dir, **(download_kwargs or {}))
     records = download.to_records(results)
     report.downloaded = len(records)
     report.download_failed = len(results) - len(records)
     report.failed = failures.from_results(results)  # listed in failed_downloads.txt unless a copy is found below
+    tr.drop_each([(r.candidate, r.error or "failed") for r in results if not r.ok], "download")
     if expand_pages is None:  # offline fixtures have made-up page URLs: never fetch them
         expand_pages = getattr(provider, "name", "") != "fixtures"
     polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
@@ -206,6 +218,8 @@ def _run(
     kept, dropped = checks.basic(records, keep_blurry="blurry" in off)
     report.dropped = dict(Counter(d.reason for d in dropped))
     stages.remember(report, [(d.record, d.reason) for d in dropped if d.reason in ("small", "blurry", "broken")])
+    tr.drop_each([(d.record, d.reason) for d in dropped if d.reason == "blurry"], "blur")
+    tr.drop_each([(d.record, d.reason) for d in dropped if d.reason != "blurry"], "size")
     lap("checks")
 
     # Thumbnails (reported small, or small once downloaded): follow the source page for
@@ -235,11 +249,14 @@ def _run(
         is_open=lambda r: museums.is_open(r.candidate),
     )
     report.duplicates = len(dup_map)
+    by_url = {r.candidate.image_url: r for r in kept}
+    tr.drop_each([(by_url[u], f"duplicate of {w}") for u, w in dup_map.items() if u in by_url], "dedupe")
 
     lap("dedupe")
     progress(f"classifying {len(unique)} images")
     scored = score_fn(unique, gun)
     disassembled.apply_text(scored)
+    tr.scores(scored)
 
     own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else None
     scored = stages.image_filters(scored, report, off, own_type, gun)
@@ -267,8 +284,17 @@ def _run(
     )
 
 
-def run(gun: str, provider: Provider, **kwargs) -> RunReport:
-    """One search run (see _run for the options). Wrapped in a RunControl: Stop, the time budget and the status line's waits."""
+def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunReport:
+    """One search run (see _run for the options). Wrapped in a RunControl: Stop, the time budget and the status line's waits.
+    `debug`: also write debug.csv and debug_log.txt (trace.py) next to the board."""
     budget = runctl.LONG_BUDGET if (kwargs.get("deep") or not kwargs.get("board_size")) else runctl.NORMAL_BUDGET
-    with runctl.running(kwargs.get("progress") or (lambda msg: None), budget):
-        return _run(gun, provider, **kwargs)
+    progress = kwargs.get("progress") or (lambda msg: None)
+    with trace.tracing(debug) as tr:
+        if tr is not None:
+            tr.log(f"run: {gun!r} provider={getattr(provider, 'name', '?')} options={ {k: v for k, v in kwargs.items() if k in ('board_size', 'max_images', 'deep', 'allow')} }")
+            kwargs["progress"] = lambda msg: (tr.log(msg), progress(msg))
+        with runctl.running(kwargs.get("progress") or progress, budget):
+            report = _run(gun, provider, **kwargs)
+        if tr is not None:
+            pipeline_end.write_debug(tr, report)
+    return report

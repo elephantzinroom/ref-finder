@@ -194,7 +194,10 @@ def sort_records(
     for i, rec in enumerate(records):
         if rec.candidate.source == "pdf-diagram":  # drawings from manuals: their own section, no gun check
             section = "diagrams"
-        elif not is_right_gun(rec.scores) or (name_evidence is not None and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN and not name_evidence(rec)):
+        elif name_evidence is not None and not name_evidence(rec) and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN:
+            rec.placement = None
+            continue
+        elif not is_right_gun(rec.scores) and not (name_evidence is not None and name_evidence(rec)):  # a rare gun: CLIP does not know it, so a picture whose title names it is trusted (the gate and type checks already ran)
             rec.placement = None
             continue
         else:

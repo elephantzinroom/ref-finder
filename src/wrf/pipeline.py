@@ -21,6 +21,7 @@ from wrf import (
     disassembled,
     effort,
     config,
+    reference_match,
     runctl,
     dedupe,
     download,
@@ -284,7 +285,8 @@ def _run(
     fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
     if expand_pages:  # priority photographers' Commons files: read the credit on the file page
         report.priority_credits = credits.mark(scored, fetch_pages)
-    evidence = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer) else None  # a gun the web has few NAMED pictures of: only named pictures
+    named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer) else None  # a gun the web has few NAMED pictures of: only named pictures
+    evidence = reference_match.extend(named_only, scored, report) if named_only else None  # ... and the pictures that look like them
     bonus = None
     if where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
         vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
@@ -297,6 +299,7 @@ def _run(
             effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
         scored = stages.consensus(scored, report, gun, gun_keys)
+        evidence = reference_match.extend(named_only, scored, report) if named_only else None
         board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus)
     lap("expansion")
     return pipeline_end.finish(

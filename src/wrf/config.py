@@ -67,6 +67,9 @@ WORN_MIN = 0.85
 GUN_RULES = os.environ.get("WRF_GUN_RULES", "on") != "off"  # the wrong-gun rules (name check, rival margin, cluster check, feed pages, related blocks); "off" only for A/B tests
 RIVAL_MARGIN_MIN = -2.0  # a picture that looks this much more like a rival gun (of another type) than like ours is dropped (checked on SPAS-12: keeps 53 of 54 right ones)
 CLUSTER_MIN = 0.92  # a picture whose text does not name the gun must be this similar (mean of its 3 nearest) to the pictures whose text does
+SIMILAR_MIN = 0.92  # rare guns (reference_match.py): an unnamed picture counts as named when the mean cosine to its 3 nearest named pictures reaches this (same bar as CLUSTER_MIN)
+SIMILAR_SEEDS = 5  # ... needs this many named pictures that passed every filter
+SIMILAR_MAX = 30  # ... and adds at most this many
 CLUSTER_SEEDS = 8  # ... and the check only runs when at least this many pictures name the gun
 OTHER_TYPE_MIN = 0.9  # probability of ANOTHER gun type (pistol / rifle / SMG / shotgun, gun_type.py) needed to drop a picture ...
 OWN_TYPE_MAX = 0.1  # ... while the searched gun's own type stays below this

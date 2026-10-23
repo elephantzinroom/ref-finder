@@ -18,7 +18,7 @@ def test_unknown_ukrainian_text_goes_to_the_ukrainian_bloc():
 
 def test_the_ukrainian_bloc_has_its_own_split_with_ukrainian_first():
     routing = origin.load_regions()["routing"]["ukrainian"]
-    assert dict(routing) == {"uk": 0.40, "ru": 0.20, "us": 0.20, "pl": 0.15, "cz": 0.05}
+    assert dict(routing) == {"uk": 0.30, "ru": 0.30, "us": 0.20, "pl": 0.15, "cz": 0.05}
     assert abs(sum(w for _, w in routing) - 1.0) < 1e-9
     assert origin.bloc_for_country("UA", origin.load_regions()) == "ukrainian"
     assert regions.ENGINE_ROTATION["ukrainian"][0] is regions.GOOGLE
@@ -110,3 +110,73 @@ def test_the_variant_bonus_puts_exact_variant_pictures_first():
     board = sorter.sort_records(items, cfg.SiteList(sites=[]), name_bonus=bonus)
     order = [r.candidate.image_url[-5:] for r in next(iter(board.values()))]
     assert order[0] == "2.jpg"
+
+
+def test_a_rare_gun_picture_whose_title_names_it_is_placed_even_when_clip_does_not_know_the_gun():
+    from wrf import config as cfg, sorter
+    from wrf.models import Candidate, ImageRecord, Scores
+
+    def rec(n, title, gun):
+        c = Candidate(f"https://a.example/{n}.jpg", "https://a.example/p", "a.example", 900, 600, "t", title=title)
+        return ImageRecord(c, width=900, height=600, scores=Scores(right_gun=gun, angle={"side": 0.8}))
+
+    keys = {"fort 12", "форт 12"}
+    named = lambda r: rivals.names_ours(rivals.candidate_text(r.candidate), keys)  # noqa: E731
+    items = [rec(1, "Пистолет Форт-12Р", 0.003), rec(2, "Some other pistol", 0.05), rec(3, "Some other pistol", 0.99)]
+    placed = {r.candidate.image_url[-5:] for sec in sorter.sort_records(items, cfg.SiteList(sites=[]), name_evidence=named).values() for r in sec}
+    assert placed == {"1.jpg", "3.jpg"}  # named: placed; unnamed and weak: not; unnamed and near certain: placed
+    placed = {r.candidate.image_url[-5:] for sec in sorter.sort_records(items, cfg.SiteList(sites=[])).values() for r in sec}
+    assert placed == {"3.jpg"}  # a well known gun (no evidence rule): the normal bar
+
+
+def _rec(n, title, gun=0.0, emb=None, **scores):
+    from wrf.models import Candidate, ImageRecord, Scores
+
+    c = Candidate(f"https://a.example/{n}.jpg", "https://a.example/p", "a.example", 900, 600, "t", title=title)
+    r = ImageRecord(c, width=900, height=600, scores=Scores(right_gun=gun, angle={"side": 0.8}, **scores))
+    r.embedding = emb
+    return r
+
+
+def test_title_named_pictures_skip_only_the_right_gun_score_not_the_other_filters():
+    from wrf import config as cfg, sorter, stages
+    from wrf.report import RunReport
+
+    keys = {"fort 12", "форт 12"}
+    named = lambda r: rivals.names_ours(rivals.candidate_text(r.candidate), keys)  # noqa: E731
+    good = _rec(1, "Пистолет Форт-12Р", 0.003)
+    not_gun = _rec(2, "Форт-12 котел", 0.003, unrelated=0.99)  # the gate: not about firearms
+    unsafe = _rec(3, "Форт-12 фото", 0.003, unsafe=0.99)  # safety
+    collage = _rec(4, "Форт-12 обзор", 0.003, collage=0.99)  # collage / infographic
+    game = _rec(5, "Форт-12 в игре", 0.003, game=0.99)  # render / game look
+    fake = _rec(6, "Форт-12 страйкбол", 0.003, fake=0.99)  # airsoft / replica look
+    report = RunReport(gun="Fort-12", out_dir=__import__("pathlib").Path("."))
+    kept = stages.image_filters([good, not_gun, unsafe, collage, game, fake], report, frozenset(), "pistol", "Fort-12")
+    assert [r.candidate.title for r in kept] == ["Пистолет Форт-12Р"]  # every other filter still ran before the sorter's relaxed right-gun rule
+    board = sorter.sort_records(kept, cfg.SiteList(sites=[]), name_evidence=named)
+    assert sum(len(v) for v in board.values()) == 1
+
+
+def test_unnamed_pictures_that_look_like_the_named_ones_are_added_for_a_rare_gun():
+    import numpy as np
+
+    from wrf import reference_match
+
+    rng = np.random.default_rng(1)
+    base = rng.normal(size=64)
+
+    def unit(v):
+        return (v / np.linalg.norm(v)).astype(np.float32)
+
+    near = lambda: unit(base + rng.normal(scale=0.05, size=64))  # noqa: E731
+    keys = {"fort 12"}
+    named = lambda r: rivals.names_ours(rivals.candidate_text(r.candidate), keys)  # noqa: E731
+    refs = [_rec(i, "Fort 12 pistol", emb=near()) for i in range(6)]
+    similar = [_rec(10, "Травмат 9 мм", emb=near()), _rec(11, "Пистолет ТТ", emb=near())]
+    other = [_rec(20, "Some revolver", emb=unit(rng.normal(size=64))), _rec(21, "No embedding", emb=None)]
+    found, n_refs = reference_match.find_similar(refs + similar + other, named)
+    assert n_refs == 6 and {r.candidate.title for r, _ in found} == {"Травмат 9 мм", "Пистолет ТТ"}
+    extended = reference_match.extend(named, refs + similar + other)
+    assert extended(similar[0]) and not extended(other[0]) and extended(refs[0])
+    assert reference_match.extend(named, refs[:3] + similar) is named  # fewer than SIMILAR_SEEDS references: nothing is added
+    assert reference_match.find_similar(refs + similar, named, limit=1)[0][0][0] in similar

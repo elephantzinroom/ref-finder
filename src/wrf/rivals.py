@@ -124,6 +124,18 @@ def _index() -> dict[str, int]:
     return idx
 
 
+# The civilian (modern) AR-15 is not the military M16 / M4 family: M16, M16A1 / A2 / A4, XM16E1, M4, M4A1 ... (normalised text: "m 16a1", "m 4a1").
+_M16_FAMILY = re.compile(r"(?:^| )(?:xm )?m (?:16|4)(?:a\d|e\d)?(?= |$)")
+_NOT_MODERN = {"colt", "sp1", "sp 1", "armalite", "vintage", "m16", "xm16", "m4", "a1", "a2", "sporter", "1960s", "1964", "1950s", "military"}
+
+
+def is_modern_ar15(gun: str) -> bool:
+    """The search is the civilian AR-15 ("AR-15", "ar15 rifle", "AR-15 build", "AR-15 lower"): not Colt / SP1 / ArmaLite / M16 / A1 / A2."""
+    text = normalise(gun)
+    toks = text.split()
+    return "ar 15" in text and not any(w in toks or w in text for w in _NOT_MODERN)
+
+
 def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> str | None:
     """The name of another gun if `text` (title + URL words) names one and does NOT name ours; else None."""
     table = table or origin.bundled_table()
@@ -138,6 +150,10 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> s
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
     if any(g in specific or any(o in g for o in specific if len(o) >= 4) for g in grams):
         return None  # ours is named too
+    if is_modern_ar15(gun):
+        hit = _M16_FAMILY.search(" ".join(toks))
+        if hit:
+            return hit.group(0).strip()  # the military M16 / M4 family: its own searches, not the civilian AR-15's
     idx = _index()
     own_index = next((i for i, e in enumerate(table.entries) if e is entry), -1) if entry is not None else -1
     for g in sorted(grams, key=len, reverse=True):

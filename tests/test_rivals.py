@@ -77,3 +77,25 @@ def test_an_expanded_unnamed_picture_that_clearly_looks_like_another_type_of_gun
     report = RunReport(gun="SPAS-12", out_dir=Path("."))
     out = stages.consensus([loser, part, strip, searched, named], report, "SPAS-12", keys)
     assert out == [part, strip, searched, named] and report.rival_lost == 1 and report.drop_log[0][0] == "rival"
+
+
+def test_a_modern_ar15_search_drops_titles_naming_the_m16_m4_family():
+    """B2: the civilian AR-15 is not the military M16 / M4 family; those stay searchable on their own."""
+    from wrf import rivals
+
+    for title in ["M16A2 service rifle", "US Army M4 carbine", "M4A1 with rail", "XM16E1 rifle 1964", "Colt M16 rifle", "m16a4 handguard", "M 16 pattern"]:
+        assert rivals.names_other_gun(title, "AR-15"), title
+    for title in ["AR-15 rifle", "AR-15 vs M16 comparison", "Anderson AR-15 lower receiver", "ar15 build parts", "Daniel Defense DDM4 V7"]:
+        assert rivals.names_other_gun(title, "AR-15") is None, title  # ours is named too, or no M16 / M4 family name
+    assert rivals.names_other_gun("M16A2 service rifle", "ar15")  # the spelling does not matter (A3)
+    assert rivals.names_other_gun("AR-15 rifle", "AR-15 rifle") is None
+
+
+def test_the_other_direction_and_the_vintage_ar15s_are_not_affected():
+    from wrf import rivals
+
+    for gun in ["M16", "M16A2", "M4", "M4A1", "Colt AR-15", "AR-15 SP1", "ArmaLite AR-15", "AR-15 1964 vintage", "AK-74", "Glock 17"]:
+        assert not rivals.is_modern_ar15(gun), gun
+    for gun in ["AR-15", "ar15", "AR-15 rifle", "AR 15 build", "AR-15 lower"]:
+        assert rivals.is_modern_ar15(gun), gun
+    assert rivals.names_other_gun("M4 carbine", "M16") != "m 4"  # an M16 search is not touched by the AR-15 rule

@@ -70,6 +70,7 @@ OWN_TYPE_MAX = 0.1  # ... while the searched gun's own type stays below this
 OTHER_TYPE_STRICT = 0.99  # shotgun vs rifle / SMG (long guns that fool a small CLIP model): probability of the other type ...
 OWN_TYPE_STRICT = 0.01  # ... and the most the searched type may have
 UNRELATED_MIN = 0.7  # unrelated-object probability (relevance.py) above which a picture is dropped, whatever its text says (loose; calibrated 2026-10-22)
+ACCESSORY_SURE = 0.9  # accessory probability above which CLIP's word wins even when it also sees a gun (a bayonet lying across a rifle) 
 ACCESSORY_MIN = 0.8  # accessory-on-its-own probability (accessories.py) above which a picture is an accessory
 DRAWING_MIN = 0.8  # drawing / scanned-page probability above which a picture goes to Diagrams, whatever else it looks like
 CONDITION_MIN = 0.5  # wear-condition probability (condition search only, wear_clip.py) that puts a picture in the wear section

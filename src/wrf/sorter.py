@@ -10,7 +10,7 @@ from __future__ import annotations
 from wrf import config
 from wrf.config import SiteList
 from wrf.models import ImageRecord, Placement, Scores
-from wrf import credits
+from wrf import accessories, credits
 from wrf.sites import candidate_is_mainstream, domain_score
 
 SECTIONS = ("side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams", "accessories")  # fixed board order; accessories only with the filter off
@@ -69,8 +69,8 @@ def decide(s: Scores, asked: tuple[str, ...] = ()) -> tuple[str, str]:
     """(section, the rule that decided it, in words with the numbers): the debug report prints the rule."""
     if s.drawing >= config.DRAWING_MIN:
         return "diagrams", f"drawing {s.drawing:.2f} >= {config.DRAWING_MIN}"  # drawings and scanned book pages: never wear, never a close-up
-    if s.accessory >= config.ACCESSORY_MIN:
-        return "accessories", f"accessory {s.accessory:.2f} >= {config.ACCESSORY_MIN}"  # only reaches the board when the accessories filter is off
+    if s.accessory >= config.ACCESSORY_MIN and not accessories.whole_gun(s):
+        return "accessories", f"accessory {s.accessory:.2f} >= {config.ACCESSORY_MIN} and no whole gun (right gun {s.right_gun:.2f})"  # only reaches the board when the accessories filter is off
     if asked and condition_label(s, asked) != "other":
         return "wear", f"asked condition {condition_label(s, asked)}"
     if s.disassembled >= config.DISASSEMBLED_MIN:

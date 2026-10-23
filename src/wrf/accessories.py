@@ -42,9 +42,19 @@ def _text(cand: Candidate) -> str:
     return " ".join([cand.title or "", unquote(cand.image_url or ""), unquote(cand.page_url or "")]).casefold()
 
 
+# "... rifle with sling", "mit Bajonett", "avec baïonnette", "con funda", "с ремнём": an accessory that is only attached to a gun is not the subject
+_WITH = re.compile(r"(?<![^\W_])(?:with|w/|and|plus|incl|including|mit|und|avec|et|con|y|com|с|со)[\s/.]+(?:(?:a|an|the|der|die|das|le|la|el)\s+)?(?:[^\W_]+[\s\-]+){0,2}[^\W_]+", re.IGNORECASE)
+
+
 def text_hit(cand: Candidate) -> bool:
-    text = _text(cand)
+    text = _WITH.sub(" ", _text(cand))
     return any(p.search(text) for p in _patterns())
+
+
+def whole_gun(s) -> bool:
+    """CLIP sees a gun (the searched one) in the picture and is not very sure that an accessory is the subject: a complete gun with a sling,
+    bayonet or light attached is a normal view picture, not an accessory."""
+    return s.right_gun >= config.RIGHT_GUN_MIN and s.accessory < config.ACCESSORY_SURE
 
 
 @lru_cache(maxsize=1)
@@ -79,14 +89,14 @@ def apply_text(records: list[ImageRecord]) -> int:
     n = 0
     for rec in records:
         s = rec.scores
-        if TEXT_FLOOR <= s.accessory < config.ACCESSORY_MIN and text_hit(rec.candidate):
+        if TEXT_FLOOR <= s.accessory < config.ACCESSORY_MIN and not whole_gun(s) and text_hit(rec.candidate):
             s.accessory = config.ACCESSORY_MIN
             n += 1
     return n
 
 
 def is_accessory(rec: ImageRecord) -> bool:
-    return rec.scores.accessory >= config.ACCESSORY_MIN
+    return rec.scores.accessory >= config.ACCESSORY_MIN and not whole_gun(rec.scores)
 
 
 def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
@@ -94,6 +104,6 @@ def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageReco
     apply_text(records)
     for r in records:
         if rifle_grenade(r.candidate):
-            r.scores.accessory = max(r.scores.accessory, config.ACCESSORY_MIN)
+            r.scores.accessory = max(r.scores.accessory, config.ACCESSORY_SURE)  # sure: a rifle grenade is shown with its gun
     keep = [r for r in records if not is_accessory(r)]
     return keep, [r for r in records if is_accessory(r)]

@@ -8,8 +8,8 @@ from wrf.report import RunReport
 from pathlib import Path
 
 
-def rec(title="", accessory=0.0, drawing=0.0, dis=0.0, worn=0.0, closeup=0.0, name="x", side=0.9):
-    sc = Scores(right_gun=0.9, angle={"side": side, "front": 0.0, "rear": 0.0, "top": 0.0, "three_quarter": 0.0}, accessory=accessory, drawing=drawing,
+def rec(title="", accessory=0.0, drawing=0.0, dis=0.0, worn=0.0, closeup=0.0, name="x", side=0.9, gun=0.9):
+    sc = Scores(right_gun=gun, angle={"side": side, "front": 0.0, "rear": 0.0, "top": 0.0, "three_quarter": 0.0}, accessory=accessory, drawing=drawing,
                 disassembled=dis, worn=worn, closeup=closeup)
     r = ImageRecord(candidate=Candidate(f"https://a.example/{name}.jpg", "https://a.example/p", "a.example", 2000, 1500, "builtin:yandex", title=title), path=None)
     r.width, r.height, r.scores = 2000, 1500, sc
@@ -29,7 +29,7 @@ def test_magazines_and_gun_words_are_not_accessory_words(title):
 
 def test_a_word_only_raises_a_picture_clip_already_leans_towards():
     gun_with_bayonet = rec("Stgw 57 with bayonet fixed", accessory=0.05)
-    leaning = rec("Bajonett", accessory=0.5)
+    leaning = rec("Bajonett", accessory=0.5, gun=0.1)
     assert accessories.apply_text([gun_with_bayonet, leaning]) == 1
     assert gun_with_bayonet.scores.accessory == 0.05 and leaning.scores.accessory == config.ACCESSORY_MIN  # a whole rifle "with bayonet" stays a rifle
 
@@ -90,3 +90,38 @@ def test_the_accessories_section_has_its_own_folder_and_board_label():
     from wrf import pur
 
     assert "accessories" in sorter.SECTIONS and "Accessories" in pur.SECTION_LABELS["accessories"]
+
+
+def test_a_complete_gun_with_a_sling_or_bayonet_is_not_an_accessory():
+    """A4: the AR-15 run put 'Colt AR-15A2 HBAR Sporter Semi-Automatic Rifle with Sling' (accessory 0.60, right gun 0.46) in Accessories."""
+    from wrf import accessories as acc
+
+    def rec(title, accessory, gun):
+        c = Candidate("https://x.example/a.jpg", "https://x.example/p", "x.example", None, None, "t", title=title)
+        return ImageRecord(c, path=Path("a.jpg"), scores=Scores(accessory=accessory, right_gun=gun))
+
+    whole = [rec("Colt AR-15A2 HBAR Sporter Semi-Automatic Rifle with Sling", 0.60, 0.46), rec("How To Disassemble An AR-15", 0.82, 0.46),
+             rec("M16A1 rifle mit Bajonett", 0.55, 0.60), rec("AR-15 with sling and light", 0.7, 0.4), rec("AK 74 avec baïonnette", 0.65, 0.5)]
+    keep, gone = acc.split(whole)
+    assert gone == [] and len(keep) == 5
+    alone = [rec("M9 bayonet and scabbard", 0.7, 0.1), rec("Leather sling for AR-15", 0.55, 0.15), rec("Rifle sling", 0.85, 0.05), rec("Bayonet across an M16", 0.95, 0.4)]
+    keep, gone = acc.split(alone)
+    assert len(gone) == 4 and keep == []  # the accessory is the subject (low gun score, or CLIP very sure)
+
+
+def test_with_phrases_do_not_make_a_title_an_accessory_hit():
+    from wrf import accessories as acc
+
+    def hit(title):
+        return acc.text_hit(Candidate("u", "p", "d", None, None, "t", title=title))
+
+    assert hit("US M4 bayonet") and hit("Leather holster for Glock 17") and hit("Rifle sling, 2-point")
+    assert not hit("AR-15 rifle with sling") and not hit("Gewehr mit Riemen") and not hit("Fusil avec bretelle") and not hit("rifle w/ bayonet")
+
+
+def test_the_sorter_also_keeps_a_complete_gun_out_of_the_accessories_section():
+    gun_with_sling = Scores(right_gun=0.46, accessory=0.82, oblique=0.9)
+    assert sorter.assign_section(gun_with_sling) == "angles"
+    assert sorter.assign_section(Scores(right_gun=0.1, accessory=0.82)) == "accessories"
+    assert sorter.assign_section(Scores(right_gun=0.9, accessory=0.95)) == "accessories"  # CLIP very sure: the accessory wins
+    assert "no whole gun" in sorter.decide(Scores(right_gun=0.1, accessory=0.82))[1]

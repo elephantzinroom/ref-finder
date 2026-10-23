@@ -285,7 +285,11 @@ def _run(
     if expand_pages:  # priority photographers' Commons files: read the credit on the file page
         report.priority_credits = credits.mark(scored, fetch_pages)
     evidence = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer) else None  # a gun the web has few NAMED pictures of: only named pictures
-    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence)
+    bonus = None
+    if where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
+        vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
+        bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
+    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus)
     if expand_pages and not stop():
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
@@ -293,7 +297,7 @@ def _run(
             effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
         scored = stages.consensus(scored, report, gun, gun_keys)
-        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence)
+        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus)
     lap("expansion")
     return pipeline_end.finish(
         report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,

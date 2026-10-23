@@ -159,6 +159,107 @@
   "Q4107336": {
    "pick": "Vepr, the Molot (Russia) AK-based rifle and shotgun",
    "run_as": "Molot Vepr"
+  },
+  "Q2497614": {
+   "names": [
+    "Fort-12 pistol",
+    "Fort 12"
+   ]
+  },
+  "Q12166022": {
+   "names": [
+    "Fort-14 Berkut",
+    "Fort 14"
+   ]
+  },
+  "Q5470672": {
+   "names": [
+    "Fort 17"
+   ]
+  },
+  "Q16689239": {
+   "names": [
+    "Збройар Z-008"
+   ]
+  },
+  "Q20077112": {
+   "names": [
+    "Збройар Z-10",
+    "Z10"
+   ]
+  },
+  "Q28707978": {
+   "names": [
+    "Малюк",
+    "Malyuk bullpup",
+    "IPI Malyuk",
+    "Малюк штурмова гвинтівка",
+    "Interproinvest Malyuk"
+   ],
+   "m": "Interproinvest (IPI)"
+  },
+  "Q20077332": {
+   "names": [
+    "КМ-7.62",
+    "KM 7.62",
+    "Mayak KM-7.62"
+   ],
+   "m": "Mayak plant"
+  },
+  "Q486020": {
+   "names": [
+    "K2",
+    "K2C1",
+    "K2C",
+    "K2 rifle",
+    "K-2 Daewoo",
+    "S&T Motiv K2",
+    "SNT Motiv K2",
+    "Daewoo K2 assault rifle"
+   ],
+   "family": "k2",
+   "pick": "Daewoo K2, the South Korean 5.56 mm rifle (default)",
+   "run_as": "Daewoo K2",
+   "preferred": true
+  },
+  "Q97163066": {
+   "label": "K-2 (Garni-Ler)",
+   "family": "k2",
+   "pick": "K-2, the Armenian rifle (Garni-Ler)",
+   "run_as": "Garni-Ler K-2 rifle",
+   "names": [
+    "Garni-Ler K-2 rifle",
+    "Garni-Ler K-2",
+    "Armenian K-2 rifle"
+   ]
+  },
+  "Q483003": {
+   "names": [
+    "K1A",
+    "K1A1",
+    "Daewoo K1A",
+    "S&T Motiv K1A"
+   ],
+   "family": "k1",
+   "pick": "Daewoo K1 / K1A, the South Korean 5.56 mm carbine (default)",
+   "run_as": "Daewoo K1",
+   "preferred": true
+  },
+  "Q105700854": {
+   "label": "EMER K1 (Myanmar)",
+   "family": "k1",
+   "pick": "EMER K1, the Myanmar rifle",
+   "run_as": "EMER K1 Myanmar rifle"
+  },
+  "Q4546948": {
+   "family": "k14",
+   "pick": "10 cm K 14, the German WWI field gun",
+   "run_as": "10 cm Kanone 14"
+  },
+  "Q1121634": {
+   "family": "k1",
+   "pick": "Kucher Model K1, the Hungarian rifle",
+   "run_as": "Kucher Model K1"
   }
  },
  "entries": [
@@ -1003,6 +1104,216 @@
    "family": "type56",
    "pick": "Type 56 carbine, the Chinese SKS",
    "run_as": "Type 56 SKS carbine"
+  },
+  {
+   "q": "X060",
+   "n": [
+    "Fort-221",
+    "Fort 221",
+    "Fort-221S",
+    "Форт-221"
+   ],
+   "c": [
+    "UA"
+   ],
+   "mc": [
+    "UA"
+   ],
+   "m": "RPC Fort (IWI Tavor under licence)",
+   "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog)"
+  },
+  {
+   "q": "X061",
+   "n": [
+    "Fort-224",
+    "Fort 224",
+    "Форт-224"
+   ],
+   "c": [
+    "UA"
+   ],
+   "mc": [
+    "UA"
+   ],
+   "m": "RPC Fort (IWI Tavor under licence)",
+   "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog)"
+  },
+  {
+   "q": "X062",
+   "n": [
+    "Fort-227",
+    "Fort 227",
+    "Форт-227"
+   ],
+   "c": [
+    "UA"
+   ],
+   "mc": [
+    "UA"
+   ],
+   "m": "RPC Fort (IWI Galil ACE under licence)",
+   "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog)"
+  },
+  {
+   "q": "X063",
+   "n": [
+    "Fort-228",
+    "Fort 228",
+    "Fort-228M",
+    "Форт-228"
+   ],
+   "c": [
+    "UA"
+   ],
+   "mc": [
+    "UA"
+   ],
+   "m": "RPC Fort (IWI Galil ACE under licence)",
+   "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog)"
+  },
+  {
+   "q": "X064",
+   "n": [
+    "Zbroyar Z-15",
+    "Z-15",
+    "Z15",
+    "Z-15 carbine",
+    "Збройар Z-15"
+   ],
+   "c": [
+    "UA"
+   ],
+   "mc": [
+    "UA"
+   ],
+   "m": "Zbroyar",
+   "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog)"
+  },
+  {
+   "q": "X065",
+   "n": [
+    "UAR-15",
+    "UAR15",
+    "UAR 15",
+    "Zbroyar UAR-15",
+    "УАР-15"
+   ],
+   "c": [
+    "UA"
+   ],
+   "mc": [
+    "UA"
+   ],
+   "m": "Zbroyar",
+   "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog)"
+  },
+  {
+   "q": "X066",
+   "n": [
+    "Daewoo K2C1",
+    "K2C1",
+    "K2C",
+    "K2C2",
+    "K2 carbine"
+   ],
+   "c": [
+    "KR"
+   ],
+   "mc": [
+    "KR"
+   ],
+   "m": "S&T Motiv",
+   "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog) (Wikipedia: K2C1 is the K2 with a quad-rail shroud)"
+  },
+  {
+   "q": "X067",
+   "n": [
+    "S&T Motiv K14",
+    "K14",
+    "K-14",
+    "SNT Motiv K14",
+    "K14 sniper rifle",
+    "Daewoo K14"
+   ],
+   "c": [
+    "KR"
+   ],
+   "mc": [
+    "KR"
+   ],
+   "m": "S&T Motiv",
+   "family": "k14",
+   "pick": "S&T Motiv K14, the Korean .308 sniper rifle (default)",
+   "run_as": "S&T Motiv K14",
+   "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog)",
+   "preferred": true
+  },
+  {
+   "q": "X068",
+   "n": [
+    "Glock 43X",
+    "G43X",
+    "Glock 43X MOS",
+    "Glock 43 X"
+   ],
+   "c": [
+    "AT"
+   ],
+   "mc": [
+    "AT"
+   ],
+   "m": "Glock Ges.m.b.H.",
+   "common": true,
+   "v": "Wikidata has no item (search 2026-10-23); known model, maker country from makers.json"
+  },
+  {
+   "q": "X069",
+   "n": [
+    "Glock 48",
+    "G48",
+    "Glock 48 MOS"
+   ],
+   "c": [
+    "AT"
+   ],
+   "mc": [
+    "AT"
+   ],
+   "m": "Glock Ges.m.b.H.",
+   "common": true,
+   "v": "Wikidata has no item (search 2026-10-23); known model, maker country from makers.json"
+  },
+  {
+   "q": "X070",
+   "n": [
+    "Glock 19X",
+    "G19X"
+   ],
+   "c": [
+    "AT"
+   ],
+   "mc": [
+    "AT"
+   ],
+   "m": "Glock Ges.m.b.H.",
+   "common": true,
+   "v": "known model; maker country from makers.json"
+  },
+  {
+   "q": "X071",
+   "n": [
+    "Glock 47",
+    "G47"
+   ],
+   "c": [
+    "AT"
+   ],
+   "mc": [
+    "AT"
+   ],
+   "m": "Glock Ges.m.b.H.",
+   "common": true,
+   "v": "known model; maker country from makers.json"
   }
  ]
 }

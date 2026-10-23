@@ -20,10 +20,18 @@ WRONG = {
     "Mossberg 590A1": ("mossberg 590", {"US"}), "AK-74M": ("ak 74m", {"SU", "RU"}), "AKS-74UB": ("aks 74ub", {"SU", "RU"}), "PPSh-41": ("ppsh 41", {"SU"}),
     "Saiga-9": ("saiga 9", {"RU"}),
 }
+# B6 / B7: Ukrainian guns (own bloc), Korean short names, Glock models the table lacked
+UKRAINE_KOREA = {
+    "Fort-12": ("fort 12", {"UA"}), "Fort-14": ("fort 14", {"UA"}), "Fort-221": ("fort 221", {"UA"}), "Fort-224": ("fort 224", {"UA"}), "Fort-227": ("fort 227", {"UA"}),
+    "Fort-228": ("fort 228", {"UA"}), "Z-15": ("z 15", {"UA"}), "Z-008": ("z 008", {"UA"}), "UAR-15": ("uar 15", {"UA"}), "Malyuk": ("malyuk", {"UA"}),
+    "Малюк": ("malyuk", {"UA"}), "KM-7.62": ("km 7 62", {"UA"}),
+    "K1": ("k 1", {"KR"}), "K1A": ("k 1", {"KR"}), "K5": ("k 5", {"KR"}), "K7": ("k 7", {"KR"}), "K14": ("k 14", {"KR"}), "K2": ("k 2", {"KR"}), "K2C1": ("k 2c", {"KR"}),
+    "Glock 43X": ("glock 43x", {"AT"}), "Glock 48": ("glock 48", {"AT"}),
+}
 AMBIGUOUS = {"SA-58": {"US", "CS", "CZ"}, "MP-43": {"RU", "DE", "IT"}, "MP-18": {"RU", "DE"}, "PMM": {"RU", "SU", "PL"}}
 
 
-@pytest.mark.parametrize("typed,expect", list(NOT_FOUND.items()) + list(WRONG.items()))
+@pytest.mark.parametrize("typed,expect", list(NOT_FOUND.items()) + list(WRONG.items()) + list(UKRAINE_KOREA.items()))
 def test_every_gun_of_the_checklist_is_found_and_right(typed, expect):
     words, countries = expect
     table = origin.bundled_table()

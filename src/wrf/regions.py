@@ -321,6 +321,7 @@ ENGINE_ROTATION = {
     "eastern": (YANDEX, YANDEX, GOOGLE, None),
     "western": (GOOGLE, GOOGLE, YANDEX, None),
     "both": (YANDEX, GOOGLE, None),
+    "ukrainian": (GOOGLE, YANDEX, GOOGLE, None),  # the Ukrainian web is mostly on Google; Yandex still has the Russian-language one
 }
 
 

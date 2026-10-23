@@ -180,6 +180,7 @@ def sort_records(
     learned: dict[str, float] | None = None,
     asked: tuple[str, ...] = (),
     left_hand: bool = False,  # the search itself asked for a left-hand model
+    name_bonus=None,  # callable(record) -> extra rank score: pictures that name the exact variant (SR-3M) above ones that only name the base gun
     name_evidence=None,  # unknown gun name: callable(record) -> does its text name the gun? Pictures without it need a high gun score (config.RIGHT_GUN_UNKNOWN)
 ) -> dict[str, list[ImageRecord]]:
     """Drop wrong-gun images, assign sections, rank, and set `placement` on every kept record.
@@ -202,7 +203,7 @@ def sort_records(
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
         prio = credits.is_priority(rec.candidate)  # a priority photographer is never ranked down as mainstream
         main = candidate_is_mainstream(rec.candidate, sites) and not prio
-        score = rank_score(rec.scores, section, site, size) + (credits.BONUS if prio else 0.0)
+        score = rank_score(rec.scores, section, site, size) + (credits.BONUS if prio else 0.0) + (name_bonus(rec) if name_bonus else 0.0)
         if asked and section == "wear":  # best match to the asked condition first; surplus / used-gun auctions rank up
             from wrf import condition
 

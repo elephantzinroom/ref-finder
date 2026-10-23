@@ -27,6 +27,7 @@ LANGS = ("ru", "cs", "de", "pl", "zh", "uk", "sr", "hr", "bg", "hu", "ro", "fi",
          "tr", "he", "ja", "ko", "ka", "hy", "az", "sr-cyrl")  # languages of the local gun names in origins.json
 MAX_NGRAM = 6  # longest run of query words tried against the table
 FUZZY_MIN = 0.88  # similarity needed for an approximate name match
+_UKRAINIAN = re.compile(r"[іїєґІЇЄҐ]")  # letters only Ukrainian has (Russian: и ы э ё)
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")
 _TOKEN = re.compile(r"[^\W_]+", re.UNICODE)
 _LETTER_DIGIT = re.compile(r"(?<=[^\W\d_])(?=\d)", re.UNICODE)  # between a letter and a following digit
@@ -44,6 +45,7 @@ class Origin:
     source: str = "default"  # table | alias | maker | cyrillic | default
     wikidata_id: str | None = None
     variants: list[str] = field(default_factory=list)  # other names of the same gun (variants, spellings)
+    variant: str = ""  # letters the typed name adds to the matched gun's name (SR-3M: "M"); kept in the local names and the queries
     corrected: str = ""  # the typed name with a typo repaired ("kolibro model 2" -> "kolibri model 2"); "" when nothing was repaired
 
 
@@ -60,6 +62,10 @@ def sr_latin(text: str) -> str:
         lat = _SR.get(ch.lower())
         out.append((lat.capitalize() if ch.isupper() else lat) if lat else ch)
     return "".join(out)
+
+
+def has_ukrainian(text: str) -> bool:
+    return bool(_UKRAINIAN.search(text))
 
 
 def has_cyrillic(text: str) -> bool:
@@ -83,7 +89,7 @@ def bloc_for_country(code: str | None, regions: dict) -> str:
     """origin_to_bloc from regions.toml; anything not listed is western."""
     mapping = regions.get("origin_to_bloc", {})
     if code:
-        for bloc in ("eastern", "both"):
+        for bloc in ("ukrainian", "eastern", "both"):
             if code.upper() in mapping.get(bloc, []):
                 return bloc
     return "western"
@@ -153,7 +159,7 @@ class Table:
         # the entry whose OWN label is exactly the typed name wins (Glock 36 for "Glock 36"); then the one whose label ends with it, only the maker
         # in front ("Heckler & Koch G36" for "G36"): letter-digit joins make "g36" an alias of several guns, the typed name decides
         exact = 2 if gram and label == gram else 1 if gram and label.endswith(" " + gram) else 0
-        return (exact, -rank, round(close, 3), 1 if entry.get("c") else 0, len(names))
+        return (exact, -rank, 1 if entry.get("preferred") else 0, round(close, 3), 1 if entry.get("c") else 0, len(names))  # "preferred": the better-known gun of an ambiguous short name (Daewoo K2)
 
     def find(self, query: str) -> dict | None:
         return self.find_corrected(query)[0]
@@ -184,6 +190,8 @@ class Table:
                 rest = origin_rules.leftover(tokens, gram)
                 if origin_rules.is_generic_gram(gram) and origin_rules.distinctive(rest):
                     continue  # "model 2" explains nothing about "kolibro": not a match
+                if origin_rules.maker_only_gram(self, gram, rest):
+                    continue  # "glock 44x": the maker alone must not borrow the names of Glock 18C; the maker route takes it
                 key = " ".join(gram)
                 hits += [(i, r, key) for i, r in self.by_name.get(key, []) + self.by_suffix.get(key, [])
                          if origin_rules.maker_ok(self, self.entries[i], rest)]
@@ -205,7 +213,7 @@ class Table:
         pool: set[int] = set()
         for tok in tokens:
             pool |= self.by_token.get(tok, set())
-        pool = {i for i in pool if origin_rules.maker_ok(self, self.entries[i], tokens)}
+        pool = {i for i in pool if origin_rules.maker_ok(self, self.entries[i], tokens) and origin_rules.digits_explained(tokens, self.entries[i])}
         if not pool:
             return None
         q = " ".join(tokens)
@@ -268,6 +276,9 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
     if entry is not None and (entry.get("c") or entry.get("mc")):
         got = _from_entry(corrected or query, entry, regions)
         got.query, got.corrected = query, corrected
+        got.variant = origin_rules.variant_suffix(normalise(corrected or query).split(), entry)
+        if got.variant:
+            got.labels = {lang: origin_rules.with_variant(text, got.variant, lang) for lang, text in got.labels.items()}
         return got
     alias = from_alias(query, regions)
     if alias:
@@ -278,6 +289,8 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
     if found:
         maker, _model = found
         return Origin(query, bloc_for_country(maker.country, regions), maker.country, maker.name, {}, "maker", None, [], corrected)
+    if has_ukrainian(query):  # і ї є ґ: Ukrainian, not Russian (B6)
+        return Origin(query, bloc_for_country("UA", regions), "UA", None, {}, "cyrillic-uk")
     if has_cyrillic(query):
         return Origin(query, "eastern", None, None, {}, "cyrillic")
     return Origin(query, "both", None, None, {}, "default")

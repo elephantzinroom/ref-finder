@@ -94,6 +94,11 @@ def maker_words(table) -> set[str]:
     return table._maker_words
 
 
+def maker_only_gram(table, gram: list[str], rest: list[str]) -> bool:
+    """The matched words are just a maker (glock, colt) and the rest of the query holds a model number: the model is unknown, so no model is matched."""
+    return all(t in maker_words(table) for t in gram) and any(any(c.isdigit() for c in t) for t in rest)
+
+
 def maker_ok(table, entry: dict, rest: list[str]) -> bool:
     """A maker named in the unexplained part of the query must appear in the entry (its names or maker field)."""
     from wrf.origin import normalise
@@ -112,3 +117,67 @@ def prefix_match(table, tokens: list[str]) -> dict | None:
     if found and len(found) == 1 and len(tokens) >= 2:
         return table.entries[next(iter(found))]
     return None
+
+
+# -- variants (B7): SR-3M is a variant of SR-3, AK-74M of AK-74, MP7A1 of MP7 ------------------------------------------------
+
+_LATIN_TO_CYRILLIC = dict(zip("ABCEHKMOPTXY", "АВСЕНКМОРТХУ"))  # letters that look the same: the suffix of СР-3М, АК-74М, ВСС
+CYRILLIC_LANGS = {"ru", "uk", "bg", "sr-cyrl", "sr"}
+LATIN_LANGS = {"cs", "de", "pl", "hu", "ro", "fi", "sv", "it", "fr", "es", "pt", "tr", "hr", "az"}
+
+
+def variant_suffix(typed: list[str], entry: dict) -> str:
+    """The letters / digits the typed name adds to one of the entry's names ("sr 3m" vs "sr 3" -> "M"); "" when it is the entry's own name."""
+    from wrf.origin import normalise
+
+    joined = "".join(typed)
+    names = [n for n in entry.get("n", [])[:14] if "".join(normalise(n).split())]
+    if not names or "".join(normalise(names[0]).split()) == joined:
+        return ""  # the typed name IS the gun's own label
+    best = ""
+    for name in names:
+        key = "".join(normalise(name).split())
+        rest = joined[len(key):]
+        # the typed name continues a name that ends in a digit with a letter (SR-3 + M, MP7 + A1); "74" + "4x" would only continue a number
+        if (len(key) >= 3 and key[-1].isdigit() and joined.startswith(key) and 1 <= len(rest) <= 3 and rest[0].isalpha() and rest.isalnum() and len(key) > len(best)):
+            best = key
+    return joined[len(best):].upper() if best else ""
+
+
+def with_variant(label: str, suffix: str, lang: str) -> str:
+    """The local label with the variant: "АК-74" + "M" -> "АК-74М" (a Cyrillic look-alike letter in Cyrillic languages), "MP7" + "A1" -> "MP7A1"."""
+    import re
+
+    if not suffix or lang not in CYRILLIC_LANGS | LATIN_LANGS | {"en"}:
+        return label
+    sfx = "".join(_LATIN_TO_CYRILLIC.get(c, c) for c in suffix) if lang in CYRILLIC_LANGS and re.search(r"[Ѐ-ӿ]", label) else suffix
+    if label.upper().replace(" ", "").endswith(sfx.upper()) or re.search(r"\d+" + re.escape(sfx) + r"\b", label, re.IGNORECASE):
+        return label  # already there
+    m = re.search(r"\d+", label)
+    if m:
+        return label[:m.end()] + sfx + label[m.end():]
+    words = label.split(" ")
+    words[0] += sfx
+    return " ".join(words)
+
+
+def digits_explained(tokens: list[str], entry: dict) -> bool:
+    """Every token with a digit in the query is, or is a letter-variant of, a token of one of the entry's names ("43x" ~ "43"). "99" is not "92", "43x" is not "18c": a maker match, not a model match."""
+    from wrf.origin import normalise
+
+    have = {t for n in entry.get("n", [])[:14] for t in normalise(n).split()}
+
+    def same(t: str, u: str) -> bool:
+        if t == u:
+            return True
+        short, long_ = sorted((t, u), key=len)
+        return short.isdigit() and long_.startswith(short) and long_[len(short):][:1].isalpha()  # a letter continues the number (3 -> 3m, 590 -> 590a1); a digit would be another number
+
+    for k, t in enumerate(tokens):
+        if not any(c.isdigit() for c in t):
+            continue
+        if k and t.isdigit() and len(t) <= 2 and tokens[k - 1][-1:].isalpha() and any(c.isdigit() for c in tokens[k - 1]):
+            continue  # "590a 1": the 1 belongs to the variant A1 (normalise splits letter and digit)
+        if not any(same(t, u) for u in have):
+            return False
+    return True

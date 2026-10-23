@@ -330,3 +330,23 @@ def test_variant_queries_are_planned_when_there_is_room():
     assert texts(12) == ["Sa vz. 58"]  # a normal run: one variant
     assert texts(20) == ["Sa vz. 58", "vz. 58 P"]  # a bigger search: two
     assert texts(6) == []  # no room
+
+
+JOINED_PAIRS = [("ar15", "AR-15"), ("AR15", "ar 15"), ("ak74", "AK-74"), ("ak74m", "AK-74M"), ("mp5", "MP-5"), ("g36", "G-36"), ("m16", "M-16"),
+                ("glock17", "Glock 17"), ("sks45", "SKS-45"), ("fn57", "FN 57"), ("pm63", "PM-63"), ("ak47", "AK 47")]
+
+
+def test_letter_digit_joins_are_the_same_name_everywhere_in_the_lookup():
+    table = origin.bundled_table()
+    for joined, spaced in JOINED_PAIRS:
+        assert origin.normalise(joined) == origin.normalise(spaced), (joined, spaced)
+        a, b = table.find(joined), table.find(spaced)
+        assert (a or {}).get("n", [None])[0] == (b or {}).get("n", [None])[0], (joined, spaced)
+        la, lb = origin.lookup(joined), origin.lookup(spaced)
+        assert (la.bloc, la.country, la.source) == (lb.bloc, lb.country, lb.source), (joined, spaced)
+
+
+def test_ar15_is_the_colt_entry_like_ar_dash_15_and_names_with_a_number_after_a_letter_stay_readable():
+    assert origin.bundled_table().find("ar15")["n"][0] == "Colt AR-15"
+    assert origin.normalise("AK-74M") == "ak 74m" and origin.normalise("7.62x39") == "7 62x 39"
+    assert origin.normalise("АК74") == origin.normalise("АК-74")  # Cyrillic too

@@ -27,6 +27,7 @@ MAX_NGRAM = 6  # longest run of query words tried against the table
 FUZZY_MIN = 0.88  # similarity needed for an approximate name match
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")
 _TOKEN = re.compile(r"[^\W_]+", re.UNICODE)
+_LETTER_DIGIT = re.compile(r"(?<=[^\W\d_])(?=\d)", re.UNICODE)  # between a letter and a following digit
 GENERIC = {"gun", "guns", "rifle", "pistol", "revolver", "shotgun", "carbine", "machine", "model",
            "the", "a", "of", "and", "mk", "mark", "no", "type"}
 
@@ -63,10 +64,11 @@ def has_cyrillic(text: str) -> bool:
 
 
 def normalise(text: str) -> str:
-    """casefold, accents folded, punctuation -> single spaces: 'AK-74M' -> 'ak 74m'."""
+    """casefold, accents folded, punctuation -> single spaces, a space between letters and a following number: 'AK-74M' and 'ak74m' -> 'ak 74m'."""
     folded = unicodedata.normalize("NFKD", text.casefold())
     folded = "".join(c for c in folded if not unicodedata.combining(c))
-    return " ".join(_TOKEN.findall(folded))
+    # a letter run joined to a number is the same name with or without the separator: ar15 = ar-15 = ar 15, ak74m = ak-74m, mp5 = mp-5, g36 = g-36
+    return " ".join(_LETTER_DIGIT.sub(" ", t) for t in _TOKEN.findall(folded))
 
 
 def load_regions(path: Path | None = None) -> dict:

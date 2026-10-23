@@ -27,7 +27,13 @@ bluing_worn = "worn bluing"
 other = "other wear"
 
 [clip]
-negative = ["a clean, new gun with a perfect factory finish", "a clean polished gun, spotless and unworn"]
+# the "clean gun" side of every condition question (2026-10-23): many ordinary pictures, not only spotless ones, so a product shot, a catalogue photo or a
+# range photo does not look "oily" just because it is dark metal. Measured on the AR-15 oil run: bolt carrier product shots and white-background M16 photos
+# scored oil 0.85-0.99 against the two original prompts; with these six more only a handful of real oily pictures stay above 0.6.
+negative = ["a clean, new gun with a perfect factory finish", "a clean polished gun, spotless and unworn",
+            "a clean new rifle in a product photo on a white background", "a clean black bolt carrier group product photo",
+            "an ordinary photo of a rifle at a shooting range", "a person shooting a rifle", "a catalogue photo of a new gun part",
+            "a well kept rifle lying on a table"]
 oil = ["a close-up of oily, wet gun metal with a shiny film of oil", "a gun covered in lubricating oil", "a wet oiled bolt carrier"]
 grease = ["a gun coated in thick grease", "cosmoline preservative grease on a rifle", "greasy gun parts with a thick layer of grease"]
 carbon = ["carbon fouling on a bolt carrier", "black soot and carbon buildup on gun parts", "a bolt carrier caked with burnt powder residue"]

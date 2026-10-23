@@ -202,6 +202,7 @@ class MainWindow(StopMixin, SizeMixin, QWidget):
             self.status.setText(self.status.text() + f" Open it yourself: {report.pur_path}")
         if not self._closing:
             self._offer_failed_list(report)
+            self._offer_manuals(report)
         if self.on_finished:
             self.on_finished(report, None)
 

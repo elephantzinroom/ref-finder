@@ -19,6 +19,7 @@ def attach(app, window, gun: str, out: Path | None) -> None:
     if not open_real:
         window._open_board = lambda path: True  # do not start PureRef during a self-test
     window._ask_open_failed = lambda count: False  # the "Open the list?" question is answered No
+    window._ask_open_manuals = lambda count: False
 
     def finished(report, error: str | None) -> None:
         result = {"gun": gun, "ok": error is None, "seconds": round(time.monotonic() - started), "error": error,

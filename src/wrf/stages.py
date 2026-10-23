@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (accessories, blocklist, gun_type, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (documents_clip, accessories, blocklist, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -28,8 +28,10 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         safety.discard_files(flagged)  # never keep flagged images on disk
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
+    relevance.pair_scores(scored, gun)
+    trace.current().scores(scored)  # the debug report gets the gate scores of every picture, including the ones dropped below
     scored, unrelated_ = relevance.split(scored)  # electronics, appliances, clothing, medals ...: never on a board
-    trace.current().drop_each([(r, f"unrelated {r.scores.unrelated:.2f} >= {config.UNRELATED_MIN}") for r in unrelated_], "gate")
+    trace.current().drop_each([(r, f"unrelated {r.scores.unrelated:.2f} (mean) / {r.scores.unrelated_max:.2f} (single prompt)") for r in unrelated_], "gate")
     report.unrelated += len(unrelated_)
     _log(report, "unrelated", unrelated_)
     remember(report, [(r, "unrelated") for r in unrelated_])
@@ -58,6 +60,11 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     report.collages += len(collages)
     remember(report, [(r, "collage") for r in collages])
     scored, games_ = games.split_games(scored)
+    scored, ocr_ = ocr_games.split(scored)  # a render whose logo bar names a game or studio
+    report.game_ocr += len(ocr_)
+    _log(report, "game_ocr", ocr_)
+    remember(report, [(r, "game") for r in ocr_])
+    trace.current().drop_each([(r, f"game title read in the picture: {r.scores.game_text}") for r in ocr_], "game")
     trace.current().drop(games_, "game", "video game / render look (image)")
     report.game_image += len(games_)
     remember(report, [(r, "game") for r in games_])
@@ -155,8 +162,9 @@ def expand_pass(
 
     progress(f"expanding {len(pages)} source pages")
     pdf_urls: list[str] = list(extra_pdfs or [])  # PDFs linked from saved pages come first
+    pdf_sources: dict[str, str] = {}
     stats: dict = {}
-    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, stats=stats, **({"max_new": effort.max_new, "thread_pages": effort.thread_pages, "budget": effort.budget} if effort else {})) if pages else (0, [])
+    report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, pdf_sources=pdf_sources, stats=stats, **({"max_new": effort.max_new, "thread_pages": effort.thread_pages, "budget": effort.budget} if effort else {})) if pages else (0, [])
     detail("expansion: read pages")
     report.expand_skipped += stats.get("skipped", 0)  # pictures inside related / recommended / sidebar blocks, not collected
     cands = [c for c in blocklist.filter_candidates(fullsize.upgrade(museums.full_size(found)), bl)[0]
@@ -184,7 +192,9 @@ def expand_pass(
         progress(f"reading {min(len(pdf_urls), documents.MAX_PDFS)} PDF documents")
         pdfs = documents.download_pdfs(pdf_urls, out_dir, limit=documents.MAX_SAVED_PDFS if extra_pdfs else documents.MAX_PDFS, **polite)
         report.pdfs = len(pdfs)
-        for cand, path in documents.candidates_from(pdfs, images_dir):
+        judge = documents_clip.drawing_probability if getattr(report, "real_scorer", False) else None
+        manuals: list[documents.Manual] = []
+        for cand, path in documents.candidates_from(pdfs, images_dir, pdf_sources, manuals, judge):
             rec = ImageRecord(candidate=cand, path=path)
             (diagrams if cand.source == "pdf-diagram" else kept).append(rec)
         photos = [r for r in kept if r.candidate.source == "pdf-photo"]
@@ -192,6 +202,7 @@ def expand_pass(
         kept = [r for r in kept if r.candidate.source != "pdf-photo"] + checked
         diagrams, _ = checks.basic(diagrams, keep_blurry=True)
         report.diagram_pages = len(diagrams)
+        report.manuals += manuals
     detail("expansion: PDFs")
     report.expanded_added = len(kept)
     older = scored

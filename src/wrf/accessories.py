@@ -54,7 +54,7 @@ def text_hit(cand: Candidate) -> bool:
 def whole_gun(s) -> bool:
     """CLIP sees a gun (the searched one) in the picture and is not very sure that an accessory is the subject: a complete gun with a sling,
     bayonet or light attached is a normal view picture, not an accessory."""
-    return s.right_gun >= config.RIGHT_GUN_MIN and s.accessory < config.ACCESSORY_SURE
+    return not s.accessory_forced and s.right_gun >= config.RIGHT_GUN_MIN and s.accessory - s.right_gun < config.ACCESSORY_MARGIN
 
 
 @lru_cache(maxsize=1)
@@ -96,7 +96,7 @@ def apply_text(records: list[ImageRecord]) -> int:
 
 
 def is_accessory(rec: ImageRecord) -> bool:
-    return rec.scores.accessory >= config.ACCESSORY_MIN and not whole_gun(rec.scores)
+    return rec.scores.accessory_forced or (rec.scores.accessory >= config.ACCESSORY_MIN and not whole_gun(rec.scores))
 
 
 def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
@@ -104,6 +104,7 @@ def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageReco
     apply_text(records)
     for r in records:
         if rifle_grenade(r.candidate):
-            r.scores.accessory = max(r.scores.accessory, config.ACCESSORY_SURE)  # sure: a rifle grenade is shown with its gun
+            r.scores.accessory = max(r.scores.accessory, config.ACCESSORY_MIN)
+            r.scores.accessory_forced = True  # a rifle grenade is shown with its gun: it is the subject anyway
     keep = [r for r in records if not is_accessory(r)]
     return keep, [r for r in records if is_accessory(r)]

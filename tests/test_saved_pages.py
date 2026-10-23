@@ -90,9 +90,9 @@ def test_a_run_uses_the_saved_gallery_and_its_pdf(tmp_path):
         def search(self, query, site=None, limit=50):
             return []
 
-    pdf = tmp_path / "m.pdf"
-    Image.fromarray(np.random.default_rng(9).integers(0, 255, (20, 30, 3), dtype=np.uint8)).resize((1400, 1000)).save(pdf, "PDF")
-    pdf_bytes = pdf.read_bytes()
+    from test_documents import make_manual  # a cover, one drawing page, a blank page
+
+    pdf_bytes = make_manual(tmp_path / "m.pdf")
 
     def handler(request):
         p = request.url.path

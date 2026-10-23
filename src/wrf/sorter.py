@@ -10,7 +10,7 @@ from __future__ import annotations
 from wrf import config
 from wrf.config import SiteList
 from wrf.models import ImageRecord, Placement, Scores
-from wrf import accessories, credits
+from wrf import accessories, credits, orientation
 from wrf.sites import candidate_is_mainstream, domain_score
 
 SECTIONS = ("side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams", "accessories")  # fixed board order; accessories only with the filter off
@@ -69,8 +69,8 @@ def decide(s: Scores, asked: tuple[str, ...] = ()) -> tuple[str, str]:
     """(section, the rule that decided it, in words with the numbers): the debug report prints the rule."""
     if s.drawing >= config.DRAWING_MIN:
         return "diagrams", f"drawing {s.drawing:.2f} >= {config.DRAWING_MIN}"  # drawings and scanned book pages: never wear, never a close-up
-    if s.accessory >= config.ACCESSORY_MIN and not accessories.whole_gun(s):
-        return "accessories", f"accessory {s.accessory:.2f} >= {config.ACCESSORY_MIN} and no whole gun (right gun {s.right_gun:.2f})"  # only reaches the board when the accessories filter is off
+    if s.accessory_forced or (s.accessory >= config.ACCESSORY_MIN and not accessories.whole_gun(s)):
+        return "accessories", f"accessory {s.accessory:.2f} >= {config.ACCESSORY_MIN} and ahead of the gun score {s.right_gun:.2f} by {config.ACCESSORY_MARGIN}"  # only reaches the board when the accessories filter is off
     if asked and condition_label(s, asked) != "other":
         return "wear", f"asked condition {condition_label(s, asked)}"
     if s.disassembled >= config.DISASSEMBLED_MIN:
@@ -158,11 +158,28 @@ def select_board(
     return kept, extra
 
 
+def orient_side(entries: list, left_hand: bool) -> bool:
+    """Read the orientation of every Side picture (orientation.py). True when at least one is decided (left / right / left-hand model): only then
+    the Side section is grouped and labelled; otherwise it stays exactly as before."""
+    decided = False
+    for t in entries:
+        rec = t[4]
+        res = orientation.label_for(rec, left_hand)
+        s = rec.scores
+        s.orient, s.orient_thick, s.orient_grip, s.orient_conf, s.orient_why = res.label, res.thick, res.grip, res.confidence, res.why
+        decided = decided or res.label != "other"
+    if not decided:
+        for t in entries:
+            t[4].scores.orient = ""
+    return decided
+
+
 def sort_records(
     records: list[ImageRecord],
     sites: SiteList,
     learned: dict[str, float] | None = None,
     asked: tuple[str, ...] = (),
+    left_hand: bool = False,  # the search itself asked for a left-hand model
 ) -> dict[str, list[ImageRecord]]:
     """Drop wrong-gun images, assign sections, rank, and set `placement` on every kept record.
 
@@ -192,6 +209,7 @@ def sort_records(
             score = 0.6 * match + 0.4 * score + (0.05 if condition.is_auction(rec.candidate.domain) else 0.0)
         out[section].append((rec.scores.blurry, main, score, i, rec))
 
+    sides = orient_side(out["side"], left_hand)
     board: dict[str, list[ImageRecord]] = {}
     for name in SECTIONS:
         # sharp before blurry, other sites before the mainstream group, then best score
@@ -203,10 +221,12 @@ def sort_records(
                 return order.index(lab) if lab in order else len(order) + (0 if lab != "other" else 1)
 
             ranked = sorted(out[name], key=lambda t: (t[0], t[1], group(t[4]), -t[2], t[3]))
+        elif name == "side" and sides:  # left side first, then right side, then everything else; inside a group the usual order
+            ranked = sorted(out[name], key=lambda t: (orientation.LABELS.index(t[4].scores.orient), t[0], t[1], -t[2], t[3]))
         else:
             ranked = sorted(out[name], key=lambda t: (t[0], t[1], -t[2], t[3]))
         for rank, (_, _, score, _, rec) in enumerate(ranked, start=1):
             rec.placement = Placement(section=name, rank=rank, score=round(score, 4),
-                                      label=condition_label(rec.scores, asked) if asked and name == "wear" else "")
+                                      label=condition_label(rec.scores, asked) if asked and name == "wear" else (rec.scores.orient if name == "side" and sides else ""))
         board[name] = [rec for *_, rec in ranked]
     return board

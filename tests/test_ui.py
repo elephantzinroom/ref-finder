@@ -351,3 +351,21 @@ def test_closing_details_or_filters_shrinks_the_window_back_and_keeps_the_width(
     # the status line sits right under the progress bar, not in the middle of spare space
     assert w.status.geometry().top() - w.bar.geometry().bottom() < 20
     w.close()
+
+
+def test_a_run_that_saved_manuals_offers_to_open_manuals_html(app, tmp_path):
+    html = tmp_path / "manuals.html"
+    html.write_text("<html></html>", encoding="utf-8")
+    w = ui.MainWindow(runner=lambda *a: None, open_board=lambda p: True, settings_path=tmp_path / "s.json")
+    asked, opened = [], []
+    w._ask_open_manuals = lambda n: asked.append(n) or True
+    from wrf import launch
+
+    orig = launch.open_file
+    launch.open_file = lambda p: opened.append(p) or True
+    try:
+        w._offer_manuals(pipeline.RunReport(gun="x", out_dir=tmp_path, manuals=[object(), object()], manuals_html=html))
+        w._offer_manuals(pipeline.RunReport(gun="x", out_dir=tmp_path))  # no manuals: no question
+    finally:
+        launch.open_file = orig
+    assert asked == [2] and opened == [html]

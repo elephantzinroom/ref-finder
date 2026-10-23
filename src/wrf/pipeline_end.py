@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import cache, config, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
+from wrf import cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -19,6 +19,18 @@ def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
     return (ordered[0], ordered[len(ordered) // 2], ordered[-1])
 
 
+def save_manuals(report: RunReport, out_dir: Path) -> None:
+    """The source PDFs go into "Diagrams & manuals" next to the page images; manuals.html lists them; the work folder is removed. Never fails the run."""
+    import shutil
+
+    try:
+        saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR)
+        report.manuals_html = documents.write_manuals_html(saved, out_dir, export.MANUALS_DIR)
+    except OSError:
+        report.manuals_html = None
+    shutil.rmtree(out_dir / "documents", ignore_errors=True)
+
+
 def mark_final(board: dict, extras: dict, scored: list, asked: tuple) -> None:
     """Debug report: where every judged picture ended up and which rule decided it."""
     tr = trace.current()
@@ -28,6 +40,8 @@ def mark_final(board: dict, extras: dict, scored: list, asked: tuple) -> None:
             for rec in recs:
                 placed.add(id(rec))
                 rule = "manual diagram page (no photo scores)" if rec.candidate.source == "pdf-diagram" else sorter.decide(rec.scores, asked)[1]
+                if rec.scores.orient:
+                    rule += f"; orientation {rec.scores.orient}: {rec.scores.orient_why}"
                 tr.final(rec, section, kept, rule)
     for rec in scored:
         if id(rec) not in placed:
@@ -70,6 +84,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
 
     export.export_all(board, out_dir, extras)
     mark_final(board, extras, scored, asked)
+    save_manuals(report, out_dir)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
     report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites)
@@ -80,7 +95,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     )
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.funnel = funnel.build(report)
-    notes = [n for n in (funnel.stopped_line(report), filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.timing_line(report), funnel.condition_line(report)) if n]
+    notes = [n for n in (funnel.stopped_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
     lap("export")

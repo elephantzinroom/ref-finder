@@ -126,7 +126,7 @@ def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blockli
     return out
 
 
-def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, *, pdfs: list[str] | None = None,
+def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, *, pdfs: list[str] | None = None, pdf_sources: dict[str, str] | None = None,
             budget: float = BUDGET_SECONDS,
             thread_pages: int = THREAD_PAGES, max_new: int = MAX_NEW,
             clock: Callable[[], float] = time.monotonic, workers: int = MAX_PAGE_WORKERS,
@@ -154,6 +154,9 @@ def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist,
         read += 1
         if pdfs is not None:
             pdfs += [u for u in page_pdfs if u not in pdfs]
+        if pdf_sources is not None:
+            for u in page_pdfs:
+                pdf_sources.setdefault(u, url)  # the page this PDF was linked from
         for image in images:
             if image not in known:
                 known.add(image)

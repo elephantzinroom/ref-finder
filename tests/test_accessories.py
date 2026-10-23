@@ -35,7 +35,7 @@ def test_a_word_only_raises_a_picture_clip_already_leans_towards():
 
 
 def test_filter_on_drops_accessories_and_off_keeps_them_for_the_last_section():
-    pouch, gun = rec("pouch", accessory=0.95, name="p"), rec("Stgw 57", accessory=0.1, name="g")
+    pouch, gun = rec("pouch", accessory=0.95, name="p", gun=0.4), rec("Stgw 57", accessory=0.1, name="g")
     r1 = RunReport(gun="x", out_dir=Path("."))
     assert stages.image_filters([pouch, gun], r1, frozenset()) == [gun] and r1.accessories_dropped == 1 and r1.drop_log[0][0] == "accessory"
     r2 = RunReport(gun="x", out_dir=Path("."))
@@ -123,5 +123,21 @@ def test_the_sorter_also_keeps_a_complete_gun_out_of_the_accessories_section():
     gun_with_sling = Scores(right_gun=0.46, accessory=0.82, oblique=0.9)
     assert sorter.assign_section(gun_with_sling) == "angles"
     assert sorter.assign_section(Scores(right_gun=0.1, accessory=0.82)) == "accessories"
-    assert sorter.assign_section(Scores(right_gun=0.9, accessory=0.95)) == "accessories"  # CLIP very sure: the accessory wins
-    assert "no whole gun" in sorter.decide(Scores(right_gun=0.1, accessory=0.82))[1]
+    assert sorter.assign_section(Scores(right_gun=0.9, accessory=0.95)) != "accessories"  # the gun score is as high: a gun (B1 margin rule)
+    assert sorter.assign_section(Scores(right_gun=0.4, accessory=0.95)) == "accessories"  # ahead of the gun score by 0.55
+    assert "ahead of the gun score" in sorter.decide(Scores(right_gun=0.1, accessory=0.82))[1]
+
+
+def test_an_accessory_must_beat_the_gun_score_by_a_clear_margin():
+    """B1: the AK-74 run dropped a whole-AK field-strip frame (accessory 0.95, gun 0.99) and an SVD thread picture (0.92 vs 0.50)."""
+    from wrf import accessories as acc
+
+    def rec(accessory, gun, title="x"):
+        c = Candidate("https://x.example/a.jpg", "https://x.example/p", "x.example", None, None, "t", title=title)
+        return ImageRecord(c, path=Path("a.jpg"), scores=Scores(accessory=accessory, right_gun=gun))
+
+    frame, svd, magazine, bayonet, grenade = rec(0.95, 0.99), rec(0.92, 0.50), rec(0.88, 0.16), rec(0.85, 0.10), rec(0.3, 0.6, "Stgw 57 Rifle Grenade")
+    keep, gone = acc.split([frame, svd, magazine, bayonet, grenade])
+    assert keep == [frame, svd] and gone == [magazine, bayonet, grenade]  # the stand-alone ones go; a rifle grenade is an accessory by its words
+    assert sorter.assign_section(frame.scores) != "accessories" and sorter.assign_section(svd.scores) != "accessories"
+    assert sorter.assign_section(grenade.scores) == "accessories"

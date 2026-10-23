@@ -69,11 +69,14 @@ OTHER_TYPE_MIN = 0.9  # probability of ANOTHER gun type (pistol / rifle / SMG / 
 OWN_TYPE_MAX = 0.1  # ... while the searched gun's own type stays below this
 OTHER_TYPE_STRICT = 0.99  # shotgun vs rifle / SMG (long guns that fool a small CLIP model): probability of the other type ...
 OWN_TYPE_STRICT = 0.01  # ... and the most the searched type may have
+DRAWING_PAGE_MIN = 0.5  # CLIP probability that a rendered PDF page is a drawing / exploded view / parts table (a first page needs 0.3 more: covers)
+OCR_GAME_MIN = 0.5  # CLIP game / render score from which a picture's text is read (ocr_games.py)
+UNRELATED_SURE = 0.95  # one single unrelated prompt (relevance.pair_scores) this sure drops the picture too
 UNRELATED_MIN = 0.7  # unrelated-object probability (relevance.py) above which a picture is dropped, whatever its text says (loose; calibrated 2026-10-22)
-ACCESSORY_SURE = 0.9  # accessory probability above which CLIP's word wins even when it also sees a gun (a bayonet lying across a rifle) 
+ACCESSORY_MARGIN = 0.5  # an accessory must beat the gun score (right_gun) by this much, not only pass ACCESSORY_MIN: AK field-strip frame 0.95 vs gun 0.99, SVD thread 0.92 vs 0.50 stay normal pictures
 ACCESSORY_MIN = 0.8  # accessory-on-its-own probability (accessories.py) above which a picture is an accessory
 DRAWING_MIN = 0.8  # drawing / scanned-page probability above which a picture goes to Diagrams, whatever else it looks like
-CONDITION_MIN = 0.5  # wear-condition probability (condition search only, wear_clip.py) that puts a picture in the wear section
+CONDITION_MIN = 0.65  # wear-condition probability (condition search only, wear_clip.py) that puts a picture in the wear section
 # Angle sections (checked by eye on 92 real whole-gun images, see DECISIONS):
 STRAIGHT_MIN = 0.45  # side-profile probability needed for `side` (strict)
 ORTHO_MIN = 0.6  # front/rear/top probability needed for `orthos` (strict; "front" fires on

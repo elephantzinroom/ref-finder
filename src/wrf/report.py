@@ -30,6 +30,9 @@ class RunReport:
     expanded_kept: int = 0  # of those, on the board or in the extra folder at the end
     priority_credits: int = 0  # images credited to a priority photographer (Commons file page)
     board_originals: int = 0  # board images taken from a full-size rule or a source page (not a thumbnail)
+    manuals: list = field(default_factory=list)  # documents.Manual: every source PDF of the run (saved into "Diagrams & manuals", listed in manuals.html)
+    real_scorer: bool = False  # the real CLIP scorer ran (not a test double): optional CLIP judges (PDF pages) are used
+    manuals_html: object = None  # Path of manuals.html when the run saved manuals
     pdfs: int = 0  # linked PDF documents downloaded to <output>/documents
     diagram_pages: int = 0  # drawing pages rendered from them (section Diagrams and manuals)
     yandex_copies: int = 0  # unreachable images recovered from Yandex's cached copy
@@ -49,6 +52,7 @@ class RunReport:
     rival_lost: int = 0  # dropped: looks clearly more like a gun of another type (CLIP rival margin)
     cluster_lost: int = 0  # dropped: text does not name the gun and the picture is unlike the ones that do (stages.consensus)
     other_type: int = 0  # a clearly different gun TYPE (pistol / rifle / SMG / shotgun) than the searched gun's (gun_type.py)
+    game_ocr: int = 0  # renders dropped because the text read in the picture names a game or studio (ocr_games.py)
     militaria: int = 0  # general militaria (medals, swords, grenades, helmets, uniforms ...), never an accessory (accessories.py)
     unrelated: int = 0  # electronics, appliances, clothing, medals, other militaria ... removed by the universal gate (relevance.py)
     accessories_dropped: int = 0  # pouches, holsters, bayonets, slings ... removed by the accessories filter (accessories.py)

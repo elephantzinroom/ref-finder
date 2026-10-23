@@ -46,3 +46,15 @@ class StopMixin:
         answer = QMessageBox.question(self, "Pictures not downloaded", f"{count} pictures couldn't be downloaded. Open the list?",
                                       QMessageBox.Open | QMessageBox.No, QMessageBox.Open)
         return answer == QMessageBox.Open
+
+    def _offer_manuals(self, report) -> None:
+        """At the end of a run that saved manuals: ask once whether to open manuals.html (one clickable line per manual)."""
+        if not report.manuals_html:
+            return
+        if self._ask_open_manuals(len(report.manuals)):
+            launch.open_file(report.manuals_html)
+
+    def _ask_open_manuals(self, count: int) -> bool:
+        answer = QMessageBox.question(self, "Manuals saved", f"{count} manuals and documents were saved next to the board. Open the list?",
+                                      QMessageBox.Open | QMessageBox.No, QMessageBox.Open)
+        return answer == QMessageBox.Open

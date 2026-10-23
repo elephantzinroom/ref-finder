@@ -99,3 +99,14 @@ def test_the_other_direction_and_the_vintage_ar15s_are_not_affected():
     for gun in ["AR-15", "ar15", "AR-15 rifle", "AR 15 build", "AR-15 lower"]:
         assert rivals.is_modern_ar15(gun), gun
     assert rivals.names_other_gun("M4 carbine", "M16") != "m 4"  # an M16 search is not touched by the AR-15 rule
+
+
+def test_one_word_gun_names_in_a_title_name_another_gun():
+    """B1: a 'Century Arms CETME Sporter' passed on an AR-15 oil board (it is an HK G3 clone)."""
+    from wrf import rivals
+
+    assert rivals.names_other_gun("Century Arms CETME Sporter Semi-Automatic Rifle", "AR-15") == "cetme"
+    assert rivals.names_other_gun("Garand rifle with clip", "AR-15") == "garand"
+    assert rivals.names_other_gun("Galil ACE 5.56", "AK-74") in ("galil", "galil ace")
+    assert rivals.names_other_gun("Garand rifle", "M1 Garand") is None  # the searched gun itself
+    assert rivals.names_other_gun("AR-15 rifle, Colt", "AR-15") is None

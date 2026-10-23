@@ -37,7 +37,13 @@ def file_name(rank: int, domain: str, source: Path, label: str = "") -> str:
     return f"{rank:02d}_{tag}{_safe(domain)}{source.suffix.lower() or '.jpg'}"
 
 
+DIR_NAMES = {"diagrams": "Diagrams & manuals"}  # folder names that differ from the section key (the source PDFs are saved next to the page images)
+MANUALS_DIR = DIR_NAMES["diagrams"]
 EXTRA_DIR = "extra"  # images that passed every filter but did not fit the board size
+
+
+def folder_name(section: str) -> str:
+    return DIR_NAMES.get(section, section)
 
 
 def export_folders(
@@ -54,12 +60,12 @@ def export_folders(
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     for name in SECTIONS:
-        shutil.rmtree(out_dir / name, ignore_errors=True)
+        shutil.rmtree(out_dir / folder_name(name), ignore_errors=True)
     shutil.rmtree(out_dir / EXTRA_DIR, ignore_errors=True)
     rows: list[dict] = []
-    groups = [(name, Path(name), name, board.get(name, [])) for name in SECTIONS]
+    groups = [(name, Path(folder_name(name)), name, board.get(name, [])) for name in SECTIONS]
     groups += [
-        (name, Path(EXTRA_DIR) / name, f"extra:{name}", (extras or {}).get(name, [])) for name in SECTIONS
+        (name, Path(EXTRA_DIR) / folder_name(name), f"extra:{name}", (extras or {}).get(name, [])) for name in SECTIONS
     ]
     for name, folder, label, records in groups:
         for rec in records:

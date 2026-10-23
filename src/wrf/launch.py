@@ -80,6 +80,17 @@ def open_board(path: Path) -> bool:
     return False
 
 
+def open_file(path: Path) -> bool:
+    """Open any file in its default app (manuals.html in the browser) with the clean environment. Never raises."""
+    if not Path(path).is_file() or sys.platform != "win32":
+        return False
+    try:
+        _popen(["cmd.exe", "/c", "start", "", str(path)])
+        return True
+    except OSError:
+        return False
+
+
 def open_in_notepad(path: Path) -> bool:
     """Open a text file (failed_downloads.txt) in Notepad. Returns False (never raises) if it could not be opened."""
     if not Path(path).is_file():

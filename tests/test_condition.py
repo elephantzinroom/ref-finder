@@ -128,7 +128,7 @@ def test_file_names_carry_the_condition_label(tmp_path):
 
 def test_the_asked_condition_wins_the_label_when_it_clears_the_bar_even_if_another_scores_higher():
     s = Scores(right_gun=0.9)
-    s.condition = {"rust": 0.55, "dirty": 0.9}
+    s.condition = {"rust": 0.7, "dirty": 0.9}
     assert sorter.condition_label(s, ("rust",)) == "rust" and sorter.condition_label(s) == "dirty"
     s.condition = {"rust": 0.3, "dirty": 0.9}
     assert sorter.condition_label(s, ("rust",)) == "dirty"  # the asked one is too weak: the picture shows something else

@@ -15,6 +15,7 @@ import hashlib
 import io
 import re
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -32,6 +33,66 @@ MAX_PHOTOS = 12  # embedded photos taken per PDF
 MIN_PHOTO_SIDE = 600  # smaller embedded pictures are icons, logos, thumbnails
 TEXT_MAX_CHARS = 350  # a page with less text than this counts as a drawing page
 RENDER_SCALE = 2.0  # 72 dpi x 2 = 144 dpi
+MIN_INK = 0.01  # less than 1 % of the page inked: blank
+COVER_INK = 0.30  # a first page that is this inked (a big picture with a title) is a cover
+
+
+@dataclass
+class Manual:
+    """One source PDF of a run (manuals.html, the board's notes, the saved file)."""
+
+    title: str
+    pdf_url: str
+    page_url: str = ""  # the page the PDF was found on ("" when unknown)
+    path: Path | None = None  # the downloaded file (work folder)
+    saved_name: str = ""  # its name in "Diagrams & manuals" once saved
+    pages_kept: int = 0  # drawing / exploded-view / parts-table pages that went on the board
+    pages_skipped: int = 0  # covers, text pages, blank pages
+
+
+def title_of(pdf: Path, url: str = "") -> str:
+    """The document's title: its own metadata title when it has a real one, else the file name without extension / underscores."""
+    try:
+        from pypdf import PdfReader
+
+        meta = (PdfReader(str(pdf)).metadata or {}).get("/Title") or ""
+        meta = " ".join(str(meta).split())
+        if len(meta) >= 4 and not meta.lower().endswith((".doc", ".docx", ".indd", ".pdf")) and not meta.lower().startswith(("microsoft word", "untitled")):
+            return meta[:120]
+    except Exception:
+        pass
+    stem = Path(unquote(urlparse(url).path)).stem if url else pdf.stem
+    return " ".join(re.sub(r"[_\\-]+", " ", stem or pdf.stem).split())[:120] or "document"
+
+
+def file_name_for(title: str, taken: set[str]) -> str:
+    """'<title>.pdf' safe for Windows, unique among `taken`."""
+    base = re.sub(r"[^\w .()\-]+", "_", title, flags=re.UNICODE).strip(" ._")[:90] or "document"
+    name, n = f"{base}.pdf", 2
+    while name.lower() in taken:
+        name, n = f"{base} ({n}).pdf", n + 1
+    taken.add(name.lower())
+    return name
+
+
+def page_ink(image) -> float:
+    """Share of the page that is not (near) white: a blank page is ~0, a full drawing page 5-30 %, a photo cover 60 %+."""
+    import numpy as np
+
+    gray = np.asarray(image.convert("L").resize((200, 280)))
+    return float((gray < 235).mean())
+
+
+def skip_page(index: int, chars: int, ink: float) -> str:
+    """Why a page is NOT a drawing / diagram / parts-table page ("" = keep it as a candidate): blank, a text page, or a cover (a first page that is
+    mostly picture). CLIP then judges the candidates."""
+    if ink < MIN_INK:
+        return "blank page"
+    if chars > TEXT_MAX_CHARS:
+        return "text page"
+    if index == 0 and ink >= COVER_INK:
+        return "cover"
+    return ""
 
 
 def is_pdf_url(url: str) -> bool:
@@ -109,26 +170,32 @@ def embedded_photos(pdf: Path, dest: Path, limit: int = MAX_PHOTOS) -> list[Path
     return out
 
 
-def drawing_pages(pdf: Path, dest: Path, limit: int = MAX_RENDERED) -> list[Path]:
-    """Render pages with little text (drawings, exploded views) to PNG."""
+def drawing_pages(pdf: Path, dest: Path, limit: int = MAX_RENDERED, stats: dict | None = None) -> list[Path]:
+    """Render pages that are mostly drawing (little text, enough ink, not a cover) to PNG. `stats` gets {"seen", "skipped": {reason: n}}."""
     import pypdfium2 as pdfium
 
     dest.mkdir(parents=True, exist_ok=True)
     out: list[Path] = []
+    stats = stats if stats is not None else {}
+    stats.update(seen=0, skipped={})
     try:
         doc = pdfium.PdfDocument(str(pdf))
         for n in range(min(len(doc), MAX_PAGES)):
             if len(out) >= limit:
                 break
             page = doc[n]
+            stats["seen"] += 1
             text = page.get_textpage().get_text_range()
-            if len(text.strip()) > TEXT_MAX_CHARS:
-                continue
             if not any(True for _ in page.get_objects()):  # empty page
+                stats["skipped"]["blank page"] = stats["skipped"].get("blank page", 0) + 1
                 continue
-            bitmap = page.render(scale=RENDER_SCALE)
+            image = page.render(scale=RENDER_SCALE).to_pil().convert("RGB")
+            why = skip_page(n, len(text.strip()), page_ink(image))
+            if why:
+                stats["skipped"][why] = stats["skipped"].get(why, 0) + 1
+                continue
             path = dest / f"{pdf.stem}_page{n + 1}.png"
-            bitmap.to_pil().convert("RGB").save(path)
+            image.save(path)
             out.append(path)
         doc.close()
     except Exception:
@@ -136,13 +203,71 @@ def drawing_pages(pdf: Path, dest: Path, limit: int = MAX_RENDERED) -> list[Path
     return out
 
 
-def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path) -> list[tuple[Candidate, Path]]:
-    """(candidate, file) pairs for photos and drawing pages; the files are already on disk."""
+def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[str, str] | None = None, manuals: list[Manual] | None = None,
+                    page_judge=None) -> list[tuple[Candidate, Path]]:
+    """(candidate, file) pairs for photos and drawing pages; the files are already on disk.
+
+    `sources` maps a PDF address to the page it was found on; `manuals` (when given) gets one Manual per PDF with its page counts; `page_judge(paths)` may
+    return one 0-1 "this is a drawing / diagram page" probability per path (CLIP): pages below config.DRAWING_PAGE_MIN (a first page: 0.3 more) are dropped."""
     out: list[tuple[Candidate, Path]] = []
     for url, pdf in pdfs:
         host = urlparse(url).hostname or ""
-        for source, paths in (("pdf-photo", embedded_photos(pdf, work_dir)), ("pdf-diagram", drawing_pages(pdf, work_dir))):
+        title = title_of(pdf, url)
+        stats: dict = {}
+        pages = drawing_pages(pdf, work_dir, stats=stats)
+        skipped = dict(stats.get("skipped", {}))
+        if page_judge is not None and pages:
+            kept = []
+            for path, p in zip(pages, page_judge(pages)):
+                if p >= config.DRAWING_PAGE_MIN + (0.3 if path.stem.endswith("_page1") else 0.0):
+                    kept.append(path)
+                else:
+                    skipped["not a drawing (CLIP)"] = skipped.get("not a drawing (CLIP)", 0) + 1
+            pages = kept
+        if manuals is not None:
+            manuals.append(Manual(title, url, (sources or {}).get(url, ""), pdf, "", len(pages), sum(skipped.values())))
+        for source, paths in (("pdf-photo", embedded_photos(pdf, work_dir)), ("pdf-diagram", pages)):
             for path in paths:
-                cand = Candidate(f"{url}#{path.name}", url, host, None, None, source, title=pdf.stem.replace("_", " "))
-                out.append((cand, path))
+                out.append((Candidate(f"{url}#{path.name}", url, host, None, None, source, title=title), path))
     return out
+
+
+def save_manuals(manuals: list[Manual], folder: Path) -> list[Manual]:
+    """Copy each downloaded PDF into `folder` (named after its title); returns the manuals that were saved. Never fails the run."""
+    import shutil
+
+    saved: list[Manual] = []
+    taken: set[str] = set()
+    for m in manuals:
+        if m.path is None or not Path(m.path).is_file():
+            continue
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            name = file_name_for(m.title, taken)
+            shutil.copyfile(m.path, folder / name)
+        except OSError:
+            continue
+        m.saved_name = name
+        saved.append(m)
+    return saved
+
+
+def write_manuals_html(manuals: list[Manual], out_dir: Path, folder_name: str) -> Path | None:
+    """<out_dir>/manuals.html: one clickable entry per manual (the PDF's own address, the page it was found on, the saved copy). None when there are none."""
+    from html import escape
+    from urllib.parse import quote
+
+    if not manuals:
+        return None
+    rows = []
+    for m in manuals:
+        saved = f'<a href="{quote(folder_name)}/{quote(m.saved_name)}">{escape(m.saved_name)}</a>' if m.saved_name else "(not saved)"
+        found = f'<a href="{escape(m.page_url)}">{escape(m.page_url)}</a>' if m.page_url else "(not recorded)"
+        rows.append(f'<li><b>{escape(m.title)}</b><br>PDF: <a href="{escape(m.pdf_url)}">{escape(m.pdf_url)}</a><br>Found on: {found}<br>'
+                    f"Saved copy: {saved} &middot; {m.pages_kept} drawing pages on the board, {m.pages_skipped} pages skipped (covers, text, blank)</li>")
+    html = ('<!doctype html><html><head><meta charset="utf-8"><title>Manuals and documents</title>'
+            "<style>body{font-family:Segoe UI,Arial,sans-serif;max-width:60em;margin:2em auto;line-height:1.5}li{margin:1em 0}</style></head><body>"
+            f"<h1>Manuals and documents ({len(manuals)})</h1><ul>{''.join(rows)}</ul></body></html>")
+    path = out_dir / "manuals.html"
+    path.write_text(html, encoding="utf-8")
+    return path

@@ -119,6 +119,8 @@ GAME_PROMPTS = (
     "a video game screenshot of a weapon",
     "video game promotional art with a logo",
     "a gun on a black background with large text",
+    "a video game weapon render with a logo bar",
+    "a 3D gun render on a dark gradient background",
 )
 GAME_REAL_PROMPTS = (
     "a real photograph of a firearm",
@@ -207,6 +209,15 @@ UNRELATED_PROMPTS = (
     "an illustration, cartoon or character art",
     "a map or a screenshot of a website",
 )
+
+
+# Single unrelated prompts judged ONE AT A TIME against the firearm side (relevance.pair_scores): the mean over all of them hides a sword or an oil bottle.
+UNRELATED_SPECIFIC = UNRELATED_PROMPTS + (
+    "a bottle, tube or can of gun oil, lubricant or cleaning product",
+    "an ornate sword or dagger in a scabbard, an edged weapon",
+    "an advertisement banner or a product ad with a price",
+)
+FIREARM_SIDE = tuple(p for p in FIREARM_ANY_PROMPTS if "bayonet" not in p) + ("a gun magazine, a holster or a gun sling", "a bayonet fixed on a rifle")
 
 
 def gun_prompts(gun: str) -> tuple[str, ...]:

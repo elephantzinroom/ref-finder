@@ -53,6 +53,7 @@ def build(report) -> list[Step]:
     drop("duplicates", _n(report, "duplicates"))
     drop("graphic content", _n(report, "unsafe"))
     drop("not about firearms (electronics, appliances, clothing, medals ...)", _n(report, "unrelated"))
+    drop("game title or studio read in the picture", _n(report, "game_ocr"))
     drop("clearly another type of gun (pistol / rifle / SMG / shotgun)", _n(report, "other_type"))
     drop("general militaria (medals, swords, grenades, uniforms ...)", _n(report, "militaria"))
     drop("accessories (pouches, holsters, bayonets, slings, cases ...)", _n(report, "accessories_dropped"))
@@ -120,6 +121,15 @@ def explain(steps: list[Step]) -> str:
         return "Nothing was removed."
     parts = [f"{s.label} ({s.dropped})" for s in losses]
     return "Biggest losses: " + "; ".join(parts) + "."
+
+
+def manuals_line(report) -> str:
+    """'Manuals: 2 saved (Diagrams & manuals), 6 drawing pages kept, 31 pages skipped (covers, text, blank).' for the run summary."""
+    manuals = getattr(report, "manuals", None) or []
+    if not manuals:
+        return ""
+    kept, skipped = sum(m.pages_kept for m in manuals), sum(m.pages_skipped for m in manuals)
+    return f"Manuals: {sum(1 for m in manuals if m.saved_name)} saved, {kept} drawing pages kept, {skipped} pages skipped (covers, text, blank)."
 
 
 def stopped_line(report) -> str:

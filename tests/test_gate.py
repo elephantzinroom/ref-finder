@@ -124,3 +124,46 @@ def test_page_fetcher_reads_a_few_pages_of_a_slow_site():
         got = [fetch(f"https://slow.example/{n}") for n in range(8)]
     assert got.count("<html></html>") == 5 and got[5] is None  # 150 s / 30 s = 5 pages
     assert ctl.skipped_sites["slow.example"].startswith("partial: 5 pages")
+
+
+def test_game_titles_match_without_punctuation_and_with_subtitles_studios_and_local_names():
+    bl = blocklist.load()
+
+    def reason(title, url="https://x.example/a.jpg", page="https://x.example/p"):
+        return blocklist.check(Candidate(url, page, "x.example", None, None, "t", title=title), bl)
+
+    for title in ["S.T.A.L.K.E.R. 2 AKS-74U", "STALKER2 Heart of Chornobyl weapons", "S T A L K E R 2 guns", "AKS-74U | Heart of Chornobyl", "GSC Game World AKS-74U",
+                  "Сердце Чернобыля - АКС-74У", "Escape from Tarkov / Battlestate Games AK-74", "ESCAPE-FROM-TARKOV ak74", "Mundfish Atomic Heart weapons",
+                  "Infinity Ward Modern Warfare 3 AK-74"]:
+        assert reason(title) == blocklist.GAME_TEXT, title
+    for title in ["AKS-74U carbine, Tula Arms Plant", "Stalker (1979 film) camera", "AK-74 field strip", "Tarkovsky film still"]:
+        assert reason(title) is None, title
+
+
+def test_text_read_out_of_a_render_drops_it_but_ordinary_photos_are_never_read():
+    from wrf import ocr_games
+
+    shot = rec(game=0.6)
+    photo = rec(game=0.05)
+    reads = []
+
+    def fake_read(path):
+        reads.append(path)
+        return "S.T.ALKER 2 HEARTOFCHORNOBYL GSC GAMEWORLD"
+
+    kept, gone = ocr_games.split([shot, photo], read=fake_read)
+    assert gone == [shot] and kept == [photo] and len(reads) == 1  # only the render-like picture was read
+    assert shot.scores.game_text
+    kept, gone = ocr_games.split([rec(game=0.6)], read=lambda p: "Colt AR-15 A2 serial 12345 made in Hartford")
+    assert gone == [] and len(kept) == 1
+    assert ocr_games.game_word("GSC Game World") and ocr_games.game_word("Heart of Chornobyl") and ocr_games.game_word("hello") is None
+
+
+def test_the_ocr_reader_is_optional_and_a_missing_one_drops_nothing(monkeypatch, tmp_path):
+    from wrf import ocr_games
+
+    monkeypatch.setattr(ocr_games, "_engine", lambda: None)
+    ocr_games._CACHE.clear()
+    r = rec(game=0.9)
+    r.path = tmp_path / "a.jpg"
+    assert ocr_games.read_text(r.path) == "" and ocr_games.split([r])[1] == []

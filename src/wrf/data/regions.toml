@@ -565,7 +565,21 @@ titles = [
   "fallout 4", "fallout 76", "war thunder", "world of tanks", "hell let loose", "ghost recon", "left 4 dead",
   "half life", "half-life", "borderlands", "resident evil", "metal gear",
   "атомное сердце", "тарков", "сталкер",
+  # subtitles, studios and local names (2026-10-23, B1): every listed game by its subtitle, its studio / publisher and its Russian / Ukrainian name
+  "heart of chornobyl", "heart of chernobyl", "stalker 2 heart of chornobyl", "shadow of chernobyl", "call of pripyat", "gsc game world", "gsc gameworld",
+  "сердце чернобыля", "сердце чорнобиля", "серце чорнобиля", "тень чернобыля", "чистое небо", "зов припяти", "гсц гейм ворлд",
+  "battlestate games", "бесплатный тарков", "побег из таркова", "mundfish", "atomic heart mundfish",
+  "infinity ward", "treyarch", "sledgehammer games", "activision", "call of duty mobile", "modern warfare 2", "modern warfare 3", "black ops 6", "cold war",
+  "ea dice", "dice ea", "battlefield 6", "valve corporation", "counter-strike 2", "counter strike 2", "global offensive",
+  "new world interactive", "bohemia interactive", "arma 3 dlc", "void interactive", "4a games", "last light redux", "metro exodus enhanced",
+  "krafton", "pubg battlegrounds", "ubisoft", "rainbow six siege", "rainbow six extraction", "offworld industries", "crytek", "madfinger games",
+  "epic games", "respawn entertainment", "riot games", "digital extremes", "overkill software", "starbreeze", "cd projekt red", "bethesda game studios",
+  "gaijin entertainment", "wargaming", "black matter", "gearbox software", "capcom", "konami", "tripwire interactive", "kojima productions",
+  "escape from tarkov arena", "unreal engine 5", "unity 3d",
 ]
+# words that only count when read OUT OF the picture itself (ocr_games.py): logos and credits on a render's bar
+ocr_words = ["stalker", "chornobyl", "chernobyl", "gsc", "tarkov", "battlestate", "activision", "ubisoft", "unreal engine", "cd projekt", "gameplay", "wishlist", "steam",
+             "playstation", "xbox", "epic games", "early access", "dlc", "season pass", "battle pass", "nvidia", "geforce", "metacritic", "pegi", "esrb"]
 
 # Forum-style detail queries per language (T30): owners' photo threads, range reports, field strips,
 # markings. The first term of a region's language is searched after its first seed; the others only

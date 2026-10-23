@@ -44,6 +44,8 @@ class Blocklist:
     game_partial_terms: tuple[re.Pattern, ...] = ()  # only checked on partial domains
     air_brands: tuple[re.Pattern, ...] = ()  # air-gun makers that also sit on real firearms (Umarex / Walther): block only together with air_hints
     air_hints: tuple[re.Pattern, ...] = ()
+    game_squashed: tuple[str, ...] = ()  # game titles / studios without spaces or punctuation ("stalker2", "heartofchornobyl"): found in a squashed title / address
+    ocr_words: tuple[str, ...] = ()  # words that count only when read out of the picture (ocr_games.py)
     not_gun: tuple[re.Pattern, ...] = ()  # electronics / appliance words and part-number patterns
 
     def without_stock(self) -> "Blocklist":
@@ -69,6 +71,11 @@ def _term_pattern(term: str) -> re.Pattern:
     return re.compile(rf"(?<![^\W_]){body}(?![^\W_])", re.IGNORECASE)
 
 
+def squash(text: str) -> str:
+    """Lower-case letters and digits only: 'S.T.A.L.K.E.R. 2' -> 'stalker2', 'Heart-of-Chornobyl' -> 'heartofchornobyl'."""
+    return re.sub(r"[\W_]+", "", text.casefold())
+
+
 def build(data: dict) -> Blocklist:
     blocked = data.get("blocked", {})
     stock = tuple(d.lower() for d in blocked.get("stock_domains", []) + blocked.get("stock_cdn_domains", []))
@@ -91,6 +98,8 @@ def build(data: dict) -> Blocklist:
         game_partial=tuple(d.lower() for d in games.get("partial", [])),
         game_terms=game_terms,
         game_partial_terms=tuple(_term_pattern(t) for t in games.get("partial_terms", [])),
+        game_squashed=tuple(dict.fromkeys(q for q in (squash(t) for t in games.get("titles", [])) if len(q) >= 8)),
+        ocr_words=tuple(squash(w) for w in games.get("ocr_words", [])),
         stock_domains=stock,
         airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])),
         domain_stems=tuple(s.lower() for s in blocked.get("airsoft_domain_stems", [])),
@@ -168,6 +177,9 @@ def game_reason(hosts, text: str, bl: Blocklist) -> str | None:
     partial = any(domain_matches(h, d) for h in hosts for d in bl.game_partial)
     if any(p.search(text) for p in bl.game_terms):
         return GAME_TEXT
+    flat = squash(text)
+    if any(t in flat for t in bl.game_squashed):
+        return GAME_TEXT  # the title written with other punctuation or none at all
     if partial and any(p.search(text) for p in bl.game_partial_terms):
         return GAME_TEXT
     return None

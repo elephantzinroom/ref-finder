@@ -38,6 +38,8 @@ GAP = 40.0  # between images
 LABEL_SCALE = 8.0  # text item scale
 LABEL_BAND = 260.0  # vertical space reserved for a section label
 SECTION_GAP = 300.0
+NOTE_SCALE = 4.0  # the note under a manual page: document title + where it came from
+NOTE_BAND = 90.0  # vertical space for that note
 HEADER_SIZE = 224
 
 
@@ -50,6 +52,8 @@ class _Image:
     height: float
     px_w: int  # embedded pixel size
     px_h: int
+    source: str = ""  # web address PureRef opens with "Open source" (Ctrl+Shift+O): the page the picture was found on
+    name: str = ""  # shown by PureRef as the picture's name (the site it came from)
 
 
 @dataclass
@@ -57,6 +61,7 @@ class _Label:
     text: str
     x: float
     y: float
+    scale: float = 0.0  # 0 = LABEL_SCALE (section headings); notes under manual pages are smaller
 
 
 def to_png(path: Path, max_side: int | None = PUR_MAX_SIDE) -> tuple[bytes, int, int]:
@@ -70,6 +75,29 @@ def to_png(path: Path, max_side: int | None = PUR_MAX_SIDE) -> tuple[bytes, int,
         buf = io.BytesIO()
         im.save(buf, "PNG", compress_level=3)
         return buf.getvalue(), im.width, im.height
+
+
+def heading(section: str, tag: str) -> str:
+    """Sub-heading inside a section: the wear condition, or the side-view group (Left side / Right side / Other)."""
+    from wrf import condition, orientation
+
+    return orientation.TEXT.get(tag, tag) if section == "side" else condition.label(tag)
+
+
+def source_of(rec: ImageRecord) -> str:
+    """The address stored as the picture's source: the PAGE it was found on, else the image address (never a local cache path)."""
+    cand = rec.candidate
+    for url in (cand.page_url, cand.original_url, cand.image_url):
+        if url and url.lower().startswith(("http://", "https://")):
+            return url
+    return ""
+
+
+def note_text(rec: ImageRecord) -> str:
+    """'<document title> - <address>' under a manual page (the PDF's own address, else the page it came from)."""
+    cand = rec.candidate
+    title = " ".join((cand.title or cand.domain or "").split())[:70]
+    return f"{title} - {cand.page_url or cand.image_url}".strip(" -")[:200]
 
 
 def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Label], tuple[float, float]]:
@@ -89,27 +117,28 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Lab
         y += LABEL_BAND
         x = 0.0
         sub = ""
+        note = NOTE_BAND if name == "diagrams" else 0.0
         for rec in recs:
             tag = rec.placement.label if rec.placement else ""
             if tag and tag != sub:  # a new sub-label (wear condition): its own small heading and a fresh row
-                from wrf import condition
-
                 if x > 0:
                     x = 0.0
                     y += ROW_HEIGHT + GAP
                 n = sum(1 for r in recs if r.placement and r.placement.label == tag)
-                labels.append(_Label(f"{condition.label(tag)} ({n})", 0.0, y))
+                labels.append(_Label(f"{heading(name, tag)} ({n})", 0.0, y))
                 y += LABEL_BAND / 2
                 sub = tag
             png, pw, ph = to_png(Path(rec.path))
             w = ROW_HEIGHT * pw / ph
             if x > 0 and x + w > ROW_WIDTH:  # wrap
                 x = 0.0
-                y += ROW_HEIGHT + GAP
-            images.append(_Image(png, x + w / 2, y + ROW_HEIGHT / 2, w, ROW_HEIGHT, pw, ph))
+                y += ROW_HEIGHT + GAP + note
+            if note:  # a manual page: its document title and address as a text note right under it
+                labels.append(_Label(note_text(rec), x, y + ROW_HEIGHT + 8, NOTE_SCALE))
+            images.append(_Image(png, x + w / 2, y + ROW_HEIGHT / 2, w, ROW_HEIGHT, pw, ph, source_of(rec), rec.candidate.domain or ""))
             x += w + GAP
             max_w = max(max_w, x - GAP)
-        y += ROW_HEIGHT + SECTION_GAP
+        y += ROW_HEIGHT + SECTION_GAP + note
     return images, labels, (max_w, max(0.0, y - SECTION_GAP))
 
 
@@ -161,8 +190,12 @@ def _build(images: list[_Image], labels: list[_Label], size: tuple[float, float]
         add(">Q", 0)
         add(">I", 34)
         out.extend("GraphicsImageItem".encode("utf-16-be"))
-        add(">I", 0)  # BruteForceLoaded marker
-        add_string("BruteForceLoaded")
+        if im.source:  # a real source: the address PureRef opens, then the picture's name (format: FyorDev/PureRef-format, MIT)
+            add_string(im.source)
+            add_string(im.name or "image")
+        else:  # "BruteForceLoaded": no source (PureRef then says "Source not found" on Open source)
+            add(">I", 0)
+            add_string("BruteForceLoaded")
         add(">d", 1.0)
         scale = im.width / im.px_w
         add_matrix([scale, 0.0, 0.0, scale])
@@ -191,7 +224,7 @@ def _build(images: list[_Image], labels: list[_Label], size: tuple[float, float]
         add(">I", 32)
         out.extend("GraphicsTextItem".encode("utf-16-be"))
         add_string(lb.text)
-        add_matrix([LABEL_SCALE, 0.0, 0.0, LABEL_SCALE])
+        add_matrix([lb.scale or LABEL_SCALE, 0.0, 0.0, lb.scale or LABEL_SCALE])
         add(">2d", ox + lb.x, oy + lb.y)
         add(">d", 1.0)
         add(">I", item_id)

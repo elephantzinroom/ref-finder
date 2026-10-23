@@ -43,6 +43,14 @@ class Scores:
     collage: float = 0.0  # collage / infographic / multi-gun comparison / text-heavy
     clutter: float = 0.0  # cluttered or lifestyle scene instead of a clean gun shot
     accessory: float = 0.0  # an accessory on its own (pouch, holster, bayonet, sling, case ...) against the gun or a part of it (accessories.py)
+    accessory_forced: bool = False  # a rifle grenade (words in the title): an accessory whatever the scores say
+    game_text: str = ""  # the game title / studio word read out of the picture (ocr_games.py); empty when none
+    orient: str = ""  # side-view orientation: left | right | other | left_hand (orientation.py); "" = not a Side picture
+    orient_thick: float = 0.0  # + : the right end is thicker (muzzle left)
+    orient_grip: float = 0.0  # + : grip / magazine in the right half
+    orient_conf: float = 0.0
+    orient_why: str = ""  # the reason, for the debug report
+    unrelated_max: float = 0.0  # the most unrelated-looking single prompt against firearm (relevance.pair_scores): a sword, an oil bottle, an ad
     unrelated: float = 0.0  # not about firearms at all (electronics, appliances, clothing, medals, militaria ...) against firearm / part / drawing (relevance.py)
     drawing: float = 0.0  # a drawing, blueprint or scanned book page against a photograph (goes to Diagrams)
     condition: dict[str, float] = field(default_factory=dict)  # wear-condition probabilities (only filled for a condition search)

@@ -30,6 +30,9 @@ ui = ["PySide6-Essentials>=6.6"]
 # Optional video-frame module (`wrf "<gun>" --video`); also needs the ffmpeg program installed.
 # yt-dlp is Unlicense, PySceneDetect is BSD-3. YouTube's terms restrict downloading (DECISIONS).
 video = ["yt-dlp>=2024.1", "scenedetect>=0.6.4"]  # OpenCV is already a core dependency
+# Reads the text in render-like pictures (ocr_games.py): RapidOCR is Apache-2.0 (models from PaddleOCR, Apache-2.0), shapely BSD-3, pyclipper MIT. Without it that check is
+# skipped. For the installer: pip install --no-deps rapidocr-onnxruntime pyclipper shapely pyyaml six into the build venv (its own opencv-python pin is not wanted).
+ocr = ["rapidocr-onnxruntime>=1.3"]
 
 [project.scripts]
 wrf = "wrf.__main__:main"

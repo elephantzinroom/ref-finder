@@ -41,6 +41,8 @@ TYPES = {
               ["AR-15 rifle", "AK-47 rifle", "M16 rifle", "FN FAL rifle", "Heckler & Koch G3 rifle", "Heckler & Koch MR762 rifle", "M14 rifle",
                "SKS carbine", "StG 44", "Steyr AUG", "FAMAS", "SIG SG 550", "FN SCAR rifle", "Galil rifle", "M1 Garand", "AR-15 pistol"]),
 }
+# One-word gun names that are never part of another gun's title: a title naming one of them is that gun (an AR-15 board must not get a CETME sporter).
+SINGLE_NAMES = {"cetme", "famas", "galil", "garand", "carcano", "arisaka", "mosin", "tavor", "minimi", "fnc", "vector", "scorpion"} - {"vector", "scorpion"}
 MAX_RIVALS = 28
 
 
@@ -159,6 +161,9 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> s
     for g in sorted(grams, key=len, reverse=True):
         i = idx.get(g)
         if i is not None and i != own_index and not _is_ours(g, own):
+            return g
+    for g in sorted(grams):  # one-word model names the index leaves out (a bare word is too generic for most guns)
+        if g in SINGLE_NAMES and not any(g in o for o in own):
             return g
     return None
 

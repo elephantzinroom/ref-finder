@@ -127,18 +127,28 @@ class MainWindow(StopMixin, QWidget):
         layout.addWidget(self.status)
         layout.addWidget(self.details_button)
         layout.addWidget(self.details)
+        layout.addStretch(1)  # spare height collects at the bottom: the status line stays right under the progress bar
         self.slider.valueChanged.connect(self._slider_moved)
         self.slider.sliderReleased.connect(self._save_prefs)
         self.spin.valueChanged.connect(self._spin_changed)
         self.max_box.toggled.connect(self._max_toggled)
-        self.filters_button.toggled.connect(self.filters_box.setVisible)
-        self.details_button.toggled.connect(self.details.setVisible)
+        self.filters_button.toggled.connect(lambda on: self._toggle_section(self.filters_box, on))
+        self.details_button.toggled.connect(lambda on: self._toggle_section(self.details, on))
 
         self.go.clicked.connect(self.start)
         self.stop.clicked.connect(self.stop_search)
         self.box.returnPressed.connect(self.start)
 
     # -- actions -------------------------------------------------------------------
+    def _toggle_section(self, widget: QWidget, on: bool) -> None:
+        """Show or hide Details / Filters and fit the window height to its content: opening grows it, closing shrinks it back (the width the
+        user chose stays)."""
+        widget.setVisible(on)
+        self.layout().activate()
+        if self.isMaximized() or self.isFullScreen():
+            return
+        wanted = self.sizeHint().height()
+        self.resize(self.width(), max(self.height(), wanted) if on else wanted)
     def start(self) -> None:
         gun = self.box.text().strip()
         if not gun or self._worker is not None:

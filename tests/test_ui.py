@@ -322,3 +322,32 @@ def test_the_stop_button_cancels_and_the_summary_says_stopped_early(app, tmp_pat
     assert w.go.isEnabled()
 
 
+
+
+def test_closing_details_or_filters_shrinks_the_window_back_and_keeps_the_width(app, tmp_path):
+    w = ui.MainWindow(runner=lambda *a: None, open_board=lambda p: True, settings_path=tmp_path / "s.json")
+    w.show()
+    app.processEvents()
+    w.resize(700, w.height())
+    app.processEvents()
+    h0 = w.height()
+    for button in (w.details_button, w.filters_button):
+        for _ in range(3):  # open and close several times
+            button.setChecked(True)
+            app.processEvents()
+            assert w.height() > h0, button.text()  # opening grows the window
+            button.setChecked(False)
+            app.processEvents()
+            assert w.height() == h0, (button.text(), w.height(), h0)  # closing: the height is back to the content height
+            assert w.width() == 700  # the width the user chose stays
+    # both open, then close one after the other: still back to the start
+    w.details_button.setChecked(True)
+    w.filters_button.setChecked(True)
+    app.processEvents()
+    w.details_button.setChecked(False)
+    w.filters_button.setChecked(False)
+    app.processEvents()
+    assert w.height() == h0
+    # the status line sits right under the progress bar, not in the middle of spare space
+    assert w.status.geometry().top() - w.bar.geometry().bottom() < 20
+    w.close()

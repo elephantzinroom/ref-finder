@@ -205,6 +205,8 @@ UNRELATED_PROMPTS = (
     "furniture or household goods",
     "a mobile phone or a computer",
     "a screenshot of a web page with a price list",
+    "a LEGO set or a toy gun made of plastic bricks",
+    "a scale model kit or a diorama",
     "a box of cartridges or loose ammunition with no gun",
     "an illustration, cartoon or character art",
     "a map or a screenshot of a website",
@@ -216,6 +218,17 @@ UNRELATED_SPECIFIC = UNRELATED_PROMPTS + (
     "a bottle, tube or can of gun oil, lubricant or cleaning product",
     "an ornate sword or dagger in a scabbard, an edged weapon",
     "an advertisement banner or a product ad with a price",
+)
+# Only for small-arms searches (pistol / rifle / SMG / shotgun): things that are guns of a different kind or merely look like one (B4: a Flettner Kolibri
+# helicopter, a scale-model tank, an angle grinder, a car exhaust and flashlights passed as an ASh-12 / Kolibri board).
+VEHICLE_PROMPTS = (
+    "a helicopter or an aeroplane",
+    "a battle tank or an armoured vehicle",
+    "an artillery gun or a howitzer",
+    "a warship or a boat",
+    "a power tool such as an angle grinder or a drill",
+    "a car exhaust pipe or a car part",
+    "a flashlight or a torch",
 )
 FIREARM_SIDE = tuple(p for p in FIREARM_ANY_PROMPTS if "bayonet" not in p) + ("a gun magazine, a holster or a gun sling", "a bayonet fixed on a rifle")
 

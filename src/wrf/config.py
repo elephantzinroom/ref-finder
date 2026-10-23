@@ -50,6 +50,8 @@ VIDEO_FILL_MIN = 0.5  # CLIP "gun fills the frame" probability needed to keep a 
 SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 
 # Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).
+NAMED_ENOUGH = 30  # pictures naming the gun in their title / address from which a gun counts as well covered (rivals.evidence_filter)
+RIGHT_GUN_UNKNOWN = 0.97  # for an unknown or obscure name: the gun score a picture needs when its title / address does not name the gun. CLIP cannot tell guns apart (a S&W revolver scored 0.87 on a Kolibri board), so in practice the name must be there: never pad a board with weak matches
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)
 CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
 # Disassembled / field-stripped / parts laid out (CLIP mean-prompt 2-way, classify.DISASSEMBLED_PROMPTS). On 48 search

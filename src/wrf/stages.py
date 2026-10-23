@@ -28,7 +28,7 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         safety.discard_files(flagged)  # never keep flagged images on disk
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
-    relevance.pair_scores(scored, gun)
+    relevance.pair_scores(scored, gun, small_arms=own_type is not None)
     trace.current().scores(scored)  # the debug report gets the gate scores of every picture, including the ones dropped below
     scored, unrelated_ = relevance.split(scored)  # electronics, appliances, clothing, medals ...: never on a board
     trace.current().drop_each([(r, f"unrelated {r.scores.unrelated:.2f} (mean) / {r.scores.unrelated_max:.2f} (single prompt)") for r in unrelated_], "gate")

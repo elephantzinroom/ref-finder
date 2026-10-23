@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from wrf import config, origin
+from wrf import config, origin, origin_rules
 from wrf.origin import normalise
 
 COMMON = ["AR-15 rifle", "AK-47 rifle", "Glock 17 pistol", "Remington 870 pump-action shotgun", "M1911 pistol", "Mosin-Nagant rifle"]
@@ -107,6 +107,22 @@ def gun_type(gun: str, table: origin.Table | None = None) -> str | None:
     if any(w in hay for w in TYPES["mg"][0]):
         return None
     return kinds.pop() if len(kinds) == 1 else None
+
+
+def evidence_filter(records: list, gun: str, report=None):
+    """None when plenty of the pictures name the gun (config.NAMED_ENOUGH or more): the normal rules apply. Otherwise the web has little on this gun
+    (an unknown name, an obscure pistol): a function telling whether a picture's title / address names it, so that unnamed pictures (a S&W revolver on a
+    Kolibri board) are not used to fill the board. `report.name_evidence` records which case it was."""
+    keys = set(naming_keys(gun)) | {normalise(gun), *origin_rules.distinctive(normalise(gun).split())}
+    keys = {k for k in keys if k}
+
+    def named(r) -> bool:
+        return names_ours(candidate_text(r.candidate), keys)
+
+    count = sum(1 for r in records if named(r))
+    if report is not None:
+        report.named_pictures = count
+    return None if count >= config.NAMED_ENOUGH else named
 
 
 # ---- name check ---------------------------------------------------------------------------------------------

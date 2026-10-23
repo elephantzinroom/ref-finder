@@ -47,7 +47,9 @@ def summary(report: RunReport) -> str:
     if report.board_cut:
         text += f" {report.board_cut} more good ones are in the extra folder."
     if report.board_size and report.placed < report.board_size:
-        text += f" Only {report.placed} of the {report.board_size} asked for passed the filters (they are never lowered)."
+        text += f" Only {report.placed} confident matches found for {report.gun} (of the {report.board_size} asked for; weak matches are never added)."
+    if report.corrected_name:
+        text += f" Searched for \"{report.corrected_name}\" (a typo in the name was repaired)."
     if report.unsafe:
         text += f" {report.unsafe} removed by the content filter."
     if report.expanded_pages:

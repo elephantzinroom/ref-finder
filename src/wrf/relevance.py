@@ -14,8 +14,8 @@ from wrf import accessories, config
 from wrf.models import ImageRecord
 
 
-def pair_scores(records: list[ImageRecord], gun: str) -> None:
-    """Fill `scores.unrelated_max` for records that have an embedding (the real CLIP scorer); others keep 0."""
+def pair_scores(records: list[ImageRecord], gun: str, small_arms: bool = False) -> None:
+    """Fill `scores.unrelated_max` for records that have an embedding (the real CLIP scorer); others keep 0. `small_arms`: also the vehicle / tool prompts."""
     judged = [r for r in records if r.embedding is not None]
     if not judged:
         return
@@ -29,7 +29,7 @@ def pair_scores(records: list[ImageRecord], gun: str) -> None:
     scale = classify.text_bank(gun).logit_scale
     feats = np.stack([r.embedding for r in judged])
     best = np.zeros(len(judged))
-    for prompt in clip_prompts.UNRELATED_SPECIFIC:
+    for prompt in clip_prompts.UNRELATED_SPECIFIC + (clip_prompts.VEHICLE_PROMPTS if small_arms else ()):
         p = classify.softmax(scale * feats @ np.stack([unit((prompt,)), fire]).astype(np.float32).T)[:, 0]
         best = np.maximum(best, p)
     for r, v in zip(judged, best):

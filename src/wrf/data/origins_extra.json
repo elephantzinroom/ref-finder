@@ -1,0 +1,621 @@
+{
+ "_about": "Guns added by hand to the Wikidata table (origins.json), names added to existing entries, entries dropped. 'v' says where country and maker were checked.",
+ "drop": [],
+ "patch": {
+  "Q222891": {
+   "names": [
+    "Kolibri",
+    "Kolibri pistol",
+    "Kolibri 2.7 mm",
+    "Kolibri 3 mm",
+    "2.7 mm Kolibri",
+    "2.7mm Kolibri",
+    "3mm Kolibri",
+    "Pfannl Kolibri",
+    "Erika Kolibri",
+    "Franz Pfannl Kolibri",
+    "Kolibri Pistole",
+    "Колибри 2,7 мм"
+   ],
+   "m": "Franz Pfannl (Erika)",
+   "c": [
+    "AT"
+   ],
+   "mc": [
+    "AT"
+   ]
+  },
+  "Q9347099": {
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "m": "Mossberg"
+  },
+  "Q153932": {
+   "label": "PPSh-41",
+   "names": [
+    "PPSh 41",
+    "PPSh",
+    "ППШ-41",
+    "Shpagin PPSh-41"
+   ]
+  },
+  "Q741107": {
+   "names": [
+    "HK416A5",
+    "HK 416A5",
+    "HK416 A5",
+    "Heckler & Koch HK416A5",
+    "HK416A7",
+    "HK 416A7"
+   ]
+  },
+  "Q852414": {
+   "names": [
+    "Sa 58",
+    "Sa vz. 58",
+    "SA-58 Czech",
+    "CZ SA 58"
+   ]
+  }
+ },
+ "entries": [
+  {
+   "q": "X001",
+   "n": [
+    "IMI Uzi",
+    "Uzi",
+    "UZI",
+    "Uzi submachine gun",
+    "Uzi SMG",
+    "Mini Uzi",
+    "Micro Uzi",
+    "Узи",
+    "Ouzi"
+   ],
+   "c": [
+    "IL"
+   ],
+   "mc": [
+    "IL"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Israel Military Industries",
+   "common": true
+  },
+  {
+   "q": "X002",
+   "n": [
+    "APB",
+    "Stechkin APB",
+    "APB silenced pistol",
+    "АПБ",
+    "Стечкин АПБ",
+    "Avtomaticheskiy Pistolet Beshumnyy"
+   ],
+   "c": [
+    "SU"
+   ],
+   "mc": [
+    "SU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "TsKIB SOO (Tula)"
+  },
+  {
+   "q": "X003",
+   "n": [
+    "Colt M45A1",
+    "M45A1",
+    "M45A1 CQBP",
+    "Colt M45A1 CQBP",
+    "M45 CQBP",
+    "Close Quarter Battle Pistol"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Colt's Manufacturing Company",
+   "common": true
+  },
+  {
+   "q": "X004",
+   "n": [
+    "SR-1MP Gyurza",
+    "SR-1MP",
+    "SR-1 Vektor",
+    "SR-1 Gyurza",
+    "Gyurza",
+    "СР-1МП Гюрза",
+    "СР1МП",
+    "СР-1 Гюрза"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "TsNIITochMash"
+  },
+  {
+   "q": "X005",
+   "n": [
+    "Lebedev PL-15",
+    "PL-15",
+    "PL15",
+    "Lebedev pistol",
+    "ПЛ-15",
+    "Пистолет Лебедева"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Kalashnikov Concern"
+  },
+  {
+   "q": "X006",
+   "n": [
+    "PP-9 Klin",
+    "PP-9",
+    "PP9 Klin",
+    "Klin",
+    "ПП-9 Клин",
+    "ПП-9"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page) (maker per Wikipedia / IOPWiki: Izhmash)",
+   "m": "Izhmash"
+  },
+  {
+   "q": "X007",
+   "n": [
+    "Soyuz-TM STM-9",
+    "STM-9",
+    "STM-9 Gen.2",
+    "STM9",
+    "СТМ-9",
+    "Союз-ТМ СТМ-9"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
+   "m": "Soyuz-TM"
+  },
+  {
+   "q": "X008",
+   "n": [
+    "AKMN",
+    "AKM-N",
+    "AKMN night sight",
+    "АКМН",
+    "AKM N"
+   ],
+   "c": [
+    "SU"
+   ],
+   "mc": [
+    "SU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Izhmash"
+  },
+  {
+   "q": "X009",
+   "n": [
+    "Molot VPO-209",
+    "VPO-209",
+    "VPO 209",
+    "ВПО-209",
+    "Молот ВПО-209"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Molot-Oruzhie"
+  },
+  {
+   "q": "X010",
+   "n": [
+    "Molot VPO-215",
+    "VPO-215",
+    "VPO-215 Gornostay",
+    "Gornostay",
+    "ВПО-215",
+    "ВПО-215 Горностай"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Molot-Oruzhie"
+  },
+  {
+   "q": "X011",
+   "n": [
+    "Rifle Dynamics RD-704",
+    "RD-704",
+    "RD704",
+    "Rifle Dynamics RD 704",
+    "RD 704"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
+   "m": "Rifle Dynamics"
+  },
+  {
+   "q": "X012",
+   "n": [
+    "ADAR 2-15",
+    "ADAR 2 15",
+    "ADAR2-15",
+    "АДАР 2-15"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
+   "m": "ADAR (Art-Decart)"
+  },
+  {
+   "q": "X013",
+   "n": [
+    "Lone Star TX-15",
+    "TX-15",
+    "TX15",
+    "Lone Star Armory TX-15",
+    "TX-15 DML",
+    "TX-15 MPC"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page) (maker is Lone Star Armory; LoneStar Future Weapons is a different company)",
+   "m": "Lone Star Armory"
+  },
+  {
+   "q": "X014",
+   "n": [
+    "Remington R11 RSASS",
+    "RSASS",
+    "Remington RSASS",
+    "R11 RSASS",
+    "JP Enterprises RSASS",
+    "Remington Semi Automatic Sniper System"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page) (maker is Remington with JP Enterprises parts, not JP alone)",
+   "m": "Remington Arms (JP Enterprises parts)",
+   "common": true
+  },
+  {
+   "q": "X015",
+   "n": [
+    "Lobaev DVL-10",
+    "DVL-10",
+    "DVL 10",
+    "DVL-10 Saboteur",
+    "DVL-10 Urbana",
+    "ДВЛ-10",
+    "Диверсионная винтовка Лобаева"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
+   "m": "Lobaev Arms"
+  },
+  {
+   "q": "X016",
+   "n": [
+    "FN40GL",
+    "FN40GL Mk2",
+    "FN 40GL",
+    "FN40GL grenade launcher"
+   ],
+   "c": [
+    "BE"
+   ],
+   "mc": [
+    "BE"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
+   "m": "FN Herstal"
+  },
+  {
+   "q": "X017",
+   "n": [
+    "Milkor MGL",
+    "Milkor M32A1",
+    "M32A1",
+    "Milkor M32",
+    "M32 MGL",
+    "Milkor M32A1 MGL"
+   ],
+   "c": [
+    "ZA"
+   ],
+   "mc": [
+    "ZA"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Milkor"
+  },
+  {
+   "q": "X018",
+   "n": [
+    "CMMG Mk47 Mutant",
+    "CMMG Mk47",
+    "Mk47 Mutant",
+    "Mk 47 Mutant",
+    "Mk47",
+    "CMMG Mk 47"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "CMMG"
+  },
+  {
+   "q": "X019",
+   "n": [
+    "SWORD International Mk 18 Mjolnir",
+    "Mk 18 Mjolnir",
+    "Mk18 Mjolnir",
+    "Mk 18 Mod 1 Mjolnir",
+    "Mjolnir",
+    "SWORD Mk 18",
+    "Mk-18 Mjolnir"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page) (a real .338 Lapua rifle, also in games)",
+   "m": "SWORD International"
+  },
+  {
+   "q": "X020",
+   "n": [
+    "Heckler & Koch G28",
+    "HK G28",
+    "G28",
+    "HK G28 DMR",
+    "G28 Compact"
+   ],
+   "c": [
+    "DE"
+   ],
+   "mc": [
+    "DE"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Heckler & Koch",
+   "common": true
+  },
+  {
+   "q": "X021",
+   "n": [
+    "Beretta M9A3",
+    "M9A3",
+    "Beretta 92 M9A3",
+    "Beretta M9A3 pistol"
+   ],
+   "c": [
+    "IT"
+   ],
+   "mc": [
+    "IT"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Beretta",
+   "common": true
+  },
+  {
+   "q": "X022",
+   "n": [
+    "Molot VPO-136 Vepr-KM",
+    "VPO-136",
+    "VPO 136",
+    "Vepr-KM",
+    "Vepr KM",
+    "ВПО-136",
+    "Вепрь-КМ",
+    "ВПО-136 Вепрь-КМ"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Molot-Oruzhie"
+  },
+  {
+   "q": "X023",
+   "n": [
+    "Molot VPO-101 Vepr Hunter",
+    "VPO-101",
+    "VPO 101",
+    "Vepr Hunter",
+    "ВПО-101",
+    "Вепрь Hunter"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Molot-Oruzhie"
+  },
+  {
+   "q": "X024",
+   "n": [
+    "DS Arms SA58",
+    "DSA SA58",
+    "SA58",
+    "SA-58",
+    "DS Arms SA-58",
+    "DSA SA-58",
+    "DSA FAL"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
+   "m": "DS Arms"
+  },
+  {
+   "q": "X025",
+   "n": [
+    "Baikal MP-18",
+    "MP-18",
+    "MP-18MH",
+    "МР-18",
+    "МР-18МН",
+    "IZh-18"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
+   "m": "Izhevsk Mechanical Plant (Baikal)"
+  },
+  {
+   "q": "X026",
+   "n": [
+    "Baikal MP-43",
+    "MP-43",
+    "MP-43 shotgun",
+    "МР-43",
+    "IZh-43"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
+   "m": "Izhevsk Mechanical Plant (Baikal)"
+  },
+  {
+   "q": "X027",
+   "n": [
+    "AK-74M",
+    "AK74M",
+    "AK-74M assault rifle",
+    "АК-74М",
+    "АК74М"
+   ],
+   "c": [
+    "SU",
+    "RU"
+   ],
+   "mc": [
+    "SU",
+    "RU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Izhmash",
+   "common": true
+  },
+  {
+   "q": "X028",
+   "n": [
+    "AKS-74UB",
+    "AKS74UB",
+    "АКС-74УБ",
+    "AKS-74U suppressed"
+   ],
+   "c": [
+    "SU"
+   ],
+   "mc": [
+    "SU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Izhmash"
+  },
+  {
+   "q": "X029",
+   "n": [
+    "Saiga-9",
+    "Saiga 9",
+    "Saiga-9 carbine",
+    "Сайга-9",
+    "Сайга 9"
+   ],
+   "c": [
+    "RU"
+   ],
+   "mc": [
+    "RU"
+   ],
+   "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
+   "m": "Izhmash"
+  }
+ ]
+}

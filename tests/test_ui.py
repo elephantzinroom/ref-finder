@@ -183,7 +183,7 @@ def test_exact_count_box_is_linked_to_the_slider_and_max_means_everything(app, t
 def test_summary_says_how_many_of_the_asked_count_were_found(tmp_path):
     r = pipeline.RunReport(gun="X", out_dir=tmp_path, sections={"side": 143}, board_size=200)
     r.pur_path = tmp_path / "x.pur"
-    assert "Only 143 of the 200 asked for passed the filters" in ui.summary(r)
+    assert "Only 143 confident matches found for X" in ui.summary(r)
 
 
 def test_deeper_search_checkbox_is_off_by_default_remembered_and_passed_to_the_runner(app, tmp_path):

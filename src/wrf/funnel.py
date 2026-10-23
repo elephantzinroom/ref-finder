@@ -34,7 +34,7 @@ def build(report) -> list[Step]:
     drop("stock photo sites / watermark URLs", _n(report, "blocked_stock"))
     drop("airsoft / replica words (title, URL, domain)", _n(report, "blocked_text"))
     drop("video game / 3D render sites and words", _n(report, "blocked_games"))
-    drop("electronics / appliance words (name collisions)", _n(report, "not_gun"))
+    drop("electronics, appliance, toy and model-kit words", _n(report, "not_gun"))
     drop("names a different gun (title / address)", _n(report, "other_gun"))
     drop("search result says it is too small", _n(report, "skipped_small"))
     sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show

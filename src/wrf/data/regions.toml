@@ -461,9 +461,17 @@ terms = [
   "транзистор", "транзисторы", "микросхема", "конденсатор", "духовой шкаф", "духовка", "духовые шкафы", "варочная панель", "холодильник",
   "стиральная машина", "duhovoy", "duhovka", "backofen", "einbaubackofen", "herd", "kochfeld", "halbleiter", "tranzistor", "trouba",
   "four encastrable", "horno", "forno",
+  # toys, brick sets and scale models (B4, 2026-10-23): a LEGO "Kolibri" gun and a scale-model tank passed as pictures of the real gun
+  "lego", "legos", "brickmania", "playmobil", "toy", "toys", "model kit", "model kits", "scale model", "scale models", "plastic model",
+  "diorama", "dioramas", "revell", "tamiya", "airfix", "italeri", "zvezda", "trumpeter", "dragon models", "figurine", "figurines",
+  "spielzeug", "modellbau", "modellbausatz", "bausatz", "klemmbausteine", "игрушка", "игрушки", "игрушечный", "игрушечная", "сборная модель", "сборные модели",
+  "масштабная модель", "диорама", "конструктор", "hračka", "hračky", "stavebnice", "zabawka", "zabawki", "klocki", "jouet", "jouets", "maquette", "juguete", "juguetes",
+  "giocattolo", "giocattoli", "brinquedo", "játék", "oyuncak", "leksak", "lelu", "おもちゃ", "プラモデル", "玩具", "模型", "积木", "장난감",
 ]
 regex = [
   "(?<![a-z0-9])stgw\\d{2}[a-z]",
+  # scale-model ratios (never rifling twists: 1:7, 1:9, 1:12 are not here)
+  "(?<![a-z0-9])1[:/]\\s?(?:35|48|72|76|87|144)(?![a-z0-9])",
   "(?<![a-z0-9])(?:irf|irg|ixy|fgh|fgl|stp|stw|stb|sth)\\d{2,3}[a-z]",
 ]
 

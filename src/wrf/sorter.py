@@ -180,6 +180,7 @@ def sort_records(
     learned: dict[str, float] | None = None,
     asked: tuple[str, ...] = (),
     left_hand: bool = False,  # the search itself asked for a left-hand model
+    name_evidence=None,  # unknown gun name: callable(record) -> does its text name the gun? Pictures without it need a high gun score (config.RIGHT_GUN_UNKNOWN)
 ) -> dict[str, list[ImageRecord]]:
     """Drop wrong-gun images, assign sections, rank, and set `placement` on every kept record.
 
@@ -192,7 +193,7 @@ def sort_records(
     for i, rec in enumerate(records):
         if rec.candidate.source == "pdf-diagram":  # drawings from manuals: their own section, no gun check
             section = "diagrams"
-        elif not is_right_gun(rec.scores):
+        elif not is_right_gun(rec.scores) or (name_evidence is not None and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN and not name_evidence(rec)):
             rec.placement = None
             continue
         else:

@@ -18,6 +18,8 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
 
+from wrf import origin_rules
+
 DATA_DIR = Path(__file__).parent / "data"
 TABLE_FILE = DATA_DIR / "origins.json"
 REGIONS_FILE = DATA_DIR / "regions.toml"
@@ -42,6 +44,7 @@ class Origin:
     source: str = "default"  # table | alias | cyrillic | default
     wikidata_id: str | None = None
     variants: list[str] = field(default_factory=list)  # other names of the same gun (variants, spellings)
+    corrected: str = ""  # the typed name with a typo repaired ("kolibro model 2" -> "kolibri model 2"); "" when nothing was repaired
 
 
 # -- pure helpers --------------------------------------------------------------------
@@ -116,6 +119,8 @@ class Table:
         self.entries: list[dict] = data.get("entries", [])
         self.by_name: dict[str, list[tuple[int, int]]] = {}  # name -> [(entry, rank)] rank 0 = label
         self.by_token: dict[str, set[int]] = {}
+        self.by_prefix: dict[str, set[int]] = {}  # the first words of a label: "ash 12" -> ASh-12.7 (a unique one is a match)
+        self._maker_words: set[str] | None = None
         self.by_suffix: dict[str, list[tuple[int, int]]] = {}  # the end of a label without its maker: "heckler koch p 7" -> "p 7" (P7 finds the HK P7)
         for i, entry in enumerate(self.entries):
             raw = (entry.get("n") or [""])[0]
@@ -128,6 +133,10 @@ class Table:
                 key = normalise(name)
                 if not key:
                     continue
+                if rank < 3:
+                    parts = key.split()
+                    for k in range(2, len(parts)):
+                        self.by_prefix.setdefault(" ".join(parts[:k]), set()).add(i)
                 self.by_name.setdefault(key, []).append((i, min(rank, 1)))
                 for tok in key.split():
                     if len(tok) >= 2 and tok not in GENERIC:
@@ -147,9 +156,24 @@ class Table:
         return (exact, -rank, round(close, 3), 1 if entry.get("c") else 0, len(names))
 
     def find(self, query: str) -> dict | None:
+        return self.find_corrected(query)[0]
+
+    def find_corrected(self, query: str) -> tuple[dict | None, str]:
+        """(entry, corrected query text): a mistyped distinctive word is repaired when the plain query finds nothing (kolibro -> kolibri)."""
         tokens = normalise(query).split()
         if not tokens:
-            return None
+            return None, ""
+        entry = self._find_tokens(tokens)
+        if entry is not None:
+            return entry, ""
+        fixed = origin_rules.typo_fix(self, tokens)
+        if fixed:
+            entry = self._find_tokens(fixed)
+            if entry is not None:
+                return entry, " ".join(fixed)
+        return None, ""
+
+    def _find_tokens(self, tokens: list[str]) -> dict | None:
         # 1) the longest run of query words that is a known name (anywhere in the query)
         for size in range(min(len(tokens), MAX_NGRAM), 0, -1):
             hits: list[tuple[int, int, str]] = []
@@ -157,15 +181,24 @@ class Table:
                 gram = tokens[start:start + size]
                 if size == 1 and (len(gram[0]) < 3 or gram[0] in GENERIC or gram[0].isdigit()):
                     continue
+                rest = origin_rules.leftover(tokens, gram)
+                if origin_rules.is_generic_gram(gram) and origin_rules.distinctive(rest):
+                    continue  # "model 2" explains nothing about "kolibro": not a match
                 key = " ".join(gram)
-                hits += [(i, r, key) for i, r in self.by_name.get(key, []) or self.by_suffix.get(key, [])]
+                hits += [(i, r, key) for i, r in self.by_name.get(key, []) or self.by_suffix.get(key, [])
+                         if origin_rules.maker_ok(self, self.entries[i], rest)]
             if hits:
                 idx, _, _ = max(hits, key=lambda h: self._quality(self.entries[h[0]], h[1], h[2]))
                 return self.entries[idx]
+        # 1b) the typed words are the start of one gun's label (ash 12 -> ASh-12.7)
+        got = origin_rules.prefix_match(self, tokens)
+        if got is not None:
+            return got
         # 2) approximate: only entries sharing a meaningful word with the query
         pool: set[int] = set()
         for tok in tokens:
             pool |= self.by_token.get(tok, set())
+        pool = {i for i in pool if origin_rules.maker_ok(self, self.entries[i], tokens)}
         if not pool:
             return None
         q = " ".join(tokens)
@@ -181,7 +214,7 @@ class Table:
 @lru_cache(maxsize=1)
 def bundled_table() -> Table:
     try:
-        return Table(json.loads(TABLE_FILE.read_text(encoding="utf-8")))
+        return Table(origin_rules.merge_extra(json.loads(TABLE_FILE.read_text(encoding="utf-8"))))
     except (OSError, ValueError):
         return Table({})  # no table shipped: aliases, Cyrillic and "both" still work
 
@@ -224,9 +257,11 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
     """Decide the bloc for `query`. Pure and offline; never raises."""
     regions = regions if regions is not None else load_regions()
     table = table if table is not None else bundled_table()
-    entry = table.find(query)
+    entry, corrected = table.find_corrected(query)
     if entry is not None and (entry.get("c") or entry.get("mc")):
-        return _from_entry(query, entry, regions)
+        got = _from_entry(corrected or query, entry, regions)
+        got.query, got.corrected = query, corrected
+        return got
     alias = from_alias(query, regions)
     if alias:
         return alias

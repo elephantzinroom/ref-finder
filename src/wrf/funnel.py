@@ -54,6 +54,7 @@ def build(report) -> list[Step]:
     drop("graphic content", _n(report, "unsafe"))
     drop("not about firearms (electronics, appliances, clothing, medals ...)", _n(report, "unrelated"))
     drop("game title or studio read in the picture", _n(report, "game_ocr"))
+    drop("game inventory / stats screen read in the picture", _n(report, "game_ui"))
     drop("clearly another type of gun (pistol / rifle / SMG / shotgun)", _n(report, "other_type"))
     drop("general militaria (medals, swords, grenades, uniforms ...)", _n(report, "militaria"))
     drop("accessories (pouches, holsters, bayonets, slings, cases ...)", _n(report, "accessories_dropped"))

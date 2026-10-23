@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (documents_clip, accessories, blocklist, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (documents_clip, accessories, blocklist, game_ui, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -29,6 +29,7 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
     relevance.pair_scores(scored, gun, small_arms=own_type is not None)
+    game_ui.ui_scores(scored, gun)  # (before the debug report takes its snapshot of the scores)
     trace.current().scores(scored)  # the debug report gets the gate scores of every picture, including the ones dropped below
     scored, unrelated_ = relevance.split(scored)  # electronics, appliances, clothing, medals ...: never on a board
     trace.current().drop_each([(r, f"unrelated {r.scores.unrelated:.2f} (mean) / {r.scores.unrelated_max:.2f} (single prompt)") for r in unrelated_], "gate")
@@ -62,6 +63,11 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     scored, games_ = games.split_games(scored)
     scored, ocr_ = ocr_games.split(scored)  # a render whose logo bar names a game or studio
     report.game_ocr += len(ocr_)
+    scored, ui_ = game_ui.split(scored)  # an inventory / stats screen without a game name: 2+ UI signs in its text
+    report.game_ui += len(ui_)
+    _log(report, "game_ui", ui_)
+    remember(report, [(r, "game") for r in ui_])
+    trace.current().drop_each([(r, f"game inventory / stats screen read in the picture: {r.scores.ui_signs}") for r in ui_], "game")
     _log(report, "game_ocr", ocr_)
     remember(report, [(r, "game") for r in ocr_])
     trace.current().drop_each([(r, f"game title read in the picture: {r.scores.game_text}") for r in ocr_], "game")

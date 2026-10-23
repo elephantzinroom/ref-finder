@@ -44,6 +44,8 @@ class Scores:
     clutter: float = 0.0  # cluttered or lifestyle scene instead of a clean gun shot
     accessory: float = 0.0  # an accessory on its own (pouch, holster, bayonet, sling, case ...) against the gun or a part of it (accessories.py)
     accessory_forced: bool = False  # a rifle grenade (words in the title): an accessory whatever the scores say
+    ui: float = 0.0  # a game inventory / stats / HUD screen against a real photograph (game_ui.py); only orders the OCR reading
+    ui_signs: str = ""  # the game-UI signs read out of the picture when it was dropped (game_ui.py)
     game_text: str = ""  # the game title / studio word read out of the picture (ocr_games.py); empty when none
     orient: str = ""  # side-view orientation: left | right | other | left_hand (orientation.py); "" = not a Side picture
     orient_thick: float = 0.0  # + : the right end is thicker (muzzle left)

@@ -122,6 +122,11 @@ GAME_PROMPTS = (
     "a video game weapon render with a logo bar",
     "a 3D gun render on a dark gradient background",
 )
+UI_PROMPTS = (
+    "a video game inventory or weapon stats screen",
+    "a game HUD with an ammo counter",
+    "a game menu with a weapon icon",
+)
 GAME_REAL_PROMPTS = (
     "a real photograph of a firearm",
     "a photo of a real gun",

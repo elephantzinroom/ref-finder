@@ -37,9 +37,9 @@ def merge_extra(data: dict, path: Path | None = None) -> dict:
             e["n"] = list(e.get("n", [])) + [n for n in patch.get("names", []) if n not in e.get("n", [])]
             if patch.get("label"):  # the entry's own label (first name): an English one where Wikidata has a foreign one
                 e["n"] = [patch["label"]] + [n for n in e["n"] if n != patch["label"]]
-            for key in ("m", "c", "mc"):
-                if key in patch:
-                    e[key] = patch[key]
+            for key, value in patch.items():
+                if key not in ("names", "label"):  # m, c, mc, and the picker fields family / pick / run_as
+                    e[key] = value
     entries += extra.get("entries", [])
     return {**data, "entries": entries}
 

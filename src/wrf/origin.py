@@ -173,23 +173,30 @@ class Table:
                 return entry, " ".join(fixed)
         return None, ""
 
-    def _find_tokens(self, tokens: list[str]) -> dict | None:
-        # 1) the longest run of query words that is a known name (anywhere in the query)
+    def hits(self, tokens: list[str]) -> list[tuple[int, int, str]]:
+        """(entry, rank, name) of every entry that has the longest run of query words that is a known name (anywhere in the query). Empty = no name."""
         for size in range(min(len(tokens), MAX_NGRAM), 0, -1):
             hits: list[tuple[int, int, str]] = []
             for start in range(len(tokens) - size + 1):
                 gram = tokens[start:start + size]
-                if size == 1 and (len(gram[0]) < 3 or gram[0] in GENERIC or gram[0].isdigit()):
+                if size == 1 and ((len(gram[0]) < 3 and len(tokens) > 1) or gram[0] in GENERIC or gram[0].isdigit()):  # (a lone two-letter name like PM is allowed)
                     continue
                 rest = origin_rules.leftover(tokens, gram)
                 if origin_rules.is_generic_gram(gram) and origin_rules.distinctive(rest):
                     continue  # "model 2" explains nothing about "kolibro": not a match
                 key = " ".join(gram)
-                hits += [(i, r, key) for i, r in self.by_name.get(key, []) or self.by_suffix.get(key, [])
+                hits += [(i, r, key) for i, r in self.by_name.get(key, []) + self.by_suffix.get(key, [])
                          if origin_rules.maker_ok(self, self.entries[i], rest)]
             if hits:
-                idx, _, _ = max(hits, key=lambda h: self._quality(self.entries[h[0]], h[1], h[2]))
-                return self.entries[idx]
+                return hits
+        return []
+
+    def _find_tokens(self, tokens: list[str]) -> dict | None:
+        # 1) the longest run of query words that is a known name (anywhere in the query)
+        hits = self.hits(tokens)
+        if hits:
+            idx, _, _ = max(hits, key=lambda h: self._quality(self.entries[h[0]], h[1], h[2]))
+            return self.entries[idx]
         # 1b) the typed words are the start of one gun's label (ash 12 -> ASh-12.7)
         got = origin_rules.prefix_match(self, tokens)
         if got is not None:

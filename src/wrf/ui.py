@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from wrf import effort, filters, funnel, launch, runctl, settings, single, ui_selftest, ui_single
 from wrf.pipeline import RunReport, run
+from wrf.ui_pick import PickMixin
 from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
 from wrf.ui_stop import StopMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
@@ -39,7 +40,7 @@ from wrf.ui_text import FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F4
 
 
 
-class MainWindow(StopMixin, SizeMixin, QWidget):
+class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
     def __init__(
         self,
         runner: Runner = default_runner,
@@ -159,6 +160,9 @@ class MainWindow(StopMixin, SizeMixin, QWidget):
     def start(self) -> None:
         gun = self.box.text().strip()
         if not gun or self._worker is not None:
+            return
+        gun = self._resolve_name(gun)  # "Did you mean?" when the name is several guns
+        if gun is None:
             return
         self.prefs.board_size = self._count()
         self._save_prefs()

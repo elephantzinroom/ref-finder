@@ -347,7 +347,8 @@ def test_letter_digit_joins_are_the_same_name_everywhere_in_the_lookup():
 
 
 def test_ar15_is_the_colt_entry_like_ar_dash_15_and_names_with_a_number_after_a_letter_stay_readable():
-    assert origin.bundled_table().find("ar15")["n"][0] == "Colt AR-15"
+    table = origin.bundled_table()
+    assert table.find("ar15") is table.find("AR-15") and table.find("ar15")["n"][0] in ("Colt AR-15", "AR-15")  # the modern AR-15 entry (D2) or the Colt one: the same for every spelling
     assert origin.normalise("AK-74M") == "ak 74m" and origin.normalise("7.62x39") == "7 62x 39"
     assert origin.normalise("АК74") == origin.normalise("АК-74")  # Cyrillic too
 

@@ -22,6 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
         "searxng = local SearXNG in Docker, a developer option; fixtures = offline test images, no network)",
     )
     parser.add_argument("--max", type=int, default=None, help="cap on images to process")
+    parser.add_argument("--pick", type=int, default=None, help="when the name could be several guns (\"Did you mean?\"), the number of the one you mean (the list is printed when you leave it out)")
     parser.add_argument("--debug", action="store_true", help="write debug.csv and debug_log.txt next to the board (one row per candidate picture, every verdict and score)")
     parser.add_argument("--no-debug", action="store_true", help="do not write the debug report (it is on by default during testing)")
     parser.add_argument(
@@ -169,6 +170,18 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _run_cli(args) -> int:
+    from wrf import origin_pick
+
+    choices = origin_pick.choices(args.gun)
+    if choices:  # the name is several guns: pick one with --pick N, or the list is shown and nothing runs
+        if args.pick is None or not 1 <= args.pick <= len(choices):
+            print(f'"{args.gun}" could be more than one gun. Did you mean:')
+            for n, c in enumerate(choices, 1):
+                print(f"  {n}. {c.text()}")
+            print(f'Run again with --pick N, for example: wrf "{args.gun}" --pick 1')
+            return 2
+        args.gun = choices[args.pick - 1].run_as
+        print(f"  searching for: {args.gun}")
     def progress(msg: str) -> None:
         print(f"... {msg}", flush=True)
 

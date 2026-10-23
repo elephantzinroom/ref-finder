@@ -59,7 +59,106 @@
     "Sa vz. 58",
     "SA-58 Czech",
     "CZ SA 58"
-   ]
+   ],
+   "family": "sa58",
+   "pick": "Sa vz. 58, the Czechoslovak rifle",
+   "run_as": "vz. 58"
+  },
+  "Q28028426": {
+   "family": "ar15",
+   "pick": "Colt AR-15 / SP1, the 1960s original",
+   "run_as": "Colt AR-15"
+  },
+  "Q1073847": {
+   "family": "ar15",
+   "pick": "ArmaLite AR-15, the 1950s prototype",
+   "run_as": "ArmaLite AR-15"
+  },
+  "Q2814565": {
+   "names": [
+    "M70",
+    "Winchester M70",
+    "Model 70"
+   ],
+   "family": "m70",
+   "pick": "Winchester Model 70, the American bolt-action rifle",
+   "run_as": "Winchester Model 70"
+  },
+  "Q117156": {
+   "names": [
+    "PM",
+    "PM-63 Rak",
+    "PM 63"
+   ],
+   "family": "pm",
+   "pick": "PM-63 Rak, the Polish machine pistol",
+   "run_as": "PM-63 Rak"
+  },
+  "Q696424": {
+   "names": [
+    "PM",
+    "Maxim PM",
+    "PM-1910"
+   ],
+   "family": "pm",
+   "pick": "PM M1910, the Maxim machine gun",
+   "run_as": "Maxim PM M1910"
+  },
+  "Q1142312": {
+   "family": "type56",
+   "pick": "Type 56 assault rifle, the Chinese AK",
+   "run_as": "Type 56 assault rifle"
+  },
+  "Q696172": {
+   "family": "mp18",
+   "pick": "Bergmann MP 18, the 1918 German submachine gun",
+   "run_as": "MP 18 Bergmann"
+  },
+  "Q151877": {
+   "family": "mp43",
+   "pick": "MP 43, the 1943 name of the German StG 44",
+   "run_as": "StG 44"
+  },
+  "Q204046": {
+   "family": "m1",
+   "pick": "M1 Garand, the US rifle",
+   "run_as": "M1 Garand"
+  },
+  "Q695988": {
+   "family": "m1",
+   "pick": "M1 carbine, the US carbine",
+   "run_as": "M1 carbine"
+  },
+  "Q1151960": {
+   "family": "m1",
+   "pick": "Benelli M1 Super 90, the Italian shotgun",
+   "run_as": "Benelli M1"
+  },
+  "Q148247": {
+   "family": "m70",
+   "pick": "Zastava M70, the Yugoslav AK",
+   "run_as": "Zastava M70"
+  },
+  "Q513478": {
+   "family": "pm",
+   "pick": "Makarov PM, the Soviet pistol",
+   "run_as": "Makarov PM"
+  },
+  "Q11818668": {
+   "pick": "PMM, the Polish modular machine pistol",
+   "run_as": "PMM pistolet maszynowy modułowy"
+  },
+  "Q12667378": {
+   "pick": "PMM, the modernised Makarov pistol (Russia)",
+   "run_as": "Makarov PMM"
+  },
+  "Q968780": {
+   "pick": "Vepr, the Ukrainian bullpup rifle",
+   "run_as": "Vepr Ukrainian bullpup rifle"
+  },
+  "Q4107336": {
+   "pick": "Vepr, the Molot (Russia) AK-based rifle and shotgun",
+   "run_as": "Molot Vepr"
   }
  },
  "entries": [
@@ -522,7 +621,10 @@
     "US"
    ],
    "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
-   "m": "DS Arms"
+   "m": "DS Arms",
+   "family": "sa58",
+   "pick": "DS Arms SA58, the American FAL",
+   "run_as": "DS Arms SA58"
   },
   {
    "q": "X025",
@@ -541,7 +643,10 @@
     "RU"
    ],
    "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
-   "m": "Izhevsk Mechanical Plant (Baikal)"
+   "m": "Izhevsk Mechanical Plant (Baikal)",
+   "family": "mp18",
+   "pick": "Baikal MP-18, the Russian shotgun / rifle",
+   "run_as": "Baikal MP-18"
   },
   {
    "q": "X026",
@@ -559,7 +664,10 @@
     "RU"
    ],
    "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page)",
-   "m": "Izhevsk Mechanical Plant (Baikal)"
+   "m": "Izhevsk Mechanical Plant (Baikal)",
+   "family": "mp43",
+   "pick": "Baikal MP-43, the Russian side-by-side shotgun",
+   "run_as": "Baikal MP-43"
   },
   {
    "q": "X027",
@@ -851,6 +959,50 @@
    ],
    "m": "Hatsan",
    "v": "model and maker are well known; the maker's country was checked in makers_hand.json (real shotguns; the Hatsan air rifles are blocked by their air words)"
+  },
+  {
+   "q": "X050",
+   "n": [
+    "AR-15",
+    "AR15",
+    "AR-15 rifle",
+    "AR-15 build",
+    "AR-15 lower",
+    "AR-15 platform",
+    "modern AR-15",
+    "AR-15 upper"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "m": "many makers",
+   "family": "ar15",
+   "pick": "modern civilian AR-15 (default)",
+   "run_as": "AR-15",
+   "v": "the civilian AR-15 platform of today: queries 'AR-15 rifle', 'AR-15 build', 'AR-15 lower', no Colt (planner's row D2)"
+  },
+  {
+   "q": "X051",
+   "n": [
+    "Type 56 SKS carbine",
+    "Type 56 carbine",
+    "Type 56",
+    "Chinese SKS Type 56"
+   ],
+   "c": [
+    "CN"
+   ],
+   "mc": [
+    "CN"
+   ],
+   "m": "Norinco",
+   "v": "the Chinese licence-built SKS carbine; the other Type 56 is the AK-pattern assault rifle (Wikidata entry)",
+   "family": "type56",
+   "pick": "Type 56 carbine, the Chinese SKS",
+   "run_as": "Type 56 SKS carbine"
   }
  ]
 }

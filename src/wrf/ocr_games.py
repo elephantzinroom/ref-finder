@@ -7,13 +7,15 @@ regions.toml [blocked.games] (titles, studios, local names; ocr_words only count
 
 from __future__ import annotations
 
+import time
 from functools import lru_cache
 from pathlib import Path
 
 from wrf import blocklist, config
 from wrf.models import ImageRecord
 
-MAX_READ = 40  # pictures read per run (about a second each): the most render-like first
+MAX_READ = 25  # pictures read per run: the most render-like first
+BUDGET_SECONDS = 25.0  # and no more than this much time (about a second per picture; the AK-74 check spent 165 s reading 40 pictures for nothing)
 _CACHE: dict[str, str] = {}
 
 
@@ -41,8 +43,8 @@ def read_text(path: Path) -> str:
             img = cv2.imread(key)
             if img is not None:
                 h, w = img.shape[:2]
-                if max(h, w) > 1280:
-                    k = 1280 / max(h, w)
+                if max(h, w) > 1000:
+                    k = 1000 / max(h, w)
                     img = cv2.resize(img, (int(w * k), int(h * k)))
                 result, _ = engine(img)
                 text = " ".join(str(r[1]) for r in (result or []))
@@ -76,7 +78,10 @@ def split(records: list[ImageRecord], read=read_text) -> tuple[list[ImageRecord]
     """(kept, dropped): render-like pictures that show a game title or studio are dropped."""
     gone: list[ImageRecord] = []
     todo = sorted((r for r in records if r.path is not None and r.scores.game >= config.OCR_GAME_MIN), key=lambda r: -r.scores.game)[:MAX_READ]
+    started = time.monotonic()
     for r in todo:
+        if time.monotonic() - started > BUDGET_SECONDS:
+            break
         word = game_word(read(Path(r.path)))
         if word:
             r.scores.game_text = word

@@ -123,6 +123,12 @@ def explain(steps: list[Step]) -> str:
     return "Biggest losses: " + "; ".join(parts) + "."
 
 
+def origin_line(report) -> str:
+    """'Origin: eastern (from maker Canik (TR))' for the run summary; empty for the usual table / alias origins."""
+    note = getattr(report, "origin_note", "")
+    return f"Origin: {report.bloc} ({note})." if note else ""
+
+
 def manuals_line(report) -> str:
     """'Manuals: 2 saved (Diagrams & manuals), 6 drawing pages kept, 31 pages skipped (covers, text, blank).' for the run summary."""
     manuals = getattr(report, "manuals", None) or []

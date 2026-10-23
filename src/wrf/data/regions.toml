@@ -335,6 +335,8 @@ airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strik
 # Whole words / phrases; a space in a phrase also matches "-" or "_".
 en = [
   "denix", "kolser", "marushin", "replica arms", "tanaka works", "museum replicas",
+  # replica / blank-firing-only makers (makers.json kind "replica", D1): blocked by name alone
+  "ekol", "zoraki", "atak arms", "kuzey arms", "kimar", "bruni",
   "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
   "bb gun", "bb guns", "toy gun", "toy guns", "prop gun", "prop guns", "cosplay",
   "3d printed", "nerf", "rubber gun", "rubber guns",
@@ -479,8 +481,9 @@ regex = [
 # Air-gun makers whose names ALSO sit on real firearms (Umarex owns Walther, Gletcher copies the Makarov and the Nagant): the brand alone never
 # blocks a picture, the brand together with one of these air-gun words does ("Umarex Walther PPK" stays, "Umarex Walther PPK/S CO2 blowback" goes).
 # "blowback" alone is a real firearm action (Makarov, Walther) and is not a term on its own.
-brands = ["umarex", "gletcher", "crosman", "gamo", "kwc"]
+brands = ["umarex", "gletcher", "crosman", "gamo", "kwc", "hatsan", "retay"]  # hatsan / retay also make real shotguns (makers.json kind "mixed"): blocked only with a blank / air word
 hints = [
+  "blank", "blank firing", "blank-firing", "signal", "alarm pistol", "starter pistol", "kurusıkı", "kurusiki", "havalı", "havali", "холостой", "сигнальный", "air",
   "co2", "bb", "bbs", "pellet", "pellets", "pellet gun", "airgun", "air gun", "air pistol", "air rifle", ".177", "4.5 mm", "4.5mm", "4,5 mm",
   "gbb", "blowback", "gas blowback", "airsoft", "пневматика", "пневматический", "пневматическая", "пневматические", "пневматическое", "пневматичний",
   "luftpistole", "luftgewehr", "vzduchovka", "vzduchová pistole", "wiatrówka", "pistolet pneumatyczny", "pistola de aire", "pistolet à air comprimé",

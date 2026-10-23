@@ -12,7 +12,8 @@ class RunReport:
     out_dir: Path
     queries: int = 0
     bloc: str = ""  # eastern | western | both (internal routing)
-    origin_source: str = ""  # table | alias | cyrillic | default
+    origin_source: str = ""  # table | alias | maker | cyrillic | default
+    origin_note: str = ""  # "from maker Canik (TR)" when the maker, not the gun, decided the origin
     queries_by_region: dict[str, int] = field(default_factory=dict)
     found: int = 0  # unique candidates the search returned (including extras)
     extra: int = 0  # candidates supplied by an optional module (video frames)

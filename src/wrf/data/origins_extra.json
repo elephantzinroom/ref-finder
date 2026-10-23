@@ -616,6 +616,241 @@
    ],
    "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
    "m": "Izhmash"
+  },
+  {
+   "q": "X030",
+   "n": [
+    "Canik TP9 SF",
+    "Canik TP9",
+    "TP9 SF",
+    "TP9SF",
+    "Canik TP9 V2",
+    "TP9V2",
+    "Canik TP9 Elite",
+    "TP9 Elite SC",
+    "Canik TP9SA",
+    "TP9SA",
+    "Canik TP9DA",
+    "TP9DA"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Canik",
+   "v": "checked 2026-10-23 by web search (handgunhero / aliengearholsters / Century Arms pages name the model and its Turkish maker)"
+  },
+  {
+   "q": "X031",
+   "n": [
+    "Sarsılmaz SAR9",
+    "Sarsilmaz SAR 9",
+    "SAR9",
+    "SAR 9",
+    "SAR9 C",
+    "SAR 9 C",
+    "SAR9 Mete",
+    "SAR9 Sport",
+    "SAR 9 Metal"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Sarsılmaz",
+   "v": "checked 2026-10-23 by web search (handgunhero / aliengearholsters / Century Arms pages name the model and its Turkish maker)"
+  },
+  {
+   "q": "X032",
+   "n": [
+    "Sarsılmaz K2",
+    "SAR K2",
+    "SAR K2 45",
+    "SAR K2-45"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Sarsılmaz",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X033",
+   "n": [
+    "Sarsılmaz B6",
+    "SAR B6",
+    "SAR-B6"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Sarsılmaz",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X034",
+   "n": [
+    "Sarsılmaz 109",
+    "SAR 109",
+    "SAR109"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Sarsılmaz",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X035",
+   "n": [
+    "Tisaş Zigana F",
+    "Tisas Zigana F",
+    "Zigana F",
+    "Tisas Zigana",
+    "Zigana"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Tisaş",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X036",
+   "n": [
+    "Tisaş Zigana K",
+    "Tisas Zigana K",
+    "Zigana K"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Tisaş",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X037",
+   "n": [
+    "Tisaş Zigana PX-9",
+    "Tisas PX-9",
+    "Zigana PX-9",
+    "PX-9",
+    "PX9"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Tisaş",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X038",
+   "n": [
+    "Tisaş 1911",
+    "Tisas 1911",
+    "Tisas 1911 Duty",
+    "Tisas 1911A1"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Tisaş",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X039",
+   "n": [
+    "Girsan MC28 SA",
+    "Girsan MC 28 SA",
+    "MC28 SA",
+    "Girsan MC28",
+    "MC 28"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Girsan",
+   "v": "checked 2026-10-23 by web search (handgunhero / aliengearholsters / Century Arms pages name the model and its Turkish maker)"
+  },
+  {
+   "q": "X040",
+   "n": [
+    "Girsan MC 1911 S",
+    "Girsan MC1911S",
+    "Girsan Regard MC",
+    "Regard MC",
+    "Girsan Regard"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Girsan",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X041",
+   "n": [
+    "Girsan Yavuz 16",
+    "Yavuz 16",
+    "Girsan Yavuz",
+    "Yavuz-16"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Girsan",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json"
+  },
+  {
+   "q": "X042",
+   "n": [
+    "Hatsan Escort PS",
+    "Escort PS",
+    "Hatsan Escort Marine",
+    "Hatsan Escort AS"
+   ],
+   "c": [
+    "TR"
+   ],
+   "mc": [
+    "TR"
+   ],
+   "m": "Hatsan",
+   "v": "model and maker are well known; the maker's country was checked in makers_hand.json (real shotguns; the Hatsan air rifles are blocked by their air words)"
   }
  ]
 }

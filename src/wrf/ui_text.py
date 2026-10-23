@@ -48,6 +48,8 @@ def summary(report: RunReport) -> str:
         text += f" {report.board_cut} more good ones are in the extra folder."
     if report.board_size and report.placed < report.board_size:
         text += f" Only {report.placed} confident matches found for {report.gun} (of the {report.board_size} asked for; weak matches are never added)."
+    if report.origin_note:
+        text += f" Origin {report.origin_note}."
     if report.corrected_name:
         text += f" Searched for \"{report.corrected_name}\" (a typo in the name was repaired)."
     if report.unsafe:

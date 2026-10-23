@@ -41,7 +41,7 @@ class Origin:
     country: str | None = None  # ISO-like code, e.g. SU, AT, CS
     manufacturer: str | None = None
     labels: dict[str, str] = field(default_factory=dict)  # lang -> local name (ru/cs/de/pl)
-    source: str = "default"  # table | alias | cyrillic | default
+    source: str = "default"  # table | alias | maker | cyrillic | default
     wikidata_id: str | None = None
     variants: list[str] = field(default_factory=list)  # other names of the same gun (variants, spellings)
     corrected: str = ""  # the typed name with a typo repaired ("kolibro model 2" -> "kolibri model 2"); "" when nothing was repaired
@@ -265,6 +265,12 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
     alias = from_alias(query, regions)
     if alias:
         return alias
+    from wrf import makers
+
+    found = makers.find(corrected or query)  # "Canik TP9": not a gun the table knows, but the maker is
+    if found:
+        maker, _model = found
+        return Origin(query, bloc_for_country(maker.country, regions), maker.country, maker.name, {}, "maker", None, [], corrected)
     if has_cyrillic(query):
         return Origin(query, "eastern", None, None, {}, "cyrillic")
     return Origin(query, "both", None, None, {}, "default")

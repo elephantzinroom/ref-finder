@@ -1,0 +1,435 @@
+{
+ "makers": [
+  {
+   "name": "Canik",
+   "country": "TR",
+   "aliases": [
+    "Canik55",
+    "Canik TP",
+    "Samsun Yurt Savunma"
+   ],
+   "kind": "firearms",
+   "v": "checked 2026-10-23 by web search (handgunhero / aliengearholsters: Canik TP9 made in Turkey)"
+  },
+  {
+   "name": "Sarsılmaz",
+   "country": "TR",
+   "aliases": [
+    "Sarsilmaz",
+    "SAR Arms",
+    "Sarsılmaz Silah",
+    "SAR USA",
+    "Sarsilmaz Silah Sanayi"
+   ],
+   "kind": "firearms",
+   "v": "checked 2026-10-23 by web search (Sarsilmaz SAR 9, Turkey)"
+  },
+  {
+   "name": "Girsan",
+   "country": "TR",
+   "aliases": [
+    "Giresun Arms",
+    "Girsan Arms",
+    "Girsan MC"
+   ],
+   "kind": "firearms",
+   "v": "checked 2026-10-23 by web search (Girsan MC28 SA, Turkey)"
+  },
+  {
+   "name": "Tisaş",
+   "country": "TR",
+   "aliases": [
+    "Tisas",
+    "Tisaş Zigana",
+    "Tisas Zigana"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately); named as a leading Turkish brand by farotech / firearmblog results"
+  },
+  {
+   "name": "MKE",
+   "country": "TR",
+   "aliases": [
+    "MKEK",
+    "Makina ve Kimya Endüstrisi Kurumu",
+    "MKE Kırıkkale",
+    "Kirikkale"
+   ],
+   "kind": "firearms",
+   "v": "checked 2026-10-23 by web search (state maker of military small arms)"
+  },
+  {
+   "name": "Akdal",
+   "country": "TR",
+   "aliases": [
+    "Akdal Arms",
+    "Akdal Ghost"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Armsan",
+   "country": "TR",
+   "aliases": [
+    "Armsan Arms"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Hüglu",
+   "country": "TR",
+   "aliases": [
+    "Huglu",
+    "Huğlu",
+    "Hüglu Arms",
+    "Huglu Arms"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Derya",
+   "country": "TR",
+   "aliases": [
+    "Derya Arms"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Kral",
+   "country": "TR",
+   "aliases": [
+    "Kral Arms",
+    "Kral Silah"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Yildiz",
+   "country": "TR",
+   "aliases": [
+    "Yıldız",
+    "Yildiz Silah"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Ata Arms",
+   "country": "TR",
+   "aliases": [
+    "Ata Silah"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Hatsan",
+   "country": "TR",
+   "aliases": [
+    "Hatsan Arms",
+    "Hatsan Escort"
+   ],
+   "kind": "mixed",
+   "v": "well-known maker (country not searched separately); makes shotguns AND air rifles: blocked only with blank / air words"
+  },
+  {
+   "name": "Retay",
+   "country": "TR",
+   "aliases": [
+    "Retay Arms",
+    "Retay Gordion"
+   ],
+   "kind": "mixed",
+   "v": "well-known maker (country not searched separately); makes shotguns AND blank-firing guns: blocked only with blank / air words"
+  },
+  {
+   "name": "Ekol",
+   "country": "TR",
+   "aliases": [
+    "Ekol Arms",
+    "Ekol Firat",
+    "Ekol Voltran",
+    "Ekol Jackal"
+   ],
+   "kind": "replica",
+   "v": "checked 2026-10-23 by web search (IMFDB: Ekol makes firearm replicas, airguns and blank-firing-only guns)"
+  },
+  {
+   "name": "Zoraki",
+   "country": "TR",
+   "aliases": [
+    "Atak Arms",
+    "Zoraki Arms"
+   ],
+   "kind": "replica",
+   "v": "checked 2026-10-23 by web search (Wikipedia: Zoraki is made by Atak Arms, blank-firing guns)"
+  },
+  {
+   "name": "Kuzey Arms",
+   "country": "TR",
+   "aliases": [
+    "Kuzey"
+   ],
+   "kind": "replica",
+   "v": "checked 2026-10-23 by web search (IWA exhibitor); blank-firing guns, not searched further"
+  },
+  {
+   "name": "Kimar",
+   "country": "IT",
+   "aliases": [],
+   "kind": "replica",
+   "v": "well-known maker (country not searched separately); Italian blank-firing guns"
+  },
+  {
+   "name": "Bruni",
+   "country": "IT",
+   "aliases": [
+    "Bruni Italy"
+   ],
+   "kind": "replica",
+   "v": "well-known maker (country not searched separately); Italian blank-firing guns"
+  },
+  {
+   "name": "Taurus",
+   "country": "BR",
+   "aliases": [
+    "Forjas Taurus",
+    "Taurus Armas"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately); Taurus G2C, G3, Judge, Raging Bull"
+  },
+  {
+   "name": "CBC",
+   "country": "BR",
+   "aliases": [
+    "Companhia Brasileira de Cartuchos"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "IMBEL",
+   "country": "BR",
+   "aliases": [
+    "Indústria de Material Bélico do Brasil",
+    "Imbel"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Zastava Arms",
+   "country": "RS",
+   "aliases": [
+    "Zastava",
+    "Crvena Zastava",
+    "Zastava Oruzje"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "HS Produkt",
+   "country": "HR",
+   "aliases": [
+    "HS-Produkt",
+    "IM Metal",
+    "HS Springfield"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately); maker of the HS2000 / Springfield XD"
+  },
+  {
+   "name": "IWI",
+   "country": "IL",
+   "aliases": [
+    "Israel Weapon Industries",
+    "IWI Tavor",
+    "IWI Jericho"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "IMI",
+   "country": "IL",
+   "aliases": [
+    "Israel Military Industries",
+    "IMI Desert Eagle"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Magnum Research",
+   "country": "US",
+   "aliases": [
+    "Desert Eagle"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately); the Desert Eagle is built by Magnum Research (US) in Israel and the US"
+  },
+  {
+   "name": "Denel",
+   "country": "ZA",
+   "aliases": [
+    "Denel Land Systems",
+    "Vektor",
+    "Denel Vektor"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Milkor",
+   "country": "ZA",
+   "aliases": [
+    "Milkor Pty"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Truvelo",
+   "country": "ZA",
+   "aliases": [
+    "Truvelo Armoury"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Defense Industries Organization",
+   "country": "IR",
+   "aliases": [
+    "DIO",
+    "Iran Defense Industries"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Pakistan Ordnance Factories",
+   "country": "PK",
+   "aliases": [
+    "POF",
+    "POF Wah",
+    "Wah Ordnance"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Ordnance Factory Board",
+   "country": "IN",
+   "aliases": [
+    "OFB",
+    "Indian Ordnance Factories",
+    "Rifle Factory Ishapore",
+    "Ishapore"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "FN Herstal",
+   "country": "BE",
+   "aliases": [
+    "FN",
+    "FN Herstal"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Česká zbrojovka Uherský Brod",
+   "country": "CZ",
+   "aliases": [
+    "CZ",
+    "Ceska zbrojovka",
+    "CZUB"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Heckler & Koch",
+   "country": "DE",
+   "aliases": [
+    "HK",
+    "H&K",
+    "Heckler Koch"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "SIG Sauer",
+   "country": "DE",
+   "aliases": [
+    "SIG",
+    "Sig Sauer",
+    "SIG Arms"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately); SIG Sauer (US / DE), SIG Swiss Arms (CH) share the name: country is a hint only"
+  },
+  {
+   "name": "Kalashnikov Concern",
+   "country": "RU",
+   "aliases": [
+    "Kalashnikov",
+    "Izhmash",
+    "Izhevsk Arsenal"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Sturm, Ruger & Co.",
+   "country": "US",
+   "aliases": [
+    "Ruger",
+    "Sturm Ruger"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Smith & Wesson",
+   "country": "US",
+   "aliases": [
+    "S&W",
+    "Smith Wesson",
+    "Smith and Wesson"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "name": "Springfield Armory",
+   "country": "US",
+   "aliases": [
+    "Springfield"
+   ],
+   "kind": "firearms",
+   "v": "well-known maker (country not searched separately); also the 1873 trapdoor maker: a hint only"
+  },
+  {
+   "name": "Arsenal",
+   "country": "BG",
+   "aliases": [
+    "Arsenal JSCo"
+   ],
+   "kind": "firearms",
+   "v": "Arsenal is Bulgarian (Kazanlak) AND Arsenal Firearms (Italy / Russia): ambiguous, never a maker match",
+   "ambiguous": true
+  }
+ ]
+}

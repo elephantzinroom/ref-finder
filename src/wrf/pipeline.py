@@ -135,6 +135,8 @@ def _run(
     report.learned_queries = sum(1 for q in queries if q.kind == "learned")
     report.queries = len(queries)
     report.bloc, report.origin_source = where.bloc, where.source
+    if where.source == "maker":
+        report.origin_note = f"from maker {where.manufacturer} ({where.country})"
     report.queries_by_region = regions.summary(queries)
     progress(f"searching ({len(queries)} queries)")
     per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages)

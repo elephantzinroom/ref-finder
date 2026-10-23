@@ -1,0 +1,3539 @@
+{
+"about": "built by tools/build_makers.py",
+"makers": [
+{
+"name": "A. A. Arms",
+"country": "US",
+"aliases": [
+"a a"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "A. Uberti, Srl.",
+"country": "IT",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "AAI Corporation",
+"country": "US",
+"aliases": [
+"aai"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Accuracy International",
+"country": "GB",
+"aliases": [
+"accuracy"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Adcor Defense",
+"country": "US",
+"aliases": [
+"adcor"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Akdal",
+"country": "TR",
+"aliases": [
+"Akdal Arms",
+"Akdal Ghost"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Al-Qadissiya Establishments",
+"country": "IQ",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Alliant Techsystems",
+"country": "US",
+"aliases": [
+"alliant"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Amadeo Rossi S.A.",
+"country": "BR",
+"aliases": [
+"amadeo"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "American Machine and Foundry",
+"country": "US",
+"aliases": [
+"american machine foundry"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Anciens Etablissements Pieper",
+"country": "BE",
+"aliases": [
+"anciens"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ansaldo",
+"country": "IT",
+"aliases": [
+"ansaldo"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Anzio Ironworks",
+"country": "US",
+"aliases": [
+"anzio"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Arcadia Machine & Tool",
+"country": "US",
+"aliases": [
+"arcadia"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ares Incorporated",
+"country": "US",
+"aliases": [
+"ares"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "AREX",
+"country": "PL",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Arex defense",
+"country": "SI",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Arisaka",
+"country": "JP",
+"aliases": [
+"arisaka"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "ArmaLite",
+"country": "US",
+"aliases": [
+"armalite"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Armia Krajowa",
+"country": "PL",
+"aliases": [
+"armia"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Armsan",
+"country": "TR",
+"aliases": [
+"Armsan Arms"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Armscor",
+"country": "PH",
+"aliases": [
+"armscor"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Armstrong Whitworth",
+"country": "GB",
+"aliases": [
+"armstrong"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Arsenal",
+"country": "BG",
+"aliases": [
+"Arsenal JSCo"
+],
+"kind": "firearms",
+"v": "Arsenal is Bulgarian (Kazanlak) AND Arsenal Firearms (Italy / Russia): ambiguous, never a maker match",
+"ambiguous": true
+},
+{
+"name": "Arsenal AD",
+"country": "BG",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Astra-Unceta y Cia SA",
+"country": "ES",
+"aliases": [
+"astra",
+"astra unceta y cia"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ata Arms",
+"country": "TR",
+"aliases": [
+"Ata Silah"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Atelier de Construction de Puteaux",
+"country": "FR",
+"aliases": [
+"atelier"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Auto-Ordnance Company",
+"country": "US",
+"aliases": [
+"auto ordnance"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Auto Union",
+"country": "AT",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Axion holding",
+"country": "RU",
+"aliases": [
+"axion"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Axon Enterprise",
+"country": "US",
+"aliases": [
+"axon"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Azerbaijan",
+"country": "AZ",
+"aliases": [
+"azerbaijan"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "BAE Systems",
+"country": "GB",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Baldwin Locomotive Works",
+"country": "US",
+"aliases": [
+"baldwin",
+"baldwin locomotive"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Barrett Firearms Manufacturing",
+"country": "US",
+"aliases": [
+"barrett"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Barrikady Production Association",
+"country": "UA",
+"aliases": [
+"barrikady"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bendix Aviation",
+"country": "US",
+"aliases": [
+"bendix"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Benelli Armi",
+"country": "IT",
+"aliases": [
+"benelli"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Beretta",
+"country": "IT",
+"aliases": [
+"beretta"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bersa",
+"country": "AR",
+"aliases": [
+"bersa"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bethlehem Steel",
+"country": "US",
+"aliases": [
+"bethlehem"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Birmingham",
+"country": "GB",
+"aliases": [
+"birmingham"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Birmingham Small Arms Company",
+"country": "GB",
+"aliases": [
+"birmingham",
+"birmingham small"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Black Sea Shipyard",
+"country": "UA",
+"aliases": [
+"black"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Blaser",
+"country": "DE",
+"aliases": [
+"blaser"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bluescope Lysaght",
+"country": "AU",
+"aliases": [
+"bluescope"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bofors",
+"country": "SE",
+"aliases": [
+"bofors"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Böhler",
+"country": "AT",
+"aliases": [
+"bohler"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bond Arms",
+"country": "US",
+"aliases": [
+"bond"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Breda",
+"country": "IT",
+"aliases": [
+"breda"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Brenneke",
+"country": "DE",
+"aliases": [
+"brenneke"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Brescia",
+"country": "IT",
+"aliases": [
+"brescia"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Brescia Arsenal",
+"country": "IT",
+"aliases": [
+"brescia"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Browning Arms Company",
+"country": "US",
+"aliases": [
+"browning"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Brügger & Thomet",
+"country": "CH",
+"aliases": [
+"brugger"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bruni",
+"country": "IT",
+"aliases": [
+"Bruni Italy"
+],
+"kind": "replica",
+"v": "well-known maker (country not searched separately); Italian blank-firing guns"
+},
+{
+"name": "BUL Armory",
+"country": "IL",
+"aliases": [
+"bul"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bushmaster",
+"country": "US",
+"aliases": [
+"bushmaster"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Bushmaster Firearms International",
+"country": "US",
+"aliases": [
+"bushmaster",
+"bushmaster international"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "C. G. Haenel",
+"country": "DE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Calico Light Weapons Systems",
+"country": "US",
+"aliases": [
+"calico",
+"calico light systems"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Canik",
+"country": "TR",
+"aliases": [
+"Canik TP",
+"Canik55",
+"Samsun Yurt Savunma"
+],
+"kind": "firearms",
+"v": "checked 2026-10-23 by web search (handgunhero / aliengearholsters: Canik TP9 made in Turkey)"
+},
+{
+"name": "Caracal International",
+"country": "AE",
+"aliases": [
+"caracal"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Carl Gustafs stads gevärsfaktori",
+"country": "SE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Carl Walther GmbH",
+"country": "DE",
+"aliases": [
+"carl walther"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "CBC",
+"country": "BR",
+"aliases": [
+"Companhia Brasileira de Cartuchos"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "CCI",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Česká Zbrojovka",
+"country": "CS",
+"aliases": [
+"ceska"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Česká zbrojovka firearms",
+"country": "CZ",
+"aliases": [
+"ceska"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Česká zbrojovka Strakonice",
+"country": "CZ",
+"aliases": [
+"ceska strakonice"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Česká zbrojovka Uherský Brod",
+"country": "CZ",
+"aliases": [
+"CZ",
+"CZUB",
+"Ceska zbrojovka"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "CETME",
+"country": "ES",
+"aliases": [
+"cetme"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Charter Arms",
+"country": "US",
+"aliases": [
+"charter"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "CheyTac USA",
+"country": "US",
+"aliases": [
+"cheytac"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Chiappa Firearms",
+"country": "IT",
+"aliases": [
+"chiappa"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "China North Industries Group Corporation Limited",
+"country": "CN",
+"aliases": [
+"china",
+"china north"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "China South Industries Group",
+"country": "CN",
+"aliases": [
+"china",
+"china south"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Cockerill",
+"country": "BE",
+"aliases": [
+"cockerill"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Colt Canada",
+"country": "CA",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Colt's Manufacturing Company",
+"country": "US",
+"aliases": [
+"colt s"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Compagnie des forges et aciéries de la marine et d’Homécourt",
+"country": "FR",
+"aliases": [
+"compagnie"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Coonan Arms",
+"country": "US",
+"aliases": [
+"coonan"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Cosmopolitan Arms",
+"country": "US",
+"aliases": [
+"cosmopolitan"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Crosman",
+"country": "US",
+"aliases": [
+"crosman"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Cugir Arms Factory",
+"country": "RO",
+"aliases": [
+"cugir"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Czechoslovakia",
+"country": "CS",
+"aliases": [
+"czechoslovakia"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Daewoo",
+"country": "KR",
+"aliases": [
+"daewoo"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Daikin Industries",
+"country": "JP",
+"aliases": [
+"daikin"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Dan Wesson Firearms",
+"country": "US",
+"aliases": [
+"dan wesson"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Dasan Machineries",
+"country": "KR",
+"aliases": [
+"dasan"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Defense Industries Organization",
+"country": "IR",
+"aliases": [
+"DIO",
+"Iran Defense Industries"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Degtyarev plant",
+"country": "RU",
+"aliases": [
+"degtyarev"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Denel",
+"country": "ZA",
+"aliases": [
+"Denel Land Systems",
+"Denel Vektor",
+"Vektor"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Denel Land Systems",
+"country": "ZA",
+"aliases": [
+"denel"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Derya",
+"country": "TR",
+"aliases": [
+"Derya Arms"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Desert Tech",
+"country": "US",
+"aliases": [
+"desert"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "DIANA Mayer & Grammelspacher",
+"country": "DE",
+"aliases": [
+"diana"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Dillon Aero",
+"country": "US",
+"aliases": [
+"dillon"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Dirección General de Fabricaciones Militares",
+"country": "AR",
+"aliases": [
+"direccion"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "DISA A/S",
+"country": "DK",
+"aliases": [
+"disa"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Diseños Casanave Corporation",
+"country": "PE",
+"aliases": [
+"disenos",
+"disenos casanave"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Dreyse",
+"country": "DE",
+"aliases": [
+"dreyse"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Dynamit Nobel",
+"country": "DE",
+"aliases": [
+"dynamit"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "E-Arsenal",
+"country": "EE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "E. Remington & Sons",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ekol",
+"country": "TR",
+"aliases": [
+"Ekol Arms",
+"Ekol Firat",
+"Ekol Jackal",
+"Ekol Voltran"
+],
+"kind": "replica",
+"v": "checked 2026-10-23 by web search (IMFDB: Ekol makes firearm replicas, airguns and blank-firing-only guns)"
+},
+{
+"name": "Elswick Ordnance Company",
+"country": "GB",
+"aliases": [
+"elswick",
+"elswick ordnance"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Emtan Karmiel",
+"country": "IL",
+"aliases": [
+"emtan"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Erma Werke",
+"country": "DE",
+"aliases": [
+"erma"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "FABARM",
+"country": "IT",
+"aliases": [
+"fabarm"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Fábrica de Armas Halcón",
+"country": "AR",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Fábrica de Braço de Prata",
+"country": "PT",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Fahrzeug- und Jagdwaffenwerk \"Ernst Thälmann\", Suhl",
+"country": "DE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "FAMAE",
+"country": "CL",
+"aliases": [
+"famae"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Fegyver- és Gépgyár",
+"country": "HU",
+"aliases": [
+"fegyver"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ferfrans",
+"country": "US",
+"aliases": [
+"ferfrans"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "FFV",
+"country": "SE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Fiat S.p.A.",
+"country": "IT",
+"aliases": [
+"fiat"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Finspångs bruk",
+"country": "SE",
+"aliases": [
+"finspangs"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "FMK Firearms",
+"country": "US",
+"aliases": [
+"fmk"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "FN Herstal",
+"country": "BE",
+"aliases": [
+"FN",
+"FN Herstal"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Fonderie de Ruelle",
+"country": "FR",
+"aliases": [
+"fonderie"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Franchi",
+"country": "IT",
+"aliases": [
+"franchi"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Francotte",
+"country": "BE",
+"aliases": [
+"francotte"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Friedrich Krupp AG",
+"country": "DE",
+"aliases": [
+"friedrich",
+"friedrich krupp"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "General Dynamics",
+"country": "US",
+"aliases": [
+"general"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "General Electric",
+"country": "US",
+"aliases": [
+"general"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "General Motors",
+"country": "US",
+"aliases": [
+"general"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "George & John Deane",
+"country": "GB",
+"aliases": [
+"george"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "German Arms and Ammunition Factory",
+"country": "DE",
+"aliases": [
+"german ammunition"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "German Empire",
+"country": "DE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "German Sport Guns GmbH",
+"country": "DE",
+"aliases": [
+"german sport guns"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Girsan",
+"country": "TR",
+"aliases": [
+"Giresun Arms",
+"Girsan Arms",
+"Girsan MC"
+],
+"kind": "firearms",
+"v": "checked 2026-10-23 by web search (Girsan MC28 SA, Turkey)"
+},
+{
+"name": "Glock Ges.m.b.H.",
+"country": "AT",
+"aliases": [
+"glock"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Gorenje",
+"country": "SI",
+"aliases": [
+"gorenje"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Government Arsenal",
+"country": "PH",
+"aliases": [
+"government"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Grendel Inc.",
+"country": "US",
+"aliases": [
+"grendel"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "H & R Firearms",
+"country": "US",
+"aliases": [
+"r"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Haganah",
+"country": "IL",
+"aliases": [
+"haganah"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Hanyang Arsenal",
+"country": "CN",
+"aliases": [
+"hanyang"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Harpers Ferry Armory",
+"country": "US",
+"aliases": [
+"harpers",
+"harpers ferry"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Hatsan",
+"country": "TR",
+"aliases": [
+"Hatsan Arms",
+"Hatsan Escort"
+],
+"kind": "mixed",
+"v": "well-known maker (country not searched separately); makes shotguns AND air rifles: blocked only with blank / air words"
+},
+{
+"name": "Heckler & Koch",
+"country": "DE",
+"aliases": [
+"H&K",
+"HK",
+"Heckler Koch"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Hellenic Arms Industry",
+"country": "GR",
+"aliases": [
+"hellenic"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Henry Deringer",
+"country": "US",
+"aliases": [
+"henry"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Henschel & Sohn",
+"country": "DE",
+"aliases": [
+"henschel"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Heym",
+"country": "DE",
+"aliases": [
+"heym"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Hi-Point Firearms",
+"country": "US",
+"aliases": [
+"hi point"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "High Standard Manufacturing Company",
+"country": "US",
+"aliases": [
+"high",
+"high standard"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Hispano-Argentina",
+"country": "AR",
+"aliases": [
+"hispano"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Hitachi Rail Italy",
+"country": "IT",
+"aliases": [
+"hitachi"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Hornady",
+"country": "US",
+"aliases": [
+"hornady"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Hotchkiss et Cie",
+"country": "FR",
+"aliases": [
+"hotchkiss"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Howa Machinery",
+"country": "JP",
+"aliases": [
+"howa"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "HS Produkt",
+"country": "HR",
+"aliases": [
+"HS Springfield",
+"HS-Produkt",
+"IM Metal"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately); maker of the HS2000 / Springfield XD"
+},
+{
+"name": "Hüglu",
+"country": "TR",
+"aliases": [
+"Huglu",
+"Huglu Arms",
+"Huğlu",
+"Hüglu Arms"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Husqvarna Group",
+"country": "SE",
+"aliases": [
+"husqvarna"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Huta Stalowa Wola",
+"country": "PL",
+"aliases": [
+"huta"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Hyundai WIA",
+"country": "KR",
+"aliases": [
+"hyundai"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "IMBEL",
+"country": "BR",
+"aliases": [
+"Imbel",
+"Indústria de Material Bélico do Brasil"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "IMI",
+"country": "IL",
+"aliases": [
+"IMI Desert Eagle",
+"Israel Military Industries"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "IMI Systems",
+"country": "IL",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "INDEP",
+"country": "PT",
+"aliases": [
+"indep"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Indumil",
+"country": "CO",
+"aliases": [
+"indumil"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Interdynamic AB",
+"country": "SE",
+"aliases": [
+"interdynamic"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Intratec",
+"country": "US",
+"aliases": [
+"intratec"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ishapore Rifle Factory",
+"country": "IN",
+"aliases": [
+"ishapore",
+"ishapore rifle"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Isotta Fraschini",
+"country": "IT",
+"aliases": [
+"isotta"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Israel Weapon Industries",
+"country": "IL",
+"aliases": [
+"israel"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Issy-les-Moulineaux Construction Workshops",
+"country": "FR",
+"aliases": [
+"issy"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ithaca Gun Company",
+"country": "US",
+"aliases": [
+"ithaca",
+"ithaca gun"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "IWI",
+"country": "IL",
+"aliases": [
+"IWI Jericho",
+"IWI Tavor",
+"Israel Weapon Industries"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Izhevsk Mechanical Plant",
+"country": "RU",
+"aliases": [
+"izhevsk",
+"izhevsk mechanical"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Izhorskiye Zavody",
+"country": "RU",
+"aliases": [
+"izhorskiye"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "J. G. Anschütz",
+"country": "DE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Jiangnan manufacturing Bureau",
+"country": "CN",
+"aliases": [
+"jiangnan",
+"jiangnan bureau"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "John Cockerill & Cie.",
+"country": "BE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "John Inglis and Company",
+"country": "CA",
+"aliases": [
+"john inglis"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kahr Arms",
+"country": "US",
+"aliases": [
+"kahr"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kalashnikov Concern",
+"country": "RU",
+"aliases": [
+"Izhevsk Arsenal",
+"Izhmash",
+"Kalashnikov"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Kalashnikov USA",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kalinin Machine-Building Plant",
+"country": "RU",
+"aliases": [
+"kalinin",
+"kalinin machine building"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Karlsruhe",
+"country": "DE",
+"aliases": [
+"karlsruhe"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "KBP Instrument Design Bureau",
+"country": "RU",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kel-Tec",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kijirō Nambu",
+"country": "JP",
+"aliases": [
+"kijiro"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kimar",
+"country": "IT",
+"aliases": [],
+"kind": "replica",
+"v": "well-known maker (country not searched separately); Italian blank-firing guns"
+},
+{
+"name": "Kimber Manufacturing",
+"country": "US",
+"aliases": [
+"kimber"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kirov Plant",
+"country": "RU",
+"aliases": [
+"kirov"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Klimovsk Specialized Ammunition Plant",
+"country": "RU",
+"aliases": [
+"klimovsk",
+"klimovsk specialized ammunition"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "KNDS France",
+"country": "FR",
+"aliases": [
+"knds"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Knight's Armament Company",
+"country": "US",
+"aliases": [
+"knight",
+"knight s armament"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Koishikawa Arsenal",
+"country": "JP",
+"aliases": [
+"koishikawa"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kongsberg Våpenfabrikk",
+"country": "NO",
+"aliases": [
+"kongsberg"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Korth",
+"country": "DE",
+"aliases": [
+"korth"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kovrov",
+"country": "RU",
+"aliases": [
+"kovrov"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kovrov Mechanical Plant",
+"country": "RU",
+"aliases": [
+"kovrov",
+"kovrov mechanical"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kral",
+"country": "TR",
+"aliases": [
+"Kral Arms",
+"Kral Silah"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Krasnoyarsk machine-building plant",
+"country": "RU",
+"aliases": [
+"krasnoyarsk",
+"krasnoyarsk machine building"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Krupp",
+"country": "DE",
+"aliases": [
+"krupp"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kure Naval Arsenal",
+"country": "JP",
+"aliases": [
+"kure"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Kuzey Arms",
+"country": "TR",
+"aliases": [
+"Kuzey"
+],
+"kind": "replica",
+"v": "checked 2026-10-23 by web search (IWA exhibitor); blank-firing guns, not searched further"
+},
+{
+"name": "Kynoch",
+"country": "GB",
+"aliases": [
+"kynoch"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Lapua Cartridge Factory",
+"country": "FI",
+"aliases": [
+"lapua",
+"lapua cartridge"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Le Creusot",
+"country": "FR",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Leningradsky Metallichesky Zavod",
+"country": "RU",
+"aliases": [
+"leningradsky"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Lewis Machine & Tool Company",
+"country": "US",
+"aliases": [
+"lewis",
+"lewis machine tool"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Lithgow Arms",
+"country": "AU",
+"aliases": [
+"lithgow"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Llama firearms",
+"country": "ES",
+"aliases": [
+"llama"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Lobaev Arms",
+"country": "RU",
+"aliases": [
+"lobaev"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Lockheed Corporation",
+"country": "US",
+"aliases": [
+"lockheed"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Lockheed Martin",
+"country": "US",
+"aliases": [
+"lockheed"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "London Armoury Company",
+"country": "GB",
+"aliases": [
+"london"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ludwig Loewe",
+"country": "AT",
+"aliases": [
+"ludwig"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "LWRC International",
+"country": "US",
+"aliases": [
+"lwrc"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Magnum Research",
+"country": "US",
+"aliases": [
+"Desert Eagle"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately); the Desert Eagle is built by Magnum Research (US) in Israel and the US"
+},
+{
+"name": "Magpul",
+"country": "US",
+"aliases": [
+"magpul"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "MAN SE",
+"country": "DE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Manufacture d'armes de Bayonne",
+"country": "FR",
+"aliases": [
+"manufacture"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Manufacture d'armes de Châtellerault",
+"country": "FR",
+"aliases": [
+"manufacture"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Manufacture d'armes de Saint-Étienne",
+"country": "FR",
+"aliases": [
+"manufacture"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Manurhin",
+"country": "FR",
+"aliases": [
+"manurhin"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Marble Arms",
+"country": "US",
+"aliases": [
+"marble"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Marlin Firearms",
+"country": "US",
+"aliases": [
+"marlin"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Massachusetts Arms Company",
+"country": "US",
+"aliases": [
+"massachusetts"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Mateba",
+"country": "IT",
+"aliases": [
+"mateba"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Mauser",
+"country": "DE",
+"aliases": [
+"mauser"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Maxim Nordenfelt Guns and Ammunition Company",
+"country": "GB",
+"aliases": [
+"maxim",
+"maxim nordenfelt guns ammunition"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Mayak",
+"country": "UA",
+"aliases": [
+"mayak"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "McMillan Firearms Manufacturing",
+"country": "US",
+"aliases": [
+"mcmillan"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Mechanical and Chemical Industry Corporation",
+"country": "TR",
+"aliases": [
+"mechanical",
+"mechanical chemical"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Metal Storm",
+"country": "AU",
+"aliases": [
+"metal"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Metallist-Samara",
+"country": "RU",
+"aliases": [
+"metallist"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Microtech Knives",
+"country": "US",
+"aliases": [
+"microtech"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Military Armament Corporation",
+"country": "US",
+"aliases": [
+"military armament"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Milkor",
+"country": "ZA",
+"aliases": [
+"Milkor Pty"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Milkor (Pty) Ltd",
+"country": "ZA",
+"aliases": [
+"milkor",
+"milkor pty"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "MinebeaMitsumi",
+"country": "JP",
+"aliases": [
+"minebeamitsumi"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ministry of Defence Industry of Azerbaijan",
+"country": "AZ",
+"aliases": [
+"ministry of defence of azerbaijan"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ministry of Defense of Argentina",
+"country": "AR",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Miroku Corp.",
+"country": "JP",
+"aliases": [
+"miroku"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Mitsubishi",
+"country": "JP",
+"aliases": [
+"mitsubishi"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "MKE",
+"country": "TR",
+"aliases": [
+"Kirikkale",
+"MKE Kırıkkale",
+"MKEK",
+"Makina ve Kimya Endüstrisi Kurumu"
+],
+"kind": "firearms",
+"v": "checked 2026-10-23 by web search (state maker of military small arms)"
+},
+{
+"name": "Motovilikha Plants",
+"country": "RU",
+"aliases": [
+"motovilikha"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Mulhouse",
+"country": "DE",
+"aliases": [
+"mulhouse"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Musgrave",
+"country": "ZA",
+"aliases": [
+"musgrave"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Nagant",
+"country": "BE",
+"aliases": [
+"nagant"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Nammo",
+"country": "NO",
+"aliases": [
+"nammo"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Nash & Thomson",
+"country": "GB",
+"aliases": [
+"nash"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Naval Surface Warfare Center Crane Division",
+"country": "US",
+"aliases": [
+"naval"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Nizhny Novgorod Machine-building Plant",
+"country": "RU",
+"aliases": [
+"nizhny",
+"nizhny novgorod machine building"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Norma Precision",
+"country": "AU",
+"aliases": [
+"norma"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Northrop Grumman Corporation",
+"country": "US",
+"aliases": [
+"northrop",
+"northrop grumman"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Novosibirsk Instrument-Building Plant",
+"country": "SU",
+"aliases": [
+"novosibirsk",
+"novosibirsk instrument building"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "O.F. Mossberg & Sons",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Obukhov State Plant",
+"country": "RU",
+"aliases": [
+"obukhov",
+"obukhov state"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Oerlikon Rheinmetall Air Defence",
+"country": "CH",
+"aliases": [
+"oerlikon"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Olympic Arms",
+"country": "US",
+"aliases": [
+"olympic"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ordnance Factory Board",
+"country": "IN",
+"aliases": [
+"Indian Ordnance Factories",
+"Ishapore",
+"OFB",
+"Rifle Factory Ishapore"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Ordnance Factory Board (OFB)",
+"country": "IN",
+"aliases": [
+"ordnance board ofb"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ordnance Factory Tiruchirappalli",
+"country": "IN",
+"aliases": [
+"ordnance tiruchirappalli"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "ORSIS",
+"country": "RU",
+"aliases": [
+"orsis"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Osaka Arsenal",
+"country": "JP",
+"aliases": [
+"osaka"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Pakistan Ordnance Factories",
+"country": "PK",
+"aliases": [
+"POF",
+"POF Wah",
+"Wah Ordnance"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Państwowa Fabryka Karabinów",
+"country": "PL",
+"aliases": [
+"panstwowa"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Pardini",
+"country": "IT",
+"aliases": [
+"pardini"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Parker Hale",
+"country": "GB",
+"aliases": [
+"parker"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "People's Republic of China",
+"country": "CN",
+"aliases": [
+"people"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "PGM Precision",
+"country": "FR",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Philadelphia",
+"country": "US",
+"aliases": [
+"philadelphia"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Philippine Marine Corps",
+"country": "PH",
+"aliases": [
+"philippine"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Pindad",
+"country": "ID",
+"aliases": [
+"pindad"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Plant No. 8",
+"country": "RU",
+"aliases": [
+"no 8"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Prexer",
+"country": "PL",
+"aliases": [
+"prexer"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Productos Mendoza",
+"country": "MX",
+"aliases": [
+"productos"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Puteaux",
+"country": "FR",
+"aliases": [
+"puteaux"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Remington Arms",
+"country": "US",
+"aliases": [
+"remington"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Retay",
+"country": "TR",
+"aliases": [
+"Retay Arms",
+"Retay Gordion"
+],
+"kind": "mixed",
+"v": "well-known maker (country not searched separately); makes shotguns AND blank-firing guns: blocked only with blank / air words"
+},
+{
+"name": "Rheinmetall AG",
+"country": "DE",
+"aliases": [
+"rheinmetall"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "RIV",
+"country": "IT",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Robinson Armament Co.",
+"country": "US",
+"aliases": [
+"robinson",
+"robinson armament"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Röchling Eisen- und Stahlwerke",
+"country": "DE",
+"aliases": [
+"rochling"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Rock Island Arsenal",
+"country": "US",
+"aliases": [
+"rock"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Röhm GmbH",
+"country": "DE",
+"aliases": [
+"rohm"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "ROMARM",
+"country": "RO",
+"aliases": [
+"romarm"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Royal Arsenal",
+"country": "GB",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Royal Ordnance",
+"country": "GB",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Royal Ordnance Factory",
+"country": "GB",
+"aliases": [
+"royal ordnance"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Royal Small Arms Factory",
+"country": "GB",
+"aliases": [
+"royal small"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Saab Dynamics",
+"country": "SE",
+"aliases": [
+"saab"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "SAKO",
+"country": "FI",
+"aliases": [
+"sako"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Santa Bárbara Sistemas",
+"country": "ES",
+"aliases": [
+"santa"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Sarsilmaz",
+"country": "TR",
+"aliases": [
+"sarsilmaz"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Sarsılmaz",
+"country": "TR",
+"aliases": [
+"SAR Arms",
+"SAR USA",
+"Sarsilmaz",
+"Sarsilmaz Silah Sanayi",
+"Sarsılmaz Silah"
+],
+"kind": "firearms",
+"v": "checked 2026-10-23 by web search (Sarsilmaz SAR 9, Turkey)"
+},
+{
+"name": "Sauer & Sohn",
+"country": "DE",
+"aliases": [
+"sauer"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Savage Arms",
+"country": "US",
+"aliases": [
+"savage"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Schneider Electric",
+"country": "FR",
+"aliases": [
+"schneider"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Schneider et Cie",
+"country": "FR",
+"aliases": [
+"schneider"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Scientific Research Institute of Applied Chemistry",
+"country": "RU",
+"aliases": [
+"scientific"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Sellier & Bellot",
+"country": "AU",
+"aliases": [
+"sellier"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Serbu Firearms",
+"country": "US",
+"aliases": [
+"serbu"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Sharps Rifle Manufacturing Company",
+"country": "US",
+"aliases": [
+"sharps",
+"sharps rifle"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "SIA FORT",
+"country": "UA",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "SIG Group",
+"country": "CH",
+"aliases": [
+"sig"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "SIG Sauer",
+"country": "DE",
+"aliases": [
+"SIG",
+"SIG Arms",
+"Sig Sauer"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately); SIG Sauer (US / DE), SIG Swiss Arms (CH) share the name: country is a hint only"
+},
+{
+"name": "Škoda Works",
+"country": "CS",
+"aliases": [
+"skoda"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Smith Enterprise Inc.",
+"country": "US",
+"aliases": [
+"smith",
+"smith enterprise"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Smith & Wesson",
+"country": "US",
+"aliases": [
+"S&W",
+"Smith Wesson",
+"Smith and Wesson"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "SNT Motiv",
+"country": "KR",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Société Alsacienne de Constructions Mécaniques",
+"country": "FR",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Société de Construction des Batignolles",
+"country": "FR",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Société Luxembourgeoise d'Armes",
+"country": "LU",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Socimi",
+"country": "IT",
+"aliases": [
+"socimi"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Solid Concepts",
+"country": "US",
+"aliases": [
+"solid"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "SPA Garni-Ler",
+"country": "AM",
+"aliases": [
+"garni",
+"garni ler"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Sphinx Systems",
+"country": "CH",
+"aliases": [
+"sphinx"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Springfield Armory",
+"country": "US",
+"aliases": [
+"Springfield"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately); also the 1873 trapdoor maker: a hint only"
+},
+{
+"name": "ST Kinetics",
+"country": "SG",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Star Bonifacio Echeverria",
+"country": "ES",
+"aliases": [
+"star"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "State Rifle Factory",
+"country": "FI",
+"aliases": [
+"state rifle"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "State Space Agency of Ukraine",
+"country": "UA",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Sterling Armaments Company",
+"country": "GB",
+"aliases": [
+"sterling",
+"sterling armaments"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Stevens Arms",
+"country": "US",
+"aliases": [
+"stevens"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Steyr",
+"country": "AT",
+"aliases": [
+"steyr"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Steyr Arms",
+"country": "AT",
+"aliases": [
+"steyr"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Steyr-Daimler-Puch",
+"country": "AT",
+"aliases": [
+"steyr"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Steyr Sportwaffen GmbH",
+"country": "AT",
+"aliases": [
+"steyr",
+"steyr sportwaffen"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "STI International",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Sturm, Ruger & Co.",
+"country": "US",
+"aliases": [
+"Ruger",
+"Sturm Ruger"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Sumitomo Heavy Industries",
+"country": "JP",
+"aliases": [
+"sumitomo",
+"sumitomo heavy"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Sumy Mashine-Building Science and Production Association",
+"country": "UA",
+"aliases": [
+"sumy",
+"sumy mashine building science production association"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Swiss Arms",
+"country": "CH",
+"aliases": [
+"swiss"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Taller Casa de Bach",
+"country": "ES",
+"aliases": [
+"taller"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Tanfoglio",
+"country": "IT",
+"aliases": [
+"tanfoglio"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Taurus",
+"country": "BR",
+"aliases": [
+"Forjas Taurus",
+"Taurus Armas"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately); Taurus G2C, G3, Judge, Raging Bull"
+},
+{
+"name": "Tbilisi Aircraft Manufacturing",
+"country": "GE",
+"aliases": [
+"tbilisi",
+"tbilisi aircraft"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Technical Overhaul Bratunac",
+"country": "BA",
+"aliases": [
+"technical"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Textron Marine & Land Systems",
+"country": "US",
+"aliases": [
+"textron"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Thales Group",
+"country": "FR",
+"aliases": [
+"thales"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "thyssenkrupp AG",
+"country": "DE",
+"aliases": [
+"thyssenkrupp"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Tikka",
+"country": "FI",
+"aliases": [
+"tikka"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Tisaş",
+"country": "TR",
+"aliases": [
+"Tisas",
+"Tisas Zigana",
+"Tisaş Zigana"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately); named as a leading Turkish brand by farotech / firearmblog results"
+},
+{
+"name": "Titan-Barrikady",
+"country": "RU",
+"aliases": [
+"titan"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "to be announced",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Topaz",
+"country": "RU",
+"aliases": [
+"topaz"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Truvelo",
+"country": "ZA",
+"aliases": [
+"Truvelo Armoury"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Truvelo Armoury",
+"country": "ZA",
+"aliases": [
+"truvelo"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "TRW Inc.",
+"country": "US",
+"aliases": [
+"trw"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "TsKIB SOO",
+"country": "RU",
+"aliases": [
+"tskib"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "TsNIITochMash",
+"country": "RU",
+"aliases": [
+"tsniitochmash"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Tula Arms Plant",
+"country": "RU",
+"aliases": [
+"tula"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Tulamashzavod",
+"country": "SU",
+"aliases": [
+"tulamashzavod"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "U.S. Fire Arms Manufacturing Company",
+"country": "US",
+"aliases": [
+"u s fire"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "U.S. Repeating Arms Company",
+"country": "US",
+"aliases": [
+"u s"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Ulyanovsk Mechanical Plant",
+"country": "RU",
+"aliases": [
+"ulyanovsk",
+"ulyanovsk mechanical"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Umarex",
+"country": "DE",
+"aliases": [
+"umarex"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Union de Industrias Militares",
+"country": "CU",
+"aliases": [
+"union"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "United Defense",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "United Defense Manufacturing Corporation",
+"country": "PH",
+"aliases": [
+"united defense"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "United States Marine Corps",
+"country": "US",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Uralmash",
+"country": "RU",
+"aliases": [
+"uralmash"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Uralvagonzavod",
+"country": "RU",
+"aliases": [
+"uralvagonzavod"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Valmet",
+"country": "FI",
+"aliases": [
+"valmet"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "VBR-Belgium",
+"country": "BE",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Vickers",
+"country": "GB",
+"aliases": [
+"vickers"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Vickers-Armstrongs",
+"country": "GB",
+"aliases": [
+"vickers"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Vickers Limited",
+"country": "GB",
+"aliases": [
+"vickers"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Virginia Manufactory of Arms",
+"country": "US",
+"aliases": [
+"virginia",
+"virginia manufactory of"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Voere",
+"country": "AT",
+"aliases": [
+"voere"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Vyatskiye Polyany Machine-Building Plant",
+"country": "RU",
+"aliases": [
+"vyatskiye",
+"vyatskiye polyany machine building"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Waffenfabrik Bern",
+"country": "CH",
+"aliases": [
+"waffenfabrik"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Washington Navy Yard",
+"country": "US",
+"aliases": [
+"washington"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Watervliet Arsenal",
+"country": "US",
+"aliases": [
+"watervliet"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Weatherby",
+"country": "US",
+"aliases": [
+"weatherby"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Webley & Scott",
+"country": "GB",
+"aliases": [
+"webley"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Weihrauch",
+"country": "DE",
+"aliases": [
+"weihrauch"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Werkzeugmaschinenfabrik Oerlikon, Bührle & Co.",
+"country": "CH",
+"aliases": [
+"werkzeugmaschinenfabrik oerlikon buhrle"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Winchester Repeating Arms Company",
+"country": "US",
+"aliases": [
+"winchester"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "XADO",
+"country": "UA",
+"aliases": [
+"xado"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Yildiz",
+"country": "TR",
+"aliases": [
+"Yildiz Silah",
+"Yıldız"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Yokosuka Naval Arsenal",
+"country": "JP",
+"aliases": [
+"yokosuka"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Yugoimport SDPR",
+"country": "RS",
+"aliases": [
+"yugoimport"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Yurga Machine-Building Plant",
+"country": "RU",
+"aliases": [
+"yurga",
+"yurga machine building"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Z-M Weapons",
+"country": "US",
+"aliases": [
+"z"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Zakłady Mechaniczne Tarnów",
+"country": "PL",
+"aliases": [
+"zakłady"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Zastava Arms",
+"country": "RS",
+"aliases": [
+"Crvena Zastava",
+"Zastava",
+"Zastava Oruzje"
+],
+"kind": "firearms",
+"v": "well-known maker (country not searched separately)"
+},
+{
+"name": "Zavod No. 9",
+"country": "SU",
+"aliases": [
+"zavod"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Zbrojovka Brno",
+"country": "CS",
+"aliases": [
+"brno"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "ZiL",
+"country": "RU",
+"aliases": [],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+},
+{
+"name": "Zoraki",
+"country": "TR",
+"aliases": [
+"Atak Arms",
+"Zoraki Arms"
+],
+"kind": "replica",
+"v": "checked 2026-10-23 by web search (Wikipedia: Zoraki is made by Atak Arms, blank-firing guns)"
+},
+{
+"name": "Łucznik Arms Factory",
+"country": "PL",
+"aliases": [
+"łucznik"
+],
+"kind": "firearms",
+"v": "origins.json 'm' field (Wikidata)"
+}
+]
+}

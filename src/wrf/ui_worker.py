@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QThread, Signal
 
-from wrf import settings
+from wrf import precheck, settings
 from wrf.pipeline import RunReport, run
 
 Runner = Callable[[str, Callable[[str], None], settings.Settings], RunReport]
@@ -25,6 +25,7 @@ class Worker(QThread):
     progress = Signal(str)
     finished_ok = Signal(object)  # RunReport
     failed = Signal(str)
+    not_a_gun = Signal(str, list)  # (the typed name, up to 3 close gun names)
 
     def __init__(self, runner: Runner, gun: str, prefs: settings.Settings):
         super().__init__()
@@ -38,5 +39,7 @@ class Worker(QThread):
     def run(self) -> None:  # runs in the worker thread
         try:
             self.finished_ok.emit(self._runner(self._gun, self.progress.emit, self._prefs))
+        except precheck.NotAGun as exc:
+            self.not_a_gun.emit(exc.name, exc.suggestions)
         except Exception as exc:  # shown as a plain message, never a traceback
             self.failed.emit(str(exc) or type(exc).__name__)

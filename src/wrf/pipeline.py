@@ -43,6 +43,7 @@ from wrf import (
     wear_clip,
 )
 from wrf import origin as origin_lookup
+from wrf import precheck
 from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
 from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave, low_value  # noqa: F401  (re-exported)
@@ -109,6 +110,14 @@ def _run(
         report.corrected_name, gun = where.corrected, where.corrected
     report.name_known = where.source in ("table", "alias")
     regions_data = origin_lookup.load_regions()
+    if where.source == "default" and real_scorer and gun != "gun" and not asked and getattr(provider, "name", "") != "fixtures":
+        progress("checking the name")  # a name the table does not know: one search says whether it is a gun at all, and where it is from
+        pre = precheck.run(gun, provider)
+        if pre.verdict == "not_gun":
+            raise precheck.NotAGun(typed, precheck.suggestions(gun))
+        if pre.country:
+            where = origin_lookup.Origin(gun, origin_lookup.bloc_for_country(pre.country, regions_data), pre.country, None, {}, "precheck")
+            report.origin_note = f"from a quick search of the name ({pre.country})"
     store_path = learned_path
     if store_path is None and getattr(provider, "name", "") != "fixtures":
         store_path = (cache_dir or config.CACHE_DIR) / "learned_sites.json"

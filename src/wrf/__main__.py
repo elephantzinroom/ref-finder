@@ -4,7 +4,7 @@ import argparse
 import signal
 import sys
 
-from wrf import effort, filters, funnel, launch, runctl, single, settings as settings_mod
+from wrf import precheck, effort, filters, funnel, launch, runctl, single, settings as settings_mod
 from wrf.pipeline import RunReport, run
 
 
@@ -219,6 +219,9 @@ def _run_cli(args) -> int:
             finally:
                 if previous is not None:
                     signal.signal(signal.SIGINT, previous)
+    except precheck.NotAGun as exc:  # not a gun: say so and offer the close names
+        print(f"wrf: {exc}", file=sys.stderr)
+        return 3
     except Exception as exc:  # show a plain message instead of a traceback
         print(f"wrf: {exc}", file=sys.stderr)
         return 1

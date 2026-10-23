@@ -12,3 +12,4 @@ models/
 build/
 dist/
 instance.lock
+precheck.json

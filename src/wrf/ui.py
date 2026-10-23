@@ -168,6 +168,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self._save_prefs()
         self._set_busy(True)
         self.bar.setValue(0)
+        self.status.setTextFormat(Qt.PlainText)
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()
         self._control = runctl.arm(runctl.LONG_BUDGET if (self.prefs.deep or not self.prefs.board_size) else runctl.NORMAL_BUDGET)
@@ -175,6 +176,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
+        self._worker.not_a_gun.connect(self._on_not_a_gun)
         self._worker.finished.connect(self._cleanup)
         self._worker.start()
 
@@ -210,8 +212,30 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         if self.on_finished:
             self.on_finished(report, None)
 
+    def _on_not_a_gun(self, name: str, close: list) -> None:
+        """The pre-check found no gun: the message, and the close names as links that fill the box and start the search."""
+        from html import escape
+
+        self.bar.setValue(0)
+        links = ", ".join(f'<a href="{escape(n, quote=True)}">{escape(n)}</a>' for n in close)
+        self.status.setTextFormat(Qt.RichText)
+        self.status.setText(f"No gun called '{escape(name)}' found. Check the spelling." + (f" Did you mean: {links}?" if close else ""))
+        self.status.setOpenExternalLinks(False)
+        if not getattr(self, "_links_connected", False):
+            self.status.linkActivated.connect(self._pick_suggestion)
+            self._links_connected = True
+        if self.on_finished:
+            self.on_finished(None, f"not a gun: {name}")
+
+    def _pick_suggestion(self, name: str) -> None:
+        self.status.setTextFormat(Qt.PlainText)
+        self.box.setText(name)
+        if self._worker is None:
+            self.start()
+
     def _on_failed(self, message: str) -> None:
         self.bar.setValue(0)
+        self.status.setTextFormat(Qt.PlainText)
         self.status.setText(f"Something went wrong: {message}")
         if self.on_finished:
             self.on_finished(None, message)

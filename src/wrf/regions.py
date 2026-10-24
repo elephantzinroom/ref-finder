@@ -235,9 +235,11 @@ def plan(
     """Build the query list for one run; never longer than `budget` (at least 1)."""
     regions = regions if regions is not None else load_regions()
     budget = max(1, budget)
+    att = getattr(origin, "attachment", None) if origin else None  # an attachment search (D4): its own query words, no gun words
+    if att and attachments.is_weak(gun, att) and attachments.anchor(att):
+        gun = f"{gun} {attachments.anchor(att)}"  # "Kobra" alone finds 3D printers: "Kobra sight"
     queries: list[Query] = [Query(gun, kind="plain")]
     left = budget - 1
-    att = getattr(origin, "attachment", None) if origin else None  # an attachment search (D4): its own query words, no gun words
     detail_terms = attachments.query_terms(att) if att else config.DETAIL_TERMS
 
     ordered = sorted(sites.sites, key=lambda s: _PRIORITY_ORDER[s.priority])

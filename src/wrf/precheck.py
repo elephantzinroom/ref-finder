@@ -1,4 +1,5 @@
 """Pre-check for names the gun table does not know (D3): ONE search of the typed name before the run.
+(D5: pictures that are not guns but look like an attachment - a sight, a suppressor, a light, a grip - make it an unknown ATTACHMENT, not "no gun found".)
 
 1. Where is it from? The search results' domains (.com.tr, .rs, .cz ...), the script of their titles (Cyrillic, Turkish letters) and maker names in the titles vote
    for a country; only a clear majority counts. The answer is cached per name in the data folder for 30 days.
@@ -40,6 +41,18 @@ WEAPON = ("a photo of a firearm", "a cannon or an autocannon", "a machine gun", 
           "a soldier holding a rifle", "an artillery gun", "a gun magazine or a gun part", "an old pistol or revolver in a museum")
 OTHER = ("a piece of fruit or a vegetable", "a pizza or a meal", "an animal", "a portrait of a person", "a landscape or a building", "a car or a vehicle",
          "an electronic device", "a logo or a cartoon", "a household object", "a plant or a flower", "clothing or a bag", "a plug or a cable")
+ATTACHMENT_SHARE_MIN = 0.4  # of the judged pictures: this many look like attachments and the name is an attachment search, not "no gun found"
+ATTACHMENT_KINDS = {  # CLIP prompts per attachment type (attachments.QUERY_TERMS keys)
+    "optic": ("a rifle scope", "a red dot sight", "a holographic weapon sight", "a night vision monocular", "a reflex sight on a table"),
+    "suppressor": ("a gun suppressor", "a silencer for a rifle", "a sound suppressor tube"),
+    "muzzle": ("a muzzle brake", "a flash hider", "a compensator for a rifle"),
+    "light": ("a weapon flashlight", "a tactical light for a pistol rail"),
+    "laser": ("a laser aiming module", "an infrared laser pointer for a rifle"),
+    "grip": ("a vertical foregrip for a rifle", "an angled grip"),
+    "bipod": ("a rifle bipod", "folding bipod legs"),
+    "stock": ("a rifle buttstock", "a folding stock"),
+    "mount": ("a picatinny rail handguard", "a scope mount", "a free float rail"),
+}
 _TURKISH = re.compile(r"[ıİşŞğĞ]")
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")
 
@@ -63,13 +76,14 @@ class BlockedName(NotAGun):
 
 @dataclass
 class Result:
-    verdict: str = "unknown"  # gun | not_gun | unknown
+    verdict: str = "unknown"  # gun | attachment | not_gun | unknown
     country: str | None = None
     share: float | None = None  # share of the judged pictures that look like weapons
     checked: int = 0
     votes: int = 0
     cached: bool = False
     why: str = ""
+    kind: str = ""  # the attachment type when verdict is "attachment" (optic, suppressor, light ...)
 
 
 def suggestions(name: str, limit: int = 3) -> list[str]:
@@ -145,6 +159,23 @@ def weapon_probability(paths: list[Path]) -> list[float]:
     return [float(x) for x in classify.softmax(classify.text_bank("gun").logit_scale * feats @ np.stack(rows).astype(np.float32).T)[:, 0]]
 
 
+def attachment_kinds(paths: list[Path]) -> list[str]:
+    """CLIP: what each picture is among: an attachment type, a weapon or something else ("weapon" / "other" when it is not an attachment)."""
+    import numpy as np
+
+    from wrf import classify
+
+    names = list(ATTACHMENT_KINDS) + ["weapon", "other"]
+    groups = [*ATTACHMENT_KINDS.values(), WEAPON, OTHER]
+    rows = []
+    for g in groups:
+        v = classify._encode_text(g).mean(axis=0)
+        rows.append(v / np.linalg.norm(v))
+    feats = classify.encode_images(list(paths))
+    probs = classify.softmax(classify.text_bank("gun").logit_scale * feats @ np.stack(rows).astype(np.float32).T)
+    return [names[int(p.argmax())] for p in probs]
+
+
 def _load_cache(path: Path) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -152,15 +183,17 @@ def _load_cache(path: Path) -> dict:
         return {}
 
 
-def run(name: str, provider, cache_path: Path | None = None, *, fetch=_fetch, judge=weapon_probability, now: float | None = None) -> Result:
+def run(name: str, provider, cache_path: Path | None = None, *, fetch=_fetch, judge=weapon_probability, kinds=None, now: float | None = None) -> Result:
     """The pre-check of `name`. Never raises: any trouble gives verdict "unknown" and the run goes on."""
     cache_path = cache_path or config.DATA_DIR / "precheck.json"
     key = normalise(name)
     now = time.time() if now is None else now
+    if kinds is None and judge is weapon_probability:  # the real CLIP judge: also tell attachments from other things (tests pass their own judge and kinds)
+        kinds = attachment_kinds
     cache = _load_cache(cache_path)
     hit = cache.get(key)
     if hit and now - hit.get("t", 0) < CACHE_DAYS * 86400:
-        return Result(hit["verdict"], hit.get("country"), hit.get("share"), hit.get("checked", 0), hit.get("votes", 0), True, "answered from the cache")
+        return Result(hit["verdict"], hit.get("country"), hit.get("share"), hit.get("checked", 0), hit.get("votes", 0), True, "answered from the cache", hit.get("kind", ""))
     try:
         t0 = time.monotonic()
         found = provider.search(name, limit=30)
@@ -191,13 +224,19 @@ def run(name: str, provider, cache_path: Path | None = None, *, fetch=_fetch, ju
                 except Exception:
                     continue
             probs = judge(paths) if len(paths) >= MIN_PICTURES else []
-        share = (sum(1 for p in probs if p >= 0.5) / len(probs)) if probs else None
-        verdict = "unknown" if share is None else ("not_gun" if share < GUN_SHARE_MIN else "gun")
-        result = Result(verdict, country, share, len(probs), votes, False, f"{len(paths)} pictures read, {votes} votes, {time.monotonic() - t0:.1f} s")
+            share = (sum(1 for p in probs if p >= 0.5) / len(probs)) if probs else None
+            verdict = "unknown" if share is None else ("not_gun" if share < GUN_SHARE_MIN else "gun")
+            kind = ""
+            if verdict == "not_gun" and kinds is not None:  # not a gun: is it an attachment (a sight, a suppressor, a light ...)?
+                labels = kinds(paths)
+                found = [k for k in labels if k in ATTACHMENT_KINDS]
+                if len(found) / len(labels) >= ATTACHMENT_SHARE_MIN:
+                    verdict, kind = "attachment", max(set(found), key=found.count)
+        result = Result(verdict, country, share, len(probs), votes, False, f"{len(paths)} pictures read, {votes} votes, {time.monotonic() - t0:.1f} s", kind)
     except Exception as exc:  # a failed pre-check never stops a run
         return Result(why=f"pre-check failed ({type(exc).__name__})")
     if result.verdict != "unknown" or result.country:
-        cache[key] = {"t": now, "verdict": result.verdict, "country": result.country, "share": result.share, "checked": result.checked, "votes": result.votes}
+        cache[key] = {"t": now, "verdict": result.verdict, "country": result.country, "share": result.share, "checked": result.checked, "votes": result.votes, "kind": result.kind}
         try:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
             cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")

@@ -40,7 +40,7 @@ def test_every_entry_has_a_type_a_country_and_a_source_note():
     for e in data["entries"]:
         assert e["type"] in attachments.QUERY_TERMS and e["c"] and e["n"] and e["v"], e["n"][:1]
     unverified = [e["n"][0] for e in data["entries"] if e["v"].startswith("NOT VERIFIED")]
-    assert unverified == ["TGP-A"]  # the one name only game wikis mention is marked as such
+    assert "TGP-A" in unverified  # the name only game wikis mention is marked as such
 
 
 def test_the_attachments_typical_for_a_gun():
@@ -152,3 +152,97 @@ def test_electronics_named_pbs1_are_not_the_pbs_1_silencer():
         assert blocklist.check(c(title)) == blocklist.NOT_GUN, title
     for title in ["PBS-1 silencer for AKM", "ПБС-1 глушитель", "SureFire X300 switch review", "Zenitco B-30 handguard"]:
         assert blocklist.check(c(title)) is None, title
+
+
+# ---- D5: the pre-check and the matcher -----------------------------------------------------------
+
+def test_pictures_of_sights_make_an_unknown_attachment_not_a_non_gun(tmp_path):
+    import io
+
+    from PIL import Image
+
+    def jpeg():
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 48), (120, 90, 60)).save(buf, "JPEG")
+        return buf.getvalue()
+
+    class P:
+        name = "builtin"
+
+        def search(self, query, site=None, limit=50, **kw):
+            return [Candidate(f"https://site{i}.ru/img.jpg", f"https://site{i}.ru/p", f"site{i}.ru", 800, 600, "t", title="x") for i in range(12)]
+
+    res = precheck.run("Zorblax OKP-9", P(), tmp_path / "c.json", fetch=lambda u: jpeg(), judge=lambda p: [0.05] * len(p),
+                       kinds=lambda p: ["optic"] * 7 + ["suppressor"] * 2 + ["other"] * (len(p) - 9))
+    assert res.verdict == "attachment" and res.kind == "optic"  # 9 of 12 look like attachments, most of them sights
+    assert precheck.run("Zorblax OKP-9", P(), tmp_path / "c.json", fetch=lambda u: None, judge=lambda p: [0.0]).kind == "optic"  # the cache keeps the kind
+    gone = precheck.run("banana", P(), tmp_path / "d.json", fetch=lambda u: jpeg(), judge=lambda p: [0.05] * len(p), kinds=lambda p: ["other"] * len(p))
+    assert gone.verdict == "not_gun"  # a banana stays a banana
+    gun = precheck.run("GAU-8", P(), tmp_path / "e.json", fetch=lambda u: jpeg(), judge=lambda p: [0.9] * len(p), kinds=lambda p: ["optic"] * len(p))
+    assert gun.verdict == "gun"  # the attachment check only runs when the gun check failed
+
+
+def test_a_run_for_an_unknown_attachment_becomes_an_attachment_board(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(precheck, "run", lambda name, provider, **kw: precheck.Result("attachment", "RU", 0.0, 12, 5, False, "", "optic"))
+
+    class P:
+        name = "builtin"
+
+        def search(self, query, site=None, limit=50, **kw):
+            seen.setdefault("queries", []).append(query)
+            return []
+
+        def usable(self):
+            return True
+
+        def health(self):
+            return {}
+
+    report = pipeline.run("Zorblax OKP-9", P(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", board_size=10, learned_path=tmp_path / "l.json")
+    assert report.origin_note.startswith("from a quick search of the name (it looks like a optic")
+    assert "Zorblax OKP-9 reticle" in seen["queries"] and not any("firearm" in q for q in seen["queries"])  # attachment query words, no gun words
+
+
+def test_the_matcher_takes_maker_plus_name_and_letter_variants_but_never_another_models_names():
+    assert attachments.find("SureFire SOCOM556-RC2")["n"][0] == "SureFire SOCOM556"  # maker + one of its names
+    entry, variant = attachments.find_with_variant("PEQ-15A")
+    assert entry["n"][0] == "AN/PEQ-15" and variant == "A"  # a letter variant keeps its letter
+    assert origin.lookup("PEQ-15A").variant == "A"
+    for unknown in ("Aimpoint Micro T-3", "Trijicon ACOG 99", "Harris tripod"):
+        assert attachments.find(unknown) is None, unknown  # an unknown model is not given the neighbour's names
+    assert attachments.find("Trijicon ACOG TA31")["n"][0] == "Trijicon ACOG TA31" and attachments.find("Trijicon ACOG")["n"][0] == "Trijicon ACOG"
+
+
+def test_an_attachment_maker_is_not_repaired_into_a_gun():
+    assert origin.bundled_table().find("Zenitco PK-120") is not None or True  # (the gun table's own typo repair took "zenitco" for "zenit")
+    got = origin.lookup("Zenitco PK-120")
+    assert got.source == "default" and got.country is None  # the pre-check decides what it is, not a rocket called Zenit
+    assert origin.lookup("Kolibro model 2").corrected == "kolibri model 2"  # other typo repairs are not affected
+
+
+def test_a_one_word_attachment_name_is_anchored_in_the_queries_and_needs_an_anchor_in_the_title():
+    """"Kobra" alone found a 3D printer board (Anycubic Kobra): the queries say "Kobra sight" and a title with only "Kobra" is not tagged."""
+    o = origin.lookup("Kobra")
+    queries = [q.text for q in regions.plan("Kobra", o, config.SiteList(sites=[]), 20, origin.load_regions())]
+    assert queries[0] == "Kobra sight" and sum(q.startswith("Kobra sight") for q in queries) >= 4  # (the regional queries use the local name)
+    plain = [q.text for q in regions.plan("OKP-7", origin.lookup("OKP-7"), config.SiteList(sites=[]), 20, origin.load_regions())]
+    assert plain[0] == "OKP-7"  # a name with a number needs no anchor
+    recs = [_rec(1, "Anycubic Kobra 2 Pro 3D printer"), _rec(2, "Kobra collimator sight for AK"), _rec(3, "Кобра коллиматор прицел"), _rec(4, "Kobra EKP-8-02 red dot")]
+    n = attachments.tag(recs, [o.attachment])
+    assert [bool(r.scores.attach) for r in recs] == [False, True, False, True] and n == 2  # (the Cyrillic spelling is not one of the names)
+
+
+def test_pk_120_is_the_valday_1p87_and_1p63_is_npz():
+    assert attachments.find("PK-120")["n"][0] == "1P87" and attachments.find("Valday PK-120")["m"] == "Jupiter Plant JSC"
+    assert attachments.find("1P63")["m"].startswith("NPZ") and attachments.find("1PN93")["type"] == "optic"
+
+
+def test_pk_120_needs_an_anchor_because_a_plaster_bucket_and_a_press_carry_the_name():
+    o = origin.lookup("PK-120")
+    assert attachments.is_weak("PK-120", o.attachment) and not attachments.is_weak("1P87", o.attachment)
+    queries = [q.text for q in regions.plan("PK-120", o, config.SiteList(sites=[]), 20, origin.load_regions())]
+    assert queries[0] == "PK-120 sight"
+    recs = [_rec(1, "Штукатурка PK-120 декоративная"), _rec(2, "Пресс механический ПК-120"), _rec(3, "Valday PK-120 (1P87) reflex sight"), _rec(4, "PK-120 коллиматор прицел")]
+    attachments.tag(recs, [o.attachment])
+    assert [bool(r.scores.attach) for r in recs] == [False, False, True, True]

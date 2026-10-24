@@ -275,12 +275,14 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
     table = table if table is not None else bundled_table()
     from wrf import attachments
 
-    att = attachments.find(query)  # only a whole-name match: a gun is never taken for an attachment
+    att, att_variant = attachments.find_with_variant(query)  # a name, maker + name or a variant of one: a gun is never taken for an attachment
     if att is not None and (att.get("c") or att.get("mc")):
         got = _from_entry(query, att, regions)
-        got.source, got.attachment = "attachment", att
+        got.source, got.attachment, got.variant = "attachment", att, att_variant
         return got
     entry, corrected = table.find_corrected(query)
+    if corrected and attachments.maker_words() & set(normalise(query).split()):
+        entry, corrected = None, ""  # "Zenitco PK-120": a typo repair (zenitco -> zenit) must not turn an attachment maker into a gun; the pre-check decides (D5)
     if entry is not None and (entry.get("c") or entry.get("mc")):
         got = _from_entry(corrected or query, entry, regions)
         got.query, got.corrected = query, corrected

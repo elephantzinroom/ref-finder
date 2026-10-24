@@ -15,7 +15,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from wrf import config
+from wrf import config, origin_rules
 from wrf.origin import Table, normalise
 
 DATA_FILE = Path(__file__).parent / "data" / "attachments.json"
@@ -54,17 +54,51 @@ def table() -> Table:
         return Table({})
 
 
-def find(query: str) -> dict | None:
-    """The attachment whose name IS the typed name (type words may be added); None for everything else."""
+def _maker_words(entry: dict) -> set[str]:
+    return set(normalise(entry.get("m", "")).split()) | {w for w in normalise(" ".join(entry.get("n", [])[:1])).split()[:1]}
+
+
+def find_with_variant(query: str) -> tuple[dict | None, str]:
+    """(attachment, variant letters) for a typed name, in this order (the same rules as for guns, B7: never borrow another model's names):
+      1. the typed name IS a name of an entry (type words such as "scope" may be added);
+      2. maker + name: "SureFire SOCOM556-RC2" = the maker's words in front of one of the entry's names, the maker agreeing with the entry;
+      3. a variant: the typed name continues a name that ends in a number with letters ("PEQ-15A": variant "A"), every number in it explained."""
     t = table()
     tokens = normalise(query).split()
     if not tokens or not t.entries:
-        return None
+        return None, ""
     for variant in (tokens, [w for w in tokens if w not in TYPE_WORDS]):
         got = t.by_name.get(" ".join(variant)) if variant else None
         if got:
-            return t.entries[got[0][0]]
-    return None
+            return t.entries[got[0][0]], ""
+    for k in (1, 2):
+        head, rest = tokens[:k], tokens[k:]
+        for i, _ in (t.by_name.get(" ".join(rest), []) if rest else []):
+            if set(head) <= _maker_words(t.entries[i]):
+                return t.entries[i], ""
+    joined = "".join(tokens)
+    for entry, name_keys in _joined_names():
+        if any(joined.startswith(k) and len(joined) > len(k) for k in name_keys):  # cheap test first: the typed name must continue one of the names
+            suffix = origin_rules.variant_suffix(tokens, entry)
+            if suffix and origin_rules.digits_explained(tokens, entry):
+                return entry, suffix
+    return None, ""
+
+
+@lru_cache(maxsize=1)
+def _joined_names() -> list[tuple[dict, tuple[str, ...]]]:
+    return [(e, tuple(k for k in ("".join(normalise(n).split()) for n in e.get("n", [])[:14]) if len(k) >= 3 and k[-1].isdigit())) for e in table().entries]
+
+
+def find(query: str) -> dict | None:
+    """The attachment a typed name means (see find_with_variant); None for everything else, so a gun is never taken for an attachment."""
+    return find_with_variant(query)[0]
+
+
+@lru_cache(maxsize=1)
+def maker_words() -> frozenset[str]:
+    """The first word of every attachment maker (zenitco, trijicon, magpul ...)."""
+    return frozenset(w for e in table().entries for w in normalise(e.get("m", "")).split()[:1] if len(w) >= 4)
 
 
 def keys(entry: dict) -> set[str]:
@@ -94,16 +128,52 @@ def query_terms(entry: dict) -> tuple[str, ...]:
     return QUERY_TERMS.get(entry.get("type", ""), QUERY_TERMS["optic"])
 
 
+ANCHOR = {  # one word that says what the thing is: added to the queries of an ambiguous name
+    "optic": "sight", "suppressor": "suppressor", "muzzle": "muzzle device", "light": "weapon light", "laser": "laser sight", "grip": "foregrip", "bipod": "bipod",
+    "stock": "stock", "mount": "rail handguard",
+}
+ANCHOR_WORDS = {  # words of a title that confirm the type (a weak name only counts together with one of them or the maker)
+    "optic": ("sight", "scope", "optic", "optics", "collimator", "reflex", "red dot", "holographic", "night vision", "прицел", "коллиматор", "kolimator", "visier", "zielfernrohr", "celownik", "mira"),
+    "suppressor": ("suppressor", "silencer", "глушитель", "schalldämpfer", "tlumič", "tłumik", "moderator"),
+    "muzzle": ("muzzle", "brake", "compensator", "flash hider", "дульный", "mündungsbremse"),
+    "light": ("light", "flashlight", "torch", "фонарь", "taschenlampe", "lampe"),
+    "laser": ("laser", "лазер", "целеуказатель", "aiming"),
+    "grip": ("grip", "foregrip", "рукоятка", "handstop"),
+    "bipod": ("bipod", "сошки", "zweibein", "dvojnožka"),
+    "stock": ("stock", "brace", "приклад", "schaft", "kolba"),
+    "mount": ("mount", "rail", "handguard", "планка", "цевье", "handschutz"),
+}
+
+
+def is_weak(typed: str, entry: dict | None = None) -> bool:
+    """A name that other things carry too: one word without a number (Kobra, Tyulpan, Vudu, HAMR: a 3D printer called Kobra), or a name the entry lists
+    under "weak" (PK-120: a plaster bucket and a laboratory press have it too)."""
+    tokens = normalise(typed).split()
+    if len(tokens) == 1 and not any(c.isdigit() for c in tokens[0]):
+        return True
+    return bool(entry) and normalise(typed) in {normalise(w) for w in entry.get("weak", [])}
+
+
+def anchor(entry: dict) -> str:
+    return ANCHOR.get(entry.get("type", ""), "")
+
+
 def tag(records: list, entries: list[dict]) -> int:
-    """Mark the pictures whose title / address names one of `entries` (`Scores.attach` = the type, `attach_name` = the attachment); returns how many."""
+    """Mark the pictures whose title / address names one of `entries` (`Scores.attach` = the type, `attach_name` = the attachment); returns how many.
+    A weak one-word name (Kobra) counts only with the maker's name or a word of its type in the same text."""
     from wrf import rivals
 
-    named = [(e, keys(e)) for e in entries]
+    named = []
+    for e in entries:
+        k = keys(e)
+        weak = {x for x in k if is_weak(x, e)}
+        named.append((e, k - weak, weak, set(normalise(e.get("m", "")).split()[:1]) | {w for w in ANCHOR_WORDS.get(e.get("type", ""), ())}))
     n = 0
     for r in records:
         text = rivals.candidate_text(r.candidate)
-        for e, k in named:
-            if rivals.names_ours(text, k):
+        flat = f" {normalise(text)} "
+        for e, k, weak, anchors in named:
+            if rivals.names_ours(text, k) or (weak and rivals.names_ours(text, weak) and any(f" {normalise(a)} " in flat for a in anchors if a)):
                 r.scores.attach, r.scores.attach_name = e.get("type", "optic"), e["n"][0]
                 n += 1
                 break

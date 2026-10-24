@@ -26,6 +26,7 @@ AIRSOFT_TEXT = "airsoft_text"  # airsoft/replica/toy/prop term in title, URL or 
 UNLAWFUL = "unlawful"  # sells/trades weapons outside the law, or homemade guns (safety rule)
 GAME_DOMAIN = "game_domain"  # 3D-model / game-mod / game-wiki site
 NOT_GUN = "not_gun"  # electronics / appliance words or an electronics part number in title, URL or domain (a name collision: Stgw 57 vs STGW30NC60WD)
+HIJACKED = "hijacked"  # the domain changed hands and now serves spam (regions.toml [blocked.hijacked], spam.py, seedcheck.py): never queried, its pictures dropped
 GAME_TEXT = "game_text"  # render / game title / game words in title, URL or domain
 
 
@@ -47,10 +48,15 @@ class Blocklist:
     game_squashed: tuple[str, ...] = ()  # game titles / studios without spaces or punctuation ("stalker2", "heartofchornobyl"): found in a squashed title / address
     ocr_words: tuple[str, ...] = ()  # words that count only when read out of the picture (ocr_games.py)
     not_gun: tuple[re.Pattern, ...] = ()  # electronics / appliance words and part-number patterns
+    hijacked_domains: tuple[str, ...] = ()  # domains that now serve spam (static list + found at run time)
 
     def without_stock(self) -> "Blocklist":
         """A copy that lets stock-photo sites and watermark URLs through (user switched the filter off)."""
         return replace(self, stock_domains=(), watermark=())
+
+    def with_hijacked(self, domains) -> "Blocklist":
+        """A copy that also blocks these hijacked domains."""
+        return replace(self, hijacked_domains=self.hijacked_domains + tuple(d.lower() for d in domains))
 
     def with_blocked(self, domains) -> "Blocklist":
         """A copy that also blocks these domains (learned, run-time: see guard.py)."""
@@ -94,6 +100,7 @@ def build(data: dict) -> Blocklist:
     unlawful = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("unlawful", {}).get("terms", [])))
     return Blocklist(
         unlawful=unlawful,
+        hijacked_domains=tuple(d.lower() for d in blocked.get("hijacked", {}).get("domains", [])),
         game_domains=tuple(d.lower() for d in games.get("domains", [])),
         game_partial=tuple(d.lower() for d in games.get("partial", [])),
         game_terms=game_terms,
@@ -142,6 +149,8 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     if any(p.search(text0) for p in bl.unlawful):
         return UNLAWFUL  # safety rule: first, whatever else matches
     for host in hosts:
+        if any(domain_matches(host, d) for d in bl.hijacked_domains):
+            return HIJACKED
         if any(domain_matches(host, d) for d in bl.stock_domains):
             return STOCK
     for url in (cand.image_url, cand.page_url):

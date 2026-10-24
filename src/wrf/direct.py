@@ -9,9 +9,9 @@ unavailable. Sites whose search page is disallowed (digitaltmuseum.org: /search/
 from __future__ import annotations
 
 import re
-from urllib.parse import quote_plus, urljoin, urlparse
+from urllib.parse import quote, quote_plus, urljoin, urlparse
 
-from wrf import blocklist, expand, guard
+from wrf import blocklist, expand, guard, museum_pages
 from wrf.models import Candidate
 from wrf.origin import Origin, normalise
 from wrf.origin import load_regions
@@ -28,7 +28,9 @@ def search_names(gun: str, origin: Origin | None) -> list[str]:
     names = [gun]
     if origin:
         names += [v for k, v in origin.labels.items() if k in ("en", "de", "ru", "cs", "pl") and v]
-    return list(dict.fromkeys(names))[:3]
+    names = list(dict.fromkeys(names))
+    spaced = [re.sub(r"([A-Za-z])(\d)", r" ", n) for n in names]  # auction houses write "MP 40" and "P 08" where the typed name is MP40 / P08
+    return list(dict.fromkeys(names + [n for n in spaced if n not in names]))[:4]
 
 
 def _words(names: list[str]) -> set[str]:
@@ -38,15 +40,25 @@ def _words(names: list[str]) -> set[str]:
     return out
 
 
+_LANG_PREFIX = re.compile(r"^/[a-z]{2}(?:-[a-z]{2})?(?=/)")
+
+
+def _same_listing(url: str, base: str) -> bool:
+    """The search page itself in another language (/fr/search/...), the site's front page or a next-page link of the results: not an item."""
+    u, b = urlparse(url), urlparse(base)
+    path, bpath = _LANG_PREFIX.sub("", u.path).rstrip("/"), _LANG_PREFIX.sub("", b.path).rstrip("/")
+    return path == "" or path == bpath or "/page/" in u.path or re.search(r"(?:^|&)(?:page|p)=\d", u.query) is not None
+
+
 def item_links(html: str, base: str, names: list[str]) -> list[str]:
-    """Same-site links whose address or text names the gun (all its words, so 'luger p08' needs both)."""
+    """Same-site links whose address or text names the gun (all its words, so 'luger p08' needs both); never the search page again, the front page or paging."""
     host = urlparse(base).hostname or ""
     need = [set(normalise(n).split()) for n in names if normalise(n)]
     out: list[str] = []
     for href, text in _LINK.findall(html or ""):
-        url = urljoin(base, href.replace("&amp;", "&"))
+        url = quote(urljoin(base, href.replace("&amp;", "&")), safe=":/?&=%#+@,;~-_.!*()'")  # (Hermann Historica writes a space into its result links)
         u = urlparse(url)
-        if u.scheme not in ("http", "https") or (u.hostname or "") != host or url == base or url in out:
+        if u.scheme not in ("http", "https") or (u.hostname or "") != host or url == base or url in out or _same_listing(url, base):
             continue
         blob = set(normalise(re.sub(r"<[^>]+>", " ", text) + " " + u.path + " " + u.query).split())
         if any(words and words <= blob for words in need):
@@ -62,17 +74,22 @@ def run(gun: str, origin: Origin | None, fetch, bl: blocklist.Blocklist, *, site
     cands: list[Candidate] = []
     used: list[str] = []
     for domain, template in sites.items():
-        url = template.format(q=quote_plus(names[0]))
-        html = fetch(url)
-        if not isinstance(html, str) or guard.page_trips(html, bl):
-            continue  # unreachable, forbidden by robots.txt, or an airsoft / game page
         before = len(cands)
-        for item in item_links(html, url, names)[:max_items]:
-            page = fetch(item)
-            if not isinstance(page, str) or guard.page_trips(page, bl):
-                continue
-            images, _, title = expand.parse_page(page, item)
-            cands += [Candidate(i, item, domain, None, None, "direct", title=title) for i in images]
+        for name in names[:3]:  # the typed name first, then its other names and the spaced form (MP 40): a site knows one of them
+            url = template.format(q=quote_plus(name))
+            html = fetch(url)
+            if not isinstance(html, str) or guard.page_trips(html, bl):
+                continue  # unreachable, forbidden by robots.txt, or an airsoft / game page
+            for item in item_links(html, url, names)[:max_items]:
+                page = fetch(item)
+                if not isinstance(page, str) or guard.page_trips(page, bl):
+                    continue
+                images, _, title = expand.parse_page(page, item)
+                more, licence = museum_pages.read(item, page)  # Europeana: the full-size download and the item's own licence
+                images = more + [i for i in images if i not in more]
+                cands += [Candidate(i, item, domain, None, None, "direct", title=title, licence=licence) for i in images]
+            if len(cands) > before:
+                break
         if len(cands) > before:
             used.append(domain)
     return cands, used

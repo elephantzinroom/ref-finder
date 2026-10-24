@@ -24,6 +24,7 @@ class Candidate:
     via: str = ""  # how it was fetched when not the normal way: "yandex" | "archive" (sources.csv fetched_via)
     query: str = ""  # the search query (and site) that found it; page expansion / video / archive pictures keep their source instead
     credit: str = ""  # priority photographer found on the file page (credits.py), e.g. "Vitaly V. Kuzmin"
+    licence: str = ""  # the item's own licence read from its page (museum_pages.py, Europeana); beats the site-wide text of regions.toml [licenses]
 
 
 @dataclass

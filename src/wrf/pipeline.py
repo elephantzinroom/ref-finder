@@ -21,6 +21,7 @@ from wrf import (
     disassembled,
     effort,
     attach_clip,
+    seedcheck,
     attachments,
     config,
     reference_match,
@@ -59,7 +60,7 @@ from wrf.sorter import sort_records
 
 
 BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
-               blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate"}
+               blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate", blocklist.HIJACKED: "safety"}
 
 
 def _run(
@@ -135,7 +136,8 @@ def _run(
     store = learned.load(store_path) if store_path else learned.Store()
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
     seeds = learned.all_seeds(regions_data)
-    bl = blocklist.load().with_blocked(d for d in store.blocked if not learned.is_seed(d, seeds))
+    bl = blocklist.load().with_blocked(d for d, why in store.blocked.items() if not learned.is_seed(d, seeds) and not str(why).startswith("hijacked"))
+    bl = bl.with_hijacked(d for d, why in store.blocked.items() if str(why).startswith("hijacked"))  # a hijacked domain is blocked even when it is a seed
     off = frozenset(allow or ())  # filters the user switched off
     report.filters_off = [f for f in filters.FILTERS if f in off]
     if "stock" in off:
@@ -152,6 +154,14 @@ def _run(
             gun, where, sites, eff.queries, regions_data,
             learned=learned.suggestions(store, sites, seeds),
         )
+    seed_pages = regions.direct_seeds(gun, where, regions_data, regions.is_old(where)) if (real_scorer and getattr(provider, "name", "") != "fixtures" and not asked and gun != "gun") else {}
+    if real_scorer and getattr(provider, "name", "") != "fixtures":  # the hijacked-domain check, once per release: no seed or learned domain that now serves spam is ever queried
+        in_use = [q.site for q in queries if q.site and q.kind in ("seed", "learned")] + list(seed_pages)
+        report.hijacked = seedcheck.vet(in_use, regions_data, (cache_dir or config.CACHE_DIR) / "seed_check.json", fetch=page_fetch) if in_use else {}
+        if report.hijacked:
+            bl = bl.with_hijacked(report.hijacked)
+            queries = [q for q in queries if not (q.site and q.site in report.hijacked)]
+            seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
     report.learned_queries = sum(1 for q in queries if q.kind == "learned")
     report.queries = len(queries)
     report.bloc, report.origin_source = where.bloc, where.source
@@ -169,6 +179,11 @@ def _run(
             gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
         if direct_cands:
             per_query.append(direct_cands)
+    if seed_pages:  # batch 4 picks (Europeana, Hermann Historica, Cody ...): the sites' own search pages, robots.txt and delays honoured
+        progress("reading museum and forum search pages")
+        seed_cands, report.direct_seeds = direct.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl, sites=seed_pages)
+        if seed_cands:
+            per_query.append(seed_cands)
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
@@ -198,7 +213,7 @@ def _run(
             blocklist.AIRSOFT_TEXT, 0
         )
         report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
-        report.blocked_text += counts.get(blocklist.UNLAWFUL, 0)  # counted with the other text blocks
+        report.blocked_text += counts.get(blocklist.UNLAWFUL, 0) + counts.get(blocklist.HIJACKED, 0)  # counted with the other text blocks
         report.not_gun += counts.get(blocklist.NOT_GUN, 0)
         per_query[n], other = rivals.drop_other_gun(per_query[n], gun, on_drop=lambda c, o: tr.drop([c], "name_rival", f"title / address names another gun: {o}"))  # not ours
         report.other_gun += other

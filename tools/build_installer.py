@@ -27,6 +27,11 @@ def run(cmd, **kw):
 
 def main() -> int:
     t0 = time.time()
+    # a release never ships a hijacked seed: every seed's front page is read once (tools/check_seeds.py; spam.py); a hijacked one stops the build
+    checked = subprocess.run([sys.executable, str(ROOT / "tools" / "check_seeds.py"), "--fail"], cwd=ROOT)
+    if checked.returncode:
+        print("A seed is hijacked: remove it from regions.toml (and add it to [blocked.hijacked]), then build again.")
+        return 1
     shutil.rmtree(ROOT / "dist", ignore_errors=True)
     # V0: the version number lives in pyproject.toml only; the installed app has no pyproject.toml, so the number and the build date go into a data file
     import json

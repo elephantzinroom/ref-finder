@@ -19,7 +19,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-from wrf import blocklist, config, download, fullsize, guard, learned, runctl
+from wrf import blocklist, config, download, fullsize, guard, learned, museum_pages, runctl
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord
 from wrf.sites import is_mainstream, normalise
@@ -106,8 +106,8 @@ MAX_PAGE_WORKERS = 8  # sites read at the same time; one site is always read by 
 
 
 def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, thread_pages: int, deadline: float,
-               clock: Callable[[], float], stats: dict | None = None) -> list[tuple[int, list[str], str, str, str]]:
-    """Read one site's chosen pages (and the next pages of a thread) in order. Returns (page index, images, page url, title, PDFs)."""
+               clock: Callable[[], float], stats: dict | None = None) -> list[tuple[int, list[str], str, str, str, str]]:
+    """Read one site's chosen pages (and the next pages of a thread) in order. Returns (page index, images, page url, title, PDFs, the item's licence)."""
     out = []
     for index, cand in pages:
         url, visited = cand.page_url, set()
@@ -119,7 +119,8 @@ def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blockli
             if html is None or html is guard.DISALLOWED or guard.page_trips(html, bl):
                 break  # unreadable, forbidden by robots.txt, or an airsoft / game page
             images, nxt, title = parse_page(html, url, stats)
-            out.append((index, images, url, title, parse_pdfs(html, url)))
+            more, licence = museum_pages.read(url, html)  # Europeana item pages: the full-size download and the item's licence
+            out.append((index, more + [i for i in images if i not in more], url, title, parse_pdfs(html, url), licence))
             if not nxt or blocklist.host_of(nxt) != blocklist.host_of(url):
                 break
             url = nxt
@@ -148,7 +149,7 @@ def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist,
         parts = [_read_site(group, fetch, bl, thread_pages, deadline, clock, stats) for group in by_host.values()]
     reads = sorted((r for part in parts for r in part), key=lambda r: r[0])
     read, found, known = 0, [], set()
-    for index, images, url, title, page_pdfs in reads:
+    for index, images, url, title, page_pdfs, licence in reads:
         if len(found) >= max_new:
             break
         read += 1
@@ -160,7 +161,7 @@ def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist,
         for image in images:
             if image not in known:
                 known.add(image)
-                found.append(Candidate(image, url, pages[index].domain, None, None, "expand", title=title))
+                found.append(Candidate(image, url, pages[index].domain, None, None, "expand", title=title, licence=licence))
     return read, found[:max_new]
 
 

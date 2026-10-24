@@ -53,7 +53,10 @@ def is_open(cand: Candidate) -> bool:
 
 
 def attribution(cand: Candidate) -> tuple[str, str]:
-    """(licence text, credit) for sources.csv; ("", "") when the source has no known open licence."""
+    """(licence text, credit) for sources.csv; ("", "") when the source has no known open licence. An item's own licence (Candidate.licence) wins."""
+    if cand.licence:
+        title = " ".join((cand.title or "").split())
+        return cand.licence, (f"{title} - {cand.page_url}" if title and cand.page_url else (cand.page_url or title))
     hosts = {blocklist.host_of(cand.page_url), blocklist.host_of(cand.image_url), cand.domain.lower()} - {""}
     for host in hosts:
         for domain, text in _licenses().items():

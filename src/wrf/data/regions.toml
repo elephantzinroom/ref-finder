@@ -697,6 +697,59 @@ domain = "gunsweek.com"
 verified = true
 note = "User pick (section 16): gun news/review site with photo galleries; Crawl-delay 10 s; index median 2000 px, 80% >= 1200 (n=139)"
 
+# Batch 4 picks (user pick 2026-10-24 from docs/PICK_LIST.md). `historical` = era routing (guns before 1950); `only_old` = searched only for such guns
+# (antique-arms auction houses and museum aggregators: nothing for a Glock); `only_for` = searched only for guns whose name has one of the words (a model forum).
+# `direct` = the site's own search page (read by direct.run, robots.txt and delays honoured): Yandex / Bing do not return these sites' pictures (6 test runs: 0).
+# The Luger forum's search needs a login: engine keyword queries only, from 24 queries up. (mosin-nagant.net was NOT wired: the domain now serves French fashion spam.)
+# Every picture gets a licence and credit text in sources.csv.
+[[global_seeds]]
+domain = "hermann-historica.com"
+also = ["hermann-historica.de"]
+verified = true
+direct = "https://www.hermann-historica.de/en/lotsearch?query={q}"
+historical = true
+only_old = true
+note = "Munich auction house, antique arms and WWI / WWII firearms, many photos per lot; robots.txt allows; (c) the auction house"
+
+[[global_seeds]]
+domain = "bonhams.com"
+verified = true
+direct = "https://www.bonhams.com/search?query={q}"
+historical = true
+only_old = true
+note = "Arms and armour sales, large lot images (front-page sample 2400 px); robots.txt allows; (c) Bonhams"
+
+[[global_seeds]]
+domain = "europeana.eu"
+verified = true
+direct = "https://www.europeana.eu/en/search?query={q}"
+historical = true
+only_old = true
+note = "Aggregator of European museums; item pages have a Download JPEG link (proxy.europeana.eu/media) and the item's own rights statement, which is written to sources.csv per item (museum_pages.py)"
+
+[[global_seeds]]
+domain = "centerofthewest.org"
+verified = true
+direct = "https://centerofthewest.org/?s={q}"
+historical = true
+note = "Cody Firearms Museum (Buffalo Bill Center of the West): 7000+ firearms, Winchester collection; robots.txt allows; (c) the museum"
+
+[[global_seeds]]
+domain = "czernys.com"
+verified = true
+direct = "https://www.czernys.com/cerca?q={q}"
+historical = true
+only_old = true
+note = "Czerny's (Italy), arms and militaria auctions; robots.txt allows; (c) the auction house"
+
+[[global_seeds]]
+domain = "forum.lugerforum.com"
+also = ["lugerforum.com"]
+verified = true
+historical = true
+only_for = ["luger", "p08", "p 08", "parabellum", "люгер"]
+note = "Luger collectors (owners' photo threads); the forum host has no robots.txt (404), the site root allows; member photos (c); searched only for Lugers"
+
 [[global_seeds]]
 domain = "armyrecognition.com"
 verified = true
@@ -746,6 +799,13 @@ note = "Museum Wales collections online, ~1370 px"
 "4komma5.de" = "(c) the shop, no open licence: personal reference"
 "modernfirearms.net" = "(c) Maxim Popenker / modernfirearms.net, no open licence: personal reference"
 "gunsweek.com" = "(c) GUNSweek.com, no open licence: personal reference"
+"hermann-historica.com" = "(c) Hermann Historica, no open licence: personal reference"
+"hermann-historica.de" = "(c) Hermann Historica, no open licence: personal reference"
+"bonhams.com" = "(c) Bonhams, no open licence: personal reference"
+"europeana.eu" = "set per item by the data provider (see the item page; read from it where possible)"
+"centerofthewest.org" = "(c) Buffalo Bill Center of the West, no open licence: personal reference"
+"czernys.com" = "(c) Czerny's, no open licence: personal reference"
+"lugerforum.com" = "(c) the forum members, no open licence: personal reference"
 "spartanat.com" = "(c) SPARTANAT, no open licence: personal reference"
 "mod.gov.rs" = "reproduction allowed with source credit (Serbian Ministry of Defence, see the page footer)"
 "zastava-arms.rs" = "(c) Zastava Arms, no open licence: personal reference"
@@ -820,6 +880,11 @@ sr = ["rastavljanje", "rastavljena", "rastavljen", "растављање", "ра
 # show improvised / homemade guns. Whole-word terms (CJK/Hebrew letters match as words), checked like the airsoft
 # terms but with NO allow-list override, in titles, URLs, domains and the head of pages. Only enthusiast, museum,
 # news, licensed-shop, manufacturer and military/official sources qualify; when unsure, leave it out.
+# Domains that changed hands and now serve spam (casino, betting, a fashion shop ...). Never queried, their pictures dropped. Found by spam.py / seedcheck.py (the guard and
+# the once-per-release seed check add more at run time). mosin-nagant.net: French fashion posts; fort.vn.ua: redirects to a betting site (parimatch.fort.vn.ua).
+[blocked.hijacked]
+domains = ["mosin-nagant.net", "fort.vn.ua"]
+
 [blocked.unlawful]
 terms = [
   # Israeli Telegram groups reported for illegal arms deals (both spellings of the abbreviation)

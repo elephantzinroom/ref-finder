@@ -33,6 +33,8 @@ class RunReport:
     board_originals: int = 0  # board images taken from a full-size rule or a source page (not a thumbnail)
     manuals: list = field(default_factory=list)  # documents.Manual: every source PDF of the run (saved into "Diagrams & manuals", listed in manuals.html)
     corrected_name: str = ""  # the typed name with a typo repaired (origin lookup): what was really searched for
+    hijacked: dict = field(default_factory=dict)  # seed / learned domains found hijacked (spam) this release: {domain: reason}; never queried (seedcheck.py)
+    direct_seeds: list = field(default_factory=list)  # seeds read on their own search page this run (regions.toml `direct`)
     attach_tagged: int = 0  # pictures whose text names an attachment of the board (attachments.py)
     similar_added: int = 0  # rare gun: pictures added because they look like the named ones (reference_match.py)
     named_pictures: int = 0  # pictures (after the quality filters) whose title / address names the gun; fewer than config.NAMED_ENOUGH = only named pictures are placed

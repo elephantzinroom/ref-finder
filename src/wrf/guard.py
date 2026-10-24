@@ -18,9 +18,10 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
-from wrf import blocklist, config, learned, runctl
+from wrf import blocklist, config, learned, runctl, spam
 from wrf.config import SiteList
 from wrf.models import Candidate
+from wrf.origin import load_regions
 
 PAGE_BYTES = 400 * 1024  # default cap per page
 GAME_HITS = 2  # game / render words in the title, description and headings (one stray "3D models" is fine)
@@ -240,6 +241,7 @@ def vet(
 
     def check(item) -> tuple[str | None, bool]:
         region, domain, entry = item
+        region_langs = list(load_regions().get("regions", {}).get(region, {}).get("langs") or []) or None
         reason = images_trip(by_domain.get(domain, []))
         failed = False
         if reason is None:
@@ -251,7 +253,7 @@ def vet(
                 if html is None:
                     failed = True
                     continue
-                reason = page_trips(html)
+                reason = page_trips(html) or spam.hijack_reason(html, region_langs, domain)  # also: has the domain changed hands (casino, betting, a fashion shop ...)?
                 if reason:
                     break
         return reason, failed

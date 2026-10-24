@@ -6,9 +6,11 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
+from wrf import attachments, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
+
+GUN_SECTIONS = ("side", "orthos", "angles", "closeups", "wear", "disassembled", "diagrams", "accessories")  # always listed in the run's section counts
 
 
 def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
@@ -39,7 +41,7 @@ def mark_final(board: dict, extras: dict, scored: list, asked: tuple) -> None:
         for section, recs in group.items():
             for rec in recs:
                 placed.add(id(rec))
-                rule = "manual diagram page (no photo scores)" if rec.candidate.source == "pdf-diagram" else sorter.decide(rec.scores, asked)[1]
+                rule = "manual diagram page (no photo scores)" if rec.candidate.source == "pdf-diagram" else (f"attachment: {rec.scores.attach_name} ({rec.scores.attach}); " if rec.scores.attach else "") + (f"on its own (gun in the picture {rec.scores.attach_mounted:.2f} < {config.ATTACH_MOUNTED_MIN})" if section == "attachments" else attachments.assign_section(rec.scores)[1] if section in attachments.SECTION_LABELS else sorter.decide(rec.scores, asked)[1])
                 if rec.scores.orient:
                     rule += f"; orientation {rec.scores.orient}: {rec.scores.orient_why}"
                 tr.final(rec, section, kept, rule)
@@ -73,7 +75,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.board_size = board_size or None
     board, extras = select_board(board, board_size)
     report.board_cut = sum(len(v) for v in extras.values())
-    report.sections = {name: len(board[name]) for name in SECTIONS}
+    report.sections = {name: len(board[name]) for name in SECTIONS if board[name] or name in GUN_SECTIONS}  # the attachment sections (D4) show only when a picture is in them
     if asked:
         report.wear_labels = dict(Counter(r.placement.label for r in board["wear"] if r.placement))
     report.section_sizes = {

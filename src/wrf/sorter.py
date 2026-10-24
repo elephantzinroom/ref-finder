@@ -10,10 +10,10 @@ from __future__ import annotations
 from wrf import config
 from wrf.config import SiteList
 from wrf.models import ImageRecord, Placement, Scores
-from wrf import accessories, credits, orientation
+from wrf import accessories, attachments, credits, orientation
 from wrf.sites import candidate_is_mainstream, domain_score
 
-SECTIONS = ("side", "orthos", "angles", "disassembled", "closeups", "wear", "diagrams", "accessories")  # fixed board order; accessories only with the filter off
+SECTIONS = ("side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "closeups", "wear", "mounted", "diagrams", "attachments", "accessories")  # fixed board order; accessories only with the filter off; top / ends / mounts / markings / mounted belong to attachment boards, attachments to gun boards (D4)
 
 BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 
@@ -30,6 +30,10 @@ WEIGHTS: dict[str, dict[str, float]] = {
     "diagrams": {"site": 0.2, "size": 0.8},  # drawing pages of PDFs: no photo scores apply
     "accessories": {"site": 0.2, "size": 0.8},  # nothing to rank by: the biggest, best-sourced first
     "wear": {"angle": 0.00, "macro": 0.10, "worn": 0.35, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
+    # attachment boards / the Attachments section (D4): the CLIP gun score means nothing for an attachment, so it carries no weight here
+    "top": {"detail": 0.30, "site": 0.20, "size": 0.50}, "ends": {"detail": 0.30, "site": 0.20, "size": 0.50}, "mounts": {"detail": 0.30, "site": 0.20, "size": 0.50},
+    "markings": {"macro": 0.30, "detail": 0.30, "site": 0.10, "size": 0.30}, "mounted": {"detail": 0.30, "site": 0.20, "size": 0.50},
+    "attachments": {"detail": 0.30, "site": 0.20, "size": 0.50},
 }
 
 
@@ -180,6 +184,7 @@ def sort_records(
     learned: dict[str, float] | None = None,
     asked: tuple[str, ...] = (),
     left_hand: bool = False,  # the search itself asked for a left-hand model
+    attachments_board: bool = False,  # the search is an attachment (PSO-1): only pictures that name it are placed, in the attachment sections
     name_bonus=None,  # callable(record) -> extra rank score: pictures that name the exact variant (SR-3M) above ones that only name the base gun
     name_evidence=None,  # unknown gun name: callable(record) -> does its text name the gun? Pictures without it need a high gun score (config.RIGHT_GUN_UNKNOWN)
 ) -> dict[str, list[ImageRecord]]:
@@ -194,6 +199,15 @@ def sort_records(
     for i, rec in enumerate(records):
         if rec.candidate.source == "pdf-diagram":  # drawings from manuals: their own section, no gun check
             section = "diagrams"
+        elif attachments_board and not attachments.exempt(rec):
+            rec.placement = None  # an attachment board places only the pictures whose text names the attachment
+            continue
+        elif attachments_board:
+            section = attachments.assign_section(rec.scores)[0]
+        elif attachments.exempt(rec) and rec.scores.attach_mounted < config.ATTACH_MOUNTED_MIN:
+            section = "attachments"  # an attachment of this gun on its own: not judged as the gun
+        elif attachments.exempt(rec):
+            section = assign_section(rec.scores, asked)  # mounted on the gun: a gun picture, named by its text
         elif name_evidence is not None and not name_evidence(rec) and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN:
             rec.placement = None
             continue
@@ -226,12 +240,14 @@ def sort_records(
                 return order.index(lab) if lab in order else len(order) + (0 if lab != "other" else 1)
 
             ranked = sorted(out[name], key=lambda t: (t[0], t[1], group(t[4]), -t[2], t[3]))
+        elif name == "attachments":  # sub-labels Optics / Suppressors & muzzle devices / Lights & lasers / Grips, bipods & stocks
+            ranked = sorted(out[name], key=lambda t: (attachments.GROUP_ORDER.index(attachments.GROUP.get(t[4].scores.attach, attachments.GROUP_ORDER[0])), t[0], t[1], -t[2], t[3]))
         elif name == "side" and sides:  # left side first, then right side, then everything else; inside a group the usual order
             ranked = sorted(out[name], key=lambda t: (orientation.LABELS.index(t[4].scores.orient), t[0], t[1], -t[2], t[3]))
         else:
             ranked = sorted(out[name], key=lambda t: (t[0], t[1], -t[2], t[3]))
         for rank, (_, _, score, _, rec) in enumerate(ranked, start=1):
             rec.placement = Placement(section=name, rank=rank, score=round(score, 4),
-                                      label=condition_label(rec.scores, asked) if asked and name == "wear" else (rec.scores.orient if name == "side" and sides else ""))
+                                      label=condition_label(rec.scores, asked) if asked and name == "wear" else (rec.scores.orient if name == "side" and sides else (attachments.GROUP.get(rec.scores.attach, "") if name == "attachments" else "")))
         board[name] = [rec for *_, rec in ranked]
     return board

@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 
-from wrf import config
+from wrf import attachments, config
 from wrf.config import SiteList
 from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin
 
@@ -237,6 +237,8 @@ def plan(
     budget = max(1, budget)
     queries: list[Query] = [Query(gun, kind="plain")]
     left = budget - 1
+    att = getattr(origin, "attachment", None) if origin else None  # an attachment search (D4): its own query words, no gun words
+    detail_terms = attachments.query_terms(att) if att else config.DETAIL_TERMS
 
     ordered = sorted(sites.sites, key=lambda s: _PRIORITY_ORDER[s.priority])
     high = [s for s in ordered if s.priority == "high"]
@@ -246,18 +248,22 @@ def plan(
     queries += [Query(gun, site=s.domain, kind="site") for s in high[:n_high]]
     left -= n_high
 
-    if is_ambiguous(gun) and budget >= 8:  # a short name collides with other things: also ask with a gun word (one slot, two with room)
+    if not att and is_ambiguous(gun) and budget >= 8:  # a short name collides with other things: also ask with a gun word (one slot, two with room)
         home_lang = (regions.get("regions", {}).get(home_region(origin, regions) or "", {}).get("langs") or [None])[0]
         words = ["firearm"] + ([HOME_GUN_WORD[home_lang]] if home_lang in HOME_GUN_WORD and budget >= 12 else [])
         queries += [Query(f"{gun} {w}", kind="variant") for w in words]
         left -= len(words)
 
-    if budget >= 10:  # straight views for the Orthos section: English ones, then one in the language of a region (the gun's home first)
+    if budget >= 10 and not att:  # straight views for the Orthos section: English ones, then one in the language of a region (the gun's home first)
         views = view_queries(gun, origin, regions, budget)
         queries += views
         left -= len(views)
-    n_detail = min(len(config.DETAIL_TERMS), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
-    queries += [Query(f"{gun} {t}", kind="detail") for t in config.DETAIL_TERMS[:n_detail]]
+    if not att and budget >= 8 and left >= 3:  # a gun board: also look for the attachments typical for this gun (PSO-1 on the SVD) for the Attachments section
+        typ = [Query(f"{gun} {e['n'][0]}", kind="attachment") for e in attachments.typical(gun, 2 if budget >= 16 else 1)]
+        queries += typ
+        left -= len(typ)
+    n_detail = min(len(detail_terms), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
+    queries += [Query(f"{gun} {t}", kind="detail") for t in detail_terms[:n_detail]]
     left -= n_detail
     verified_global = pick_global(gun, [g for g in regions.get("global_seeds", []) if g.get("verified")])
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries

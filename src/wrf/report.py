@@ -33,6 +33,7 @@ class RunReport:
     board_originals: int = 0  # board images taken from a full-size rule or a source page (not a thumbnail)
     manuals: list = field(default_factory=list)  # documents.Manual: every source PDF of the run (saved into "Diagrams & manuals", listed in manuals.html)
     corrected_name: str = ""  # the typed name with a typo repaired (origin lookup): what was really searched for
+    attach_tagged: int = 0  # pictures whose text names an attachment of the board (attachments.py)
     similar_added: int = 0  # rare gun: pictures added because they look like the named ones (reference_match.py)
     named_pictures: int = 0  # pictures (after the quality filters) whose title / address names the gun; fewer than config.NAMED_ENOUGH = only named pictures are placed
     name_known: bool = True  # the name is in the origin table or the alias list; an unknown name needs name evidence or a high gun score (sorter)

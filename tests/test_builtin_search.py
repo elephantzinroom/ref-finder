@@ -85,6 +85,19 @@ def test_http_429_and_unrelated_answers_also_skip_the_engine():
     assert "HTTP 429" in h["yandex"] and "unrelated" in h["bing"]  # two in a row do
 
 
+def test_site_queries_that_find_junk_are_not_a_quiet_block():
+    """"SVD site:smugmug.com" finds SmugMug pages, which is no sign of a block: two of them in a row used to skip the engine for the whole run (SVD board, D4)."""
+    def handler(request):
+        return httpx.Response(429) if request.url.host == "yandex.ru" else httpx.Response(200, text=BING_JUNK)
+
+    p = provider(handler)
+    for site in ("smugmug.com", "rockislandauction.com", "example.org"):
+        assert p.search("Glock 17 pistol", site=site, pages=1) == []
+    assert p.health()["bing"].startswith("ok")  # three junk answers to site: queries: still a working engine
+    assert p.search("Glock 17 pistol", pages=1) == [] and p.search("Glock 17 pistol again", pages=1) == []
+    assert "unrelated" in p.health()["bing"]  # plain queries still count
+
+
 def test_engine_hints_pick_our_engines_and_unknown_hints_use_both():
     seen = []
 

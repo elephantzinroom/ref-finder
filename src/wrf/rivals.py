@@ -221,7 +221,9 @@ def candidate_text(c) -> str:
 def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]:
     """Candidates whose title / page address / file name name a DIFFERENT gun and not ours are dropped before anything is downloaded.
     Returns (kept, dropped)."""
-    if gun == "gun" or not config.GUN_RULES:
+    from wrf import attachments
+
+    if gun == "gun" or not config.GUN_RULES or attachments.find(gun):  # (an attachment board: "PSO-1 on an SVD" is a good title)
         return candidates, 0
     kept = []
     for c in candidates:

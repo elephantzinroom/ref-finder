@@ -187,7 +187,7 @@ class BuiltinProvider:
             runctl.current().sleep(gap, f"search engine {engine}")
         self._last[engine] = time.monotonic()
 
-    def _fetch(self, engine: str, query: str, page: int, language: str | None, check_query: str = "") -> list[Candidate]:
+    def _fetch(self, engine: str, query: str, page: int, language: str | None, check_query: str = "", judge: bool = True) -> list[Candidate]:
         check_query = check_query or query
         label, url, params, parse, blocked = ENGINES[engine]
         if runctl.current().stop_requested():
@@ -210,11 +210,15 @@ class BuiltinProvider:
         items = parse(r.text)
         if page == 1 and items:
             if relevant(items, check_query):
-                self._health[engine]["unrelated"] = 0
+                if judge:
+                    self._health[engine]["unrelated"] = 0
             else:
-                self._health[engine]["unrelated"] = self._health[engine].get("unrelated", 0) + 1
-                if self._health[engine]["unrelated"] >= UNRELATED_LIMIT:
-                    raise Blocked("answered with results unrelated to the search (quiet block)")
+                # a site: query that finds junk is not a block (the site just has nothing on the name; found with "SVD" on SmugMug): its answer is
+                # not used, but it does not count towards the quiet-block limit
+                if judge:
+                    self._health[engine]["unrelated"] = self._health[engine].get("unrelated", 0) + 1
+                    if self._health[engine]["unrelated"] >= UNRELATED_LIMIT:
+                        raise Blocked("answered with results unrelated to the search (quiet block)")
                 return []  # this one answer is not used; the next one decides
         return items
 
@@ -223,12 +227,12 @@ class BuiltinProvider:
                language: str | None = None, pages: int | None = None) -> list[Candidate]:
         q = f"{query} {site}" if site else query
         chosen = self._selected(engines)
-        out = self._ask(chosen, q, query, limit, language, pages)
+        out = self._ask(chosen, q, query, limit, language, pages, judge=site is None)
         if not out and engines:  # the hinted engines gave nothing (blocked): ask the other working engines instead
-            out = self._ask([n for n in self._selected(None) if n not in chosen], q, query, limit, language, pages)
+            out = self._ask([n for n in self._selected(None) if n not in chosen], q, query, limit, language, pages, judge=site is None)
         return out
 
-    def _ask(self, names: list[str], q: str, query: str, limit: int, language: str | None, pages: int | None) -> list[Candidate]:
+    def _ask(self, names: list[str], q: str, query: str, limit: int, language: str | None, pages: int | None, judge: bool = True) -> list[Candidate]:
         per_engine: list[list[Candidate]] = []
         for engine in names:
             health = self._health[engine]
@@ -237,7 +241,7 @@ class BuiltinProvider:
             got: list[Candidate] = []
             try:
                 for page in range(1, (pages or self.max_pages) + 1):
-                    items = self._fetch(engine, q, page, language, check_query=query)  # relevance without the site word
+                    items = self._fetch(engine, q, page, language, check_query=query, judge=judge)  # relevance without the site word
                     fresh = [c for c in items if c.image_url not in {g.image_url for g in got}]
                     if not fresh:
                         break

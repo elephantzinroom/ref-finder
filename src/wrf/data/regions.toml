@@ -470,6 +470,7 @@ terms = [
   "diorama", "dioramas", "revell", "tamiya", "airfix", "italeri", "zvezda", "trumpeter", "dragon models", "figurine", "figurines",
   "spielzeug", "modellbau", "modellbausatz", "bausatz", "klemmbausteine", "игрушка", "игрушки", "игрушечный", "игрушечная", "сборная модель", "сборные модели",
   "масштабная модель", "диорама", "конструктор", "hračka", "hračky", "stavebnice", "zabawka", "zabawki", "klocki", "jouet", "jouets", "maquette", "juguete", "juguetes",
+  "pin header", "pin headers", "разъем", "разъём", "разъемы", "переключатель кнопочный", "кнопочный переключатель",
   "giocattolo", "giocattoli", "brinquedo", "játék", "oyuncak", "leksak", "lelu", "おもちゃ", "プラモデル", "玩具", "模型", "积木", "장난감",
 ]
 regex = [
@@ -477,6 +478,8 @@ regex = [
   # scale-model ratios (never rifling twists: 1:7, 1:9, 1:12 are not here)
   "(?<![a-z0-9])1[:/]\\s?(?:35|48|72|76|87|144)(?![a-z0-9])",
   "(?<![a-z0-9])(?:irf|irg|ixy|fgh|fgl|stp|stw|stb|sth)\\d{2,3}[a-z]",
+  # D4: "PBS1.27" pin headers and "PBS1-07" push buttons are electronics, not the PBS-1 silencer (which is written PBS-1 / ПБС-1)
+  "(?<![a-z0-9])pbs1[-./]\\d",
 ]
 
 [blocked.air]
@@ -807,6 +810,21 @@ terms = [
   "illegal weapons for sale", "illegal guns for sale", "illegal arms", "gun without license", "gun without licence",
   "guns without papers", "no papers gun", "нелегальное оружие", "оружие без документов", "оружие без лицензии",
   "waffen ohne waffenschein", "waffen ohne papiere", "nelegální zbraně", "zbraně bez průkazu", "broń bez pozwolenia",
+  # homemade / improvised suppressors and solvent traps (D4 safety rule): real makers' products, military issue and museum pieces are not affected
+  "solvent trap", "solvent traps", "solvent trap kit", "solvent trap adapter", "oil filter suppressor", "oil filter silencer", "fuel filter suppressor",
+  "fuel filter silencer", "fuel filter adapter", "diy suppressor", "diy silencer", "diy suppressor build", "homemade suppressor", "homemade silencer",
+  "improvised suppressor", "improvised silencer", "home made suppressor", "home made silencer", "suppressor from a flashlight", "pop bottle suppressor",
+  "самодельный глушитель", "глушитель своими руками", "глушитель из масляного фильтра", "глушитель из топливного фильтра", "самодельный саундмодератор",
+  "саморобний глушник", "глушник своїми руками", "глушник з масляного фільтра",
+  "selbstgebauter schalldämpfer", "schalldämpfer selber bauen", "schalldämpfer selbstbau", "ölfilter schalldämpfer", "lösungsmittelfalle", "lösungsmittelfallen",
+  "domácí tlumič", "tlumič svépomocí", "tlumič z olejového filtru", "tlumič vlastní výroby",
+  "domowy tłumik", "tłumik z filtra oleju", "tłumik diy", "tłumik własnej roboty", "samodzielnie zrobiony tłumik",
+  "silencieux artisanal", "silencieux fait maison", "silencieux filtre à huile", "piège à solvant", "pièges à solvant",
+  "silenciador casero", "silenciador artesanal", "silenciador filtro de aceite", "trampa de solvente", "trampas de solvente",
+  "silenziatore artigianale", "silenziatore fai da te", "silenziatore filtro olio", "trappola solvente",
+  "silenciador caseiro", "silenciador filtro de óleo", "armadilha de solvente",
+  "ev yapımı susturucu", "hemmagjord ljuddämpare", "kotitekoinen äänenvaimennin", "liuotinloukku", "házi készítésű hangtompító", "domaći prigušivač",
+  "自制消音器", "自作サプレッサー", "자작 소음기",
 ]
 
 # Sites' own Crawl-delay (seconds between requests), also applied to their image downloads (T-18).

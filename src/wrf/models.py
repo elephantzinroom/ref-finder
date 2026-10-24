@@ -44,6 +44,10 @@ class Scores:
     clutter: float = 0.0  # cluttered or lifestyle scene instead of a clean gun shot
     accessory: float = 0.0  # an accessory on its own (pouch, holster, bayonet, sling, case ...) against the gun or a part of it (accessories.py)
     accessory_forced: bool = False  # a rifle grenade (words in the title): an accessory whatever the scores say
+    attach: str = ""  # the picture's text names an attachment of this board: its type (optic, suppressor, ...); exempt from the gun rules (attachments.py)
+    attach_name: str = ""  # ... and which one
+    attach_mounted: float = 0.0  # the attachment is mounted on a gun, against on its own (attach_clip.py)
+    attach_view: dict[str, float] = field(default_factory=dict)  # side | top | ends | mounts | markings | angled (6-way softmax, attach_clip.py)
     ui: float = 0.0  # a game inventory / stats / HUD screen against a real photograph (game_ui.py); only orders the OCR reading
     ui_signs: str = ""  # the game-UI signs read out of the picture when it was dropped (game_ui.py)
     game_text: str = ""  # the game title / studio word read out of the picture (ocr_games.py); empty when none

@@ -40,12 +40,12 @@ def test_allocate_largest_remainder_and_ties_keep_routing_order():
 # ---- planning ---------------------------------------------------------------------------
 
 def test_plan_starts_plain_then_sites_then_details():
-    q = regions.plan("Glock 17", origin("western"), TWO_HIGH, 12, REGIONS)
-    assert q[0] == regions.Query("Glock 17", kind="plain")
+    q = regions.plan("Walther PPK", origin("western"), TWO_HIGH, 12, REGIONS)  # (a gun with no typical attachment: no attachment query takes a slot, D4)
+    assert q[0] == regions.Query("Walther PPK", kind="plain")
     assert [(x.kind, x.site) for x in q[1:3]] == [("site", "smugmug.com"), ("site", "rockislandauction.com")]
     assert [x.kind for x in q[3:7]] == ["detail"] * 4
-    assert [x.text for x in q[3:7]] == [f"Glock 17 {t}" for t in config.DETAIL_TERMS[:4]]
-    assert "Glock 17 field strip" in [x.text for x in q] and "Glock 17 disassembled" in [x.text for x in q]
+    assert [x.text for x in q[3:7]] == [f"Walther PPK {t}" for t in config.DETAIL_TERMS[:4]]
+    assert "Walther PPK field strip" in [x.text for x in q] and "Walther PPK disassembled" in [x.text for x in q]
     assert all(x.kind in ("seed", "local", "forum") for x in q[7:])
 
 
@@ -64,7 +64,7 @@ def test_budget_zero_or_negative_still_runs_the_plain_query():
 
 
 def test_eastern_gun_spends_most_regional_budget_in_russian_region():
-    q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
+    q = regions.plan("Vz 58", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
     by = regions.summary(q)
     assert by["ru"] == max(v for k, v in by.items() if k != "global")
     ru = [x for x in q if x.region == "ru"]
@@ -140,7 +140,7 @@ def test_high_sites_are_limited_so_regions_still_get_budget():
 
 
 def test_summary_counts_global_and_regional():
-    q = regions.plan("AK-74 rifle", origin("eastern"), TWO_HIGH, 12, REGIONS)
+    q = regions.plan("Vz 58 rifle", origin("eastern"), TWO_HIGH, 12, REGIONS)
     by = regions.summary(q)
     assert by["global"] == 1 + 2 + 4 + 2 and sum(by.values()) == len(q)
 
@@ -287,7 +287,7 @@ def test_every_gun_gets_both_yandex_and_google_with_the_blocs_favourite_ahead():
 
 
 def test_the_first_plain_query_and_regional_queries_keep_their_own_engines():
-    q = regions.plan("AK-74", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
+    q = regions.plan("Vz 58", origin("eastern", ru="АК-74"), NO_SITES, 12, REGIONS)
     assert q[0].engines is None and q[0].kind == "plain"
     assert any(x.region == "ru" and x.engines == "yandex images" for x in q)
 

@@ -53,6 +53,14 @@ class NotAGun(Exception):
         super().__init__(text + (" Did you mean: " + ", ".join(suggestions) + "?" if suggestions else ""))
 
 
+class BlockedName(NotAGun):
+    """The typed name is about homemade / untraceable / illegal-trade weapons or parts (solvent traps, DIY suppressors ...): never searched, nothing is shown."""
+
+    def __init__(self, name: str):
+        Exception.__init__(self, f"Nothing to show for '{name}': homemade, untraceable and illegal-trade weapons and parts are never searched for.")
+        self.name, self.suggestions = name, []
+
+
 @dataclass
 class Result:
     verdict: str = "unknown"  # gun | not_gun | unknown

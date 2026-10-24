@@ -112,7 +112,7 @@ def consensus(scored: list[ImageRecord], report, gun: str, keys: set[str]) -> li
     bank = np.stack([r.embedding for r in seeds]) if len(seeds) >= config.CLUSTER_SEEDS else None
     kept, rival_lost, cluster_lost = [], [], []
     for r, n in zip(scored, named):
-        if n or r.embedding is None or r.candidate.source != "expand":
+        if n or r.scores.attach or r.embedding is None or r.candidate.source != "expand":
             kept.append(r)
         elif (r.scores.rival < config.RIVAL_MARGIN_MIN and r.scores.closeup < config.CLOSEUP_MIN
               and r.scores.disassembled < config.DISASSEMBLED_MIN):

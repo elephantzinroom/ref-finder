@@ -29,6 +29,12 @@ SECTION_LABELS = {
     "wear": "Wear and finish",
     "diagrams": "Diagrams and manuals",
     "accessories": "Accessories (pouches, holsters, bayonets, slings, cases ...)",
+    "top": "Top views",
+    "ends": "Ends (lens, bore, emitter)",
+    "mounts": "Mounts and interfaces",
+    "markings": "Markings",
+    "mounted": "Mounted on a gun",
+    "attachments": "Attachments (optics, suppressors, lights, grips ...)",
 }
 
 PUR_MAX_SIDE = None  # px; None = embed every picture at its full original resolution (set a number to downscale to that long side)
@@ -81,6 +87,8 @@ def heading(section: str, tag: str) -> str:
     """Sub-heading inside a section: the wear condition, or the side-view group (Left side / Right side / Other)."""
     from wrf import condition, orientation
 
+    if section == "attachments":
+        return tag  # Optics / Suppressors & muzzle devices / Lights & lasers / Grips, bipods & stocks
     return orientation.TEXT.get(tag, tag) if section == "side" else condition.label(tag)
 
 

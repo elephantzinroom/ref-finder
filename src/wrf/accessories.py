@@ -79,7 +79,7 @@ def militaria_hit(cand: Candidate) -> bool:
 def drop_militaria(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(kept, dropped). General militaria is never a gun accessory: dropped whatever the accessories filter says. Only pictures CLIP does not
     see a gun in (accessory score at or above TEXT_FLOOR) are judged by their words, so a rifle on a "uniform and rifle" page stays."""
-    gone = [r for r in records if r.scores.accessory >= TEXT_FLOOR and militaria_hit(r.candidate) and not rifle_grenade(r.candidate)]
+    gone = [r for r in records if r.scores.accessory >= TEXT_FLOOR and militaria_hit(r.candidate) and not rifle_grenade(r.candidate) and not r.scores.attach]
     ids = {id(r) for r in gone}
     return [r for r in records if id(r) not in ids], gone
 
@@ -96,6 +96,8 @@ def apply_text(records: list[ImageRecord]) -> int:
 
 
 def is_accessory(rec: ImageRecord) -> bool:
+    if rec.scores.attach:  # an attachment named by its text (optic, suppressor, light, bipod ...) is not a pouch or a sling (D4)
+        return False
     return rec.scores.accessory_forced or (rec.scores.accessory >= config.ACCESSORY_MIN and not whole_gun(rec.scores))
 
 

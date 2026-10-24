@@ -20,6 +20,8 @@ from wrf import (
     direct,
     disassembled,
     effort,
+    attach_clip,
+    attachments,
     config,
     reference_match,
     runctl,
@@ -88,6 +90,8 @@ def _run(
 
         score_fn = classify.score
     typed = gun  # what the user typed ("AR-15 oil"): names the folder and the board
+    if blocklist.unlawful_text(typed):  # safety rule (D4): solvent traps, DIY / homemade suppressors, ghost guns ...: nothing is searched
+        raise precheck.BlockedName(typed)
     parsed = condition.parse(gun)
     asked = parsed.conditions  # wear conditions in the query; empty = a normal run, nothing below changes
     if asked:
@@ -109,7 +113,9 @@ def _run(
     where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
     if where.corrected and not asked:  # a typo was repaired (kolibro -> kolibri): search for the repaired name, the folder keeps what was typed
         report.corrected_name, gun = where.corrected, where.corrected
-    report.name_known = where.source in ("table", "alias")
+    report.name_known = where.source in ("table", "alias", "attachment")
+    att_board = where.attachment  # the typed name is an attachment (D4): its own sections, only pictures that name it
+    att_entries = [att_board] if att_board else (attachments.typical(gun, 3) if gun != "gun" and not asked else [])  # a gun board: its typical attachments
     regions_data = origin_lookup.load_regions()
     if where.source == "default" and real_scorer and gun != "gun" and not asked and getattr(provider, "name", "") != "fixtures":
         progress("checking the name")  # a name the table does not know: one search says whether it is a gun at all, and where it is from
@@ -272,12 +278,15 @@ def _run(
     lap("dedupe")
     progress(f"classifying {len(unique)} images")
     scored = score_fn(unique, gun)
+    if att_entries:
+        attach_clip.score(scored, gun)
+        report.attach_tagged = attachments.tag(scored, att_entries)
     disassembled.apply_text(scored)
     tr.scores(scored)
 
-    own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else None
+    own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and not att_board and (not asked or parsed.gun)) else None
     scored = stages.image_filters(scored, report, off, own_type, gun)
-    gun_keys = rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set()
+    gun_keys = attachments.keys(att_board) if att_board else (rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set())
     scored = stages.consensus(scored, report, gun, gun_keys)
     lap("clip")
 
@@ -285,13 +294,13 @@ def _run(
     fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
     if expand_pages:  # priority photographers' Commons files: read the credit on the file page
         report.priority_credits = credits.mark(scored, fetch_pages)
-    named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer) else None  # a gun the web has few NAMED pictures of: only named pictures
+    named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
     evidence = reference_match.extend(named_only, scored, report) if named_only else None  # ... and the pictures that look like them
     bonus = None
     if where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
         vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
         bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
-    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus)
+    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board))
     if expand_pages and not stop():
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
@@ -300,7 +309,7 @@ def _run(
         )
         scored = stages.consensus(scored, report, gun, gun_keys)
         evidence = reference_match.extend(named_only, scored, report) if named_only else None
-        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus)
+        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board))
     lap("expansion")
     return pipeline_end.finish(
         report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,

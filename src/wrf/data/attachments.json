@@ -1,0 +1,1280 @@
+{
+ "about": "attachments table (D4): optics, suppressors, muzzle devices, lights, lasers, grips, bipods, stocks, mounts; each entry has a v source note",
+ "entries": [
+  {
+   "q": "A001",
+   "n": [
+    "PSO-1",
+    "ПСО-1",
+    "PSO-1M2",
+    "ПСО-1М2",
+    "PSO-1 scope"
+   ],
+   "type": "optic",
+   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "SVD",
+    "SVDS",
+    "Dragunov"
+   ],
+   "v": "checked 2026-10-24 by web search (Wikipedia PSO-1 / russianoptics.net: NPZ, Novosibirsk, Russia)",
+   "l": {
+    "ru": "ПСО-1"
+   }
+  },
+  {
+   "q": "A002",
+   "n": [
+    "1P29",
+    "1П29",
+    "USP-1",
+    "УСП-1"
+   ],
+   "type": "optic",
+   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "AK-74",
+    "AKM",
+    "AK-47",
+    "AK-74M",
+    "AKS-74U",
+    "RPK",
+    "PKM"
+   ],
+   "v": "checked 2026-10-24 by web search (Wikipedia PSO-1 / russianoptics.net: NPZ, Novosibirsk, Russia)",
+   "l": {
+    "ru": "1П29"
+   }
+  },
+  {
+   "q": "A003",
+   "n": [
+    "POSP",
+    "ПОСП",
+    "POSP 4x24"
+   ],
+   "type": "optic",
+   "m": "",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "SVD",
+    "Dragunov"
+   ],
+   "v": "checked 2026-10-24 by web search (Russian and Belarusian makers use the name; no single maker recorded)",
+   "l": {
+    "ru": "ПОСП"
+   }
+  },
+  {
+   "q": "A004",
+   "n": [
+    "1P78 Kashtan",
+    "1P78",
+    "1П78",
+    "Kashtan scope"
+   ],
+   "type": "optic",
+   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "AK-74M"
+   ],
+   "v": "checked 2026-10-24 by web search (Wikipedia PSO-1 / russianoptics.net: NPZ, Novosibirsk, Russia)",
+   "l": {
+    "ru": "1П78 Каштан"
+   }
+  },
+  {
+   "q": "A005",
+   "n": [
+    "Trijicon ACOG",
+    "ACOG",
+    "TA31",
+    "TA31RCO",
+    "TA11",
+    "TA01NSN",
+    "ACOG TA31"
+   ],
+   "type": "optic",
+   "m": "Trijicon",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A006",
+   "n": [
+    "Aimpoint CompM4",
+    "CompM4",
+    "Comp M4",
+    "Aimpoint M4"
+   ],
+   "type": "optic",
+   "m": "Aimpoint",
+   "c": [
+    "SE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A007",
+   "n": [
+    "Aimpoint CompM2",
+    "CompM2",
+    "Comp M2",
+    "Aimpoint M2"
+   ],
+   "type": "optic",
+   "m": "Aimpoint",
+   "c": [
+    "SE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A008",
+   "n": [
+    "Aimpoint T-2",
+    "Aimpoint Micro T-2",
+    "Micro T-2"
+   ],
+   "type": "optic",
+   "m": "Aimpoint",
+   "c": [
+    "SE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A009",
+   "n": [
+    "Aimpoint PRO",
+    "Aimpoint Patrol Rifle Optic"
+   ],
+   "type": "optic",
+   "m": "Aimpoint",
+   "c": [
+    "SE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A010",
+   "n": [
+    "EOTech 552",
+    "EOTech EXPS3",
+    "EOTech XPS3",
+    "EOTech 512",
+    "EOTech holographic sight"
+   ],
+   "type": "optic",
+   "m": "EOTech",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A011",
+   "n": [
+    "Leupold Mark 4",
+    "Leupold Mk 4",
+    "Leupold Mark 4 LR/T"
+   ],
+   "type": "optic",
+   "m": "Leupold & Stevens",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M24",
+    "M40"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A012",
+   "n": [
+    "Schmidt & Bender PM II",
+    "S&B PM II",
+    "PM II 5-25x56",
+    "Schmidt Bender PM II"
+   ],
+   "type": "optic",
+   "m": "Schmidt & Bender",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "PSG-1",
+    "SR-25"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A013",
+   "n": [
+    "Elcan SpecterDR",
+    "ELCAN SpecterDR",
+    "SpecterDR 1-4x",
+    "Elcan C79",
+    "C79 optical sight"
+   ],
+   "type": "optic",
+   "m": "Elcan Optical Technologies",
+   "c": [
+    "CA"
+   ],
+   "fits": [
+    "C7",
+    "Colt Canada C7",
+    "M4"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A014",
+   "n": [
+    "Holosun 510C",
+    "HE510C",
+    "Holosun HS510C",
+    "Holosun 403B",
+    "Holosun 507C"
+   ],
+   "type": "optic",
+   "m": "Holosun",
+   "c": [
+    "CN"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A015",
+   "n": [
+    "Nightforce ATACR",
+    "Nightforce ATACR 5-25x56",
+    "ATACR 5-25x56"
+   ],
+   "type": "optic",
+   "m": "Nightforce Optics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M24",
+    "SR-25"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A016",
+   "n": [
+    "Kahles K318i",
+    "Kahles K525i",
+    "Kahles scope"
+   ],
+   "type": "optic",
+   "m": "Kahles",
+   "c": [
+    "AT"
+   ],
+   "fits": [],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A017",
+   "n": [
+    "AN/PVS-14",
+    "PVS-14",
+    "PVS14"
+   ],
+   "type": "optic",
+   "m": "L3Harris / Northrop Grumman",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A018",
+   "n": [
+    "AN/PVS-7",
+    "PVS-7",
+    "PVS7"
+   ],
+   "type": "optic",
+   "m": "ITT / Exelis",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A019",
+   "n": [
+    "1PN58",
+    "1ПН58",
+    "1PN58 night sight"
+   ],
+   "type": "optic",
+   "m": "",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "AK-74",
+    "AKM",
+    "AK-47",
+    "AK-74M",
+    "AKS-74U"
+   ],
+   "v": "well-known maker (country not searched separately); Russian night sight (maker not searched)",
+   "l": {
+    "ru": "1ПН58"
+   }
+  },
+  {
+   "q": "A020",
+   "n": [
+    "Aimpoint 3XMag",
+    "3XMag-1",
+    "Aimpoint magnifier"
+   ],
+   "type": "optic",
+   "m": "Aimpoint",
+   "c": [
+    "SE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A021",
+   "n": [
+    "Picatinny rail",
+    "MIL-STD-1913 rail",
+    "MIL-STD-1913",
+    "Picatinny"
+   ],
+   "type": "mount",
+   "m": "US Army Picatinny Arsenal",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A022",
+   "n": [
+    "Weaver rail",
+    "Weaver mount",
+    "Weaver base"
+   ],
+   "type": "mount",
+   "m": "Weaver",
+   "c": [
+    "US"
+   ],
+   "fits": [],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A023",
+   "n": [
+    "SilencerCo Omega",
+    "Omega 300",
+    "SilencerCo Omega 300",
+    "SilencerCo Omega 36M",
+    "Omega 36M"
+   ],
+   "type": "suppressor",
+   "m": "SilencerCo",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A024",
+   "n": [
+    "SilencerCo Hybrid",
+    "SilencerCo Hybrid 46M"
+   ],
+   "type": "suppressor",
+   "m": "SilencerCo",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A025",
+   "n": [
+    "SilencerCo Salvo 12",
+    "Salvo 12"
+   ],
+   "type": "suppressor",
+   "m": "SilencerCo",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "Mossberg 500",
+    "Remington 870"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A026",
+   "n": [
+    "SureFire SOCOM556",
+    "SOCOM556-RC2",
+    "SureFire SOCOM 556",
+    "SureFire SOCOM"
+   ],
+   "type": "suppressor",
+   "m": "SureFire",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A027",
+   "n": [
+    "SureFire SOCOM762",
+    "SOCOM762-RC2",
+    "SureFire SOCOM 762"
+   ],
+   "type": "suppressor",
+   "m": "SureFire",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "SR-25",
+    "M110",
+    "AR-10"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A028",
+   "n": [
+    "B&T Rotex",
+    "Rotex-II",
+    "Rotex 5",
+    "B&T Rotex-II",
+    "Brügger & Thomet Rotex",
+    "Brügger Thomet Rotex"
+   ],
+   "type": "suppressor",
+   "m": "Brügger & Thomet",
+   "c": [
+    "CH"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "MP9"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A029",
+   "n": [
+    "AAC 762-SD",
+    "Advanced Armament 762-SD",
+    "AAC M4-2000",
+    "Advanced Armament M4-2000",
+    "AAC Blackout 51T"
+   ],
+   "type": "suppressor",
+   "m": "Advanced Armament Corporation",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A030",
+   "n": [
+    "Knight's Armament QDC",
+    "KAC QDC",
+    "KAC QDC 556",
+    "Knights Armament QDC"
+   ],
+   "type": "suppressor",
+   "m": "Knight's Armament Company",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A031",
+   "n": [
+    "Ase Utra SL5",
+    "Ase Utra Jet-Z",
+    "Ase Utra CQB",
+    "Ase Utra Radien",
+    "Ase Utra suppressor"
+   ],
+   "type": "suppressor",
+   "m": "Ase Utra",
+   "c": [
+    "FI"
+   ],
+   "fits": [
+    "RK 62",
+    "Sako TRG"
+   ],
+   "v": "checked 2026-10-24 by web search (Ase Utra Oy, Lehmo, Finland: IWA exhibitor and Firearm Blog)"
+  },
+  {
+   "q": "A032",
+   "n": [
+    "Hausken JD224",
+    "Hausken JD151LX",
+    "Hausken HX-Ti3",
+    "Hausken Whisper",
+    "Hausken suppressor"
+   ],
+   "type": "suppressor",
+   "m": "Hausken",
+   "c": [
+    "NO"
+   ],
+   "fits": [
+    "Sako TRG"
+   ],
+   "v": "checked 2026-10-24 by web search (Hausken, Norway, part of RWS / RUAG Ammotec: Firearm Blog, all4shooters)"
+  },
+  {
+   "q": "A033",
+   "n": [
+    "PBS-1",
+    "ПБС-1",
+    "PBS-1 silencer",
+    "PBS-4",
+    "ПБС-4"
+   ],
+   "type": "suppressor",
+   "m": "",
+   "c": [
+    "SU"
+   ],
+   "fits": [
+    "AKM",
+    "AK-47",
+    "AKMS",
+    "AK-74"
+   ],
+   "v": "checked 2026-10-24 by web search (Wikipedia PBS-1: Soviet design for the AKM; the maker was not named, so none is recorded)",
+   "l": {
+    "ru": "ПБС-1"
+   }
+  },
+  {
+   "q": "A034",
+   "n": [
+    "TGP-A",
+    "ТГП-А"
+   ],
+   "type": "suppressor",
+   "m": "",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "AK-74"
+   ],
+   "v": "NOT VERIFIED: only Escape from Tarkov wikis name the TGP-A; no real-world maker or photo source found 2026-10-24 (the board may fill with game items: render / UI filters apply)",
+   "l": {
+    "ru": "ТГП-А"
+   }
+  },
+  {
+   "q": "A035",
+   "n": [
+    "A2 flash hider",
+    "M16A2 flash hider",
+    "AR-15 A2 birdcage",
+    "birdcage flash hider"
+   ],
+   "type": "muzzle",
+   "m": "Colt",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A036",
+   "n": [
+    "SureFire Warcomp",
+    "Warcomp",
+    "SureFire WarComp"
+   ],
+   "type": "muzzle",
+   "m": "SureFire",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A037",
+   "n": [
+    "Noveske KX3",
+    "KX3 flash hider",
+    "Noveske KX3 flash hider"
+   ],
+   "type": "muzzle",
+   "m": "Noveske Rifleworks",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A038",
+   "n": [
+    "AK-74 muzzle brake",
+    "АК-74 дульный тормоз",
+    "AK-74 DTK",
+    "AK-74 muzzle device"
+   ],
+   "type": "muzzle",
+   "m": "",
+   "c": [
+    "SU"
+   ],
+   "fits": [
+    "AK-74",
+    "AK-74M",
+    "AKS-74U"
+   ],
+   "v": "well-known maker (country not searched separately)",
+   "l": {
+    "ru": "дульный тормоз АК-74"
+   }
+  },
+  {
+   "q": "A039",
+   "n": [
+    "Streamlight TLR-1",
+    "TLR-1",
+    "Streamlight TLR-1 HL",
+    "TLR-1 HL"
+   ],
+   "type": "light",
+   "m": "Streamlight",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "Glock 17",
+    "M4",
+    "AR-15"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A040",
+   "n": [
+    "SureFire X300",
+    "SureFire X300 Ultra",
+    "X300 Ultra",
+    "X300U"
+   ],
+   "type": "light",
+   "m": "SureFire",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "Glock 17",
+    "M4",
+    "AR-15"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A041",
+   "n": [
+    "SureFire M600",
+    "SureFire M600 Scout",
+    "M600 Scout Light",
+    "Scout Light"
+   ],
+   "type": "light",
+   "m": "SureFire",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A042",
+   "n": [
+    "AN/PEQ-15",
+    "PEQ-15",
+    "PEQ15",
+    "ATPIAL",
+    "AN/PEQ-15 ATPIAL"
+   ],
+   "type": "laser",
+   "m": "Insight Technology / L3Harris",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A043",
+   "n": [
+    "AN/PEQ-2",
+    "PEQ-2",
+    "PEQ2"
+   ],
+   "type": "laser",
+   "m": "Insight Technology",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A044",
+   "n": [
+    "AN/PEQ-16",
+    "PEQ-16",
+    "PEQ16"
+   ],
+   "type": "laser",
+   "m": "Insight Technology / L3Harris",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A045",
+   "n": [
+    "DBAL-A2",
+    "L3Harris DBAL-A2",
+    "Insight DBAL-A2"
+   ],
+   "type": "laser",
+   "m": "Insight Technology / L3Harris",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A046",
+   "n": [
+    "Steiner DBAL-D2",
+    "DBAL-D2"
+   ],
+   "type": "laser",
+   "m": "Steiner eOptics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A047",
+   "n": [
+    "Harris bipod",
+    "Harris S-BRM",
+    "Harris BRM-S",
+    "Harris S-BR",
+    "Harris HBR",
+    "Harris Engineering bipod"
+   ],
+   "type": "bipod",
+   "m": "Harris Engineering",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M24",
+    "SR-25",
+    "M110",
+    "AR-15"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A048",
+   "n": [
+    "Atlas BT10",
+    "Atlas bipod",
+    "B&T Atlas bipod",
+    "Accu-Shot Atlas",
+    "Atlas BT10 bipod"
+   ],
+   "type": "bipod",
+   "m": "Accu-Shot / B&T",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M24",
+    "SR-25",
+    "AR-15"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A049",
+   "n": [
+    "Magpul MOE grip",
+    "Magpul MOE+ grip",
+    "Magpul MOE pistol grip"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A050",
+   "n": [
+    "Magpul AFG",
+    "Magpul angled foregrip",
+    "Magpul AFG2"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A051",
+   "n": [
+    "Magpul RVG",
+    "Magpul rail vertical grip"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A052",
+   "n": [
+    "Magpul CTR",
+    "Magpul CTR stock",
+    "Magpul CTR carbine stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A053",
+   "n": [
+    "Magpul PRS",
+    "Magpul PRS GEN3",
+    "Magpul PRS stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "SR-25",
+    "M110",
+    "AR-10"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A054",
+   "n": [
+    "SB Tactical SBA3",
+    "SBA3 brace",
+    "SB Tactical SBA3 brace"
+   ],
+   "type": "stock",
+   "m": "SB Tactical",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A055",
+   "n": [
+    "Zenitco B-30",
+    "Zenitco B-30 handguard",
+    "Zenitco B-31S",
+    "B-30 handguard"
+   ],
+   "type": "mount",
+   "m": "Zenitco",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "AK-105",
+    "AK-74M",
+    "AK-12"
+   ],
+   "v": "checked 2026-10-24 by web search (Firearm Blog Zenitco review: Russian maker of AK furniture, B-30 / B-31S handguards for AK-105 type rifles)"
+  },
+  {
+   "q": "A056",
+   "n": [
+    "Zenitco PT-1",
+    "Zenitco PT-1 stock"
+   ],
+   "type": "stock",
+   "m": "Zenitco",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "AK-74M",
+    "AK-12"
+   ],
+   "v": "checked 2026-10-24 by web search (Firearm Blog Zenitco review: Russian maker of AK furniture, B-30 / B-31S handguards for AK-105 type rifles)"
+  },
+  {
+   "q": "A057",
+   "n": [
+    "KAC URX",
+    "KAC URX 4",
+    "Knight's Armament URX",
+    "Knights Armament URX"
+   ],
+   "type": "mount",
+   "m": "Knight's Armament Company",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A058",
+   "n": [
+    "Geissele SMR",
+    "Geissele Super Modular Rail",
+    "Geissele SMR Mk8"
+   ],
+   "type": "mount",
+   "m": "Geissele Automatics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  },
+  {
+   "q": "A059",
+   "n": [
+    "Daniel Defense Lite Rail",
+    "DD Lite Rail",
+    "Daniel Defense rail"
+   ],
+   "type": "mount",
+   "m": "Daniel Defense",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "well-known maker (country not searched separately)"
+  }
+ ]
+}

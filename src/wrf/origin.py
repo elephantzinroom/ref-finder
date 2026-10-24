@@ -47,6 +47,7 @@ class Origin:
     variants: list[str] = field(default_factory=list)  # other names of the same gun (variants, spellings)
     variant: str = ""  # letters the typed name adds to the matched gun's name (SR-3M: "M"); kept in the local names and the queries
     corrected: str = ""  # the typed name with a typo repaired ("kolibro model 2" -> "kolibri model 2"); "" when nothing was repaired
+    attachment: dict | None = None  # the typed name is an attachment (PSO-1, Trijicon ACOG): its row of attachments.json (D4)
 
 
 # -- pure helpers --------------------------------------------------------------------
@@ -272,6 +273,13 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
     """Decide the bloc for `query`. Pure and offline; never raises."""
     regions = regions if regions is not None else load_regions()
     table = table if table is not None else bundled_table()
+    from wrf import attachments
+
+    att = attachments.find(query)  # only a whole-name match: a gun is never taken for an attachment
+    if att is not None and (att.get("c") or att.get("mc")):
+        got = _from_entry(query, att, regions)
+        got.source, got.attachment = "attachment", att
+        return got
     entry, corrected = table.find_corrected(query)
     if entry is not None and (entry.get("c") or entry.get("mc")):
         got = _from_entry(corrected or query, entry, regions)

@@ -42,6 +42,6 @@ def is_unrelated(r: ImageRecord) -> bool:
 
 def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(related, unrelated)."""
-    gone = [r for r in records if is_unrelated(r) and not accessories.rifle_grenade(r.candidate)]
+    gone = [r for r in records if is_unrelated(r) and not accessories.rifle_grenade(r.candidate) and not r.scores.attach]  # (an attachment named by its text is not unrelated)
     ids = {id(r) for r in gone}
     return [r for r in records if id(r) not in ids], gone

@@ -121,6 +121,7 @@ def region_candidates(
     learned: list[str] | None = None,
     forum_terms: list[str] | None = None,
     home: bool = False,
+    old: bool = False,
 ) -> list[Query]:
     """All queries a region could run, best first.
 
@@ -158,11 +159,10 @@ def region_candidates(
     if cyr and cyr != text and local:
         cyr_word = next((t for t in (forum_terms or []) if has_cyrillic(t)), "")
         local.insert(1, Query(f"{cyr} {cyr_word}".strip(), engines="yandex images", language="sr", region=region_name, kind="local"))
-    seeds = [
-        Query(text, site=s["domain"], language=lang, region=region_name, kind="seed")
-        for s in region.get("seeds", [])
-        if s.get("verified")
-    ]
+    region_seeds = [s for s in region.get("seeds", []) if s.get("verified")]
+    if old:  # era routing (G3): this region's historical sources first
+        region_seeds.sort(key=lambda s: 0 if s.get("historical") else 1)
+    seeds = [Query(text, site=s["domain"], language=lang, region=region_name, kind="seed") for s in region_seeds]
     seed_domains = {s.site for s in seeds}
     picked = [
         Query(text, site=d, language=lang, region=region_name, kind="learned")
@@ -174,22 +174,32 @@ def region_candidates(
     ]
     head = 2 if hy else 1  # the hyphenated Cyrillic form is asked right after the first local query
     if home:  # the gun's home country: its best verified site first (swisswaffen for Swiss guns)
-        return seeds[:1] + local[:head] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
-    return local[:head] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
+        order = seeds[:1] + local[:head] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
+    else:
+        order = local[:head] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
+    vk_terms = region.get("vk_terms") or []
+    if vk_terms:  # G2: the VK queries ("<name> фото vk.com") come last in the candidates; plan() gives them their share of the region's slots
+        order += [Query(f"{text} {t}", site="vk.com", engines=engines[0].get("engines") if engines else None, language=lang, region=region_name, kind="vk") for t in vk_terms]
+    return order
 
 
 MAX_GLOBAL_SEEDS = 2  # museum seeds searched per run: the first one always, the others rotate with the gun
 
 
-def pick_global(gun: str, seeds: list[dict]) -> list[dict]:
+def pick_global(gun: str, seeds: list[dict], count: int = MAX_GLOBAL_SEEDS) -> list[dict]:
     """The first global seed plus the next ones in a rotation that depends on the gun name, so every
-    museum gets its turn across guns while one run spends at most MAX_GLOBAL_SEEDS queries on them."""
-    if len(seeds) <= MAX_GLOBAL_SEEDS:
+    museum gets its turn across guns while one run spends at most `count` queries on them."""
+    if len(seeds) <= count:
         return seeds
     first, rest = seeds[0], seeds[1:]
     start = sum(ord(c) for c in gun.lower()) % len(rest)
     rotated = rest[start:] + rest[:start]
-    return [first] + rotated[: MAX_GLOBAL_SEEDS - 1]
+    return [first] + rotated[: count - 1]
+
+
+def is_old(origin: Origin | None) -> bool:
+    """A gun designed before config.ERA_YEAR (Wikidata year known): the historical sources get a larger share (G3)."""
+    return bool(origin and getattr(origin, "year", None) and origin.year < config.ERA_YEAR)
 
 
 def _forum_terms(regions: dict, region: dict) -> list[str]:
@@ -260,6 +270,12 @@ def plan(
         views = view_queries(gun, origin, regions, budget)
         queries += views
         left -= len(views)
+    old = is_old(origin)
+    if old and left >= 4:  # era routing (G3): museums and archives with historical material come before the detail queries and are more of them
+        hist = pick_global(gun, [g for g in regions.get("global_seeds", []) if g.get("verified") and g.get("historical")], config.HISTORICAL_GLOBAL)
+        n_hist = min(len(hist), max(3, left // 2))  # at least 3, so the share is larger than the 2 museum seeds a normal run has even at 12 queries
+        queries += [Query(gun, site=g["domain"], kind="seed") for g in hist[:n_hist]]
+        left -= n_hist
     if not att and budget >= 8 and left >= 3:  # a gun board: also look for the attachments typical for this gun (PSO-1 on the SVD) for the Attachments section
         typ = [Query(f"{gun} {e['n'][0]}", kind="attachment") for e in attachments.typical(gun, 2 if budget >= 16 else 1)]
         queries += typ
@@ -267,7 +283,8 @@ def plan(
     n_detail = min(len(detail_terms), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
     queries += [Query(f"{gun} {t}", kind="detail") for t in detail_terms[:n_detail]]
     left -= n_detail
-    verified_global = pick_global(gun, [g for g in regions.get("global_seeds", []) if g.get("verified")])
+    already = {q.site for q in queries if q.kind == "seed"}
+    verified_global = pick_global(gun, [g for g in regions.get("global_seeds", []) if g.get("verified") and g["domain"] not in already])
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
     queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
     left -= n_global
@@ -284,7 +301,7 @@ def plan(
     shares = with_home(shares, home, regions)
     cands = {
         r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r),
-                             _forum_terms(regions, regions["regions"][r]), home=(r == home))
+                             _forum_terms(regions, regions["regions"][r]), home=(r == home), old=old)
         for r, _ in shares
     }
     slots = allocate(left, shares)
@@ -294,6 +311,13 @@ def plan(
             slots[donor] -= 1
             slots[home] += 1
     chosen: dict[str, list[Query]] = {r: cands[r][: slots[r]] for r, _ in shares}
+    for r, picked in chosen.items():  # G2: a region with VK words gives VK its share of the slots (at least one when it has four or more, so a small budget keeps its local query, seed and forum query), taken from the end
+        share = float(regions["regions"][r].get("vk_share", 0.25)) if regions["regions"][r].get("vk_terms") else 0.0
+        if share and len(picked) >= 4:
+            want = max(1, round(len(picked) * share)) - sum(1 for q in picked if q.kind == "vk")
+            extra = [q for q in cands[r] if q.kind == "vk" and q not in picked][: max(0, want)]
+            for k, q in enumerate(extra):
+                picked[len(picked) - 1 - k] = q
     # slots a region cannot fill (few seeds/engines) go to regions that still have candidates
     spare = sum(slots[r] - len(chosen[r]) for r, _ in shares)
     for r, _ in shares:

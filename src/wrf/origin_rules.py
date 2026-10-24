@@ -44,6 +44,19 @@ def merge_extra(data: dict, path: Path | None = None) -> dict:
     return {**data, "entries": entries}
 
 
+def merge_years(data: dict, path: Path | None = None) -> dict:
+    """data/years.json (tools/build_years.py, Wikidata inception / service entry / publication year) as `y` on the entries that have one; a hand
+    entry's own `y` is kept."""
+    try:
+        years = json.loads((path or EXTRA_FILE.with_name("years.json")).read_text(encoding="utf-8")).get("years", {})
+    except (OSError, ValueError):
+        return data
+    for e in data.get("entries", []):
+        if "y" not in e and e.get("q") in years:
+            e["y"] = years[e["q"]]
+    return data
+
+
 def is_generic_gram(gram: list[str]) -> bool:
     """Only generic words and numbers ("model 2", "type 56", "mk 2", "m 2")."""
     return all(t in GENERIC_WORDS or t.isdigit() or (len(t) <= 2 and any(c.isdigit() for c in t)) for t in gram)

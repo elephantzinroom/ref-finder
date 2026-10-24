@@ -78,6 +78,8 @@ OWN_TYPE_STRICT = 0.01  # ... and the most the searched type may have
 DRAWING_PAGE_MIN = 0.5  # CLIP probability that a rendered PDF page is a drawing / exploded view / parts table (a first page needs 0.3 more: covers)
 ATTACH_MOUNTED_MIN = 0.6  # attachments.py / attach_clip.py: a gun is in the picture (the attachment is mounted on it)
 ATTACH_VIEW_MIN = 0.3  # the best of the 6 attachment views must reach this (6-way softmax); below it the picture goes to Other angles
+ERA_YEAR = 1950  # guns designed before this year get era routing: the historical sources (regions.toml `historical = true`) take a larger share of the queries (G3)
+HISTORICAL_GLOBAL = 4  # ... museum seeds searched for such a gun, instead of MAX_GLOBAL_SEEDS (2)
 UI_SURE = 0.9  # game_ui.py: a picture this sure to be a game inventory / HUD screen is dropped without reading it (measured: the Tarkov frame on the ASh-12 board 0.98; the highest of 267 board pictures from 6 guns 0.22)
 UI_READ_ALL = 40  # game_ui.py: boards with fewer pictures read all of them for game-UI signs; bigger ones the 40 most UI / render-like
 OCR_GAME_MIN = 0.6  # CLIP game / render score from which a picture's text is read (ocr_games.py)

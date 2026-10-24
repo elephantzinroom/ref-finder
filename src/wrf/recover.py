@@ -67,6 +67,50 @@ def copy_for(page: str, image_url: str) -> str:
     return best
 
 
+VK_HOSTS = ("vk.com", "vk.ru", "vk.me", "userapi.com", "vkuser.net", "vk-cdn.net", "vkontakte.ru")
+MAX_BIGGER = 10  # VK pictures per run that get a bigger copy from the results page
+BIGGER_MIN_SIDE = 1200  # the copy must be at least this big on its long side (the floor of the board) ...
+BIGGER_RATIO = 1.5  # ... and at least this many times the pixels of the VK picture
+
+
+def is_vk(url: str) -> bool:
+    host = (urlparse(url or "").hostname or "").lower()
+    return any(host == h or host.endswith("." + h) for h in VK_HOSTS)
+
+
+def bigger_dup(entity: dict, width: int, height: int) -> tuple[str, int, int, str] | None:
+    """(Yandex copy url, w, h, the other site's picture url) of the biggest copy of this picture ON ANOTHER SITE that Yandex lists next to the result
+    ("other sizes / the same picture elsewhere": `viewerData.dups`), or None when none is clearly bigger than w x h and the board's floor."""
+    best = None
+    for o in (entity.get("viewerData") or {}).get("dups") or []:
+        w, h, url, origin = int(o.get("w") or 0), int(o.get("h") or 0), o.get("url") or "", (o.get("origin") or {}).get("url", "")
+        if not url or not origin or is_vk(origin) or max(w, h) < BIGGER_MIN_SIDE or w * h < BIGGER_RATIO * max(1, width * height):
+            continue
+        if best is None or w * h > best[1] * best[2]:
+            best = ("https:" + url if url.startswith("//") else url, w, h, origin)
+    return best
+
+
+def use_bigger_copies(items: list[Candidate], page: str, left: int) -> tuple[list[Candidate], int]:
+    """VK pictures of one Yandex results page (at most `left`) are replaced by a bigger copy of the same picture from another site, when the page lists
+    one: the copy is downloaded (via "yandex other size ...", the other site's address is recorded), the VK address stays as `original_url`, the VK
+    page stays the source page, so sources.csv names both. No extra request is made: the data is on the page that found the picture. Returns
+    (items, how many were replaced)."""
+    if left <= 0 or not any(is_vk(c.image_url) for c in items):
+        return items, 0
+    entities = {normalise(e.get("origUrl", "")): e for e in parse_entities(page)}
+    out, used = [], 0
+    for c in items:
+        e = entities.get(normalise(c.image_url)) if used < left and is_vk(c.image_url) else None
+        big = bigger_dup(e, int(c.width or e.get("origWidth") or 0), int(c.height or e.get("origHeight") or 0)) if e else None
+        if big:
+            url, w, h, origin = big
+            c = replace(c, image_url=url, width=w, height=h, original_url=c.original_url or c.image_url, via=f"yandex other size ({origin})", fallback_url=c.image_url)
+            used += 1
+        out.append(c)
+    return out, used
+
+
 class YandexCopies:
     """Polite, stop-at-captcha lookups of Yandex's copy of a picture."""
 

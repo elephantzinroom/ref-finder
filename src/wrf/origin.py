@@ -47,6 +47,7 @@ class Origin:
     variants: list[str] = field(default_factory=list)  # other names of the same gun (variants, spellings)
     variant: str = ""  # letters the typed name adds to the matched gun's name (SR-3M: "M"); kept in the local names and the queries
     corrected: str = ""  # the typed name with a typo repaired ("kolibro model 2" -> "kolibri model 2"); "" when nothing was repaired
+    year: int | None = None  # design / introduction year from Wikidata (data/years.json); guns from before config.ERA_YEAR get era routing (G3)
     attachment: dict | None = None  # the typed name is an attachment (PSO-1, Trijicon ACOG): its row of attachments.json (D4)
 
 
@@ -230,7 +231,7 @@ class Table:
 @lru_cache(maxsize=1)
 def bundled_table() -> Table:
     try:
-        return Table(origin_rules.merge_extra(json.loads(TABLE_FILE.read_text(encoding="utf-8"))))
+        return Table(origin_rules.merge_years(origin_rules.merge_extra(json.loads(TABLE_FILE.read_text(encoding="utf-8")))))
     except (OSError, ValueError):
         return Table({})  # no table shipped: aliases, Cyrillic and "both" still work
 
@@ -264,6 +265,7 @@ def _from_entry(query: str, entry: dict, regions: dict) -> Origin:
         source="table",
         wikidata_id=entry.get("q"),
         variants=pick_variants(query, entry),
+        year=entry.get("y"),
     )
 
 

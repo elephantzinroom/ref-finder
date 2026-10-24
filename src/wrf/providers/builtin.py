@@ -173,6 +173,8 @@ class BuiltinProvider:
                                     timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT), follow_redirects=True, transport=transport)
         self._last: dict[str, float] = {}
         self._health: dict[str, dict] = {k: {"status": "ok", "requests": 0, "results": 0} for k in engines}
+        self.bigger_left = recover.MAX_BIGGER  # VK pictures of this run that may still get a bigger copy (recover.use_bigger_copies)
+        self.bigger_used = 0
 
     # -- helpers --------------------------------------------------------------------------------
     def _selected(self, hint: str | None) -> list[str]:
@@ -208,6 +210,9 @@ class BuiltinProvider:
         if blocked(r):
             raise Blocked(f"captcha or block (HTTP {r.status_code})")
         items = parse(r.text)
+        if engine == "yandex":
+            items, n = recover.use_bigger_copies(items, r.text, self.bigger_left)
+            self.bigger_left, self.bigger_used = self.bigger_left - n, self.bigger_used + n
         if page == 1 and items:
             if relevant(items, check_query):
                 if judge:

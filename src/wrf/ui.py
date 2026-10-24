@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import effort, filters, funnel, launch, runctl, settings, single, ui_selftest, ui_single
+from wrf import effort, filters, funnel, launch, runctl, settings, single, ui_selftest, ui_single, version
 from wrf.pipeline import RunReport, run
 from wrf.ui_pick import PickMixin
 from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
@@ -53,7 +53,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self.prefs = settings.load(settings_path)
         self._worker: Worker | None = None
         self.on_finished = None  # optional callback(report, error): used by the --selftest of an installed build
-        self.setWindowTitle("Weapon Reference Finder")
+        self.setWindowTitle(version.title())
         self.setMinimumWidth(520)
 
         self.box = QLineEdit()
@@ -170,7 +170,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
-        self.details.clear()
+        self.details.setPlainText(version.line())  # every run starts with the version and build date; the report lines follow when it is done
         self._control = runctl.arm(runctl.LONG_BUDGET if (self.prefs.deep or not self.prefs.board_size) else runctl.NORMAL_BUDGET)
         self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug))
         self._worker.progress.connect(self._on_progress)
@@ -201,7 +201,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self.status.setText(summary(report))
         if report.funnel:
             lines = funnel.format_lines(report.funnel) + ["", funnel.explain(report.funnel), "", funnel.cache_line(report)]
-            self.details.setPlainText("\n".join(lines))
+            self.details.setPlainText("\n".join([version.line(), "", *lines]))
         if self._closing:  # the user is leaving: no board opening, no questions
             pass
         elif report.pur_path is not None and not self._open_board(report.pur_path):

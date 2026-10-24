@@ -13,3 +13,4 @@ build/
 dist/
 instance.lock
 precheck.json
+src/wrf/data/version.json

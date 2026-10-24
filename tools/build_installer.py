@@ -28,6 +28,12 @@ def run(cmd, **kw):
 def main() -> int:
     t0 = time.time()
     shutil.rmtree(ROOT / "dist", ignore_errors=True)
+    # V0: the version number lives in pyproject.toml only; the installed app has no pyproject.toml, so the number and the build date go into a data file
+    import json
+    import re
+
+    ver = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.MULTILINE).group(1)
+    (ROOT / "src" / "wrf" / "data" / "version.json").write_text(json.dumps({"version": ver, "built": time.strftime("%Y-%m-%d")}) + "\n", encoding="utf-8")
     run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", ROOT / "dist", "--workpath", ROOT / "build" / "pyi",
          ROOT / "packaging" / "wrf.spec"], cwd=ROOT / "packaging")
     # the site list the user may edit sits next to the exe
@@ -60,7 +66,7 @@ def main() -> int:
     for name in ("LGPL-3.0.txt", "GPL-3.0.txt"):
         shutil.copy(ROOT / "packaging" / "licenses" / name, lic / name)
     iscc = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe"
-    run([iscc, ROOT / "packaging" / "wrf.iss"])
+    run([iscc, f"/DAppVersion={ver}", ROOT / "packaging" / "wrf.iss"])
     print(f"built in {time.time() - t0:.0f} s")
     return 0
 

@@ -1,3 +1,5 @@
 """Weapon Reference Finder."""
 
-__version__ = "0.1.0"
+from wrf.version import version as _version
+
+__version__ = _version()  # one source: pyproject.toml (wrf/version.py)

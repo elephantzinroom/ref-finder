@@ -32,7 +32,7 @@ def test_signs_in_the_region_languages():
     assert game_ui.signs("Assault rifles AK-74 +3 Damage 52")[0] == "upgrade mark"
 
 
-def test_split_drops_only_pictures_with_two_signs_and_reads_every_picture_on_a_small_board():
+def test_split_drops_only_pictures_with_two_signs_and_reads_every_game_screen_like_picture_on_a_small_board():
     texts = {"/pics/1.jpg": "Автоматы АШ-12 | +15 30/30/261 6,45 кг", "/pics/2.jpg": "АШ-12 12,7х55", "/pics/3.jpg": "30/30/261", "/pics/4.jpg": "Damage 45 Level 3 Upgrade 7"}
     read_paths = []
 
@@ -44,7 +44,7 @@ def test_split_drops_only_pictures_with_two_signs_and_reads_every_picture_on_a_s
     kept, gone = game_ui.split(recs, read=read)
     assert {r.path for r in gone} == {"/pics/1.jpg", "/pics/4.jpg"} and len(kept) == 3
     assert "ammo counter" in gone[0].scores.ui_signs or "ammo counter" in gone[1].scores.ui_signs
-    assert len(read_paths) == 5  # fewer than UI_READ_ALL pictures: every one is read
+    assert len(read_paths) == 4  # fewer than UI_READ_ALL pictures: every picture that looks a little like a game screen is read; the plain photo (ui 0) is not
 
 
 def test_a_big_board_reads_only_the_most_ui_like_pictures():
@@ -70,3 +70,11 @@ def test_a_picture_that_looks_surely_like_a_game_hud_is_dropped_without_reading(
     kept, gone = game_ui.split([hud, photo], read=lambda p: read_paths.append(str(p)) or "")
     assert gone == [hud] and kept == [photo] and "HUD" in hud.scores.ui_signs
     assert len(read_paths) == 1  # only the other picture was read
+
+
+def test_pictures_that_look_like_plain_photos_are_not_read_at_all():
+    plain, faint, render = _rec(1, ui=0.02), _rec(2, ui=0.1), _rec(3, ui=0.02)
+    render.scores.game = 0.5
+    read_paths = []
+    game_ui.split([plain, faint, render], read=lambda p: read_paths.append(str(p).replace("\\", "/")) or "")
+    assert sorted(read_paths) == ["/pics/2.jpg", "/pics/3.jpg"]  # F5: below config.UI_READ_MIN and config.UI_READ_GAME_MIN nothing is read

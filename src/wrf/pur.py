@@ -83,6 +83,15 @@ def to_png(path: Path, max_side: int | None = PUR_MAX_SIDE) -> tuple[bytes, int,
         return buf.getvalue(), im.width, im.height
 
 
+def encode_all(board: dict[str, list[ImageRecord]]) -> dict[int, tuple[bytes, int, int]]:
+    """{id(record): (png, width, height)} for every picture of the board, encoded 4 at a time (the encoder lets other threads run; same bytes as one by one)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    recs = [r for name in SECTIONS for r in board.get(name, [])]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return dict(zip((id(r) for r in recs), pool.map(lambda r: to_png(Path(r.path)), recs)))
+
+
 def heading(section: str, tag: str) -> str:
     """Sub-heading inside a section: the wear condition, or the side-view group (Left side / Right side / Other)."""
     from wrf import condition, orientation
@@ -115,6 +124,7 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Lab
     """
     images: list[_Image] = []
     labels: list[_Label] = []
+    pngs = encode_all(board)
     y = 0.0
     max_w = 0.0
     for name in SECTIONS:
@@ -136,7 +146,7 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Lab
                 labels.append(_Label(f"{heading(name, tag)} ({n})", 0.0, y))
                 y += LABEL_BAND / 2
                 sub = tag
-            png, pw, ph = to_png(Path(rec.path))
+            png, pw, ph = pngs[id(rec)]
             w = ROW_HEIGHT * pw / ph
             if x > 0 and x + w > ROW_WIDTH:  # wrap
                 x = 0.0

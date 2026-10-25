@@ -18,6 +18,7 @@ COLUMN_GAP = 400.0  # between two columns
 def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[pur._Image], list[pur._Label], tuple[float, float]]:
     images: list[pur._Image] = []
     labels: list[pur._Label] = []
+    pngs = pur.encode_all(board)
     x = 0.0
     tallest = 0.0
     for name in pur.SECTIONS:
@@ -35,7 +36,7 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[pur._Image], list[
                 labels.append(pur._Label(f"{pur.heading(name, tag)} ({n})", x, y))
                 y += pur.LABEL_BAND / 2
                 sub = tag
-            png, pw, ph = pur.to_png(Path(rec.path))
+            png, pw, ph = pngs[id(rec)]
             h = COLUMN_WIDTH * ph / pw
             if note:
                 labels.append(pur._Label(pur.note_text(rec), x, y + h + 8, pur.NOTE_SCALE))

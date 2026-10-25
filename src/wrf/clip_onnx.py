@@ -156,8 +156,9 @@ class ClipOnnx:
         if d is None:
             raise FileNotFoundError("CLIP model files not found (models/clip or $WRF_CLIP_DIR); run tools/export_clip_onnx.py")
         self.meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
-        opts = ort.SessionOptions()
-        opts.log_severity_level = 3
+        from wrf import ort_tuning
+
+        opts = ort_tuning.session_options()  # no spinning worker threads (F5)
         self._visual = ort.InferenceSession(_model_bytes(d / f"visual{variant}.onnx"), opts, providers=["CPUExecutionProvider"])
         self._text = ort.InferenceSession(_model_bytes(d / f"text{variant}.onnx"), opts, providers=["CPUExecutionProvider"])
         self.logit_scale = float(self.meta["logit_scale"])

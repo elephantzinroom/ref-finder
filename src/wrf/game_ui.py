@@ -95,7 +95,7 @@ def split(records: list[ImageRecord], read=ocr_games.read_text) -> tuple[list[Im
     sure = [r for r in records if r.scores.ui >= config.UI_SURE]  # a game HUD / inventory look: no reading needed
     for r in sure:
         r.scores.ui_signs = f"looks like a game HUD / inventory screen (CLIP {r.scores.ui:.2f})"
-    todo = sorted((r for r in records if r.path is not None and r.scores.ui < config.UI_SURE), key=lambda r: -max(r.scores.ui, r.scores.game))
+    todo = sorted((r for r in records if r.path is not None and r.scores.ui < config.UI_SURE and (r.scores.ui >= config.UI_READ_MIN or r.scores.game >= config.UI_READ_GAME_MIN)), key=lambda r: -max(r.scores.ui, r.scores.game))
     if len(records) >= config.UI_READ_ALL:
         todo = todo[: config.UI_READ_ALL]
     gone: list[ImageRecord] = list(sure)

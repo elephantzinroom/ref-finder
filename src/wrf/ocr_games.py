@@ -22,6 +22,9 @@ _CACHE: dict[str, str] = {}
 @lru_cache(maxsize=1)
 def _engine():
     try:
+        from wrf import ort_tuning
+
+        ort_tuning.apply()  # before the reader makes its sessions: no spinning worker threads (F5)
         from rapidocr_onnxruntime import RapidOCR
 
         return RapidOCR()

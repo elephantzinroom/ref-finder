@@ -170,3 +170,14 @@ def test_the_size_peek_is_used_by_a_run_and_counted(tmp_path, monkeypatch):
     seen.clear()
     _run(tmp_path / "s", allow=["small"])
     assert seen["floor"] == config.SMALL_MIN_LONG_SIDE
+
+
+def test_the_board_pictures_are_encoded_in_parallel_with_the_same_bytes(tmp_path):
+    from wrf import pur
+    from wrf.models import ImageRecord
+    from tests.test_pur import board
+
+    b = board(tmp_path)
+    got = pur.encode_all(b)
+    recs = [r for sec in b.values() for r in sec]
+    assert len(got) == len(recs) == 4 and all(got[id(r)] == pur.to_png(r.path) for r in recs)

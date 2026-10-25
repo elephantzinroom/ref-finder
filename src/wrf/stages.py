@@ -188,9 +188,10 @@ def expand_pass(
     kept: list[ImageRecord] = []
     if cands:
         progress(f"downloading {len(cands)} images from expanded pages")
-        results = download.fetch_all(cands, images_dir, **kwargs)
+        results = download.fetch_all(cands, images_dir, **{"floor": checks.floor_for(off), **kwargs})  # the size peek here too
         repaired = recover.recover(results, images_dir, yandex, **polite)
         records = download.to_records(results) + repaired
+        remember(report, [(ImageRecord(r.candidate), "small") for r in results if r.small])  # stopped after their first bytes: under the floor
         report.failed += failures.drop_recovered(failures.from_results(results), repaired)
         kept, dropped_ = checks.basic(records, checks.floor_for(off), keep_blurry="blurry" in off)
         remember(report, [(d.record, d.reason) for d in dropped_ if d.reason in ("small", "blurry", "broken")])

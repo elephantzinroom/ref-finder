@@ -934,7 +934,7 @@ terms = [
 [download]
 cdn_hosts = [
   "cdn.shopify.com", "i0.wp.com", "i1.wp.com", "i2.wp.com", "cloudfront.net", "imgix.net", "userapi.com", "staticflickr.com", "pinimg.com",
-  "ytimg.com", "googleusercontent.com", "fbcdn.net", "twimg.com", "akamaized.net", "cdninstagram.com", "bp.blogspot.com", "mds.yandex.net",
+  "ytimg.com", "storage.googleapis.com", "googleusercontent.com", "fbcdn.net", "twimg.com", "akamaized.net", "cdninstagram.com", "bp.blogspot.com", "mds.yandex.net",
 ]
 
 # Sites' own Crawl-delay (seconds between requests), also applied to their image downloads (T-18).

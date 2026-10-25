@@ -6,14 +6,15 @@ blurry:  images below the sharpness floor. Allowed ones are kept but rank below 
 small:   pictures under 1200 px on the long side. Allowed (filter off): sharp pictures down to 800 px are kept and rank below every full-size one.
 accessories: pouches, holsters, bayonets, slings, cleaning kits, tools, caps / covers, cases (magazines are NOT accessories). Allowed ones are
          kept in the last board section "Accessories".
+patents: an opt-in too (E3): drawing sheets of patents of the gun's maker, from the index that ships with the app, in their own board section.
 video:   NOT a filter but an opt-in: in the list means "Include video frames" (free archives that allow downloading, plus the user's own files); off by default.
 Always on, no switch: airsoft/replicas, games/renders, collages, below 800 px, broken, duplicates.
 """
 
 from __future__ import annotations
 
-FILTERS = ("graphic", "stock", "blurry", "small", "accessories", "video")
-OPT_IN = ("video",)  # in `allow` = switched ON (the others: in `allow` = filter switched OFF)
+FILTERS = ("graphic", "stock", "blurry", "small", "accessories", "video", "patents")
+OPT_IN = ("video", "patents")  # in `allow` = switched ON (the others: in `allow` = filter switched OFF)
 LABELS = {
     "graphic": "sensitive content filter",
     "stock": "stock photo filter",
@@ -21,6 +22,7 @@ LABELS = {
     "small": "small picture filter (sharp pictures down to 800 px allowed, ranked below the full-size ones)",
     "accessories": "accessories filter (kept in their own last section)",
     "video": "video frames",
+    "patents": "patent drawings",
 }
 
 

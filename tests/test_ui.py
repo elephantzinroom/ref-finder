@@ -148,8 +148,8 @@ def test_filters_are_collapsed_on_by_default_and_remembered(app, tmp_path):
 
     w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert not w.filters_box.isVisible() and not w.filters_button.isChecked()  # collapsed
-    assert set(w.filter_checks) == {"graphic", "stock", "blurry", "small", "accessories", "video"}
-    assert all(c.isChecked() for n, c in w.filter_checks.items() if n != "video") and not w.filter_checks["video"].isChecked()  # every filter ON; the opt-in video option OFF
+    assert set(w.filter_checks) == {"graphic", "stock", "blurry", "small", "accessories", "video", "patents"}
+    assert all(c.isChecked() for n, c in w.filter_checks.items() if n not in ("video", "patents")) and not w.filter_checks["video"].isChecked() and not w.filter_checks["patents"].isChecked()  # every filter ON; the opt-in options OFF
     w.filter_checks["blurry"].setChecked(False)  # allow blurry images
     assert settings.load(path).allow == ["blurry"]  # remembered at once
     w.box.setText("Glock 17")

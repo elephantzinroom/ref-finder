@@ -28,7 +28,7 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[pur._Image], list[
         labels.append(pur._Label(f"{pur.SECTION_LABELS[name]} ({len(recs)})", x, 0.0))
         y = pur.LABEL_BAND
         sub = ""
-        note = pur.NOTE_BAND if name == "diagrams" else 0.0
+        note = pur.NOTE_BAND if name in ("diagrams", "patents") else 0.0
         for rec in recs:
             tag = rec.placement.label if rec.placement else ""
             if tag and tag != sub:

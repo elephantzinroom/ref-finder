@@ -124,6 +124,8 @@ def print_report(r: RunReport) -> None:
               f" {r.expanded_added} new pictures passed the checks; {r.wayback} dead links recovered from the Web Archive")
     if r.video_note:
         print("  " + r.video_note)
+    if r.patent_note:
+        print("  " + r.patent_note)
     if r.deep:
         print("  Deeper search: about 3x the queries and result pages, 4 source pages per site, slow sites allowed.")
     if r.filters_off:

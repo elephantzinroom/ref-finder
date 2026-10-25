@@ -209,7 +209,7 @@ def test_without_the_option_the_step_does_not_run(tmp_path):
 
 
 def test_the_filter_lists_know_the_video_option_is_an_opt_in():
-    assert "video" in filters.FILTERS and filters.OPT_IN == ("video",)
+    assert "video" in filters.FILTERS and filters.OPT_IN == ("video", "patents")
     assert filters.off_names(["video", "small"]) == ["small"] and filters.off_line(["video"]) == ""
     assert ui_text.FILTER_TEXT["video"] == "Include video frames"
     assert ui_text.FILTER_HELP["video"] == "Adds still frames from free video archives and any video files you add."

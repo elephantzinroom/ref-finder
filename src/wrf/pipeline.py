@@ -43,6 +43,7 @@ from wrf import (
     originals,
     pur,
     recover,
+    patents,
     pipeline_end,
     pipeline_get,
     pipeline_pre,
@@ -232,6 +233,9 @@ def _run(
     scored = stages.consensus(scored, report, gun, gun_keys)
     part("clip: consensus")
     lap("clip")
+    if "patents" in off and not att_board and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores)
+        scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress)
+        lap("patents")
 
     progress("sorting")
     fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)

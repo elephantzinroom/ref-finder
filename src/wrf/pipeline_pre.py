@@ -4,7 +4,7 @@ pages, saved pages and the Web Archive index, and the hard text / domain filters
 from __future__ import annotations
 
 from wrf import (
-    archive_index, blocklist, config, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, rivals, seedcheck, trace,
+    archive_index, blocklist, config, hijack_archive, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, rivals, seedcheck, trace,
 )
 from wrf import origin as origin_lookup
 from wrf import saved_pages as saved_pages_mod
@@ -77,6 +77,10 @@ def saved_and_archived(per_query, gun, where, provider, saved_pages, report: Run
         per_query.append(archived)
         report.archive_gallery = len(archived)
         saved_pdfs += archived_pdfs
+    copies = hijack_archive.gallery(gun, where) if getattr(provider, "name", "") != "fixtures" else []
+    if copies:  # a hijacked domain as the Web Archive saved it before it turned into spam (H3)
+        per_query.append(copies)
+        report.hijack_copies = len(copies)
     return saved_pdfs
 
 

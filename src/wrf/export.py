@@ -37,7 +37,7 @@ def file_name(rank: int, domain: str, source: Path, label: str = "") -> str:
     return f"{rank:02d}_{tag}{_safe(domain)}{source.suffix.lower() or '.jpg'}"
 
 
-DIR_NAMES = {"diagrams": "Diagrams & manuals"}  # folder names that differ from the section key (the source PDFs are saved next to the page images)
+DIR_NAMES = {"diagrams": "Diagrams & manuals", "patents": "Patents"}  # folder names that differ from the section key (the source PDFs are saved next to the page images)
 MANUALS_DIR = DIR_NAMES["diagrams"]
 EXTRA_DIR = "extra"  # images that passed every filter but did not fit the board size
 

@@ -74,6 +74,7 @@ class RunReport:
     engines_unavailable: bool = False  # every built-in search engine was blocked this run
     direct_sites: list = field(default_factory=list)  # sites searched on their own search pages instead (direct.py)
     deep: bool = False  # the Deeper search was on
+    hijack_copies: int = 0  # pictures taken from Web Archive copies of a hijacked domain (hijack_archive.py)
     archive_gallery: int = 0  # files of gated sites taken from the shipped Web Archive index (archive_index.py)
     saved_pages: int = 0  # pages from the user's saved_pages folder / --page used for this run
     wayback: int = 0  # dead image links recovered from the Web Archive
@@ -82,6 +83,7 @@ class RunReport:
     blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
     peek_small: int = 0  # pictures stopped after their first bytes because the header said they were under the size floor (download.py size peek)
     early_skipped: int = 0  # pictures not fetched because enough good ones had arrived (early stop)
+    patent_note: str = ""  # the patent-drawings step in one line (patents.drawing_records); empty when the option is off
     video_note: str = ""  # the video-frames step in one line (video_step.StepResult.note); empty when it did not run
     small_kept: int = 0  # pictures of 800-1199 px on the board (small-pictures filter off), ranked below the full-size ones
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)

@@ -28,6 +28,7 @@ SECTION_LABELS = {
     "closeups": "Close-ups",
     "wear": "Wear and finish",
     "diagrams": "Diagrams and manuals",
+    "patents": "Patents (drawings)",
     "accessories": "Accessories (pouches, holsters, bayonets, slings, cases ...)",
     "top": "Top views",
     "ends": "Ends (lens, bore, emitter)",
@@ -135,7 +136,7 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Lab
         y += LABEL_BAND
         x = 0.0
         sub = ""
-        note = NOTE_BAND if name == "diagrams" else 0.0
+        note = NOTE_BAND if name in ("diagrams", "patents") else 0.0
         for rec in recs:
             tag = rec.placement.label if rec.placement else ""
             if tag and tag != sub:  # a new sub-label (wear condition): its own small heading and a fresh row

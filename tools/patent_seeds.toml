@@ -1,0 +1,121 @@
+# Seeds of tools/build_patent_index.py (E3): one entry per maker / gun family, the ones with the most guns in origins.json first.
+# names  = what the app matches against the typed gun name and its maker (whole words, case-insensitive)
+# match  = words that must show in a patent's assignee or inventors (a small-arms class F41A / F41C / F41B is required as well)
+# models = model names that count when they show in a patent's title (optional)
+# seeds  = patent numbers to start from. They were found with `--discover` on a patent page (the "cited by" rows name the assignees), because the
+#          site's own search may not be used (robots.txt). A seed that is not about the term is simply not used.
+# A maker without a seed is not covered; add a number here and run the tool again.
+
+[[term]]
+key = "glock"
+names = ["glock"]
+match = ["glock"]
+seeds = ["US4539889A", "US4825744A", "US9316455B2", "US9933222B2", "US10203172B2"]
+
+[[term]]
+key = "smith-wesson"
+names = ["smith & wesson", "smith and wesson", "s&w"]
+match = ["smith & wesson", "smith and wesson"]
+seeds = ["US7506469B2", "US7380362B2", "US7389719B2", "US7472507B2", "US3109345A"]
+
+[[term]]
+key = "heckler-koch"
+names = ["heckler & koch", "heckler and koch", "h&k"]
+match = ["heckler"]
+seeds = ["US7047864B2", "CH494386A", "US7937872B1"]
+
+[[term]]
+key = "fn"
+names = ["fn", "fn herstal", "fn manufacturing", "fabrique nationale"]
+match = ["fn manufacturing", "fabrique nationale", "fn herstal", "f.n. herstal", "herstal"]
+seeds = ["US5640794A", "US5669169A", "WO1997003334A1", "US4312263A", "US4420899A", "US4512100A", "BE1018373A3", "EP2177860A1", "EP3901555A1", "AU2018318092B2"]
+
+[[term]]
+key = "ruger"
+names = ["ruger", "sturm ruger"]
+match = ["ruger"]
+seeds = ["US5741996A", "US8033043B2", "US8161864B1"]
+
+[[term]]
+key = "colt"
+names = ["colt", "colt's"]
+match = ["colt"]
+seeds = ["US3682040A", "US5827992A"]
+
+[[term]]
+key = "taurus"
+names = ["taurus"]
+match = ["taurus"]
+seeds = ["US11306985B2", "US8925232B2", "US11035635B2"]
+
+[[term]]
+key = "springfield"
+names = ["springfield", "springfield armory", "hs produkt", "hs-produkt"]
+match = ["springfield", "hs produkt"]
+seeds = ["US7340987B1", "US7571672B1", "US10401122B2"]
+
+[[term]]
+key = "browning"
+names = ["browning"]
+match = ["browning"]
+seeds = ["US984519A"]
+
+[[term]]
+key = "kimber"
+names = ["kimber"]
+match = ["kimber"]
+seeds = ["US6952895B1", "US10731936B1"]
+
+[[term]]
+key = "mauser"
+names = ["mauser"]
+match = ["mauser"]
+seeds = ["DE679683C", "DE672094C"]
+
+[[term]]
+key = "armalite"
+names = ["armalite", "stoner"]
+match = ["armalite", "stoner"]
+seeds = ["US2951424A"]
+
+[[term]]
+key = "beretta"
+names = ["beretta"]
+match = ["beretta"]
+seeds = ["US4282795A", "US4265161A", "US4306487A", "US4271623A", "US4359834A", "US4984504A", "US4236337A", "US4388773A"]
+
+[[term]]
+key = "walther"
+names = ["walther"]
+match = ["walther"]
+seeds = ["US4481863A", "US7313996B2", "DE2517002A1"]
+
+[[term]]
+key = "steyr"
+names = ["steyr", "steyr mannlicher"]
+match = ["steyr"]
+seeds = ["US4910903A", "AT138112B"]
+
+[[term]]
+key = "imi"
+names = ["imi", "israeli military industries", "iwi", "jericho", "desert eagle", "uzi", "tavor", "galil"]
+match = ["israeli military", "israel weapon"]
+seeds = ["US5131317A"]
+
+[[term]]
+key = "kalashnikov"
+names = ["kalashnikov", "izhmash", "ak 47", "ak 74", "ak 12", "ak 15", "ak 103", "ak 107", "akm", "aks 74"]
+match = ["izhmash", "izhevsk", "kalashnikov"]
+seeds = ["US6516700B1"]
+
+[[term]]
+key = "cz"
+names = ["cz", "ceska zbrojovka", "cz 75"]
+match = ["zbrojovka"]
+seeds = ["CZ306586B6", "EP2160562A2", "GB291747A", "GB510898A", "CZ310075B6"]
+
+[[term]]
+key = "sig-sauer"
+names = ["sig", "sig sauer", "sauer"]
+match = ["sig sauer", "sig schweiz", "sauer"]
+seeds = ["CH648405A5", "DE102018120038A1", "DE453654C", "EP2116804A1"]

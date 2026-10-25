@@ -31,7 +31,7 @@ def attach(app, window, gun: str, out: Path | None) -> None:
         if report is not None:
             result.update(placed=report.placed, extra=report.board_cut, sections=report.sections, timings={k: round(v) for k, v in report.timings.items()},
                           failed_downloads=len(report.failed), pur_mb=round(report.pur_path.stat().st_size / 1e6, 1) if report.pur_path else None,
-                          output_folder=str(report.out_dir), cache_mb=round(report.cache_mb, 1), video_note=report.video_note, video_frames=video_rows(report.out_dir))
+                          output_folder=str(report.out_dir), cache_mb=round(report.cache_mb, 1), video_note=report.video_note, patent_note=report.patent_note, video_frames=video_rows(report.out_dir))
         text = json.dumps(result, ensure_ascii=False, indent=1)
         if out is not None:
             Path(out).write_text(text, encoding="utf-8")
@@ -39,7 +39,8 @@ def attach(app, window, gun: str, out: Path | None) -> None:
             print(text)
         app.quit()
 
-    window.filter_checks["video"].setChecked("--selftest-video" in sys.argv)  # "Include video frames" is ticked only when asked: the option is remembered between runs
+    window.filter_checks["video"].setChecked("--selftest-video" in sys.argv)
+    window.filter_checks["patents"].setChecked("--selftest-patents" in sys.argv)  # the option is remembered between runs: ticked only when asked  # "Include video frames" is ticked only when asked: the option is remembered between runs
     if "--selftest-video-file" in sys.argv:  # what "Add video file..." does once a file is chosen
         window.video_files.append(sys.argv[sys.argv.index("--selftest-video-file") + 1])
         window._show_video_files()

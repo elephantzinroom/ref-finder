@@ -14,7 +14,7 @@ from wrf import accessories, attach_orient, attachments, credits, orientation
 from wrf import sites as sites_mod
 from wrf.sites import candidate_is_mainstream, domain_score
 
-SECTIONS = ("side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "closeups", "wear", "mounted", "diagrams", "attachments", "accessories")  # fixed board order; accessories only with the filter off; top / ends / mounts / markings / mounted belong to attachment boards, attachments to gun boards (D4)
+SECTIONS = ("side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "closeups", "wear", "mounted", "diagrams", "patents", "attachments", "accessories")  # fixed board order; accessories only with the filter off; top / ends / mounts / markings / mounted belong to attachment boards, attachments to gun boards (D4)
 
 BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 
@@ -28,7 +28,8 @@ WEIGHTS: dict[str, dict[str, float]] = {
     "angles": {"angle": 0.00, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.15, "oblique": 0.10, "site": 0.10, "size": 0.20},
     "closeups": {"angle": 0.00, "macro": 0.35, "worn": 0.10, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
     "disassembled": {"angle": 0.00, "detail": 0.30, "gun": 0.20, "disassembled": 0.20, "site": 0.10, "size": 0.20},
-    "diagrams": {"site": 0.2, "size": 0.8},  # drawing pages of PDFs: no photo scores apply
+    "diagrams": {"site": 0.2, "size": 0.8},
+    "patents": {"site": 0.2, "size": 0.8},  # drawing sheets of patents (E3): kept in the order of the index, see sort_records  # drawing pages of PDFs: no photo scores apply
     "accessories": {"site": 0.2, "size": 0.8},  # nothing to rank by: the biggest, best-sourced first
     "wear": {"angle": 0.00, "macro": 0.10, "worn": 0.35, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
     # attachment boards / the Attachments section (D4): the CLIP gun score means nothing for an attachment, so it carries no weight here
@@ -200,6 +201,8 @@ def sort_records(
     for i, rec in enumerate(records):
         if rec.candidate.source == "pdf-diagram":  # drawings from manuals: their own section, no gun check
             section = "diagrams"
+        elif rec.candidate.source == "patent":  # drawing sheets of patents (E3): their own section, never mixed into Diagrams, no gun check
+            section = "patents"
         elif attachments_board and not attachments.exempt(rec):
             rec.placement = None  # an attachment board places only the pictures whose text names the attachment
             continue
@@ -224,6 +227,8 @@ def sort_records(
         if attachments_board and sites_mod.is_marketplace(rec.candidate.domain):
             main = True  # shop listings (Wildberries, AliExpress, Ozon, Temu) rank below everything else on an attachment board
         score = rank_score(rec.scores, section, site, size) + (credits.BONUS if prio else 0.0) + (name_bonus(rec) if name_bonus else 0.0)
+        if section == "patents":
+            score = 1.0 - i / 10000  # the sheets of one patent stay together, in the order the index lists them
         if asked and section == "wear":  # best match to the asked condition first; surplus / used-gun auctions rank up
             from wrf import condition
 

@@ -16,7 +16,7 @@ def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Se
 
     provider, score_fn = make_provider("builtin")
     return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, deep=prefs.deep, debug=prefs.debug,
-               progress=progress)
+               video_files=prefs.video_files, progress=progress)
 
 _RUNNING: set = set()  # a search thread is kept referenced until it has finished: Qt aborts the whole program if a running QThread is destroyed
 

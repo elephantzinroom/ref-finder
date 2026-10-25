@@ -273,7 +273,7 @@ def score(records: list[ImageRecord], gun: str, batch_size: int = BATCH_SIZE, ex
     feats = encode_images([Path(r.path) for r in records], batch_size)
     more = extra(feats) if extra else [{} for _ in records]
     for rec, sc, cond, feat in zip(records, score_features(feats, text_bank(gun)), more, feats):
-        sc.blur, sc.blurry = rec.scores.blur, rec.scores.blurry
+        sc.blur, sc.blurry, sc.small = rec.scores.blur, rec.scores.blurry, rec.scores.small
         sc.condition = cond
         rec.scores = sc
         rec.embedding = feat

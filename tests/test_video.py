@@ -7,7 +7,7 @@ import httpx
 import numpy as np
 import pytest
 
-from wrf import config, video
+from wrf import config, video, video_youtube
 from wrf.models import Candidate
 from wrf.providers.searxng import SearXNGProvider, VideoHit
 
@@ -178,14 +178,14 @@ class FakeYDL:
 
 def test_download_video_options_and_duration_limit(tmp_path):
     FakeYDL.duration = 120
-    path = video.download_video(URL, tmp_path, ydl_factory=FakeYDL)
+    path = video_youtube.download_video(URL, tmp_path, ydl_factory=FakeYDL)
     assert path == tmp_path / "abc.mp4" and path.is_file()
     opts = FakeYDL.made[-1]
     assert opts["format"] == "bestvideo/best" and opts["noplaylist"] is True
     assert opts["max_filesize"] == config.VIDEO_MAX_BYTES
     FakeYDL.duration = config.VIDEO_MAX_SECONDS + 1
     with pytest.raises(ValueError, match="too long"):
-        video.download_video(URL, tmp_path, ydl_factory=FakeYDL)
+        video_youtube.download_video(URL, tmp_path, ydl_factory=FakeYDL)
 
 
 class FakeSearch:
@@ -209,7 +209,7 @@ def test_collect_survives_a_bad_video_and_respects_the_cap(clip, tmp_path):
         return clip
 
     searcher = FakeSearch(hits)
-    result = video.collect(
+    result = video_youtube.collect(
         "Glock 17", searcher, tmp_path, fill_fn=lambda p: [0.9] * len(p), downloader=downloader,
         max_videos=3,
     )
@@ -269,14 +269,14 @@ def test_frames_flow_through_the_pipeline_with_video_url_and_timestamp(clip, tmp
     assert all(r["domain"] == "youtube.com" for r in rows)
 
 
-def test_cli_video_needs_searxng_and_extras(monkeypatch, capsys):
+def test_cli_youtube_source_needs_video_search_and_extras(monkeypatch, capsys):
     from wrf import __main__ as cli
 
-    assert cli.main(["Glock 17", "--provider", "fixtures", "--video"]) == 1
+    assert cli.main(["Glock 17", "--provider", "fixtures", "--video-source", "youtube"]) == 1
     assert "video search" in capsys.readouterr().err
-    monkeypatch.setattr(video, "check_extras", lambda: 'video extras missing (yt-dlp); run: pip install -e ".[video]"')
+    monkeypatch.setattr(video_youtube, "check_extras", lambda: 'video extras missing (yt-dlp); run: pip install -e ".[video]"')
     monkeypatch.setattr(cli, "make_provider", lambda name: (SearXNGProvider("http://x.test"), None))
-    assert cli.main(["Glock 17", "--video"]) == 1
+    assert cli.main(["Glock 17", "--video-source", "youtube"]) == 1
     assert "pip install" in capsys.readouterr().err
 
 
@@ -300,9 +300,9 @@ def test_preferred_channels_come_first_by_author_or_title():
     b = VideoHit("u2", "Beretta 92 field strip", "yt", author="Garand Thumb")
     c = VideoHit("u3", "Primer: Carcano - C&Rsenal", "yt")
     d = VideoHit("u4", "Mosin", "yt", author="Forgotten Weapons")
-    assert [h.url for h in video.prefer_channels([a, b, c, d], chans)] == ["u3", "u4", "u2", "u1"]
-    assert video.preferred_channels()["history"] == ["C&Rsenal", "Forgotten Weapons"]
-    assert "Brownells" in video.preferred_channels()["disassembly"]
+    assert [h.url for h in video_youtube.prefer_channels([a, b, c, d], chans)] == ["u3", "u4", "u2", "u1"]
+    assert video_youtube.preferred_channels()["history"] == ["C&Rsenal", "Forgotten Weapons"]
+    assert "Brownells" in video_youtube.preferred_channels()["disassembly"]
 
 
 def test_fixed_windows_cover_a_long_clip_back_to_back():
@@ -326,5 +326,5 @@ def test_cli_survives_a_console_that_cannot_print_the_title(monkeypatch, capsys)
     narrow = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
     monkeypatch.setattr(sys, "stdout", narrow)
     monkeypatch.setattr(sys, "stderr", narrow)
-    assert cli.main(["Glock 17", "--provider", "fixtures", "--video"]) == 1  # prints the plain error, does not crash
+    assert cli.main(["Glock 17", "--provider", "fixtures", "--video-source", "youtube"]) == 1  # prints the plain error, does not crash
     print("\u0410\u041a-74 \u0444\u043e\u0442\u043e")  # would raise UnicodeEncodeError before the fix

@@ -80,6 +80,8 @@ class RunReport:
     filters_off: list = field(default_factory=list)  # filters the user switched off for this run
     graphic_kept: int = 0  # graphic images kept on purpose (graphic filter off)
     blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
+    video_note: str = ""  # the video-frames step in one line (video_step.StepResult.note); empty when it did not run
+    small_kept: int = 0  # pictures of 800-1199 px on the board (small-pictures filter off), ranked below the full-size ones
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
     collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy
     blocked_stock: int = 0  # stock photo sites and watermark/preview URLs (never downloaded)

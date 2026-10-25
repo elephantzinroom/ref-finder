@@ -173,7 +173,16 @@ class PageFetcher:
         parser = self._robots[host]
         return True if parser is None else parser.can_fetch(config.USER_AGENT, url)
 
-    def __call__(self, url: str):
+    def allowed(self, url: str) -> bool:
+        """robots.txt says this address may be fetched (public: the video downloads use it too)."""
+        return self._allowed(url)
+
+    def wait(self, host: str) -> bool:
+        """Wait for this host's turn; False when the run was stopped meanwhile."""
+        return self._wait(host)
+
+    def __call__(self, url: str, kinds: tuple[str, ...] = ("html",)):
+        """The page's text, or None. `kinds`: content types accepted (("html",) pages; ("json",) for a site's own search answer)."""
         if urlparse(url).scheme not in ("http", "https"):
             return None
         if not self._allowed(url):
@@ -200,8 +209,8 @@ class PageFetcher:
                     if not runctl.current().sleep(wait, f"site {host} (rate limit)"):
                         return None
                     self._crawl[host] = max(self._crawl.get(host, 0.0), wait)
-                    return self(url)
-                if r.status_code >= 400 or "html" not in r.headers.get("content-type", "html").lower():
+                    return self(url, kinds)
+                if r.status_code >= 400 or not any(k in r.headers.get("content-type", "html").lower() for k in kinds):
                     return None
                 body = bytearray()
                 for chunk in r.iter_bytes():

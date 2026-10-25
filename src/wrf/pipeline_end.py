@@ -96,8 +96,9 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
         1 for sec in (*board.values(), *extras.values()) for r in sec if r.candidate.source == "expand"
     )
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
+    report.small_kept = sum(1 for sec in board.values() for r in sec if r.scores.small)
     report.funnel = funnel.build(report)
-    notes = [n for n in (version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
+    notes = [n for n in (version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.video_note, funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
 
     lap("export")

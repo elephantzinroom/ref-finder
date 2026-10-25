@@ -32,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--allow", default=None, metavar="LIST", type=filters.parse,
-        help="switch filters OFF for this run: any of graphic,stock,blurry,accessories (comma separated; none = all on). "
+        help="switch filters OFF for this run: any of graphic,stock,blurry,small,accessories (comma separated; none = all on). "
         "Default: the choice saved in the window. Blurry images stay but rank last.",
     )
     parser.add_argument(
@@ -46,11 +46,14 @@ def build_parser() -> argparse.ArgumentParser:
         "Pages in the saved_pages folder that name the gun are used automatically.",
     )
     parser.add_argument(
-        "--video",
-        action="store_true",
-        help="optional: also mine video frames (needs the [video] extra and ffmpeg; "
-        "YouTube terms restrict downloading, see docs/DECISIONS.md)",
+        "--video", action="store_true",
+        help="include video frames from free video archives that allow downloading (same as --allow video). Makes the search considerably slower.",
     )
+    parser.add_argument(
+        "--video-file", action="append", default=None, metavar="PATH",
+        help="a video file of your own: frames are taken from it like from the archive videos (repeat for more files)",
+    )
+    parser.add_argument("--video-source", choices=("archives", "youtube"), default="archives", help=argparse.SUPPRESS)  # developer-only: never in the installer
     return parser
 
 
@@ -72,18 +75,22 @@ def make_provider(name: str):
 
 
 def collect_video_frames(gun: str, provider, progress):
-    """Optional --video step. Returns (frame candidates, one-line note). Raises with a plain
-    message if the optional pieces are missing, so the user knows what to install."""
+    """DEVELOPER-ONLY `--video-source youtube`: YouTube frames (video_youtube.py, not in the installer). Returns (frame candidates, one-line note).
+    Raises with a plain message if the optional pieces are missing."""
     from wrf import config, video
 
+    try:
+        from wrf import video_youtube
+    except ImportError:
+        raise RuntimeError("--video-source youtube is a developer option and is not part of this build") from None
     if not hasattr(provider, "search_videos"):
-        raise RuntimeError("--video needs a provider with video search (not the offline fixtures)")
-    problem = video.check_extras()
+        raise RuntimeError("--video-source youtube needs a provider with video search (not the offline fixtures)")
+    problem = video_youtube.check_extras()
     if problem:
         raise RuntimeError(problem)
     if not video.ffmpeg_available():
         progress("ffmpeg not found; using OpenCV for frame extraction (install ffmpeg for more formats)")
-    result = video.collect(gun, provider, config.CACHE_DIR / "video", progress=progress)
+    result = video_youtube.collect(gun, provider, config.CACHE_DIR / "video", progress=progress)
     note = f"{result.found} found, {result.downloaded} downloaded, {result.frames} frames kept"
     if result.errors:
         note += f" ({len(result.errors)} failed: {result.errors[0]})"
@@ -108,11 +115,13 @@ def print_report(r: RunReport) -> None:
     if r.expanded_pages or r.wayback:
         print(f"  page expansion: {funnel.expansion_line(r) or 'no page could be read.'}"
               f" {r.expanded_added} new pictures passed the checks; {r.wayback} dead links recovered from the Web Archive")
+    if r.video_note:
+        print("  " + r.video_note)
     if r.deep:
         print("  Deeper search: about 3x the queries and result pages, 4 source pages per site, slow sites allowed.")
     if r.filters_off:
         print("  " + filters.off_line(r.filters_off)
-              + f" (kept: {r.graphic_kept} graphic, {r.blurry_kept} blurry on the board)")
+              + f" (kept: {r.graphic_kept} graphic, {r.blurry_kept} blurry, {r.small_kept} small on the board)")
     if r.learned_queries or r.learned_domains:
         print(f"  learned sites: {r.learned_queries} queried this run, {r.learned_domains} remembered")
     for domain, why in r.learned_blocked.items():
@@ -191,9 +200,14 @@ def _run_cli(args) -> int:
         provider, score_fn = make_provider(args.provider)
         prefs = settings_mod.load()
         board_size = args.board if args.board is not None else prefs.board_size
-        allow = args.allow if args.allow is not None else prefs.allow
+        allow = list(args.allow if args.allow is not None else prefs.allow)
+        if args.video and "video" not in allow:
+            allow.append("video")
+        youtube = args.video_source == "youtube"  # developer-only source: its frames come in as extra candidates, the archive step is skipped
+        if youtube:
+            allow = [a for a in allow if a != "video"]
         deep = args.deep if args.deep is not None else prefs.deep
-        for line in notices.warnings(deep, board_size, bool(args.video)):  # the same warnings as the window, once, before the search starts
+        for line in notices.warnings(deep, board_size, "video" in allow or youtube):  # the same warnings as the window, once, before the search starts
             print(line, flush=True)
         if deep:
             print(f"  Deeper search is on: about {effort.extra_minutes(board_size)} more minutes", flush=True)
@@ -205,7 +219,7 @@ def _run_cli(args) -> int:
             except ValueError:  # not the main thread (tests): no handler
                 previous = None
             try:
-                if args.video:
+                if youtube:
                     frames, video_note = collect_video_frames(args.gun, provider, progress)
                 report = run(
                     args.gun,
@@ -218,6 +232,7 @@ def _run_cli(args) -> int:
                     saved_pages=args.page,
                     score_fn=score_fn,
                     extra_candidates=frames,
+                    video_files=args.video_file or (),
                     progress=progress,
                 )
             finally:

@@ -229,7 +229,7 @@ def sort_records(
 
             match = max((rec.scores.condition.get(c, 0.0) for c in asked), default=0.0)
             score = 0.6 * match + 0.4 * score + (0.05 if condition.is_auction(rec.candidate.domain) else 0.0)
-        out[section].append((rec.scores.blurry, main, score, i, rec))
+        out[section].append((2 * rec.scores.blurry + rec.scores.small, main, score, i, rec))  # sharp full-size, sharp small, blurry full-size, blurry small
 
     sides = orient_side(out["side"], left_hand, attachments_board)
     board: dict[str, list[ImageRecord]] = {}

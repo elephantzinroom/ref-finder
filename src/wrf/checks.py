@@ -45,6 +45,11 @@ def is_big_enough(width: int, height: int, min_long_side: int = config.MIN_LONG_
     return max(width, height) >= min_long_side
 
 
+def floor_for(off) -> int:
+    """The size floor of a run: 1200 px, or 800 px when the user switched the small-pictures filter off."""
+    return config.SMALL_MIN_LONG_SIDE if "small" in off else config.MIN_LONG_SIDE
+
+
 def is_sharp(variance: float, threshold: float = config.BLUR_THRESHOLD) -> bool:
     return variance >= threshold
 
@@ -85,7 +90,8 @@ def basic(
     """Fill width/height/blur on each record; split into (kept, dropped with reason).
 
     Input order is preserved in `kept`. With `keep_blurry` soft images are kept and marked
-    `scores.blurry` (the sorter ranks them below every sharp one).
+    `scores.blurry` (the sorter ranks them below every sharp one). A picture below the usual 1200 px (allowed by a lower `min_long_side`) is marked
+    `scores.small` and must be sharp whatever `keep_blurry` says: a small soft picture is never worth keeping.
     """
     kept: list[ImageRecord] = []
     dropped: list[Dropped] = []
@@ -102,8 +108,9 @@ def basic(
             dropped.append(Dropped(rec, "small"))
             continue
         rec.scores.blur = laplacian_variance(gray)
+        rec.scores.small = not is_big_enough(rec.width, rec.height)
         if not is_sharp(rec.scores.blur, blur_threshold):
-            if not keep_blurry:
+            if not keep_blurry or rec.scores.small:
                 dropped.append(Dropped(rec, "blurry"))
                 continue
             rec.scores.blurry = True

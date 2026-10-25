@@ -1,21 +1,26 @@
-"""The four filters the user may switch off (everything else is always on).
+"""The filters the user may switch off, and one option to switch ON (video frames). Everything else is always on.
 
 graphic: blood, injury, dead bodies, nudity (CLIP content filter). Allowed images stay on the board.
 stock:   stock-photo sites and watermarked preview URLs. Allowed ones are no longer blocked.
 blurry:  images below the sharpness floor. Allowed ones are kept but rank below every sharp image.
+small:   pictures under 1200 px on the long side. Allowed (filter off): sharp pictures down to 800 px are kept and rank below every full-size one.
 accessories: pouches, holsters, bayonets, slings, cleaning kits, tools, caps / covers, cases (magazines are NOT accessories). Allowed ones are
          kept in the last board section "Accessories".
-Always on, no switch: airsoft/replicas, games/renders, collages, too small, broken, duplicates.
+video:   NOT a filter but an opt-in: in the list means "Include video frames" (free archives that allow downloading, plus the user's own files); off by default.
+Always on, no switch: airsoft/replicas, games/renders, collages, below 800 px, broken, duplicates.
 """
 
 from __future__ import annotations
 
-FILTERS = ("graphic", "stock", "blurry", "accessories")
+FILTERS = ("graphic", "stock", "blurry", "small", "accessories", "video")
+OPT_IN = ("video",)  # in `allow` = switched ON (the others: in `allow` = filter switched OFF)
 LABELS = {
     "graphic": "sensitive content filter",
     "stock": "stock photo filter",
     "blurry": "blurry image filter (blurry ones ranked last)",
+    "small": "small picture filter (sharp pictures down to 800 px allowed, ranked below the full-size ones)",
     "accessories": "accessories filter (kept in their own last section)",
+    "video": "video frames",
 }
 
 
@@ -30,11 +35,23 @@ def parse(text: str) -> frozenset[str]:
     return frozenset(names)
 
 
+def off_names(allowed) -> list[str]:
+    """The filters switched OFF, in FILTERS order (the opt-in video option is not a filter)."""
+    return [f for f in FILTERS if f in set(allowed or ()) and f not in OPT_IN]
+
+
+def small_line(report) -> str:
+    """With the small-pictures filter off: how many of the board's pictures are under 1200 px (ranked below the full-size ones), else ""."""
+    if "small" not in set(getattr(report, "filters_off", ()) or ()):
+        return ""
+    return f"Small pictures: {report.small_kept} of the board's pictures are 800-1199 px (ranked below the full-size ones)."
+
+
 def off_line(allowed) -> str:
     """One plain line for summaries, or "" when every filter is on."""
     from wrf import notices
 
-    names = [LABELS[f] for f in FILTERS if f in set(allowed or ())]
+    names = [LABELS[f] for f in off_names(allowed)]
     if not names:
         return ""
     return "Filters switched off: " + ", ".join(names) + "." + (" " + notices.GRAPHIC_NOTE if "graphic" in set(allowed or ()) else "")

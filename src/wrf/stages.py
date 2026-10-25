@@ -192,7 +192,7 @@ def expand_pass(
         repaired = recover.recover(results, images_dir, yandex, **polite)
         records = download.to_records(results) + repaired
         report.failed += failures.drop_recovered(failures.from_results(results), repaired)
-        kept, dropped_ = checks.basic(records, keep_blurry="blurry" in off)
+        kept, dropped_ = checks.basic(records, checks.floor_for(off), keep_blurry="blurry" in off)
         remember(report, [(d.record, d.reason) for d in dropped_ if d.reason in ("small", "blurry", "broken")])
     detail("expansion: download + checks")
     diagrams: list[ImageRecord] = []
@@ -206,7 +206,7 @@ def expand_pass(
             rec = ImageRecord(candidate=cand, path=path)
             (diagrams if cand.source == "pdf-diagram" else kept).append(rec)
         photos = [r for r in kept if r.candidate.source == "pdf-photo"]
-        checked, _ = checks.basic(photos, keep_blurry="blurry" in off)
+        checked, _ = checks.basic(photos, checks.floor_for(off), keep_blurry="blurry" in off)
         kept = [r for r in kept if r.candidate.source != "pdf-photo"] + checked
         diagrams, _ = checks.basic(diagrams, keep_blurry=True)
         report.diagram_pages = len(diagrams)

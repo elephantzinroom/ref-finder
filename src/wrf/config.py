@@ -33,6 +33,7 @@ def add_bundled_tools_to_path() -> None:
 
 # Quality and download limits (tune on fixtures / real runs).
 MIN_LONG_SIDE = 1200  # px, long side of the image
+SMALL_MIN_LONG_SIDE = 800  # px: the floor when the "Small pictures" filter is switched off (E1); such pictures must be sharp and rank below full-size ones
 BLUR_THRESHOLD = 100.0  # Laplacian variance at 800 px long side; below = blurry (untuned on real photos)
 MAX_QUERIES = 12  # search budget per run (engines get rate-limited, so the budget stays small)
 QUERY_DELAY = 1.0  # seconds between search queries (engines suspend us when hammered)

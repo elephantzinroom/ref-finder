@@ -168,7 +168,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.setPlainText(version.line())  # every run starts with the version and build date; the report lines follow when it is done
         self._control = runctl.arm(runctl.LONG_BUDGET if (self.prefs.deep or not self.prefs.board_size) else runctl.NORMAL_BUDGET)
-        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug))
+        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug, list(self.video_files)))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
@@ -181,7 +181,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self.prefs.board_size = self._count()
         self.prefs.deep = self.deep_box.isChecked()
         self.prefs.debug = self.debug_box.isChecked()
-        self.prefs.allow = [n for n, c in self.filter_checks.items() if not c.isChecked()]
+        self.prefs.allow = [n for n, c in self.filter_checks.items() if c.isChecked() == (n in filters.OPT_IN)]  # a filter: unticked = off; the video option: ticked = on
         try:
             settings.save(self.prefs, self._settings_path)
         except OSError:

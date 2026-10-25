@@ -23,14 +23,18 @@ FILTER_TEXT = {
     "graphic": "Filter sensitive content (recommended)",
     "stock": "Hide stock photo sites",
     "blurry": "Hide blurry images",
+    "small": "Hide small pictures",
     "accessories": "Hide accessories",
+    "video": "Include video frames",
 }
 # the line under each checkbox (muted); the graphic one is the plain description of what the filter does
 FILTER_HELP = {
     "graphic": "Hides images that may contain graphic material, such as blood or injuries.",
     "stock": "Leaves out stock photo sites and watermarked previews.",
     "blurry": "Unticked: blurry pictures are kept and ranked last.",
+    "small": "Keeps only pictures of at least 1200 px. Unticked: sharp pictures down to 800 px are allowed, ranked below the full-size ones.",
     "accessories": "Pouches, holsters, bayonets, slings, cases and cleaning kits. Unticked: kept in a last section.",
+    "video": "Adds still frames from free video archives and any video files you add.",
 }
 
 def stage_percent(message: str) -> int | None:
@@ -65,6 +69,8 @@ def summary(report: RunReport) -> str:
         text += " " + funnel.expansion_line(report)
     if report.filters_off:
         text += " " + filters.off_line(report.filters_off)
+    if report.video_note:
+        text += " " + report.video_note
     for note in notices.engine_notices(report.engine_health):  # a search engine limited us this run: say so and what it means
         text += " " + note
     if report.pur_path is None:

@@ -11,6 +11,8 @@ from wrf import effort
 GRAPHIC_NOTE = "⚠ Results may include graphic content. Viewer discretion is advised."
 DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it often can get you temporarily limited by search engines."
 LARGE_WARNING = "⚠ Large boards take longer and can use several hundred MB of disk space."
+VIDEO_WARNING = "⚠ Makes each search considerably slower (often 10-15 extra minutes)."
+VIDEO_ON = "Video frames are on, so this search will take longer than usual."
 LARGE_BOARD = 120  # a board size above this (or Max) gets the large-board warning
 ENGINE_NAMES = {"yandex": "Yandex", "bing": "Bing", "startpage": "Startpage", "brave": "Brave"}
 ENGINE_LIMITING = "{engine} is temporarily limiting searches from your connection. Results may be thinner for a while, so try again later."
@@ -31,7 +33,7 @@ def warnings(deep: bool = False, board_size: int = 0, video: bool = False) -> li
     if board_size == 0 or board_size > LARGE_BOARD:
         out.append(LARGE_WARNING)
     if video:
-        out.append(slow_option("Video frames", 5))
+        out.append(VIDEO_WARNING)
     return out
 
 

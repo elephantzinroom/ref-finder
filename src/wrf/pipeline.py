@@ -23,6 +23,7 @@ from wrf import (
     attach_clip,
     notices,
     pacing,
+    video_step,
     seedcheck,
     attachments,
     config,
@@ -77,12 +78,13 @@ def _run(
     download_kwargs: dict | None = None,
     upgrade_originals: bool | None = None,  # None = on, except for the offline fixtures
     extra_candidates: list[Candidate] | None = None,  # e.g. video frames (optional module)
+    video_files: Iterable[str] = (),  # the user's own video files (frames are taken like from the free archives)
     learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
     board_size: int | None = None,  # None/0: no limit; extra images go to <out>/extra/
     expand_pages: bool | None = None,  # None = on, except for the offline fixtures
     deep: bool = False,  # Deeper search: about 3x the searching, slow (long Crawl-delay) sites allowed
     saved_pages: list | None = None,  # files saved from the user's browser (--page); saved_pages/ is read too
-    allow: Iterable[str] = (),  # filters switched off (filters.FILTERS): graphic, stock, blurry
+    allow: Iterable[str] = (),  # filters switched off (filters.FILTERS): graphic, stock, blurry, small, accessories
     page_fetch=None,  # guard.Fetch for vetting learned domains (None: a polite real fetcher)
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
@@ -147,7 +149,8 @@ def _run(
     bl = blocklist.load().with_blocked(d for d, why in store.blocked.items() if not learned.is_seed(d, seeds) and not str(why).startswith("hijacked"))
     bl = bl.with_hijacked(d for d, why in store.blocked.items() if str(why).startswith("hijacked"))  # a hijacked domain is blocked even when it is a seed
     off = frozenset(allow or ())  # filters the user switched off
-    report.filters_off = [f for f in filters.FILTERS if f in off]
+    floor = checks.floor_for(off)  # 1200 px, or 800 px with the small-pictures filter off
+    report.filters_off = filters.off_names(off)
     if "stock" in off:
         bl = bl.without_stock()
     eff = effort.for_count(board_size, deep)
@@ -194,6 +197,15 @@ def _run(
         seed_cands, report.direct_seeds = direct.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl, sites=seed_pages, limits=regions.direct_limits(regions_data))
         if seed_cands:
             per_query.append(seed_cands)
+    if "video" in off or video_files:
+        lap("search")  # the search so far; the video step is timed on its own  # V1: its own step and its own time in the summary
+        if "video" in off:
+            progress(notices.VIDEO_ON)
+        step = video_step.run(gun, use_archives="video" in off and getattr(provider, "name", "") != "fixtures", files=video_files,
+                              work_dir=config.CACHE_DIR / "video", progress=progress, fetcher=page_fetch)
+        report.video_note = step.note()
+        extra_candidates = list(extra_candidates or []) + step.candidates
+        lap("video")
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
@@ -230,7 +242,7 @@ def _run(
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
-        kept_q, small_q = checks.split_reported_size(lst)
+        kept_q, small_q = checks.split_reported_size(lst, floor)
         tr.drop(small_q, "size_reported", "reported too small (the page's original is tried)")
         filtered.append(kept_q)
         thumbnails += small_q
@@ -267,7 +279,7 @@ def _run(
 
     lap("download")
     progress("checking quality")
-    kept, dropped = checks.basic(records, keep_blurry="blurry" in off)
+    kept, dropped = checks.basic(records, floor, keep_blurry="blurry" in off)
     report.dropped = dict(Counter(d.reason for d in dropped))
     stages.remember(report, [(d.record, d.reason) for d in dropped if d.reason in ("small", "blurry", "broken")])
     tr.drop_each([(d.record, d.reason) for d in dropped if d.reason == "blurry"], "blur")
@@ -289,7 +301,7 @@ def _run(
         report.upgrade_tried = len(originals_)
         allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_], bl)[0]}
         originals_ = [r for r in originals_ if r.candidate.image_url in allowed]  # no stock CDNs
-        better, _ = checks.basic(originals_, keep_blurry="blurry" in off)
+        better, _ = checks.basic(originals_, floor, keep_blurry="blurry" in off)
         report.upgraded = len(better)
         kept += better
 

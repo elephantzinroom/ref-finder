@@ -29,7 +29,7 @@ def fixture_scorer(fixtures_dir: Path | None = None):
         }
         for rec in records:
             clip = entries.get(rec.candidate.image_url.rsplit("/", 1)[-1]) or {}
-            blur, blurry = rec.scores.blur, rec.scores.blurry
+            blur, blurry, small = rec.scores.blur, rec.scores.blurry, rec.scores.small
             rec.scores = Scores(
                 right_gun=clip.get("right_gun", 0.0),
                 angle=dict(clip.get("angle", {})),
@@ -44,6 +44,7 @@ def fixture_scorer(fixtures_dir: Path | None = None):
                 clutter=clip.get("clutter", 0.0),
                 blur=blur,
                 blurry=blurry,
+                small=small,
             )
         return records
 

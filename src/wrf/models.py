@@ -64,6 +64,7 @@ class Scores:
     rival: float = 0.0  # how much more it looks like the searched gun than like the best rival gun of another type (CLIP logit units, rivals.py); 0 = not scored
     blur: float = 0.0  # raw Laplacian variance, not normalised
     blurry: bool = False  # below the sharpness floor but kept (blurry filter switched off): ranks last
+    small: bool = False  # 800-1199 px on the long side, kept because the small-pictures filter is off (E1): ranks below every full-size picture
 
 
 @dataclass

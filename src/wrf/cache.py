@@ -22,8 +22,8 @@ KEEP_USED_DAYS = 7
 KEEP_REJECTED_DAYS = 90
 MAX_INDEX = 100_000
 # Reasons that are about the picture alone. 'wrong gun', rival, cluster, duplicate and board-size cuts depend on the search, so they are not remembered.
-ALWAYS = {"small", "broken"}
-UNLESS_ALLOWED = {"blurry": "blurry", "graphic": "graphic", "accessory": "accessories"}  # the reason is ignored when the user switched that filter off
+ALWAYS = {"broken"}
+UNLESS_ALLOWED = {"blurry": "blurry", "graphic": "graphic", "accessory": "accessories", "small": "small"}  # the reason is ignored when the user switched that filter off
 OTHER = {"collage", "game", "fake", "unrelated", "other_type"}
 
 

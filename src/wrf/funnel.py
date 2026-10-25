@@ -6,6 +6,8 @@ obvious where a board lost its images.
 
 from __future__ import annotations
 
+import html
+
 from dataclasses import dataclass
 
 
@@ -100,19 +102,43 @@ def originals_line(report) -> str:
     return f"Full-size originals: {n} of {placed} ({round(100 * n / placed)}%)."
 
 
-def format_lines(steps: list[Step]) -> list[str]:
-    """Plain-text table, one line per step."""
-    width = max(len(s.label) for s in steps)
-    lines = []
+RED, GREEN = "#e5534b", "#3fb950"  # minus / plus counts (Z): readable on a light and on a dark window
+ANSI_RED, ANSI_GREEN, ANSI_OFF = "\033[31m", "\033[32m", "\033[0m"
+
+
+def _cells(steps: list[Step]) -> list[tuple[str, int, str, int]]:
+    """(label, left, tail text, sign) per step: sign -1 = images removed, +1 = images added, 0 = nothing."""
+    out = []
     for s in steps:
         if s.dropped > 0:
-            tail = f"-{s.dropped}"
+            out.append((s.label, s.left, f"-{s.dropped}", -1))
         elif s.dropped < 0:
-            tail = f"+{-s.dropped}"
+            out.append((s.label, s.left, f"+{-s.dropped}", 1))
         else:
-            tail = "0" if s.label not in ("found by the searches", "on the board") else ""
-        lines.append(f"{s.label:<{width}}  {s.left:5d}  {tail:>6}")
+            out.append((s.label, s.left, "0" if s.label not in ("found by the searches", "on the board") else "", 0))
+    return out
+
+
+def format_lines(steps: list[Step], colour: str = "") -> list[str]:
+    """The table, one line per step, numbers right-aligned in columns. Plain text by default (the run summary file stays plain);
+    colour="html" or "ansi" paints the minus counts red and the plus counts green (the Details box, a console)."""
+    width = max(len(s.label) for s in steps)
+    lines = []
+    for label, left, tail, sign in _cells(steps):
+        cell = f"{tail:>6}"
+        if colour == "html" and sign:
+            cell = f'<span style="color:{RED if sign < 0 else GREEN}">{cell}</span>'
+        elif colour == "ansi" and sign:
+            cell = f"{ANSI_RED if sign < 0 else ANSI_GREEN}{cell}{ANSI_OFF}"
+        text = f"{label:<{width}}  {left:5d}  "
+        lines.append((html.escape(text) if colour == "html" else text) + cell)
     return lines
+
+
+def details_html(head: list[str], steps: list[Step], tail: list[str]) -> str:
+    """The Details box: head lines, the coloured table, tail lines, in one monospace block (the same columns as the plain text)."""
+    body = [html.escape(x) for x in head] + format_lines(steps, "html") + [html.escape(x) for x in tail]
+    return '<pre style="font-family:Consolas,\'Courier New\',monospace; margin:0">' + "\n".join(body) + "</pre>"
 
 
 def explain(steps: list[Step]) -> str:

@@ -164,3 +164,18 @@ def test_newer_patents_name_their_sheets_differently_and_the_cover_figure_is_lef
     assert [u[-10:] for u in p.drawings] == ["D00001.png", "D00002.png", "D00003.png"]
     only_cover = pp.parse_page(page("US1A", sheets=0).replace("<section>", f'<meta itemprop="full" content="{base.format(n=0)}"><section>', 1))
     assert [u[-10:] for u in only_cover.drawings] == ["D00000.png"]  # a patent with nothing else keeps it
+
+
+def test_the_seed_file_is_well_formed_so_a_number_added_by_hand_just_works():
+    import re
+    import tomllib
+
+    terms = tomllib.loads((Path(__file__).resolve().parents[1] / "tools" / "patent_seeds.toml").read_text(encoding="utf-8"))["term"]
+    keys = [t["key"] for t in terms]
+    assert len(keys) == len(set(keys)) and len(keys) >= 19
+    for t in terms:
+        assert t["names"] and t["match"] and t["seeds"], t["key"]
+        assert all(n == n.casefold() for n in t["names"] + t["match"]), t["key"]  # lower case, as the matching expects
+        assert all(re.fullmatch(r"[A-Z]{2}\d+[A-Z]\d?", n) for n in t["seeds"]), (t["key"], [n for n in t["seeds"] if not re.fullmatch(r"[A-Z]{2}\d+[A-Z]\d?", n)])
+    index = json.loads((Path(patents.INDEX)).read_text(encoding="utf-8"))["terms"]
+    assert set(index) == set(keys)  # every term of the seed file is in the shipped index

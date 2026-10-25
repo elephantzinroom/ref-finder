@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QProgressBar,
-    QPlainTextEdit,
+    QTextEdit,
     QPushButton,
     QSlider,
     QToolButton,
@@ -102,7 +102,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
         self.debug_box.setChecked(self.prefs.debug)
         self.debug_box.setVisible(False)
         self.debug_box.toggled.connect(self._save_prefs)
-        self.details = QPlainTextEdit()
+        self.details = QTextEdit()  # rich text: the funnel's minus counts are red, the plus counts green (Z)
         self.details.setReadOnly(True)
         self.details.setVisible(False)
         self.details.setMinimumHeight(220)
@@ -215,8 +215,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
         self.bar.setValue(100)
         self.status.setText(summary(report))
         if report.funnel:
-            lines = funnel.format_lines(report.funnel) + ["", funnel.explain(report.funnel), "", funnel.cache_line(report)]
-            self.details.setPlainText("\n".join([version.line(), "", *lines]))
+            self.details.setHtml(funnel.details_html([version.line(), ""], report.funnel, ["", funnel.explain(report.funnel), "", funnel.cache_line(report)]))
         if self._closing:  # the user is leaving: no board opening, no questions
             pass
         elif report.pur_path is not None and not self._open_board(report.pur_path):

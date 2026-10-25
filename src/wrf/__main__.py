@@ -1,6 +1,7 @@
 """Command line entry: wrf "<gun>" [--provider builtin|fixtures|searxng] [--max N]."""
 
 import argparse
+import os
 import signal
 import sys
 
@@ -151,7 +152,8 @@ def print_report(r: RunReport) -> None:
         print(f"    {name:9} long side px: min {low}, median {mid}, max {high}")
     if r.funnel:
         print("  funnel (images left after each step):")
-        for line in funnel.format_lines(r.funnel):
+        paint = "ansi" if sys.stdout.isatty() and not os.environ.get("NO_COLOR") else ""  # colours only on a console that shows them
+        for line in funnel.format_lines(r.funnel, paint):
             print("    " + line)
         print("  " + funnel.explain(r.funnel))
     if r.failed:

@@ -18,6 +18,9 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\WeaponReferenceFinder.exe
+; a running copy is closed (the wizard asks; a silent install closes it by itself) instead of the install failing with "unable to close all applications"
+CloseApplications=force
+RestartApplications=no
 [Files]
 Source: "..\dist\WeaponReferenceFinder\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 [Icons]

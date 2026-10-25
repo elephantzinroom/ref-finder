@@ -39,8 +39,7 @@ def attach(app, window, gun: str, out: Path | None) -> None:
             print(text)
         app.quit()
 
-    if "--selftest-video" in sys.argv:  # tick "Include video frames" in the real Filters list
-        window.filter_checks["video"].setChecked(True)
+    window.filter_checks["video"].setChecked("--selftest-video" in sys.argv)  # "Include video frames" is ticked only when asked: the option is remembered between runs
     if "--selftest-video-file" in sys.argv:  # what "Add video file..." does once a file is chosen
         window.video_files.append(sys.argv[sys.argv.index("--selftest-video-file") + 1])
         window._show_video_files()

@@ -3,7 +3,7 @@
     build\\venv\\Scripts\\python tools\\build_licenses.py <output folder>
 
 Lists every library that is bundled (everything installed in the build venv except the build tools), its version, licence and home page, then
-the full texts: LGPL-3.0 (Qt for Python / PySide6, FFmpeg) and the GPL-3.0 it builds on, the CLIP model's MIT licence, and each library's own
+the full texts: LGPL-3.0 (Qt for Python / PySide6) and the GPL-3.0 it builds on, the CLIP model's MIT licence, and each library's own
 licence file. Notices with obligations (LGPL: where the source is and how to replace the libraries; MPL: source) come first.
 """
 
@@ -31,11 +31,9 @@ Qt for Python (PySide6, Shiboken6, Qt 6) - LGPL-3.0
   Source code: https://code.qt.io/cgit/pyside/pyside-setup.git/  and  https://download.qt.io/official_releases/qt/
   The full LGPL-3.0 and GPL-3.0 texts are below.
 
-FFmpeg - LGPL-3.0 or later
-  The video feature uses an unmodified FFmpeg build (BtbN FFmpeg-Builds, win64-lgpl-shared; configured with --enable-version3 and without
-  --enable-gpl or --enable-nonfree). The program and its DLLs are in the 'ffmpeg' folder next to the application and can be replaced
-  with your own build of the same libraries. FFmpeg source code: https://ffmpeg.org/download.html  Build scripts: https://github.com/BtbN/FFmpeg-Builds
-  (see also licenses\\ffmpeg-SOURCE.txt). The LGPL-3.0 text is below. The OpenCV wheel also contains an FFmpeg library under the LGPL-2.1.
+FFmpeg library inside OpenCV - LGPL-2.1 or later
+  Video files are read by the FFmpeg library that the OpenCV wheel (opencv-python-headless) carries as opencv_videoio_ffmpeg*.dll in the '_internal/cv2' folder,
+  unmodified; you may replace it with your own build of the same library. FFmpeg source code: https://ffmpeg.org/download.html
 
 Certifi, tqdm - MPL-2.0 (unmodified; source: https://github.com/certifi/python-certifi, https://github.com/tqdm/tqdm)
 
@@ -97,7 +95,7 @@ def build(out_dir: Path) -> Path:
         lic = (m.get("License-Expression") or m.get("License") or "").split("\n")[0][:80] or next(
             (c.split("::")[-1].strip() for c in (m.get_all("Classifier") or []) if c.startswith("License ::")), "see the licence text below")
         lines.append(f"  {m['Name']} {m['Version']}  -  {lic}  -  {_home(m)}")
-    lines += ["", "=== LICENCE TEXTS ===", "", "-" * 78, "GNU LESSER GENERAL PUBLIC LICENSE 3.0 (Qt for Python / PySide6, FFmpeg)", "-" * 78,
+    lines += ["", "=== LICENCE TEXTS ===", "", "-" * 78, "GNU LESSER GENERAL PUBLIC LICENSE 3.0 (Qt for Python / PySide6)", "-" * 78,
               (ROOT / "packaging" / "licenses" / "LGPL-3.0.txt").read_text(encoding="utf-8"), "-" * 78,
               "GNU GENERAL PUBLIC LICENSE 3.0 (incorporated by the LGPL-3.0)", "-" * 78,
               (ROOT / "packaging" / "licenses" / "GPL-3.0.txt").read_text(encoding="utf-8"), "-" * 78,

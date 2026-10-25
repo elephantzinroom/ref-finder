@@ -132,7 +132,7 @@ def test_a_broken_file_never_stops_the_step_and_nothing_asked_does_nothing(clip,
     res = video_step.run("Glock 17", use_archives=False, files=[str(bad), str(clip)], work_dir=tmp_path, progress=lambda m: None, fill_fn=_fill)
     assert res.frames == 3 and res.own_files == 1
     nothing = video_step.run("Glock 17", use_archives=False, files=[], work_dir=tmp_path, progress=lambda m: None)
-    assert nothing.note().startswith("Video frames: no open-licence video") and not nothing.candidates
+    assert nothing.note().startswith("Video frames: none of your video files") and not nothing.candidates
 
 
 def test_archive_videos_carry_their_licence_to_the_frames(clip, tmp_path, monkeypatch):
@@ -270,3 +270,39 @@ def test_the_selftest_reports_where_the_video_frames_landed(tmp_path):
 
     (tmp_path / "sources.csv").write_text("file,section,video_url\na,side,\nb,angles,https://x/v\nc,extra:angles,https://x/v\nd,angles,file:///v.mp4\n", encoding="utf-8")
     assert ui_selftest.video_rows(tmp_path) == {"angles": 2, "extra:angles": 1} and ui_selftest.video_rows(tmp_path / "nope") == {}
+
+
+def test_a_video_file_works_on_its_own_and_never_pulls_archive_videos(clip, tmp_path, monkeypatch):
+    class Real:
+        name = "builtin"  # a real provider: the archives WOULD be asked if the option were on
+
+        def search(self, query, site=None, limit=50):
+            return []
+
+    def forbidden(*a, **k):
+        raise AssertionError("the archive was asked although \"Include video frames\" is off")
+
+    monkeypatch.setattr(video_archive, "search", forbidden)
+    monkeypatch.setattr(video_step.video, "clip_fill", _fill)
+    said = []
+    report = pipeline.run("Glock 17", Real(), sites=SiteList(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=lambda recs, gun: [_set(r) for r in recs],
+                          upgrade_originals=False, expand_pages=False, allow=[], video_files=[str(clip)], progress=said.append)
+    assert notices.VIDEO_ON not in said and "1 of your video files" in report.video_note and "archive.org" not in report.video_note
+    assert report.extra == 3 and "video" in report.timings
+
+
+def test_the_selftest_ticks_the_video_option_only_when_asked(tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+
+    from wrf import ui, ui_selftest
+
+    app = QApplication.instance() or QApplication([])
+    w = ui.MainWindow(runner=lambda *a: None, open_board=lambda p: True, settings_path=tmp_path / "s.json")
+    w.filter_checks["video"].setChecked(True)  # remembered from an earlier run
+    monkeypatch.setattr(w.go, "click", lambda: None)
+    monkeypatch.setattr("sys.argv", ["x", "--selftest", "AK-74", "--selftest-video-file", "C:/a.mp4"])
+    ui_selftest.attach(app, w, "AK-74", None)
+    assert not w.filter_checks["video"].isChecked() and w.video_files == ["C:/a.mp4"]
+    monkeypatch.setattr("sys.argv", ["x", "--selftest", "AK-74", "--selftest-video"])
+    ui_selftest.attach(app, w, "AK-74", None)
+    assert w.filter_checks["video"].isChecked()

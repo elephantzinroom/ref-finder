@@ -23,15 +23,20 @@ class StepResult:
     own_files: int = 0  # the user's files that gave frames
     frames: int = 0
     errors: list[str] = field(default_factory=list)
+    archives: bool = False  # the archives were asked (the option is on)
     problem: str = ""  # video frames could not be used at all (a plain sentence)
 
     def note(self) -> str:
         """One line for the run summary and the window."""
         if self.problem:
             return f"Video frames: {self.problem}"
-        parts = [f"{self.downloaded} of {self.found} open-licence videos from archive.org" if self.found or self.downloaded else "no open-licence video found on archive.org"]
+        parts = []
+        if self.archives:
+            parts.append(f"{self.downloaded} of {self.found} open-licence videos from archive.org" if self.found or self.downloaded else "no open-licence video found on archive.org")
         if self.own_files:
             parts.append(f"{self.own_files} of your video files")
+        if not parts:
+            parts.append("none of your video files gave frames")
         text = f"Video frames: {', '.join(parts)}; {self.frames} frames passed to the checks."
         return text + (f" ({len(self.errors)} video{'s' if len(self.errors) != 1 else ''} could not be used.)" if self.errors else "")
 
@@ -39,7 +44,7 @@ class StepResult:
 def run(gun: str, *, use_archives: bool, files, work_dir: Path, progress: Callable[[str], None], fetcher=None,
         fill_fn: video.FillFn = video.clip_fill, max_videos: int = config.VIDEO_MAX_VIDEOS) -> StepResult:
     """Frames of up to `max_videos` archive videos about `gun` (when `use_archives`) and of every file in `files`."""
-    out = StepResult()
+    out = StepResult(archives=use_archives)
     files = [Path(f) for f in files or ()]
     if not (use_archives or files):
         return out

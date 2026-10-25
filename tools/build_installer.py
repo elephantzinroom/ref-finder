@@ -2,9 +2,8 @@
 
     build\venv\Scripts\python tools\build_installer.py
 
-PyInstaller onedir -> add the float16 CLIP files, the LGPL ffmpeg and licence texts -> Inno Setup (ISCC) -> dist/installer/.
-Needs: models/clip/{visual,text}_fp16.onnx + meta.json (tools/export_clip_onnx.py --fp16), the BtbN LGPL-shared ffmpeg unpacked at
-build/downloads/ffmpeg/x/*/ (see docs/PLAN_PACKAGING.md), Inno Setup 6 installed.
+PyInstaller onedir -> add the float16 CLIP files and licence texts (no separate ffmpeg: OpenCV reads the video files) -> Inno Setup (ISCC) -> dist/installer/.
+Needs: models/clip/{visual,text}_fp16.onnx + meta.json (tools/export_clip_onnx.py --fp16), Inno Setup 6 installed.
 """
 
 from __future__ import annotations
@@ -49,20 +48,12 @@ def main() -> int:
     clip.mkdir(parents=True)
     for name in ("visual_fp16.onnx", "text_fp16.onnx", "meta.json"):
         shutil.copy(ROOT / "models" / "clip" / name, clip / name)
-    # LGPL ffmpeg (shared build): the program, ffprobe and the DLLs next to them, plus the licence text
-    ff_src = next((ROOT / "build" / "downloads" / "ffmpeg" / "x").glob("*"))
-    ff = DIST / "ffmpeg"
-    ff.mkdir()
-    for f in (ff_src / "bin").iterdir():
-        if f.name != "ffplay.exe":
-            shutil.copy(f, ff / f.name)
+    # Qt parts a plain widget window never loads: the 20 MB software OpenGL fallback and Qt's own translations (V1/F2 batch: installer size)
+    for junk in ("opengl32sw.dll", "translations"):
+        target = DIST / "_internal" / "PySide6" / junk
+        shutil.rmtree(target, ignore_errors=True) if target.is_dir() else target.unlink(missing_ok=True)
     lic = DIST / "licenses"
     lic.mkdir()
-    shutil.copy(ff_src / "LICENSE.txt", lic / "ffmpeg-LICENSE.txt")
-    (lic / "ffmpeg-SOURCE.txt").write_text(
-        "FFmpeg is licensed under the LGPL 3 or later (this build: --enable-version3, no --enable-gpl, no nonfree). The ffmpeg program and\n"
-        "its DLLs in the 'ffmpeg' folder are unmodified builds from https://github.com/BtbN/FFmpeg-Builds (win64-lgpl-shared). FFmpeg\n"
-        "source code: https://ffmpeg.org/download.html . You may replace the DLLs with your own build of the same libraries.\n", encoding="utf-8")
     # third-party licences: the combined file (every bundled library, the CLIP weights, notices for Qt for Python and FFmpeg) and the LGPL / GPL texts
     sys.path.insert(0, str(ROOT / "tools"))
     import build_licenses

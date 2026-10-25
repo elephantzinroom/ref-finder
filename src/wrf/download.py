@@ -18,6 +18,7 @@ from urllib.request import url2pathname
 import httpx
 
 from wrf import config, download_plan, paths, runctl
+from wrf.download_throttle import DomainThrottle  # noqa: F401  (re-exported)
 from wrf.models import Candidate, ImageRecord
 
 _CONTENT_TYPE_EXT = {
@@ -32,11 +33,17 @@ _CONTENT_TYPE_EXT = {
 _URL_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
 
 
+class TooSmall(ValueError):
+    """The picture's own header says it is under the size floor: the download was stopped after the first bytes (size peek)."""
+
+
 @dataclass
 class FetchResult:
     candidate: Candidate
     path: Path | None = None
     error: str | None = None
+    small: bool = False  # stopped by the size peek: smaller than the floor (its page may still have the original)
+    enough: bool = False  # not fetched: enough good pictures had arrived already (early stop)
 
     @property
     def ok(self) -> bool:
@@ -46,6 +53,21 @@ class FetchResult:
 def _unanswered(exc: BaseException) -> bool:
     """The site did not answer at all (connect failed / timed out), as opposed to answering with an error."""
     return isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.PoolTimeout, asyncio.TimeoutError))
+
+
+PEEK_AT = (4096, 16384, 65536, 262144)  # bytes received when the picture's header is looked at for its size
+
+
+def peeked_size(head: bytes) -> tuple[int, int] | None:
+    """(width, height) read from the first bytes of an image file, None while the header is not complete (or not an image Pillow reads)."""
+    from PIL import ImageFile
+
+    try:
+        parser = ImageFile.Parser()
+        parser.feed(head)
+        return parser.image.size if parser.image is not None else None
+    except Exception:
+        return None
 
 
 def cache_key(url: str) -> str:
@@ -72,61 +94,6 @@ def cached_path(url: str, cache_dir: Path) -> Path | None:
     return None
 
 
-class DomainThrottle:
-    """Make sure requests to one host are at least `delay` seconds apart."""
-
-    def __init__(self, delay: float, skip_over: float | None = None):
-        self.delay = delay
-        self.skip_over = skip_over  # hosts that need a longer delay than this are not downloaded from
-        self._overrides: dict[str, float] | None = None
-        self._locks: dict[str, asyncio.Lock] = {}
-        self._last: dict[str, float] = {}
-        self.failures: dict[str, int] = {}  # consecutive "did not answer" per host
-        self.dead: set[str] = set()  # hosts that stopped answering in this run: nothing more is asked from them
-        self.dropped: set[str] = set()  # picture addresses left out because their site's polite delays would not fit the run (best_first keeps the rest)
-
-    def answered(self, host: str) -> None:
-        self.failures[host] = 0
-
-    def no_answer(self, host: str) -> bool:
-        """Note one connect failure / timeout; True when the host is now given up for this run (DEAD_AFTER in a row)."""
-        self.failures[host] = self.failures.get(host, 0) + 1
-        if self.failures[host] >= config.DEAD_AFTER:
-            self.dead.add(host)
-        return host in self.dead
-
-    def _delay_for(self, host: str) -> float:
-        """The run's delay, or a site's own Crawl-delay from regions.toml [host_delays] (when delays are on at all)."""
-        if not self.delay:
-            return 0.0
-        if self._overrides is None:
-            from wrf.origin import load_regions
-
-            self._overrides = {k.lower(): float(v) for k, v in load_regions().get("host_delays", {}).items()}
-        h = host.lower()
-        extra = max((v for k, v in self._overrides.items() if h == k or h.endswith("." + k)), default=0.0)
-        return max(self.delay, extra)
-
-    def too_slow(self, host: str) -> bool:
-        return self.skip_over is not None and self._delay_for(host) > self.skip_over
-
-    def total_wait(self, host: str, files: int) -> float:
-        return self._delay_for(host) * files
-
-    async def wait(self, host: str, sem: asyncio.Semaphore | None = None) -> None:
-        """Wait for this site's turn (its delay since the last request). With `sem`, the transfer slot is taken AFTER the delay has
-        passed and while still holding the site's turn, so a site that must be waited for never occupies a slot that another
-        site could use; the caller releases `sem` when its request is done."""
-        lock = self._locks.setdefault(host, asyncio.Lock())
-        async with lock:
-            gap = self._last.get(host, float("-inf")) + self._delay_for(host) - time.monotonic()
-            if gap > 0 and not await runctl.current().asleep(gap, f"site {host}"):
-                raise asyncio.CancelledError("stopped")
-            if sem is not None:
-                await sem.acquire()
-            self._last[host] = time.monotonic()
-
-
 def _copy_local(url: str, cache_dir: Path, max_bytes: int) -> Path:
     src = Path(url2pathname(urlparse(url).path))
     if not src.is_file():
@@ -139,7 +106,7 @@ def _copy_local(url: str, cache_dir: Path, max_bytes: int) -> Path:
 
 
 async def _fetch_http(
-    client: httpx.AsyncClient, url: str, cache_dir: Path, max_bytes: int
+    client: httpx.AsyncClient, url: str, cache_dir: Path, max_bytes: int, floor: int | None = None
 ) -> Path:
     async with client.stream("GET", url) as resp:
         resp.raise_for_status()
@@ -151,6 +118,8 @@ async def _fetch_http(
             raise ValueError("file too large")
         part = cache_dir / (cache_key(url) + ".part")
         size = 0
+        head = bytearray()
+        peeks = list(PEEK_AT) if floor else []
         try:
             with open(part, "wb") as fh:
                 async for chunk in resp.aiter_bytes():
@@ -158,6 +127,16 @@ async def _fetch_http(
                     if size > max_bytes:
                         raise ValueError("file too large")
                     fh.write(chunk)
+                    if peeks:  # size peek: the header says how big the picture is; under the floor = stop now, the rest would be thrown away anyway
+                        head.extend(chunk)
+                        if len(head) >= peeks[0]:
+                            while peeks and len(head) >= peeks[0]:
+                                peeks.pop(0)
+                            dims = peeked_size(bytes(head))
+                            if dims:
+                                peeks = []
+                                if max(dims) < floor:
+                                    raise TooSmall(f"{dims[0]}x{dims[1]}")
         except BaseException:
             part.unlink(missing_ok=True)
             raise
@@ -166,17 +145,28 @@ async def _fetch_http(
     return dest
 
 
-async def _get_polite(client, url, cache_dir, max_bytes, throttle) -> Path:
+async def _get_polite(client, url, cache_dir, max_bytes, throttle, floor=None) -> Path:
     """One download; on HTTP 429 wait as long as the site says (max 30 s) and try once more."""
     try:
-        return await _fetch_http(client, url, cache_dir, max_bytes)
+        return await _fetch_http(client, url, cache_dir, max_bytes, floor)
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code != 429:
             raise
         wait = min(30.0, float(exc.response.headers.get("retry-after", "") or 0) or 5.0)
         if throttle.delay and not await runctl.current().asleep(wait, "the site's rate limit"):
             raise asyncio.CancelledError("stopped")
-        return await _fetch_http(client, url, cache_dir, max_bytes)
+        return await _fetch_http(client, url, cache_dir, max_bytes, floor)
+
+
+class Gate:
+    """Early stop: `on_result(FetchResult) -> bool` is told about every finished picture; once it says "enough", pictures not started yet are skipped."""
+
+    def __init__(self, on_result=None):
+        self.on_result, self.enough = on_result, False
+
+    def done(self, res: FetchResult) -> None:
+        if self.on_result is not None and not self.enough and res.ok and self.on_result(res):
+            self.enough = True
 
 
 async def _fetch_one(
@@ -186,11 +176,22 @@ async def _fetch_one(
     throttle: DomainThrottle,
     sem: asyncio.Semaphore,
     max_bytes: int,
+    floor: int | None = None,
+    gate: Gate | None = None,
 ) -> FetchResult:
+    res = await _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, floor, gate)
+    if gate is not None:
+        gate.done(res)
+    return res
+
+
+async def _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, floor, gate) -> FetchResult:
     url = cand.image_url
     hit = cached_path(url, cache_dir)
     if hit:
         return FetchResult(cand, path=hit)
+    if gate is not None and gate.enough:
+        return FetchResult(cand, error="skipped: enough good pictures had arrived already", enough=True)
     scheme = urlparse(url).scheme.lower()
     host = urlparse(url).hostname or ""
     try:
@@ -207,22 +208,28 @@ async def _fetch_one(
             raise ValueError(f"unsupported URL scheme {scheme!r}")
         await throttle.wait(host, sem)
         try:
+            if gate is not None and gate.enough:  # waited for its turn, and meanwhile enough pictures arrived: do not ask the site
+                return FetchResult(cand, error="skipped: enough good pictures had arrived already", enough=True)
             try:
-                path = await asyncio.wait_for(_get_polite(client, url, cache_dir, max_bytes, throttle), config.FILE_DEADLINE)
+                path = await asyncio.wait_for(_get_polite(client, url, cache_dir, max_bytes, throttle, floor), config.FILE_DEADLINE)
                 throttle.answered(host)
                 return FetchResult(cand, path=path)
+            except TooSmall as small:
+                throttle.answered(host)
+                return FetchResult(cand, error=f"skipped: too small ({small}), stopped after the first bytes", small=True)
             except Exception as first:
                 if _unanswered(first) and throttle.no_answer(host):
                     runctl.current().skip_site(host, "did not answer")
                 if not cand.fallback_url or host in throttle.dead:
                     raise
                 # a rewritten (bigger) URL that fails: fall back to the original URL
-                path = await asyncio.wait_for(_get_polite(client, cand.fallback_url, cache_dir, max_bytes, throttle), config.FILE_DEADLINE)
+                path = await asyncio.wait_for(_get_polite(client, cand.fallback_url, cache_dir, max_bytes, throttle, floor), config.FILE_DEADLINE)
                 if "web.archive.org" in cand.fallback_url:  # recorded in sources.csv: image_url = the live address, via = archive
                     cand.original_url, cand.via = cand.original_url or cand.image_url, "archive"
                 cand.image_url, cand.fallback_url = cand.fallback_url, ""
                 return FetchResult(cand, path=path)
         finally:
+            throttle.finished(host)
             sem.release()
     except asyncio.CancelledError as exc:  # raised by our own interrupted wait; a real task cancel is re-raised by asyncio itself
         return FetchResult(cand, error=f"ValueError: stopped: {exc}")
@@ -239,11 +246,14 @@ async def fetch_all_async(
     concurrency: int = 16,  # sites downloaded from at the same time; each site still one request at a time with its delay
     transport: httpx.AsyncBaseTransport | None = None,
     skip_over: float | None = config.LONG_CRAWL_DELAY,
+    floor: int | None = None,  # size peek: stop a download whose header says the long side is below this
+    on_result=None,  # early stop: callable(FetchResult) -> bool, True = enough good pictures (see Gate)
 ) -> list[FetchResult]:
     cache_dir.mkdir(parents=True, exist_ok=True)
     throttle = DomainThrottle(delay, skip_over)
     download_plan.skip_long_waits(candidates, throttle)
     sem = asyncio.Semaphore(concurrency)
+    gate = Gate(on_result)
     async with httpx.AsyncClient(
         headers={"User-Agent": config.USER_AGENT},
         timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT),
@@ -251,7 +261,7 @@ async def fetch_all_async(
         transport=transport,
     ) as client:
         return await asyncio.gather(
-            *(_fetch_one(client, c, cache_dir, throttle, sem, max_bytes) for c in candidates)
+            *(_fetch_one(client, c, cache_dir, throttle, sem, max_bytes, floor, gate) for c in candidates)
         )
 
 

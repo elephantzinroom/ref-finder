@@ -394,7 +394,8 @@ def test_board_size_limits_the_board_and_saves_the_rest_in_extra(tmp_path):
     assert not (tmp_path / "o2" / "glock-17" / "extra").exists()
 
 
-def test_funnel_ends_on_the_board_count_and_is_written_next_to_it(tmp_path):
+def test_funnel_ends_on_the_board_count_and_is_written_next_to_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "EARLY_MARGIN", 100.0)  # this test counts the extra folder: no early stop
     report = pipeline.run(
         "Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c",
         output_root=tmp_path / "o", score_fn=fixture_scorer(), board_size=5,
@@ -430,6 +431,7 @@ def test_funnel_has_no_mainstream_cap_row_and_adds_up(tmp_path):
 
 
 def test_cli_board_flag_and_funnel_output(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(config, "EARLY_MARGIN", 100.0)  # this test counts the extra folder: no early stop
     monkeypatch.setattr(config, "OUTPUT_DIR", tmp_path / "output")
     monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(config, "SETTINGS_FILE", tmp_path / "settings.json")

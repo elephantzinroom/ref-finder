@@ -203,7 +203,7 @@ def _run(
 
     images_dir, candidates, kept, yandex, expand_pages = pipeline_get.download_and_check(
         candidates, filtered, thumbnails, provider, off, floor, bl, eff, report, progress, lap, cache_dir=cache_dir, download_kwargs=download_kwargs,
-        expand_pages=expand_pages, upgrade_originals=upgrade_originals)
+        expand_pages=expand_pages, upgrade_originals=upgrade_originals, board_size=board_size, deep=deep)
     progress("removing duplicates")
     # a mainstream copy (Pinterest ...) always loses against the same picture from another site
     unique, dup_map = dedupe.collapse(

@@ -122,6 +122,9 @@ PAGE_DEADLINE = 60.0  # hard limit for one web page (including its delays)
 VIDEO_DEADLINE = 300.0  # hard limit for downloading one video
 DEAD_AFTER = 3  # a site that does not answer this many times in a row is given up for the run
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain
+CDN_DELAY = 0.25  # seconds between requests to a known image CDN (regions.toml [download] cdn_hosts) ...
+CDN_PARALLEL = 3  # ... with up to this many open at once
+EARLY_MARGIN = 1.0  # early stop: enough once board size x (1 + this) pictures passed the size and sharpness checks (not for Max or the Deeper search). The plan said 0.3, but on AK-74 at 60 that left 56 on the board: about half of the checked pictures are lost later (duplicates, wrong gun, filters)
 MAX_PER_HOST = 25  # most pictures downloaded from one image host per batch for a 60-picture board (a host is read one file per DOMAIN_DELAY)
 USER_AGENT = "WeaponRefFinder/0.1 (reference-photo tool for 3D artists)"
 

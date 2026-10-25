@@ -929,6 +929,14 @@ terms = [
   "自制消音器", "自作サプレッサー", "자작 소음기",
 ]
 
+# Known image CDNs (F2): they serve files for thousands of sites, so up to 3 requests at a time with 0.25 s between them are fine. Every other host
+# stays one picture at a time with its own delay (>= 1 s) and Crawl-delay. A site that has its own Crawl-delay in [host_delays] below keeps it.
+[download]
+cdn_hosts = [
+  "cdn.shopify.com", "i0.wp.com", "i1.wp.com", "i2.wp.com", "cloudfront.net", "imgix.net", "userapi.com", "staticflickr.com", "pinimg.com",
+  "ytimg.com", "googleusercontent.com", "fbcdn.net", "twimg.com", "akamaized.net", "cdninstagram.com", "bp.blogspot.com", "mds.yandex.net",
+]
+
 # Sites' own Crawl-delay (seconds between requests), also applied to their image downloads (T-18).
 [host_delays]
 "swisswaffen.com" = 2

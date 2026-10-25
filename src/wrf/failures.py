@@ -70,7 +70,7 @@ def guess_section(c: Candidate) -> str:
 
 def from_results(results) -> list[Failure]:
     """Failures among download results (FetchResult list), in order."""
-    return [Failure(r.candidate, reason(r.error), r.error or "") for r in results if not r.ok]
+    return [Failure(r.candidate, reason(r.error), r.error or "") for r in results if not r.ok and not r.small and not r.enough]  # not "failed": stopped on purpose
 
 
 def drop_recovered(failed: list[Failure], recovered) -> list[Failure]:

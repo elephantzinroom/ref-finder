@@ -80,6 +80,8 @@ class RunReport:
     filters_off: list = field(default_factory=list)  # filters the user switched off for this run
     graphic_kept: int = 0  # graphic images kept on purpose (graphic filter off)
     blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
+    peek_small: int = 0  # pictures stopped after their first bytes because the header said they were under the size floor (download.py size peek)
+    early_skipped: int = 0  # pictures not fetched because enough good ones had arrived (early stop)
     video_note: str = ""  # the video-frames step in one line (video_step.StepResult.note); empty when it did not run
     small_kept: int = 0  # pictures of 800-1199 px on the board (small-pictures filter off), ranked below the full-size ones
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)

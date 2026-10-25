@@ -61,10 +61,12 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     report.collages += len(collages)
     remember(report, [(r, "collage") for r in collages])
     scored, games_ = games.split_games(scored)
+    t_ocr = time.monotonic()
     scored, ocr_ = ocr_games.split(scored)  # a render whose logo bar names a game or studio
     report.game_ocr += len(ocr_)
     scored, ui_ = game_ui.split(scored)  # an inventory / stats screen without a game name: 2+ UI signs in its text
     report.game_ui += len(ui_)
+    report.timing_detail["clip: reading text in pictures"] = report.timing_detail.get("clip: reading text in pictures", 0.0) + time.monotonic() - t_ocr
     _log(report, "game_ui", ui_)
     remember(report, [(r, "game") for r in ui_])
     trace.current().drop_each([(r, f"game inventory / stats screen read in the picture: {r.scores.ui_signs}") for r in ui_], "game")

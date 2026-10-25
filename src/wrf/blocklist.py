@@ -45,6 +45,8 @@ class Blocklist:
     game_partial_terms: tuple[re.Pattern, ...] = ()  # only checked on partial domains
     air_brands: tuple[re.Pattern, ...] = ()  # air-gun makers that also sit on real firearms (Umarex / Walther): block only together with air_hints
     air_hints: tuple[re.Pattern, ...] = ()
+    clone_brands: tuple[re.Pattern, ...] = ()  # airsoft accessory brands (FMA, Element ...): block only together with an attachment word
+    clone_hints: tuple[re.Pattern, ...] = ()
     game_squashed: tuple[str, ...] = ()  # game titles / studios without spaces or punctuation ("stalker2", "heartofchornobyl"): found in a squashed title / address
     ocr_words: tuple[str, ...] = ()  # words that count only when read out of the picture (ocr_games.py)
     not_gun: tuple[re.Pattern, ...] = ()  # electronics / appliance words and part-number patterns
@@ -115,6 +117,8 @@ def build(data: dict) -> Blocklist:
         allow=allow,
         air_brands=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("brands", [])),
         air_hints=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("hints", [])),
+        clone_brands=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("brands", [])),
+        clone_hints=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("hints", [])),
         not_gun=tuple(_term_pattern(t) for t in blocked.get("not_gun", {}).get("terms", []))
         + tuple(re.compile(r, re.IGNORECASE) for r in blocked.get("not_gun", {}).get("regex", [])),
     )
@@ -173,6 +177,8 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     if bl.air_brands and any(p.search(text) for p in bl.air_brands) and any(p.search(text) for p in bl.air_hints):
         # "Umarex" alone owns real Walthers and "blowback" alone is a real firearm action; the maker together with an air-gun word is a replica
         return None if any(p.search(text) for p in bl.allow) else AIRSOFT_TEXT
+    if bl.clone_brands and any(p.search(text) for p in bl.clone_brands) and any(p.search(text) for p in bl.clone_hints):
+        return None if any(p.search(text) for p in bl.allow) else AIRSOFT_TEXT  # "FMA" / "Element" with "scope", "laser" ...: an airsoft copy of an attachment
     if any(p.search(text) for p in bl.not_gun):
         return NOT_GUN
     return game_reason(hosts, text, bl)

@@ -66,11 +66,14 @@ class NotAGun(Exception):
         super().__init__(text + (" Did you mean: " + ", ".join(suggestions) + "?" if suggestions else ""))
 
 
+MESSAGE = "This search isn't supported."  # the window and the command line say exactly this: calm, no spelling hint, no suggestions
+
+
 class BlockedName(NotAGun):
     """The typed name is about homemade / untraceable / illegal-trade weapons or parts (solvent traps, DIY suppressors ...): never searched, nothing is shown."""
 
     def __init__(self, name: str):
-        Exception.__init__(self, f"Nothing to show for '{name}': homemade, untraceable and illegal-trade weapons and parts are never searched for.")
+        Exception.__init__(self, MESSAGE)
         self.name, self.suggestions = name, []
 
 

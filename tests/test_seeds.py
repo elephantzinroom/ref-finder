@@ -66,14 +66,15 @@ def test_antique_arms_auctions_are_searched_only_for_old_guns_and_model_forums_o
     def seeds(gun, budget):
         return [q.site for q in regions.plan(gun, origin.lookup(gun), sites, budget, regs) if q.kind == "seed" and not q.region]
 
-    only_old = {"hermann-historica.com", "bonhams.com", "czernys.com"}  # (they and Europeana are read on their own search pages; this is the engine route)
+    only_old = {"bonhams.com", "czernys.com"}  # engine keyword sources only (their search pages are built by script); Hermann Historica has a page of its own
     for modern in ("Glock 17", "AR-15", "CZ 75"):
         got = seeds(modern, 40)
-        assert not (only_old & set(got)) and "mosin-nagant.net" not in got and "forum.lugerforum.com" not in got, modern
+        assert not (only_old & set(got)) and "forum.lugerforum.com" not in got and "hermann-historica.com" not in got, modern
     for old in ("Kar98k", "M1 Garand", "Lee-Enfield", "Luger P08"):
-        for budget in (12, 24, 40):
-            assert not (only_old & set(seeds(old, budget))), (old, budget)  # they have search pages of their own: never an engine query
-            assert len(seeds(old, budget)) == len(set(seeds(old, budget)))  # no seed twice
+        assert not (only_old & set(seeds(old, 12))), old  # at 12 queries they cost none
+        assert only_old <= set(seeds(old, 24)), old  # from a deep search both are asked, as engine keyword queries
+        assert "hermann-historica.com" not in seeds(old, 40)
+        assert len(seeds(old, 24)) == len(set(seeds(old, 24)))  # no seed twice
     assert seeds("Luger P08", 24)[0] == "forum.lugerforum.com" and seeds("Luger P08", 24).count("forum.lugerforum.com") == 1 and "forum.lugerforum.com" not in seeds("Luger P08", 12)  # no search page (login): engine keyword query, deep searches only
 
 
@@ -84,9 +85,10 @@ def test_every_seed_with_a_search_page_of_its_own_is_read_there_and_never_asked_
         o = origin.lookup(gun)
         return regions.direct_seeds(gun, o, regs, regions.is_old(o))
 
-    old = {"europeana.eu", "centerofthewest.org", "hermann-historica.com", "bonhams.com", "czernys.com"}
+    old = {"europeana.eu", "centerofthewest.org", "hermann-historica.com"}
     for gun in ("Kar98k", "Mosin-Nagant", "Luger P08", "MP40"):
         assert set(direct(gun)) == old, gun
+    assert list(direct("Kar98k"))[-1] == "centerofthewest.org" and regions.direct_limits(regs) == {"centerofthewest.org": 2}  # Cody: last, two item pages
     assert direct("Glock 17") == {} and direct("CZ 75") == {} and direct("Stgw 57") == {}  # a modern gun reads no extra search pages
     for url in direct("Kar98k").values():
         assert url.startswith("https://") and "{q}" in url

@@ -1,4 +1,8 @@
+import os
+
 import pytest
+
+os.environ.setdefault("WRF_NO_PACING", "1")  # no test ever waits for, or writes, the real search counter (pacing.py has its own tests)
 
 
 @pytest.fixture(autouse=True)

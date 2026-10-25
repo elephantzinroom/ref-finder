@@ -215,11 +215,14 @@ DEEP_QUERIES = 24  # seeds that only an engine can reach (no search page of thei
 def direct_seeds(gun: str, origin: Origin | None, regions: dict, old: bool) -> dict[str, str]:
     """{domain: the site's own search page} of the seeds searched on their OWN search page for this gun (robots.txt and delays honoured by the page
     fetcher): the engines do not return these sites' pictures. Model forums for their model; the others only for guns before config.ERA_YEAR."""
-    out = {}
-    for g in regions.get("global_seeds", []):
-        if g.get("verified") and g.get("direct") and seed_applies(g, gun, origin, old) and (old or g.get("only_for")):
-            out[g["domain"]] = g["direct"]
-    return out
+    picks = [g for g in regions.get("global_seeds", []) if g.get("verified") and g.get("direct") and seed_applies(g, gun, origin, old) and (old or g.get("only_for"))]
+    picks.sort(key=lambda g: bool(g.get("low")))  # low-priority seeds (Cody) are read last
+    return {g["domain"]: g["direct"] for g in picks}
+
+
+def direct_limits(regions: dict) -> dict[str, int]:
+    """{domain: item pages to read} for the seeds that ask for fewer than the usual number (low priority)."""
+    return {g["domain"]: int(g["direct_items"]) for g in regions.get("global_seeds", []) if g.get("direct_items")}
 
 
 def global_picks(gun: str, origin: Origin | None, seeds: list[dict], old: bool, count: int, *, historical: bool = False, skip: set[str] = frozenset(),

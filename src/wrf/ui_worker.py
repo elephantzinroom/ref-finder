@@ -26,6 +26,7 @@ class Worker(QThread):
     finished_ok = Signal(object)  # RunReport
     failed = Signal(str)
     not_a_gun = Signal(str, list)  # (the typed name, up to 3 close gun names)
+    blocked = Signal(str)  # (the typed name) a search that is never made (homemade / illegal-trade weapons and parts)
 
     def __init__(self, runner: Runner, gun: str, prefs: settings.Settings):
         super().__init__()
@@ -39,6 +40,8 @@ class Worker(QThread):
     def run(self) -> None:  # runs in the worker thread
         try:
             self.finished_ok.emit(self._runner(self._gun, self.progress.emit, self._prefs))
+        except precheck.BlockedName as exc:
+            self.blocked.emit(exc.name)
         except precheck.NotAGun as exc:
             self.not_a_gun.emit(exc.name, exc.suggestions)
         except Exception as exc:  # shown as a plain message, never a traceback

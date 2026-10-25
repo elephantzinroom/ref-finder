@@ -4,7 +4,7 @@ import argparse
 import signal
 import sys
 
-from wrf import precheck, effort, filters, funnel, launch, runctl, single, settings as settings_mod
+from wrf import precheck, effort, filters, funnel, launch, notices, runctl, single, settings as settings_mod
 from wrf.pipeline import RunReport, run
 
 
@@ -118,6 +118,8 @@ def print_report(r: RunReport) -> None:
     for domain, why in r.learned_blocked.items():
         print(f"  learned-site guard blocked {domain}: {why}")
     print("  " + effort.count_line(r.board_size, r.placed, r.board_cut))
+    for note in notices.engine_notices(r.engine_health):
+        print("  " + note)
     if funnel.engine_line(r):
         print("  " + funnel.engine_line(r))
     if funnel.originals_line(r):
@@ -191,6 +193,8 @@ def _run_cli(args) -> int:
         board_size = args.board if args.board is not None else prefs.board_size
         allow = args.allow if args.allow is not None else prefs.allow
         deep = args.deep if args.deep is not None else prefs.deep
+        for line in notices.warnings(deep, board_size, bool(args.video)):  # the same warnings as the window, once, before the search starts
+            print(line, flush=True)
         if deep:
             print(f"  Deeper search is on: about {effort.extra_minutes(board_size)} more minutes", flush=True)
         frames, video_note = [], None

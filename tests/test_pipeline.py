@@ -460,7 +460,7 @@ def test_graphic_filter_off_keeps_the_flagged_image_and_says_so(tmp_path):
     assert report.unsafe == 0 and report.graphic_kept == 1 and report.placed == 8
     assert report.filters_off == ["graphic"]
     text = (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
-    assert "Filters switched off: graphic content" in text
+    assert "Filters switched off: sensitive content filter" in text and "Viewer discretion is advised" in text
 
 
 def test_stock_filter_off_lets_stock_sites_through(tmp_path):
@@ -489,14 +489,14 @@ def test_cli_allow_flag(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli.launch, "open_board", lambda p: True)
     assert cli.main(["Glock 17", "--provider", "fixtures", "--allow", "graphic,blurry"]) == 0
     out = capsys.readouterr().out
-    assert "Filters switched off: graphic content (blood, injuries), blurry images" in out
+    assert "Filters switched off: sensitive content filter, blurry image filter" in out and "Viewer discretion is advised" in out
     with pytest.raises(SystemExit):
         cli.main(["Glock 17", "--provider", "fixtures", "--allow", "airsoft"])
     from wrf import settings
 
     settings.save(settings.Settings(60, ["stock"]), tmp_path / "settings.json")  # the window's choice
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
-    assert "Filters switched off: stock photo sites" in capsys.readouterr().out
+    assert "Filters switched off: stock photo filter" in capsys.readouterr().out
     assert cli.main(["Glock 17", "--provider", "fixtures", "--allow", "none"]) == 0  # CLI wins for the run
     assert "switched off" not in capsys.readouterr().out
 

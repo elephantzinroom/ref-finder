@@ -1,8 +1,11 @@
-"""The board-size controls of the window (slider, number box, Max, Deeper search hint): a mixin of MainWindow."""
+"""The board-size controls of the window (slider, number box, Max, Deeper search hint) and the muted / amber notice lines under the options: a mixin of MainWindow."""
 
 from __future__ import annotations
 
-from wrf import effort
+from PySide6.QtWidgets import QCheckBox, QLabel
+
+from wrf import effort, notices
+from wrf.ui_text import FILTER_HELP, FILTER_TEXT
 
 SLIDER_MAX = 300  # the slider's end; the number box goes further (up to settings.MAX_BOARD_SIZE)
 
@@ -34,6 +37,8 @@ class SizeMixin:
 
     def _deep_toggled(self, on: bool) -> None:
         self._show_deep_hint()
+        if hasattr(self, "warn_label"):
+            self._show_warnings()
         self._save_prefs()
 
     def _max_toggled(self, on: bool) -> None:
@@ -45,7 +50,40 @@ class SizeMixin:
     def _show_board_size(self, value: int) -> None:
         if hasattr(self, "deep_box"):
             self._show_deep_hint()
+        if hasattr(self, "warn_label"):
+            self._show_warnings()
         if value == 0:
             self.slider_label.setText("Images on the board: Max (everything that passes the filters)")
         else:
             self.slider_label.setText(f"Images on the board: {value}")
+
+    # -- notices (W1, W2): muted text, amber for a warning, no pop-ups ----------------------------------------------
+    @staticmethod
+    def _muted(text: str, amber: bool = False) -> QLabel:
+        label = QLabel(text)
+        label.setWordWrap(True)
+        label.setStyleSheet("color: #b7791f; font-size: 11px; margin-left: 18px;" if amber else "color: #777; font-size: 11px; margin-left: 18px;")
+        return label
+
+    def _show_warnings(self) -> None:
+        lines = notices.warnings(self.deep_box.isChecked(), self._count())
+        self.warn_label.setText("\n".join(lines))
+        self.warn_label.setVisible(bool(lines))
+
+    def _add_filter_checks(self, box_layout) -> None:
+        """One checkbox per filter (checked = filter ON) with its muted help line; the graphic one gets the amber viewer-discretion note when unticked.
+        Also makes the amber warning line for Deeper search and big boards (one line each)."""
+        for name, text in FILTER_TEXT.items():
+            check = QCheckBox(text)
+            check.setChecked(name not in self.prefs.allow)
+            check.toggled.connect(self._save_prefs)
+            self.filter_checks[name] = check
+            box_layout.addWidget(check)
+            box_layout.addWidget(self._muted(FILTER_HELP[name]))
+            if name == "graphic":
+                self.graphic_note = self._muted(notices.GRAPHIC_NOTE, amber=True)
+                self.graphic_note.setVisible(not check.isChecked())
+                check.toggled.connect(lambda on: self.graphic_note.setVisible(not on))
+                box_layout.addWidget(self.graphic_note)
+        self.warn_label = self._muted("", amber=True)
+        self._show_warnings()

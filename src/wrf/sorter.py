@@ -10,7 +10,8 @@ from __future__ import annotations
 from wrf import config
 from wrf.config import SiteList
 from wrf.models import ImageRecord, Placement, Scores
-from wrf import accessories, attachments, credits, orientation
+from wrf import accessories, attach_orient, attachments, credits, orientation
+from wrf import sites as sites_mod
 from wrf.sites import candidate_is_mainstream, domain_score
 
 SECTIONS = ("side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "closeups", "wear", "mounted", "diagrams", "attachments", "accessories")  # fixed board order; accessories only with the filter off; top / ends / mounts / markings / mounted belong to attachment boards, attachments to gun boards (D4)
@@ -162,13 +163,13 @@ def select_board(
     return kept, extra
 
 
-def orient_side(entries: list, left_hand: bool) -> bool:
-    """Read the orientation of every Side picture (orientation.py). True when at least one is decided (left / right / left-hand model): only then
-    the Side section is grouped and labelled; otherwise it stays exactly as before."""
+def orient_side(entries: list, left_hand: bool, attachment: bool = False) -> bool:
+    """Read the orientation of every Side picture (orientation.py; an attachment board: attach_orient.py, riflescopes and lights only). True when at least
+    one is decided (left / right / left-hand model): only then the Side section is grouped and labelled; otherwise it stays exactly as before."""
     decided = False
     for t in entries:
         rec = t[4]
-        res = orientation.label_for(rec, left_hand)
+        res = attach_orient.label_for(rec) if attachment else orientation.label_for(rec, left_hand)
         s = rec.scores
         s.orient, s.orient_thick, s.orient_grip, s.orient_conf, s.orient_why = res.label, res.thick, res.grip, res.confidence, res.why
         decided = decided or res.label != "other"
@@ -220,6 +221,8 @@ def sort_records(
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
         prio = credits.is_priority(rec.candidate)  # a priority photographer is never ranked down as mainstream
         main = candidate_is_mainstream(rec.candidate, sites) and not prio
+        if attachments_board and sites_mod.is_marketplace(rec.candidate.domain):
+            main = True  # shop listings (Wildberries, AliExpress, Ozon, Temu) rank below everything else on an attachment board
         score = rank_score(rec.scores, section, site, size) + (credits.BONUS if prio else 0.0) + (name_bonus(rec) if name_bonus else 0.0)
         if asked and section == "wear":  # best match to the asked condition first; surplus / used-gun auctions rank up
             from wrf import condition
@@ -228,7 +231,7 @@ def sort_records(
             score = 0.6 * match + 0.4 * score + (0.05 if condition.is_auction(rec.candidate.domain) else 0.0)
         out[section].append((rec.scores.blurry, main, score, i, rec))
 
-    sides = orient_side(out["side"], left_hand)
+    sides = orient_side(out["side"], left_hand, attachments_board)
     board: dict[str, list[ImageRecord]] = {}
     for name in SECTIONS:
         # sharp before blurry, other sites before the mainstream group, then best score

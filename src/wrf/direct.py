@@ -67,8 +67,8 @@ def item_links(html: str, base: str, names: list[str]) -> list[str]:
 
 
 def run(gun: str, origin: Origin | None, fetch, bl: blocklist.Blocklist, *, sites: dict[str, str] | None = None,
-        max_items: int = MAX_ITEMS) -> tuple[list[Candidate], list[str]]:
-    """(candidates, sites that gave something)."""
+        max_items: int = MAX_ITEMS, limits: dict[str, int] | None = None) -> tuple[list[Candidate], list[str]]:
+    """(candidates, sites that gave something). `limits`: {domain: item pages} for sites that get fewer than `max_items` (low priority)."""
     sites = templates() if sites is None else sites
     names = search_names(gun, origin)
     cands: list[Candidate] = []
@@ -80,7 +80,7 @@ def run(gun: str, origin: Origin | None, fetch, bl: blocklist.Blocklist, *, site
             html = fetch(url)
             if not isinstance(html, str) or guard.page_trips(html, bl):
                 continue  # unreachable, forbidden by robots.txt, or an airsoft / game page
-            for item in item_links(html, url, names)[:max_items]:
+            for item in item_links(html, url, names)[:(limits or {}).get(domain, max_items)]:
                 page = fetch(item)
                 if not isinstance(page, str) or guard.page_trips(page, bl):
                     continue

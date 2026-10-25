@@ -29,13 +29,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import effort, filters, funnel, launch, runctl, settings, single, ui_selftest, ui_single, version
+from wrf import effort, filters, funnel, launch, notices, precheck, runctl, settings, single, ui_selftest, ui_single, version
 from wrf.pipeline import RunReport, run
 from wrf.ui_pick import PickMixin
 from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
 from wrf.ui_stop import StopMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
-from wrf.ui_text import FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
+from wrf.ui_text import FILTER_HELP, FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 
 
 
@@ -91,12 +91,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self.filters_box = QWidget()
         self.filter_checks: dict[str, QCheckBox] = {}
         box_layout = QVBoxLayout(self.filters_box)
-        for name, text in FILTER_TEXT.items():
-            check = QCheckBox(text)
-            check.setChecked(name not in self.prefs.allow)  # checked = filter ON
-            check.toggled.connect(self._save_prefs)
-            self.filter_checks[name] = check
-            box_layout.addWidget(check)
+        self._add_filter_checks(box_layout)
         self.filters_box.setVisible(False)
         self.details_button = QToolButton()
         self.details_button.setText("Details")
@@ -126,6 +121,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         size_row.addWidget(self.spin)
         size_row.addWidget(self.max_box)
         layout.addLayout(size_row)
+        layout.addWidget(self.warn_label)
         layout.addWidget(self.filters_button)
         layout.addWidget(self.filters_box)
         layout.addWidget(self.bar)
@@ -177,6 +173,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
         self._worker.not_a_gun.connect(self._on_not_a_gun)
+        self._worker.blocked.connect(self._on_blocked)
         self._worker.finished.connect(self._cleanup)
         self._worker.start()
 
@@ -211,6 +208,13 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
             self._offer_manuals(report)
         if self.on_finished:
             self.on_finished(report, None)
+
+    def _on_blocked(self, name: str) -> None:  # a search that is never made: one calm sentence, no spelling hint, no suggestions
+        self.bar.setValue(0)
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setText(precheck.MESSAGE)
+        if self.on_finished:
+            self.on_finished(None, f"not supported: {name}")
 
     def _on_not_a_gun(self, name: str, close: list) -> None:
         """The pre-check found no gun: the message, and the close names as links that fill the box and start the search."""

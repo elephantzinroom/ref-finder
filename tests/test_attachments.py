@@ -62,7 +62,7 @@ def test_homemade_suppressors_and_solvent_traps_are_blocked_in_every_language_bu
 def test_a_solvent_trap_search_returns_nothing(tmp_path):
     with pytest.raises(precheck.BlockedName) as err:
         pipeline.run("solvent trap", FixturesProvider(), score_fn=fixture_scorer, output_root=tmp_path / "o", cache_dir=tmp_path / "c", learned_path=tmp_path / "l.json")
-    assert isinstance(err.value, precheck.NotAGun) and "never searched" in str(err.value)
+    assert isinstance(err.value, precheck.NotAGun) and str(err.value) == "This search isn't supported."
     assert not (tmp_path / "o").exists() or not any((tmp_path / "o").iterdir())  # no folder, no board
 
 

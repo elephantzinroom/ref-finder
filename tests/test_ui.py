@@ -156,7 +156,7 @@ def test_filters_are_collapsed_on_by_default_and_remembered(app, tmp_path):
     w.go.click()
     assert not w.filter_checks["blurry"].isEnabled()  # locked while a search runs
     assert wait_until(app, lambda: bool(seen) and w.go.isEnabled())
-    assert seen == [["blurry"]] and "blurry images (ranked last)" in w.status.text()
+    assert seen == [["blurry"]] and "blurry image filter (blurry ones ranked last)" in w.status.text()
     again = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert not again.filter_checks["blurry"].isChecked() and again.filter_checks["graphic"].isChecked()
 

@@ -12,10 +12,10 @@ from __future__ import annotations
 
 FILTERS = ("graphic", "stock", "blurry", "accessories")
 LABELS = {
-    "graphic": "graphic content (blood, injuries)",
-    "stock": "stock photo sites",
-    "blurry": "blurry images (ranked last)",
-    "accessories": "accessories (kept in their own last section)",
+    "graphic": "sensitive content filter",
+    "stock": "stock photo filter",
+    "blurry": "blurry image filter (blurry ones ranked last)",
+    "accessories": "accessories filter (kept in their own last section)",
 }
 
 
@@ -32,5 +32,9 @@ def parse(text: str) -> frozenset[str]:
 
 def off_line(allowed) -> str:
     """One plain line for summaries, or "" when every filter is on."""
+    from wrf import notices
+
     names = [LABELS[f] for f in FILTERS if f in set(allowed or ())]
-    return ("Filters switched off: " + ", ".join(names) + ".") if names else ""
+    if not names:
+        return ""
+    return "Filters switched off: " + ", ".join(names) + "." + (" " + notices.GRAPHIC_NOTE if "graphic" in set(allowed or ()) else "")

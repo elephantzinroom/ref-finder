@@ -21,6 +21,8 @@ from wrf import (
     disassembled,
     effort,
     attach_clip,
+    notices,
+    pacing,
     seedcheck,
     attachments,
     config,
@@ -110,6 +112,12 @@ def _run(
         report.timings[stage] = report.timings.get(stage, 0.0) + now - last[0]
         last[0] = now
 
+    inside = [time.monotonic()]
+
+    def part(name: str) -> None:  # seconds since the previous part, kept inside its stage (summary: "Inside: ...")
+        now = time.monotonic()
+        report.timing_detail[name] = report.timing_detail.get(name, 0.0) + now - inside[0]
+        inside[0] = now
 
     where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
     if where.corrected and not asked:  # a typo was repaired (kolibro -> kolibri): search for the repaired name, the folder keeps what was typed
@@ -172,6 +180,8 @@ def _run(
     per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages)
     if hasattr(provider, "health"):
         report.engine_health = provider.health()
+        for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
+            progress(note)
     if hasattr(provider, "usable") and not provider.usable():
         # every search engine is blocked this run: still search the verified sites on their own search pages
         report.engines_unavailable = True
@@ -181,7 +191,7 @@ def _run(
             per_query.append(direct_cands)
     if seed_pages:  # batch 4 picks (Europeana, Hermann Historica, Cody ...): the sites' own search pages, robots.txt and delays honoured
         progress("reading museum and forum search pages")
-        seed_cands, report.direct_seeds = direct.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl, sites=seed_pages)
+        seed_cands, report.direct_seeds = direct.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl, sites=seed_pages, limits=regions.direct_limits(regions_data))
         if seed_cands:
             per_query.append(seed_cands)
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split
@@ -296,17 +306,21 @@ def _run(
 
     lap("dedupe")
     progress(f"classifying {len(unique)} images")
+    inside[0] = time.monotonic()
     scored = score_fn(unique, gun)
     if att_entries:
         attach_clip.score(scored, gun)
         report.attach_tagged = attachments.tag(scored, att_entries)
     disassembled.apply_text(scored)
     tr.scores(scored)
+    part("clip: picture scores")
 
     own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and not att_board and (not asked or parsed.gun)) else None
     scored = stages.image_filters(scored, report, off, own_type, gun)
+    part("clip: filters")
     gun_keys = attachments.keys(att_board) if att_board else (rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set())
     scored = stages.consensus(scored, report, gun, gun_keys)
+    part("clip: consensus")
     lap("clip")
 
     progress("sorting")
@@ -345,7 +359,10 @@ def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunRe
         if tr is not None:
             tr.log(f"run: {gun!r} provider={getattr(provider, 'name', '?')} options={ {k: v for k, v in kwargs.items() if k in ('board_size', 'max_images', 'deep', 'allow')} }")
             kwargs["progress"] = lambda msg: (tr.log(msg), progress(msg))
+        pacing_path = kwargs.pop("pacing_path", None)
         with runctl.running(kwargs.get("progress") or progress, budget):
+            if getattr(provider, "name", "") in ("builtin", "searxng"):  # a real search: more than 10 an hour makes the next one wait (the budget does not count the wait)
+                runctl.current().budget += pacing.pace(bool(kwargs.get("deep")), kwargs.get("progress") or progress, pacing_path)
             report = _run(gun, provider, **kwargs)
         if tr is not None:
             pipeline_end.write_debug(tr, report)

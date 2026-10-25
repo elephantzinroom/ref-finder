@@ -13,7 +13,7 @@ def test_parse_accepts_known_names_and_none():
 
 def test_off_line_lists_only_what_is_off():
     assert filters.off_line([]) == ""
-    assert filters.off_line(["blurry", "stock"]) == "Filters switched off: stock photo sites, blurry images (ranked last)."
+    assert filters.off_line(["blurry", "stock"]) == "Filters switched off: stock photo filter, blurry image filter (blurry ones ranked last)."
 
 
 def test_blurry_images_are_kept_and_marked_when_allowed(tmp_path):

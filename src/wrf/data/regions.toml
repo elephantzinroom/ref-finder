@@ -340,6 +340,8 @@ airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strik
 # Whole words / phrases; a space in a phrase also matches "-" or "_".
 en = [
   "denix", "kolser", "marushin", "replica arms", "tanaka works", "museum replicas",
+  # airsoft accessory makers (W3.2): copies of real scopes, lasers and lights, never the real thing
+  "wadsn", "sotac", "night evolution", "night-evolution",
   # replica / blank-firing-only makers (makers.json kind "replica", D1): blocked by name alone
   "ekol", "zoraki", "atak arms", "kuzey arms", "kimar", "bruni",
   "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
@@ -496,6 +498,18 @@ hints = [
   "gbb", "blowback", "gas blowback", "airsoft", "пневматика", "пневматический", "пневматическая", "пневматические", "пневматическое", "пневматичний",
   "luftpistole", "luftgewehr", "vzduchovka", "vzduchová pistole", "wiatrówka", "pistolet pneumatyczny", "pistola de aire", "pistolet à air comprimé",
   "havalı", "气枪", "エアガン", "에어건",
+]
+
+[blocked.clones]
+# W3.2: airsoft accessory brands (rail scopes, lasers, lights, grips that copy real attachments). The brand alone never blocks (a word like "element"
+# or "fma" sits on real things); the brand together with one of the attachment words below does. Brands that sell ONLY airsoft accessories
+# (wadsn, sotac, night evolution) are plain blocked terms (blocked.terms en).
+brands = ["fma", "element", "emerson"]
+hints = [
+  "scope", "sight", "optic", "optics", "red dot", "reflex", "holographic", "holo", "magnifier", "laser", "peq", "peq-15", "dbal", "flashlight", "weapon light", "tactical light", "torch",
+  "grip", "foregrip", "vertical grip", "bipod", "mount", "rail", "handguard", "suppressor", "silencer", "tracer", "stock", "acog", "eotech", "aimpoint",
+  "прицел", "коллиматор", "фонарь", "лцу", "глушитель", "кронштейн", "рукоятка",
+  "zielfernrohr", "visier", "leuchte", "laserpointer", "griff", "schalldämpfer",
 ]
 
 [blocked.allow]
@@ -700,7 +714,7 @@ note = "User pick (section 16): gun news/review site with photo galleries; Crawl
 # Batch 4 picks (user pick 2026-10-24 from docs/PICK_LIST.md). `historical` = era routing (guns before 1950); `only_old` = searched only for such guns
 # (antique-arms auction houses and museum aggregators: nothing for a Glock); `only_for` = searched only for guns whose name has one of the words (a model forum).
 # `direct` = the site's own search page (read by direct.run, robots.txt and delays honoured): Yandex / Bing do not return these sites' pictures (6 test runs: 0).
-# The Luger forum's search needs a login: engine keyword queries only, from 24 queries up. (mosin-nagant.net was NOT wired: the domain now serves French fashion spam.)
+# Bonhams and Czerny's search pages are built by script (0 pictures in 6 runs): engine keyword queries only, from 24 queries up, like the Luger forum (its search needs a login). (mosin-nagant.net was NOT wired: the domain now serves French fashion spam.)
 # Every picture gets a licence and credit text in sources.csv.
 [[global_seeds]]
 domain = "hermann-historica.com"
@@ -714,7 +728,6 @@ note = "Munich auction house, antique arms and WWI / WWII firearms, many photos 
 [[global_seeds]]
 domain = "bonhams.com"
 verified = true
-direct = "https://www.bonhams.com/search?query={q}"
 historical = true
 only_old = true
 note = "Arms and armour sales, large lot images (front-page sample 2400 px); robots.txt allows; (c) Bonhams"
@@ -731,13 +744,14 @@ note = "Aggregator of European museums; item pages have a Download JPEG link (pr
 domain = "centerofthewest.org"
 verified = true
 direct = "https://centerofthewest.org/?s={q}"
+direct_items = 2  # low priority (user decision, Batch 4.5): read last, two item pages at most
+low = true
 historical = true
 note = "Cody Firearms Museum (Buffalo Bill Center of the West): 7000+ firearms, Winchester collection; robots.txt allows; (c) the museum"
 
 [[global_seeds]]
 domain = "czernys.com"
 verified = true
-direct = "https://www.czernys.com/cerca?q={q}"
 historical = true
 only_old = true
 note = "Czerny's (Italy), arms and militaria auctions; robots.txt allows; (c) the auction house"

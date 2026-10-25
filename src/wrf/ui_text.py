@@ -3,7 +3,7 @@ Re-exported by ui.py."""
 
 from __future__ import annotations
 
-from wrf import filters, funnel
+from wrf import filters, funnel, notices
 from wrf.report import RunReport
 
 # Progress messages from pipeline.run -> percent complete (prefix match, in run order).
@@ -20,10 +20,17 @@ _STAGES = (
 
 # one checkbox per switchable filter; checked = the filter is ON (default)
 FILTER_TEXT = {
-    "graphic": "Remove graphic content (blood, injuries)",
-    "stock": "Remove stock photo sites",
-    "blurry": "Remove blurry images (unchecked: kept, ranked last)",
-    "accessories": "Remove accessories: pouches, holsters, bayonets, slings, cases, cleaning kits (unchecked: kept in a last section)",
+    "graphic": "Filter sensitive content (recommended)",
+    "stock": "Hide stock photo sites",
+    "blurry": "Hide blurry images",
+    "accessories": "Hide accessories",
+}
+# the line under each checkbox (muted); the graphic one is the plain description of what the filter does
+FILTER_HELP = {
+    "graphic": "Hides images that may contain graphic material, such as blood or injuries.",
+    "stock": "Leaves out stock photo sites and watermarked previews.",
+    "blurry": "Unticked: blurry pictures are kept and ranked last.",
+    "accessories": "Pouches, holsters, bayonets, slings, cases and cleaning kits. Unticked: kept in a last section.",
 }
 
 def stage_percent(message: str) -> int | None:
@@ -58,6 +65,8 @@ def summary(report: RunReport) -> str:
         text += " " + funnel.expansion_line(report)
     if report.filters_off:
         text += " " + filters.off_line(report.filters_off)
+    for note in notices.engine_notices(report.engine_health):  # a search engine limited us this run: say so and what it means
+        text += " " + note
     if report.pur_path is None:
         text += f" Board not written; see folder {report.out_dir}."
     return text

@@ -29,9 +29,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import effort, filters, funnel, launch, notices, precheck, runctl, settings, single, ui_selftest, ui_single, version
+from wrf import effort, filters, funnel, launch, notices, paths, precheck, runctl, settings, single, ui_selftest, ui_single, version
 from wrf.pipeline import RunReport, run
 from wrf.ui_pick import PickMixin
+from wrf.ui_prefs import PrefsMixin
 from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
 from wrf.ui_stop import StopMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
@@ -40,7 +41,7 @@ from wrf.ui_text import FILTER_HELP, FILTER_TEXT, _STAGES, stage_percent, summar
 
 
 
-class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
+class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
     def __init__(
         self,
         runner: Runner = default_runner,
@@ -51,6 +52,7 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         self._runner, self._open_board = runner, open_board
         self._settings_path = settings_path
         self.prefs = settings.load(settings_path)
+        paths.configure(self.prefs)  # the folders and layout chosen in Preferences
         self._worker: Worker | None = None
         self.on_finished = None  # optional callback(report, error): used by the --selftest of an installed build
         self.setWindowTitle(version.title())
@@ -113,8 +115,20 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         row.addWidget(self.deep_box)
         row.addWidget(self.go)
         row.addWidget(self.stop)
+        self.prefs_button = QPushButton("⚙")  # Preferences (F1)
+        self.prefs_button.setToolTip("Preferences")
+        self.prefs_button.setFixedWidth(34)
+        self.prefs_button.clicked.connect(self._open_prefs)
+        row.addWidget(self.prefs_button)
+        self.intro_label = QLabel(self._intro_text())  # first launch only
+        self.intro_label.setWordWrap(True)
+        self.intro_label.setTextFormat(Qt.RichText)
+        self.intro_label.setStyleSheet("color: #777; font-size: 11px;")
+        self.intro_label.linkActivated.connect(lambda _: self._open_prefs())
         layout = QVBoxLayout(self)
         layout.addLayout(row)
+        layout.addWidget(self.intro_label)
+        self._show_intro()
         size_row = QHBoxLayout()
         size_row.addWidget(self.slider_label)
         size_row.addWidget(self.slider, 1)
@@ -161,7 +175,11 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
         if gun is None:
             return
         self.prefs.board_size = self._count()
+        if not self._space_ok():
+            return
+        self.prefs.intro_seen = True  # the first-launch note has done its job once a search starts
         self._save_prefs()
+        self._show_intro()
         self._set_busy(True)
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)
@@ -208,28 +226,6 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, QWidget):
             self._offer_manuals(report)
         if self.on_finished:
             self.on_finished(report, None)
-
-    def _on_blocked(self, name: str) -> None:  # a search that is never made: one calm sentence, no spelling hint, no suggestions
-        self.bar.setValue(0)
-        self.status.setTextFormat(Qt.PlainText)
-        self.status.setText(precheck.MESSAGE)
-        if self.on_finished:
-            self.on_finished(None, f"not supported: {name}")
-
-    def _on_not_a_gun(self, name: str, close: list) -> None:
-        """The pre-check found no gun: the message, and the close names as links that fill the box and start the search."""
-        from html import escape
-
-        self.bar.setValue(0)
-        links = ", ".join(f'<a href="{escape(n, quote=True)}">{escape(n)}</a>' for n in close)
-        self.status.setTextFormat(Qt.RichText)
-        self.status.setText(f"No gun called '{escape(name)}' found. Check the spelling." + (f" Did you mean: {links}?" if close else ""))
-        self.status.setOpenExternalLinks(False)
-        if not getattr(self, "_links_connected", False):
-            self.status.linkActivated.connect(self._pick_suggestion)
-            self._links_connected = True
-        if self.on_finished:
-            self.on_finished(None, f"not a gun: {name}")
 
     def _pick_suggestion(self, name: str) -> None:
         self.status.setTextFormat(Qt.PlainText)

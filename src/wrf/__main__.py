@@ -4,7 +4,7 @@ import argparse
 import signal
 import sys
 
-from wrf import precheck, effort, filters, funnel, launch, notices, runctl, single, settings as settings_mod
+from wrf import precheck, effort, filters, funnel, launch, notices, paths, runctl, single, settings as settings_mod
 from wrf.pipeline import RunReport, run
 
 
@@ -53,6 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--video-file", action="append", default=None, metavar="PATH",
         help="a video file of your own: frames are taken from it like from the archive videos (repeat for more files)",
     )
+    parser.add_argument("--output", default=None, metavar="DIR", help="put the board in this folder for this run (the folder chosen in Preferences stays as it is)")
+    parser.add_argument("--cache", default=None, metavar="DIR", help="use this picture cache folder for this run")
+    parser.add_argument("--layout", choices=("vertical", "horizontal"), default=None, help="board layout: sections top to bottom (vertical) or left to right (horizontal). Default: the saved Preferences choice.")
     parser.add_argument("--video-source", choices=("archives", "youtube"), default="archives", help=argparse.SUPPRESS)  # developer-only: never in the installer
     return parser
 
@@ -74,6 +77,10 @@ def make_provider(name: str):
     raise ValueError(f"unknown provider {name!r}")
 
 
+def board_size_for_space(args, prefs) -> int:
+    return args.board if args.board is not None else prefs.board_size
+
+
 def collect_video_frames(gun: str, provider, progress):
     """DEVELOPER-ONLY `--video-source youtube`: YouTube frames (video_youtube.py, not in the installer). Returns (frame candidates, one-line note).
     Raises with a plain message if the optional pieces are missing."""
@@ -90,7 +97,7 @@ def collect_video_frames(gun: str, provider, progress):
         raise RuntimeError(problem)
     if not video.ffmpeg_available():
         progress("ffmpeg not found; using OpenCV for frame extraction (install ffmpeg for more formats)")
-    result = video_youtube.collect(gun, provider, config.CACHE_DIR / "video", progress=progress)
+    result = video_youtube.collect(gun, provider, paths.cache_dir() / "video", progress=progress)
     note = f"{result.found} found, {result.downloaded} downloaded, {result.frames} frames kept"
     if result.errors:
         note += f" ({len(result.errors)} failed: {result.errors[0]})"
@@ -199,6 +206,11 @@ def _run_cli(args) -> int:
     try:
         provider, score_fn = make_provider(args.provider)
         prefs = settings_mod.load()
+        paths.configure(prefs)  # the folders chosen in Preferences ...
+        paths.override(args.output, args.cache, args.layout)  # ... unless this run says otherwise
+        low = paths.low_space(paths.output_dir(), board_size_for_space(args, prefs))
+        if low:
+            print(f"Warning: only {low[0]:.0f} MB free on the drive of {paths.output_dir()}; this board needs about {low[1]:.0f} MB. Use --output to pick another folder.", flush=True)
         board_size = args.board if args.board is not None else prefs.board_size
         allow = list(args.allow if args.allow is not None else prefs.allow)
         if args.video and "video" not in allow:

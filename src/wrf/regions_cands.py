@@ -1,0 +1,96 @@
+"""The regional query candidates of one region (regions.py re-exports them)."""
+
+from __future__ import annotations
+
+import re
+
+from wrf.origin import Origin, has_cyrillic, sr_latin
+from wrf.regions_base import Query
+
+_CYR_NUMBER = re.compile(r"([А-Яа-яЁё]{2,})(\d)")
+
+
+def hyphenated(text: str) -> str | None:
+    """'АК74' -> 'АК-74' (a Cyrillic model name written without its hyphen); None when there is nothing to change."""
+    if not has_cyrillic(text):
+        return None
+    out = _CYR_NUMBER.sub(lambda m: m.group(1) + "-" + m.group(2), text)
+    return out if out != text else None
+
+
+def local_name(gun: str, region: dict, origin: Origin | None) -> str:
+    """The gun's name in the region's first language that the table has a name for (else `gun`)."""
+    if origin is None:
+        return gun
+    return next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
+
+
+def region_candidates(
+    name: str,
+    region_name: str,
+    region: dict,
+    gun: str,
+    origin: Origin | None,
+    learned: list[str] | None = None,
+    forum_terms: list[str] | None = None,
+    home: bool = False,
+    old: bool = False,
+) -> list[Query]:
+    """All queries a region could run, best first.
+
+    The first regional engine searched by the local name comes first (it is what finds the
+    region's own web, e.g. Yandex for ru), then the verified seed sites, then domains learned
+    from earlier runs (T15, never duplicating a seed), then any further engine variants.
+    Forum-style detail queries in the region's language (photo thread, field strip, markings ...)
+    come after the first seed; further terms only when budget is left over.
+    """
+    text = local_name(gun, region, origin)
+    cyr = None
+    if "sr-cyrl" in region.get("langs", []) and origin:  # Serbian: a Latin query AND a Cyrillic one
+        raw = origin.labels.get("sr") or ""
+        cyr = origin.labels.get("sr-cyrl") or (raw if has_cyrillic(raw) else None)
+        if cyr and has_cyrillic(text):
+            text = sr_latin(text)
+    lang = region["langs"][0] if region.get("langs") else None
+    terms = list(forum_terms or [])
+    # The engines ignore the language setting, so the query TEXT carries the language: every local-engine query is the local
+    # name plus one of the language's detail words (a bare name would often repeat the English query, e.g. Glock 17 in German).
+    # Site-restricted seed queries stay bare (the site already narrows them); forum queries get the words left over.
+    engines = region.get("engines", [])
+    words = [f" {terms[k % len(terms)]}" if terms else "" for k in range(len(engines))]
+    terms = terms[len(engines):]
+    local = [
+        Query(text + w, engines=e.get("engines"), language=e.get("language"), region=region_name, kind="local")
+        for e, w in zip(engines, words)
+    ]
+    hy = hyphenated(text)
+    if hy and local:  # the table has 'АК74': people also write 'АК-74', and the engines treat them as different queries
+        allwords = list(forum_terms or [])
+        word2 = f" {allwords[1] if len(allwords) > 1 else allwords[0]}" if allwords else ""  # a different detail word than the first query
+        local.insert(1, Query(hy + word2, engines=engines[0].get("engines"), language=engines[0].get("language"),
+                              region=region_name, kind="local"))
+    if cyr and cyr != text and local:
+        cyr_word = next((t for t in (forum_terms or []) if has_cyrillic(t)), "")
+        local.insert(1, Query(f"{cyr} {cyr_word}".strip(), engines="yandex images", language="sr", region=region_name, kind="local"))
+    region_seeds = [s for s in region.get("seeds", []) if s.get("verified")]
+    if old:  # era routing (G3): this region's historical sources first
+        region_seeds.sort(key=lambda s: 0 if s.get("historical") else 1)
+    seeds = [Query(text, site=s["domain"], language=lang, region=region_name, kind="seed") for s in region_seeds]
+    seed_domains = {s.site for s in seeds}
+    picked = [
+        Query(text, site=d, language=lang, region=region_name, kind="learned")
+        for d in (learned or [])
+        if d not in seed_domains
+    ]
+    forum = [
+        Query(f"{text} {t}", language=lang, region=region_name, kind="forum") for t in terms
+    ]
+    head = 2 if hy else 1  # the hyphenated Cyrillic form is asked right after the first local query
+    if home:  # the gun's home country: its best verified site first (swisswaffen for Swiss guns)
+        order = seeds[:1] + local[:head] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
+    else:
+        order = local[:head] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
+    vk_terms = region.get("vk_terms") or []
+    if vk_terms:  # G2: the VK queries ("<name> фото vk.com") come last in the candidates; plan() gives them their share of the region's slots
+        order += [Query(f"{text} {t}", site="vk.com", engines=engines[0].get("engines") if engines else None, language=lang, region=region_name, kind="vk") for t in vk_terms]
+    return order

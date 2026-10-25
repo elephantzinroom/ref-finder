@@ -1,0 +1,98 @@
+"""Early steps of a run, moved out of pipeline.py (no change of behaviour): the origin of the typed name, the seed vetting, the sites read on their own
+pages, saved pages and the Web Archive index, and the hard text / domain filters that run before anything is downloaded."""
+
+from __future__ import annotations
+
+from wrf import (
+    archive_index, blocklist, config, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, rivals, seedcheck, trace,
+)
+from wrf import origin as origin_lookup
+from wrf import saved_pages as saved_pages_mod
+from wrf.report import RunReport
+
+BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
+               blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate", blocklist.HIJACKED: "safety"}
+
+
+def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: RunReport):
+    """(where, gun, regions_data): the origin of the name (a typo repaired, an unknown name checked by one search); sets the report's name fields."""
+    where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
+    if where.corrected and not asked:  # a typo was repaired (kolibro -> kolibri): search for the repaired name, the folder keeps what was typed
+        report.corrected_name, gun = where.corrected, where.corrected
+    report.name_known = where.source in ("table", "alias", "attachment")
+    regions_data = origin_lookup.load_regions()
+    if where.source == "default" and real_scorer and gun != "gun" and not asked and getattr(provider, "name", "") != "fixtures":
+        progress("checking the name")  # a name the table does not know: one search says whether it is a gun at all, and where it is from
+        pre = precheck.run(gun, provider)
+        if pre.verdict == "not_gun":
+            raise precheck.NotAGun(typed, precheck.suggestions(gun))
+        if pre.verdict == "attachment":  # (D5) not in the tables and not a gun, but its pictures are sights / suppressors / lights: an unknown ATTACHMENT
+            entry = {"n": [gun], "type": pre.kind, "m": "", "c": [pre.country] if pre.country else [], "fits": [], "v": "from the pre-check: not in the attachments table"}
+            where = origin_lookup.Origin(gun, origin_lookup.bloc_for_country(pre.country, regions_data) if pre.country else "both", pre.country, None, {}, "precheck", attachment=entry)
+            report.origin_note = f"from a quick search of the name (it looks like a {pre.kind}" + (f", {pre.country})" if pre.country else ")")
+        elif pre.country:
+            where = origin_lookup.Origin(gun, origin_lookup.bloc_for_country(pre.country, regions_data), pre.country, None, {}, "precheck")
+            report.origin_note = f"from a quick search of the name ({pre.country})"
+    return where, gun, regions_data
+
+
+def vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, bl, report: RunReport, cache_dir, page_fetch):
+    """(queries, seed_pages, bl): the seeds read on their own pages, and the hijacked-domain check (once per release) over every seed / learned domain in use."""
+    seed_pages = regions.direct_seeds(gun, where, regions_data, regions.is_old(where)) if (real_scorer and getattr(provider, "name", "") != "fixtures" and not asked and gun != "gun") else {}
+    if real_scorer and getattr(provider, "name", "") != "fixtures":  # the hijacked-domain check, once per release: no seed or learned domain that now serves spam is ever queried
+        in_use = [q.site for q in queries if q.site and q.kind in ("seed", "learned")] + list(seed_pages)
+        report.hijacked = seedcheck.vet(in_use, regions_data, (cache_dir or paths.cache_dir()) / "seed_check.json", fetch=page_fetch) if in_use else {}
+        if report.hijacked:
+            bl = bl.with_hijacked(report.hijacked)
+            queries = [q for q in queries if not (q.site and q.site in report.hijacked)]
+            seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
+    return queries, seed_pages, bl
+
+
+def own_pages(per_query, gun, where, provider, bl, report: RunReport, seed_pages, regions_data, page_fetch, progress) -> None:
+    """Adds to `per_query`: the verified sites on their own search pages when every engine is blocked, and the museum / forum seed pages."""
+    if hasattr(provider, "usable") and not provider.usable():
+        # every search engine is blocked this run: still search the verified sites on their own search pages
+        report.engines_unavailable = True
+        direct_cands, report.direct_sites = direct.run(
+            gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
+        if direct_cands:
+            per_query.append(direct_cands)
+    if seed_pages:  # batch 4 picks (Europeana, Hermann Historica, Cody ...): the sites' own search pages, robots.txt and delays honoured
+        progress("reading museum and forum search pages")
+        seed_cands, report.direct_seeds = direct.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl, sites=seed_pages, limits=regions.direct_limits(regions_data))
+        if seed_cands:
+            per_query.append(seed_cands)
+
+
+def saved_and_archived(per_query, gun, where, provider, saved_pages, report: RunReport) -> list:
+    """Adds saved pages (--page, saved_pages/) and the Web Archive gallery index to `per_query`; returns the PDF addresses found there."""
+    saved = saved_pages_mod.load(gun, where, explicit=saved_pages) if getattr(provider, "name", "") != "fixtures" or saved_pages else []
+    if saved:
+        per_query.append(saved_pages_mod.candidates(saved))
+        report.saved_pages = len(saved)
+    saved_pdfs = [u for p in saved for u in p.pdfs]
+    archived, archived_pdfs = archive_index.gallery(gun, where) if getattr(provider, "name", "") != "fixtures" else ([], [])
+    if archived:  # files of gated sites, listed by the Web Archive index shipped with the app
+        per_query.append(archived)
+        report.archive_gallery = len(archived)
+        saved_pdfs += archived_pdfs
+    return saved_pdfs
+
+
+def hard_filters(per_query, gun, bl, report: RunReport):
+    """Stock photo sites, watermark markers, airsoft / replica / toy / game words and titles that name another gun: dropped before any download."""
+    tr = trace.current()
+    per_query = [fullsize.upgrade(museums.full_size(lst)) for lst in per_query]  # known bigger versions first
+    for n, lst in enumerate(per_query):
+        per_query[n], counts = blocklist.filter_candidates(lst, bl, on_drop=lambda c, why: tr.drop([c], BLOCK_STAGE.get(why, "airsoft"), why))
+        report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)
+        report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(
+            blocklist.AIRSOFT_TEXT, 0
+        )
+        report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
+        report.blocked_text += counts.get(blocklist.UNLAWFUL, 0) + counts.get(blocklist.HIJACKED, 0)  # counted with the other text blocks
+        report.not_gun += counts.get(blocklist.NOT_GUN, 0)
+        per_query[n], other = rivals.drop_other_gun(per_query[n], gun, on_drop=lambda c, o: tr.drop([c], "name_rival", f"title / address names another gun: {o}"))  # not ours
+        report.other_gun += other
+    return per_query

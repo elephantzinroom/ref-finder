@@ -91,6 +91,17 @@ def open_file(path: Path) -> bool:
         return False
 
 
+def open_folder(path: Path) -> bool:
+    """Show a folder in Windows Explorer (the Preferences button "Open folder"). Never raises."""
+    if not Path(path).is_dir() or sys.platform != "win32":
+        return False
+    try:
+        _popen(["explorer.exe", str(path)])
+        return True
+    except OSError:
+        return False
+
+
 def open_in_notepad(path: Path) -> bool:
     """Open a text file (failed_downloads.txt) in Notepad. Returns False (never raises) if it could not be opened."""
     if not Path(path).is_file():

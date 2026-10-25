@@ -113,6 +113,40 @@ def finish_run(images_dir: Path, board: dict, extras: dict | None, rejected: dic
     return {"removed": removed, "freed_bytes": freed, "kept": kept_used}
 
 
+def enforce_limit(cache_root: Path, limit_bytes: int) -> int:
+    """Trim the picture cache to `limit_bytes`: the least recently used files go first (the output folders hold copies of every picture used on a
+    board). Returns the bytes freed. The rejected-pictures index and the learned-sites files are never touched."""
+    files = []
+    total = 0
+    for sub in ("images", "video"):
+        for f in (cache_root / sub).rglob("*") if (cache_root / sub).is_dir() else []:
+            try:
+                if f.is_file() and f.name != INDEX_NAME:
+                    st = f.stat()
+                    files.append((st.st_mtime, st.st_size, f))
+                    total += st.st_size
+            except OSError:
+                pass
+    freed = 0
+    for _, size, f in sorted(files, key=lambda t: t[0]):
+        if total - freed <= limit_bytes:
+            break
+        try:
+            f.unlink()
+            freed += size
+        except OSError:
+            pass
+    return freed
+
+
+def clear(cache_root: Path) -> float:
+    """Empty the picture cache (pictures, rejected index, downloaded videos); returns the MB freed. Learned sites stay: they are what the app has learned."""
+    before = size_mb(cache_root / "images") + size_mb(cache_root / "video")
+    for sub in ("images", "video"):
+        shutil.rmtree(cache_root / sub, ignore_errors=True)
+    return before
+
+
 def size_mb(root: Path) -> float:
     """Size of a cache folder in MB (0 when it does not exist)."""
     total = 0

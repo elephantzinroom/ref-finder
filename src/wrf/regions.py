@@ -16,43 +16,22 @@ Order of the result (earlier entries survive a small budget):
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, replace
 
 from wrf import attachments, config
 from wrf.config import SiteList
-from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin
+from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin  # noqa: F401  (re-exported: tests monkeypatch / import them here)
+from wrf.regions_base import Query, allocate  # noqa: F401  (re-exported: callers and tests use regions.<name>)
+from wrf.regions_cands import hyphenated, local_name, region_candidates  # noqa: F401
+from wrf.regions_engines import ENGINE_ROTATION, GOOGLE, YANDEX, assign_engines, summary  # noqa: F401
+from wrf.regions_seeds import (  # noqa: F401
+    DEEP_QUERIES, MAX_GLOBAL_SEEDS, direct_limits, direct_seeds, global_picks, is_old, pick_global, seed_applies,
+)
 
 DETAIL_SHARE = 0.30  # of the budget, at least one query when there is room
 HIGH_SITE_SHARE = 0.25  # at most this share of the remaining budget goes to the user's top sites
 _PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
-@dataclass(frozen=True)
-class Query:
-    text: str
-    site: str | None = None
-    engines: str | None = None  # SearXNG engine list for this query (None = provider default)
-    language: str | None = None
-    region: str = ""  # "" for the global (non-regional) queries
-    kind: str = "plain"  # plain | site | detail | local | seed
-
-
-def allocate(total: int, shares: list[tuple[str, float]]) -> dict[str, int]:
-    """Split `total` slots by share with the largest-remainder method (sum is exactly total)."""
-    if total <= 0 or not shares:
-        return {name: 0 for name, _ in shares}
-    weight = sum(s for _, s in shares) or 1.0
-    exact = {name: total * s / weight for name, s in shares}
-    out = {name: int(v) for name, v in exact.items()}
-    leftover = total - sum(out.values())
-    # biggest fractional part first; ties keep routing order (earlier = more important)
-    order = sorted(exact, key=lambda n: (-(exact[n] - out[n]), [x for x, _ in shares].index(n)))
-    for name in order[:leftover]:
-        out[name] += 1
-    return out
-
-
-_CYR_NUMBER = re.compile(r"([А-Яа-яЁё]{2,})(\d)")
 
 
 # Names that are short or carry no gun word collide with other things (Stgw 57 = an IGBT transistor, PPK = a company, FAL = a word): for these
@@ -95,153 +74,6 @@ def view_queries(gun: str, origin: Origin | None, regions: dict, budget: int) ->
         if len(done) >= n_local:
             break
     return out
-
-
-def hyphenated(text: str) -> str | None:
-    """'АК74' -> 'АК-74' (a Cyrillic model name written without its hyphen); None when there is nothing to change."""
-    if not has_cyrillic(text):
-        return None
-    out = _CYR_NUMBER.sub(lambda m: m.group(1) + "-" + m.group(2), text)
-    return out if out != text else None
-
-
-def local_name(gun: str, region: dict, origin: Origin | None) -> str:
-    """The gun's name in the region's first language that the table has a name for (else `gun`)."""
-    if origin is None:
-        return gun
-    return next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
-
-
-def region_candidates(
-    name: str,
-    region_name: str,
-    region: dict,
-    gun: str,
-    origin: Origin | None,
-    learned: list[str] | None = None,
-    forum_terms: list[str] | None = None,
-    home: bool = False,
-    old: bool = False,
-) -> list[Query]:
-    """All queries a region could run, best first.
-
-    The first regional engine searched by the local name comes first (it is what finds the
-    region's own web, e.g. Yandex for ru), then the verified seed sites, then domains learned
-    from earlier runs (T15, never duplicating a seed), then any further engine variants.
-    Forum-style detail queries in the region's language (photo thread, field strip, markings ...)
-    come after the first seed; further terms only when budget is left over.
-    """
-    text = local_name(gun, region, origin)
-    cyr = None
-    if "sr-cyrl" in region.get("langs", []) and origin:  # Serbian: a Latin query AND a Cyrillic one
-        raw = origin.labels.get("sr") or ""
-        cyr = origin.labels.get("sr-cyrl") or (raw if has_cyrillic(raw) else None)
-        if cyr and has_cyrillic(text):
-            text = sr_latin(text)
-    lang = region["langs"][0] if region.get("langs") else None
-    terms = list(forum_terms or [])
-    # The engines ignore the language setting, so the query TEXT carries the language: every local-engine query is the local
-    # name plus one of the language's detail words (a bare name would often repeat the English query, e.g. Glock 17 in German).
-    # Site-restricted seed queries stay bare (the site already narrows them); forum queries get the words left over.
-    engines = region.get("engines", [])
-    words = [f" {terms[k % len(terms)]}" if terms else "" for k in range(len(engines))]
-    terms = terms[len(engines):]
-    local = [
-        Query(text + w, engines=e.get("engines"), language=e.get("language"), region=region_name, kind="local")
-        for e, w in zip(engines, words)
-    ]
-    hy = hyphenated(text)
-    if hy and local:  # the table has 'АК74': people also write 'АК-74', and the engines treat them as different queries
-        allwords = list(forum_terms or [])
-        word2 = f" {allwords[1] if len(allwords) > 1 else allwords[0]}" if allwords else ""  # a different detail word than the first query
-        local.insert(1, Query(hy + word2, engines=engines[0].get("engines"), language=engines[0].get("language"),
-                              region=region_name, kind="local"))
-    if cyr and cyr != text and local:
-        cyr_word = next((t for t in (forum_terms or []) if has_cyrillic(t)), "")
-        local.insert(1, Query(f"{cyr} {cyr_word}".strip(), engines="yandex images", language="sr", region=region_name, kind="local"))
-    region_seeds = [s for s in region.get("seeds", []) if s.get("verified")]
-    if old:  # era routing (G3): this region's historical sources first
-        region_seeds.sort(key=lambda s: 0 if s.get("historical") else 1)
-    seeds = [Query(text, site=s["domain"], language=lang, region=region_name, kind="seed") for s in region_seeds]
-    seed_domains = {s.site for s in seeds}
-    picked = [
-        Query(text, site=d, language=lang, region=region_name, kind="learned")
-        for d in (learned or [])
-        if d not in seed_domains
-    ]
-    forum = [
-        Query(f"{text} {t}", language=lang, region=region_name, kind="forum") for t in terms
-    ]
-    head = 2 if hy else 1  # the hyphenated Cyrillic form is asked right after the first local query
-    if home:  # the gun's home country: its best verified site first (swisswaffen for Swiss guns)
-        order = seeds[:1] + local[:head] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
-    else:
-        order = local[:head] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
-    vk_terms = region.get("vk_terms") or []
-    if vk_terms:  # G2: the VK queries ("<name> фото vk.com") come last in the candidates; plan() gives them their share of the region's slots
-        order += [Query(f"{text} {t}", site="vk.com", engines=engines[0].get("engines") if engines else None, language=lang, region=region_name, kind="vk") for t in vk_terms]
-    return order
-
-
-MAX_GLOBAL_SEEDS = 2  # museum seeds searched per run: the first one always, the others rotate with the gun
-
-
-def pick_global(gun: str, seeds: list[dict], count: int = MAX_GLOBAL_SEEDS) -> list[dict]:
-    """The first global seed plus the next ones in a rotation that depends on the gun name, so every
-    museum gets its turn across guns while one run spends at most `count` queries on them."""
-    if len(seeds) <= count:
-        return seeds
-    first, rest = seeds[0], seeds[1:]
-    start = sum(ord(c) for c in gun.lower()) % len(rest)
-    rotated = rest[start:] + rest[:start]
-    return [first] + rotated[: count - 1]
-
-
-def seed_applies(seed: dict, gun: str, origin: Origin | None, old: bool) -> bool:
-    """A global seed is searched for this gun: `only_old` seeds (antique-arms auctions, aggregators) only for guns before config.ERA_YEAR; `only_for`
-    seeds (a model forum) only when the typed name, its other names or its local names contain one of the words."""
-    if seed.get("only_old") and not old:
-        return False
-    terms = seed.get("only_for")
-    if not terms:
-        return True
-    text = " ".join(normalise(x) for x in [gun, *(origin.variants if origin else []), *((origin.labels or {}).values() if origin else [])])
-    return any(normalise(t) in text for t in terms)
-
-
-DEEP_QUERIES = 24  # seeds that only an engine can reach (no search page of their own) cost queries and gave no pictures at 12: only from this budget
-
-
-def direct_seeds(gun: str, origin: Origin | None, regions: dict, old: bool) -> dict[str, str]:
-    """{domain: the site's own search page} of the seeds searched on their OWN search page for this gun (robots.txt and delays honoured by the page
-    fetcher): the engines do not return these sites' pictures. Model forums for their model; the others only for guns before config.ERA_YEAR."""
-    picks = [g for g in regions.get("global_seeds", []) if g.get("verified") and g.get("direct") and seed_applies(g, gun, origin, old) and (old or g.get("only_for"))]
-    picks.sort(key=lambda g: bool(g.get("low")))  # low-priority seeds (Cody) are read last
-    return {g["domain"]: g["direct"] for g in picks}
-
-
-def direct_limits(regions: dict) -> dict[str, int]:
-    """{domain: item pages to read} for the seeds that ask for fewer than the usual number (low priority)."""
-    return {g["domain"]: int(g["direct_items"]) for g in regions.get("global_seeds", []) if g.get("direct_items")}
-
-
-def global_picks(gun: str, origin: Origin | None, seeds: list[dict], old: bool, count: int, *, historical: bool = False, skip: set[str] = frozenset(),
-                 deep: bool = True) -> list[dict]:
-    """The global seeds searched by an ENGINE query: the model forum of this gun first (Luger), then the old-gun auctions, then the rotation of the general
-    museums. Seeds with a search page of their own (`direct`) are read there instead; engine-only auctions and forums only in a deep search."""
-    ok = [g for g in seeds if g.get("verified") and g["domain"] not in skip and not g.get("direct") and (g.get("historical") or not historical)
-          and seed_applies(g, gun, origin, old) and (deep or not (g.get("only_old") or g.get("only_for")))]
-    specific = [g for g in ok if g.get("only_for")]
-    olds = [g for g in ok if g.get("only_old")]  # the antique-arms auctions / aggregators: two of them per old gun, a different pair for different guns
-    start = sum(ord(c) for c in gun.lower())
-    olds = [olds[(start + i) % len(olds)] for i in range(min(2, len(olds)))] if olds else []
-    general = [g for g in ok if not g.get("only_for") and not g.get("only_old")]
-    return specific + olds + pick_global(gun, general, max(1, count - len(specific) - len(olds)))
-
-
-def is_old(origin: Origin | None) -> bool:
-    """A gun designed before config.ERA_YEAR (Wikidata year known): the historical sources get a larger share (G3)."""
-    return bool(origin and getattr(origin, "year", None) and origin.year < config.ERA_YEAR)
 
 
 def _forum_terms(regions: dict, region: dict) -> list[str]:
@@ -385,36 +217,3 @@ def plan(
             break
         queries.append(Query(gun, site=s.domain, kind="site"))
     return assign_engines(queries[:budget], origin.bloc if origin else "both")
-
-
-YANDEX = "yandex images"
-GOOGLE = "google images,startpage images"
-# Engine rotation for the non-regional queries (None = all default engines, which also covers Bing, Brave ...).
-# Yandex and Google/Startpage are used for EVERY gun; the bloc decides who gets the larger share.
-ENGINE_ROTATION = {
-    "eastern": (YANDEX, YANDEX, GOOGLE, None),
-    "western": (GOOGLE, GOOGLE, YANDEX, None),
-    "both": (YANDEX, GOOGLE, None),
-    "ukrainian": (GOOGLE, YANDEX, GOOGLE, None),  # the Ukrainian web is mostly on Google; Yandex still has the Russian-language one
-}
-
-
-def assign_engines(queries: list[Query], bloc: str) -> list[Query]:
-    """Give the plain-name queries (detail, site, global seed) an engine group in rotation. The first plain query
-    and every regional query keep their own choice."""
-    rotation = ENGINE_ROTATION.get(bloc, ENGINE_ROTATION["both"])
-    out, n = [], 0
-    for q in queries:
-        if q.engines is None and not q.region and q.kind in ("site", "detail", "seed", "condition"):
-            q = replace(q, engines=rotation[n % len(rotation)])
-            n += 1
-        out.append(q)
-    return out
-
-
-def summary(queries: list[Query]) -> dict[str, int]:
-    """Queries per region ('' = global), for the run report."""
-    out: dict[str, int] = {}
-    for q in queries:
-        out[q.region or "global"] = out.get(q.region or "global", 0) + 1
-    return out

@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import attachments, notices, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
+from wrf import attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -120,13 +120,14 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     progress("writing PureRef board")
     pur_file = out_dir / f"{export.slugify(gun)}.pur"
     try:
-        pur.write_board(board, pur_file)
+        pur.write_board(board, pur_file, paths.layout_direction())
         report.pur_path = pur_file
     except Exception as exc:  # the folders are the fallback, never fail the run
         pur_file.unlink(missing_ok=True)
         report.pur_error = f"{type(exc).__name__}: {exc}"
     try:  # clean the picture cache: unused pictures go, remembered rejections stay in a small index (cache.py); never fails the run
         report.cache_cleanup = cache.finish_run(images_dir, board, extras, report.rejected)
+        cache.enforce_limit(images_dir.parent, paths.cache_limit_bytes())  # the size limit of Preferences, on top of the usual clean-up
         report.cache_mb = cache.size_mb(images_dir.parent if images_dir.name == "images" else images_dir)
         with open(out_dir / "run_summary.txt", "a", encoding="utf-8") as fh:
             fh.write(chr(10) + funnel.cache_line(report) + chr(10))

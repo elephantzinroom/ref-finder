@@ -242,7 +242,7 @@ def test_cli_fixtures_prints_report_and_writes_output(tmp_path, monkeypatch, cap
 
 
 def test_board_failure_keeps_folders(tmp_path, monkeypatch):
-    def boom(board, path):
+    def boom(board, path, *direction):
         raise OSError("disk full")
 
     monkeypatch.setattr(pipeline.pur, "write_board", boom)

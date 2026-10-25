@@ -17,7 +17,7 @@ from urllib.request import url2pathname
 
 import httpx
 
-from wrf import config, download_plan, runctl
+from wrf import config, download_plan, paths, runctl
 from wrf.models import Candidate, ImageRecord
 
 _CONTENT_TYPE_EXT = {
@@ -258,7 +258,7 @@ async def fetch_all_async(
 def fetch_all(candidates: list[Candidate], cache_dir: Path | None = None, **kwargs) -> list[FetchResult]:
     """Download (or cache-hit) every candidate. Results keep the input order."""
     return asyncio.run(
-        fetch_all_async(candidates, cache_dir or config.CACHE_DIR / "images", **kwargs)
+        fetch_all_async(candidates, cache_dir or paths.cache_dir() / "images", **kwargs)
     )
 
 

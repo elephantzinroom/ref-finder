@@ -16,13 +16,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from wrf import config, origin, seedcheck  # noqa: E402
+from wrf import config, origin, paths, seedcheck  # noqa: E402
 
 
 def main() -> int:
     regions = origin.load_regions()
     domains = seedcheck.all_seed_domains(regions)
-    path = config.CACHE_DIR / "seed_check.json"
+    path = paths.cache_dir() / "seed_check.json"
     bad = seedcheck.vet(domains, regions, path, force=True)
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"checked": {}}
     for d in domains:

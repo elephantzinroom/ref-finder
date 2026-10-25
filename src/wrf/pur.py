@@ -264,9 +264,15 @@ def _build(images: list[_Image], labels: list[_Label], size: tuple[float, float]
     return bytes(out)
 
 
-def write_board(board: dict[str, list[ImageRecord]], path: Path) -> int:
-    """Write the board to `path`. Returns the number of images embedded."""
-    images, labels, size = layout(board)
+def write_board(board: dict[str, list[ImageRecord]], path: Path, direction: str = "vertical") -> int:
+    """Write the board to `path`. Returns the number of images embedded. `direction`: "vertical" (sections top to bottom) or "horizontal" (sections as
+    columns, left to right: pur_columns.py)."""
+    if direction == "horizontal":
+        from wrf import pur_columns
+
+        images, labels, size = pur_columns.layout(board)
+    else:
+        images, labels, size = layout(board)
     if not images:
         raise ValueError("no images to put on the board")
     data = _build(images, labels, size)

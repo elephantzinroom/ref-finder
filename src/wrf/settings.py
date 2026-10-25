@@ -24,12 +24,24 @@ class Settings:
     deep: bool = False  # Deeper search (effort.py): about 3x the searching, slower sites allowed; off by default
     debug: bool = True  # also write debug.csv and debug_log.txt next to the board (trace.py); on during testing
     video_files: list[str] = field(default_factory=list)  # the user's own video files added in this window session (never saved)
+    output_dir: str = ""  # Preferences (F1): where boards go ("" = the default, Documents\WeaponReferenceFinder\output)
+    cache_dir: str = ""  # ... and the picture cache ("" = the default, in the app's data folder)
+    cache_limit_gb: float = 2.0  # the cache is trimmed to this size at the end of a run, on top of the usual clean-up
+    layout: str = "vertical"  # board layout direction (F3): vertical = sections top to bottom, horizontal = left to right
+    intro_seen: bool = False  # the one-time first-launch note (where boards go, how big they get) has been shown
 
     def clamp(self) -> "Settings":
         size = int(self.board_size)
         self.board_size = 0 if size <= 0 else max(MIN_BOARD_SIZE, min(MAX_BOARD_SIZE, size))
         self.deep = bool(self.deep)
         self.debug = bool(self.debug)
+        self.output_dir, self.cache_dir = str(self.output_dir or ""), str(self.cache_dir or "")
+        try:
+            self.cache_limit_gb = max(0.5, min(100.0, float(self.cache_limit_gb)))
+        except (TypeError, ValueError):
+            self.cache_limit_gb = 2.0
+        self.layout = self.layout if self.layout in ("vertical", "horizontal") else "vertical"
+        self.intro_seen = bool(self.intro_seen)
         self.allow = [f for f in filters.FILTERS if f in set(self.allow or ())]
         return self
 
@@ -41,7 +53,8 @@ def load(path: Path | None = None) -> Settings:
         allow = data.get("allow", [])
         allow = [str(a) for a in allow] if isinstance(allow, list) else []
         return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE)), allow=allow, deep=bool(data.get("deep", False)),
-                        debug=bool(data.get("debug", True))).clamp()
+                        debug=bool(data.get("debug", True)), output_dir=str(data.get("output_dir", "")), cache_dir=str(data.get("cache_dir", "")),
+                        cache_limit_gb=data.get("cache_limit_gb", 2.0), layout=str(data.get("layout", "vertical")), intro_seen=bool(data.get("intro_seen", False))).clamp()
     except (OSError, ValueError, TypeError, AttributeError):
         return Settings()
 

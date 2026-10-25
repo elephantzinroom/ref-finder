@@ -1,8 +1,11 @@
-"""The window's "Did you mean?" question (a mixin of MainWindow): 2-4 choices for a name that is really several guns."""
+"""The window's "Did you mean?" question and the two "no search" answers (a mixin of MainWindow): choices for a name that is really several guns, a name that is no gun, a search that is not supported."""
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout
+
+from wrf import precheck
 
 
 class PickMixin:
@@ -35,3 +38,25 @@ class PickMixin:
             return None
         self.box.setText(picked.run_as)
         return picked.run_as
+
+    def _on_blocked(self, name: str) -> None:  # a search that is never made: one calm sentence, no spelling hint, no suggestions
+        self.bar.setValue(0)
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setText(precheck.MESSAGE)
+        if self.on_finished:
+            self.on_finished(None, f"not supported: {name}")
+
+    def _on_not_a_gun(self, name: str, close: list) -> None:
+        """The pre-check found no gun: the message, and the close names as links that fill the box and start the search."""
+        from html import escape
+
+        self.bar.setValue(0)
+        links = ", ".join(f'<a href="{escape(n, quote=True)}">{escape(n)}</a>' for n in close)
+        self.status.setTextFormat(Qt.RichText)
+        self.status.setText(f"No gun called '{escape(name)}' found. Check the spelling." + (f" Did you mean: {links}?" if close else ""))
+        self.status.setOpenExternalLinks(False)
+        if not getattr(self, "_links_connected", False):
+            self.status.linkActivated.connect(self._pick_suggestion)
+            self._links_connected = True
+        if self.on_finished:
+            self.on_finished(None, f"not a gun: {name}")

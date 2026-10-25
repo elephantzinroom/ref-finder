@@ -44,6 +44,9 @@ from wrf import (
     pur,
     recover,
     pipeline_end,
+    pipeline_get,
+    pipeline_pre,
+    paths,
     regions,
     rivals,
     stages,
@@ -62,8 +65,7 @@ from wrf.pipeline_end import size_summary  # noqa: F401  (re-exported)
 from wrf.sorter import sort_records
 
 
-BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
-               blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate", blocklist.HIJACKED: "safety"}
+from wrf.pipeline_pre import BLOCK_STAGE  # noqa: F401  (re-exported)
 
 
 def _run(
@@ -103,7 +105,7 @@ def _run(
         gun = condition.gun_label(parsed)  # "AR-15", or "gun" when only a condition was typed
         if real_scorer:
             score_fn = partial(classify.score, extra=wear_clip.condition_scores)
-    out_dir = (output_root or config.OUTPUT_DIR) / export.slugify(typed)
+    out_dir = (output_root or paths.output_dir()) / export.slugify(typed)
     report = RunReport(gun=typed, out_dir=out_dir)
     report.conditions = asked
     report.real_scorer = real_scorer
@@ -121,28 +123,12 @@ def _run(
         report.timing_detail[name] = report.timing_detail.get(name, 0.0) + now - inside[0]
         inside[0] = now
 
-    where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
-    if where.corrected and not asked:  # a typo was repaired (kolibro -> kolibri): search for the repaired name, the folder keeps what was typed
-        report.corrected_name, gun = where.corrected, where.corrected
-    report.name_known = where.source in ("table", "alias", "attachment")
-    regions_data = origin_lookup.load_regions()
-    if where.source == "default" and real_scorer and gun != "gun" and not asked and getattr(provider, "name", "") != "fixtures":
-        progress("checking the name")  # a name the table does not know: one search says whether it is a gun at all, and where it is from
-        pre = precheck.run(gun, provider)
-        if pre.verdict == "not_gun":
-            raise precheck.NotAGun(typed, precheck.suggestions(gun))
-        if pre.verdict == "attachment":  # (D5) not in the tables and not a gun, but its pictures are sights / suppressors / lights: an unknown ATTACHMENT
-            entry = {"n": [gun], "type": pre.kind, "m": "", "c": [pre.country] if pre.country else [], "fits": [], "v": "from the pre-check: not in the attachments table"}
-            where = origin_lookup.Origin(gun, origin_lookup.bloc_for_country(pre.country, regions_data) if pre.country else "both", pre.country, None, {}, "precheck", attachment=entry)
-            report.origin_note = f"from a quick search of the name (it looks like a {pre.kind}" + (f", {pre.country})" if pre.country else ")")
-        elif pre.country:
-            where = origin_lookup.Origin(gun, origin_lookup.bloc_for_country(pre.country, regions_data), pre.country, None, {}, "precheck")
-            report.origin_note = f"from a quick search of the name ({pre.country})"
+    where, gun, regions_data = pipeline_pre.resolve_origin(gun, typed, asked, provider, real_scorer, progress, report)
     att_board = where.attachment  # the typed name is an attachment (D4): its own sections, only pictures that name it
     att_entries = [att_board] if att_board else (attachments.typical(gun, 3) if gun != "gun" and not asked else [])  # a gun board: its typical attachments
     store_path = learned_path
     if store_path is None and getattr(provider, "name", "") != "fixtures":
-        store_path = (cache_dir or config.CACHE_DIR) / "learned_sites.json"
+        store_path = (cache_dir or paths.cache_dir()) / "learned_sites.json"
     store = learned.load(store_path) if store_path else learned.Store()
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
     seeds = learned.all_seeds(regions_data)
@@ -165,14 +151,7 @@ def _run(
             gun, where, sites, eff.queries, regions_data,
             learned=learned.suggestions(store, sites, seeds),
         )
-    seed_pages = regions.direct_seeds(gun, where, regions_data, regions.is_old(where)) if (real_scorer and getattr(provider, "name", "") != "fixtures" and not asked and gun != "gun") else {}
-    if real_scorer and getattr(provider, "name", "") != "fixtures":  # the hijacked-domain check, once per release: no seed or learned domain that now serves spam is ever queried
-        in_use = [q.site for q in queries if q.site and q.kind in ("seed", "learned")] + list(seed_pages)
-        report.hijacked = seedcheck.vet(in_use, regions_data, (cache_dir or config.CACHE_DIR) / "seed_check.json", fetch=page_fetch) if in_use else {}
-        if report.hijacked:
-            bl = bl.with_hijacked(report.hijacked)
-            queries = [q for q in queries if not (q.site and q.site in report.hijacked)]
-            seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
+    queries, seed_pages, bl = pipeline_pre.vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, bl, report, cache_dir, page_fetch)
     report.learned_queries = sum(1 for q in queries if q.kind == "learned")
     report.queries = len(queries)
     report.bloc, report.origin_source = where.bloc, where.source
@@ -185,40 +164,20 @@ def _run(
         report.engine_health = provider.health()
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
             progress(note)
-    if hasattr(provider, "usable") and not provider.usable():
-        # every search engine is blocked this run: still search the verified sites on their own search pages
-        report.engines_unavailable = True
-        direct_cands, report.direct_sites = direct.run(
-            gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
-        if direct_cands:
-            per_query.append(direct_cands)
-    if seed_pages:  # batch 4 picks (Europeana, Hermann Historica, Cody ...): the sites' own search pages, robots.txt and delays honoured
-        progress("reading museum and forum search pages")
-        seed_cands, report.direct_seeds = direct.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl, sites=seed_pages, limits=regions.direct_limits(regions_data))
-        if seed_cands:
-            per_query.append(seed_cands)
+    pipeline_pre.own_pages(per_query, gun, where, provider, bl, report, seed_pages, regions_data, page_fetch, progress)
     if "video" in off or video_files:
         lap("search")  # the search so far; the video step is timed on its own  # V1: its own step and its own time in the summary
         if "video" in off:
             progress(notices.VIDEO_ON)
         step = video_step.run(gun, use_archives="video" in off and getattr(provider, "name", "") != "fixtures", files=video_files,
-                              work_dir=config.CACHE_DIR / "video", progress=progress, fetcher=page_fetch)
+                              work_dir=paths.cache_dir() / "video", progress=progress, fetcher=page_fetch)
         report.video_note = step.note()
         extra_candidates = list(extra_candidates or []) + step.candidates
         lap("video")
     if extra_candidates:  # joins as one more "query" so the cap stays evenly split
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
-    saved = saved_pages_mod.load(gun, where, explicit=saved_pages) if getattr(provider, "name", "") != "fixtures" or saved_pages else []
-    if saved:
-        per_query.append(saved_pages_mod.candidates(saved))
-        report.saved_pages = len(saved)
-    saved_pdfs = [u for p in saved for u in p.pdfs]
-    archived, archived_pdfs = archive_index.gallery(gun, where) if getattr(provider, "name", "") != "fixtures" else ([], [])
-    if archived:  # files of gated sites, listed by the Web Archive index shipped with the app
-        per_query.append(archived)
-        report.archive_gallery = len(archived)
-        saved_pdfs += archived_pdfs
+    saved_pdfs = pipeline_pre.saved_and_archived(per_query, gun, where, provider, saved_pages, report)
     report.found = sum(len(lst) for lst in per_query)
     tr = trace.current()
     for lst in per_query:
@@ -227,18 +186,7 @@ def _run(
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
-    per_query = [fullsize.upgrade(museums.full_size(lst)) for lst in per_query]  # known bigger versions first
-    for n, lst in enumerate(per_query):
-        per_query[n], counts = blocklist.filter_candidates(lst, bl, on_drop=lambda c, why: tr.drop([c], BLOCK_STAGE.get(why, "airsoft"), why))
-        report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)
-        report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(
-            blocklist.AIRSOFT_TEXT, 0
-        )
-        report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
-        report.blocked_text += counts.get(blocklist.UNLAWFUL, 0) + counts.get(blocklist.HIJACKED, 0)  # counted with the other text blocks
-        report.not_gun += counts.get(blocklist.NOT_GUN, 0)
-        per_query[n], other = rivals.drop_other_gun(per_query[n], gun, on_drop=lambda c, o: tr.drop([c], "name_rival", f"title / address names another gun: {o}"))  # not ours
-        report.other_gun += other
+    per_query = pipeline_pre.hard_filters(per_query, gun, bl, report)
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
@@ -253,59 +201,9 @@ def _run(
     candidates, report.host_capped = cap_per_host(candidates, host_cap_for(board_size), only=lambda c: low_value(c, sites))
     report.candidates = len(candidates)
 
-    images_dir = cache_dir or config.CACHE_DIR / "images"
-    candidates, report.skipped_known = cache.skip_known(candidates, images_dir, off)  # rejected in an earlier run, for a reason that still applies
-    wanted = {c.image_url for c in candidates}
-    tr.drop([c for lst in filtered for c in lst if c.image_url not in wanted], "cut", "over the run's picture limit / per-site cap, or rejected in an earlier run")
-    progress(f"downloading {len(candidates)} images")
-    results = download.fetch_all(candidates, images_dir, **(download_kwargs or {}))
-    records = download.to_records(results)
-    report.downloaded = len(records)
-    report.download_failed = len(results) - len(records)
-    report.failed = failures.from_results(results)  # listed in failed_downloads.txt unless a copy is found below
-    tr.drop_each([(r.candidate, r.error or "failed") for r in results if not r.ok], "download")
-    if expand_pages is None:  # offline fixtures have made-up page URLs: never fetch them
-        expand_pages = getattr(provider, "name", "") != "fixtures"
-    polite = {k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")}
-    yandex = None
-    stop = runctl.current().stop_requested
-    if expand_pages and not stop():  # dead image links: one try at the Web Archive copy
-        yandex = recover.YandexCopies()  # one budget of Yandex lookups for the whole run
-        repaired = recover.recover(results, images_dir, yandex, **polite)
-        report.wayback = sum(1 for r in repaired if r.candidate.via == "archive")
-        report.yandex_copies = sum(1 for r in repaired if r.candidate.via == "yandex")
-        records += repaired
-        report.failed = failures.drop_recovered(report.failed, repaired)
-
-    lap("download")
-    progress("checking quality")
-    kept, dropped = checks.basic(records, floor, keep_blurry="blurry" in off)
-    report.dropped = dict(Counter(d.reason for d in dropped))
-    stages.remember(report, [(d.record, d.reason) for d in dropped if d.reason in ("small", "blurry", "broken")])
-    tr.drop_each([(d.record, d.reason) for d in dropped if d.reason == "blurry"], "blur")
-    tr.drop_each([(d.record, d.reason) for d in dropped if d.reason != "blurry"], "size")
-    lap("checks")
-
-    # Thumbnails (reported small, or small once downloaded): follow the source page for
-    # the full-size original, then judge the originals like any other image.
-    # (video frames have no "original": their source page is a watch page, not a photo page)
-    thumbnails += [
-        d.record.candidate for d in dropped
-        if d.reason == "small" and d.record.candidate.timestamp is None
-    ]
-    if upgrade_originals is None:  # offline fixtures have made-up page URLs: never fetch them
-        upgrade_originals = getattr(provider, "name", "") != "fixtures"
-    if thumbnails and upgrade_originals and not stop():
-        progress(f"looking for full-size originals ({min(len(thumbnails), eff.upgrades)} pages)")
-        originals_ = originals.upgrade(thumbnails, images_dir, limit=eff.upgrades, **polite)
-        report.upgrade_tried = len(originals_)
-        allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_], bl)[0]}
-        originals_ = [r for r in originals_ if r.candidate.image_url in allowed]  # no stock CDNs
-        better, _ = checks.basic(originals_, floor, keep_blurry="blurry" in off)
-        report.upgraded = len(better)
-        kept += better
-
-    lap("originals")
+    images_dir, candidates, kept, yandex, expand_pages = pipeline_get.download_and_check(
+        candidates, filtered, thumbnails, provider, off, floor, bl, eff, report, progress, lap, cache_dir=cache_dir, download_kwargs=download_kwargs,
+        expand_pages=expand_pages, upgrade_originals=upgrade_originals)
     progress("removing duplicates")
     # a mainstream copy (Pinterest ...) always loses against the same picture from another site
     unique, dup_map = dedupe.collapse(
@@ -346,6 +244,7 @@ def _run(
         vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
         bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
     board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board))
+    stop = runctl.current().stop_requested
     if expand_pages and not stop():
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,

@@ -57,3 +57,16 @@ def _qt_cleanup():
         widget.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     app.processEvents()
+
+
+import pytest as _pytest  # noqa: E402
+
+
+@_pytest.fixture(autouse=True)
+def _default_folders():
+    """Folders and layout are the defaults in every test (Preferences / --output state never leaks from one test to the next)."""
+    from wrf import paths
+
+    paths.reset()
+    yield
+    paths.reset()

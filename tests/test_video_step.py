@@ -263,3 +263,10 @@ def test_cli_video_flags(tmp_path, monkeypatch, capsys, clip):
     out = capsys.readouterr().out
     assert notices.VIDEO_WARNING in out and "Video frames:" in out and "1 of your video files" in out
     assert "--video-source" not in cli.build_parser().format_help()  # developer option: not in --help
+
+
+def test_the_selftest_reports_where_the_video_frames_landed(tmp_path):
+    from wrf import ui_selftest
+
+    (tmp_path / "sources.csv").write_text("file,section,video_url\na,side,\nb,angles,https://x/v\nc,extra:angles,https://x/v\nd,angles,file:///v.mp4\n", encoding="utf-8")
+    assert ui_selftest.video_rows(tmp_path) == {"angles": 2, "extra:angles": 1} and ui_selftest.video_rows(tmp_path / "nope") == {}

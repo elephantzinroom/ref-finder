@@ -21,6 +21,12 @@ UninstallDisplayIcon={app}\WeaponReferenceFinder.exe
 ; a running copy is closed (the wizard asks; a silent install closes it by itself) instead of the install failing with "unable to close all applications"
 CloseApplications=force
 RestartApplications=no
+[InstallDelete]
+; what 0.13.0 no longer ships, removed when upgrading an older install (the installer only adds and replaces files)
+Type: filesandordirs; Name: "{app}\ffmpeg"
+Type: files; Name: "{app}\licenses\ffmpeg-*.txt"
+Type: files; Name: "{app}\_internal\PySide6\opengl32sw.dll"
+Type: filesandordirs; Name: "{app}\_internal\PySide6\translations"
 [Files]
 Source: "..\dist\WeaponReferenceFinder\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 [Icons]

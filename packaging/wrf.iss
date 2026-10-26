@@ -1,7 +1,7 @@
 ; Inno Setup script: per-user install (no admin rights), unsigned first release. Built by tools/build_installer.py.
 #define AppName "Weapon Reference Finder"
 #ifndef AppVersion
-  #define AppVersion "0.17.0"  ; (tools/build_installer.py passes the number from pyproject.toml)
+  #define AppVersion "0.17.1"  ; (tools/build_installer.py passes the number from pyproject.toml)
 #endif
 [Setup]
 AppId={{6F3C2F0E-5C0B-4C1D-9A55-WRF000000001}

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from wrf import attachments, config, regions_home, search_name
+from wrf import attachments, config, regions_direct, regions_home, search_name
 from wrf.config import SiteList
 from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin  # noqa: F401  (re-exported: tests monkeypatch / import them here)
 from wrf.regions_base import Query, allocate  # noqa: F401  (re-exported: callers and tests use regions.<name>)
@@ -115,6 +115,7 @@ def plan(
     budget: int = config.MAX_QUERIES,
     regions: dict | None = None,
     learned: dict[str, list[str]] | None = None,
+    muted: frozenset[str] = frozenset(),
 ) -> list[Query]:
     """Build the query list for one run; never longer than `budget` (at least 1)."""
     regions = regions if regions is not None else load_regions()
@@ -128,7 +129,11 @@ def plan(
     left = budget - 1
     detail_terms = attachments.query_terms(att) if att else config.DETAIL_TERMS
 
-    ordered = sorted(sites.sites, key=lambda s: _PRIORITY_ORDER[s.priority])
+    seeds_all = regions.get("global_seeds", [])
+    # R18b: no engine "site:" query for a site that has a search page of its own (it is read there) or whose site query only brought other sites' results (`muted`)
+    no_engine = set(muted) | regions_direct.covered([s.domain for s in sites.sites] + regions_direct.seed_domains(regions, origin), regions)
+    no_engine |= {g["domain"] for g in seeds_all if any(x in no_engine for x in [g["domain"], *g.get("also", [])])}
+    ordered = sorted((s for s in sites.sites if s.domain not in no_engine), key=lambda s: _PRIORITY_ORDER[s.priority])
     high = [s for s in ordered if s.priority == "high"]
     rest = [s for s in ordered if s.priority != "high"]
 
@@ -148,7 +153,7 @@ def plan(
         left -= len(views)
     old = is_old(origin)
     if old and left >= 4:  # era routing (G3): museums and archives with historical material come before the detail queries and are more of them
-        hist = global_picks(gun, origin, regions.get("global_seeds", []), old, config.HISTORICAL_GLOBAL, historical=True, deep=budget >= DEEP_QUERIES)
+        hist = global_picks(gun, origin, seeds_all, old, config.HISTORICAL_GLOBAL, historical=True, skip=no_engine, deep=budget >= DEEP_QUERIES)
         n_hist = min(len(hist), max(3, left // 2))  # at least 3, so the share is larger than the 2 museum seeds a normal run has even at 12 queries
         queries += [Query(gun, site=g["domain"], kind="seed") for g in hist[:n_hist]]
         left -= n_hist
@@ -159,8 +164,8 @@ def plan(
     n_detail = min(len(detail_terms), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
     queries += [Query(f"{gun} {t}", kind="detail") for t in detail_terms[:n_detail]]
     left -= n_detail
-    already = {q.site for q in queries if q.kind == "seed"}
-    verified_global = global_picks(gun, origin, regions.get("global_seeds", []), old, MAX_GLOBAL_SEEDS, skip=already, deep=budget >= DEEP_QUERIES)
+    already = {q.site for q in queries if q.kind == "seed"} | no_engine
+    verified_global = global_picks(gun, origin, seeds_all, old, MAX_GLOBAL_SEEDS, skip=already, deep=budget >= DEEP_QUERIES)
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
     queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
     left -= n_global
@@ -177,7 +182,7 @@ def plan(
     shares = with_home(shares, home, regions)
     cands = {
         r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r),
-                             _forum_terms(regions, regions["regions"][r]), home=(r == home), old=old)
+                             _forum_terms(regions, regions["regions"][r]), home=(r == home), old=old, skip=no_engine)
         for r, _ in shares
     }
     slots = allocate(left, shares)

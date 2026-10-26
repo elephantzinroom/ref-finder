@@ -12,6 +12,7 @@ accessories rule, the gun-type rule and the right-gun score (a scope on its own 
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -76,6 +77,9 @@ def find_with_variant(query: str) -> tuple[dict | None, str]:
         for i, _ in (t.by_name.get(" ".join(rest), []) if rest else []):
             if set(head) <= _maker_words(t.entries[i]):
                 return t.entries[i], ""
+    code = _model_codes().get(" ".join(tokens)) or _model_codes().get(" ".join(w for w in tokens if w not in TYPE_WORDS))
+    if code is not None:
+        return code, ""  # "UH-1" = Vortex AMG UH-1, "EXPS3" = EOTech EXPS3 (R18b)
     joined = "".join(tokens)
     for entry, name_keys in _joined_names():
         if any(joined.startswith(k) and len(joined) > len(k) for k in name_keys):  # cheap test first: the typed name must continue one of the names
@@ -83,6 +87,35 @@ def find_with_variant(query: str) -> tuple[dict | None, str]:
             if suffix and origin_rules.digits_explained(tokens, entry):
                 return entry, suffix
     return None, ""
+
+
+_CODE_NOT_A_MODEL = {"gen", "mk", "mod", "type", "model", "version", "ver", "no", "mark"}
+
+
+@lru_cache(maxsize=1)
+def _model_codes() -> dict[str, dict]:
+    """{normalised model code: attachment} for the last word of a name that is a model code (UH-1 of "Vortex UH-1", EXPS3 of "EOTech EXPS3"), so the code alone
+    finds the attachment (R18b). Only a code that belongs to ONE attachment, that no gun in the gun table has as a name ("M4", "G33") and that is not a
+    generation / mark word ("Gen 2") counts: the app has no helicopters, but it must never take a gun for an attachment."""
+    from wrf import origin
+
+    guns = origin.bundled_table()
+    found: dict[str, set[int]] = {}
+    for i, e in enumerate(table().entries):
+        for name in e.get("n", [])[:14]:
+            words = name.split()
+            w = words[-1] if len(words) > 1 else ""
+            if len(w) >= 4 and any(c.isdigit() for c in w) and any(c.isalpha() for c in w) and not re.search(r"\d+x\d*$", w, re.I):
+                found.setdefault(normalise(w), set()).add(i)
+    out = {}
+    for code, ids in found.items():
+        toks = code.split()
+        if code in table().by_name or len(ids) != 1 or toks[0] in _CODE_NOT_A_MODEL:
+            continue
+        if guns.by_name.get(code) or guns.by_suffix.get(code) or guns.hits(toks):
+            continue
+        out[code] = table().entries[next(iter(ids))]
+    return out
 
 
 @lru_cache(maxsize=1)

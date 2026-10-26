@@ -34,7 +34,7 @@ def short_maker(manufacturer: str | None) -> str:
     """'Heckler & Koch GmbH' -> 'HK'; 'Glock Ges.m.b.H.' -> 'Glock'; '' when there is nothing usable."""
     if not manufacturer:
         return ""
-    text = " ".join(_LEGAL.sub(" ", manufacturer).replace("(", " ").replace(")", " ").split())
+    text = " ".join(_LEGAL.sub(" ", re.sub(r"\([^)]*\)", " ", manufacturer)).split())  # (a bracket is a brand or a licence note: "(Erika)" is another Pfannl pistol)
     text = shorten(text)
     return text if 0 < len(text.split()) <= 2 and text.isascii() else ""
 
@@ -59,6 +59,8 @@ def for_origin(typed: str, origin: Origin | None) -> str:
     tokens = normalise(typed).split()
     if not tokens:
         return typed
+    if origin.attachment and origin.attachment.get("search"):
+        return origin.attachment["search"]  # the table says which name finds it ("search" in attachments.json: "Vortex AMG UH-1")
     if origin.attachment:  # an attachment: its full name from attachments.json ("UH-1" -> "Vortex UH-1"), the maker being the attachment's own
         maker_words = set(normalise(origin.attachment.get("m") or "").split())
         names = [n for n in origin.attachment.get("n", []) if n.isascii() and len(n) <= 40]

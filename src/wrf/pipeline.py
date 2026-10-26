@@ -52,6 +52,7 @@ from wrf import (
     regions,
     rivals,
     search_name,
+    site_misses,
     stages,
     wear_clip,
 )
@@ -127,6 +128,7 @@ def _run(
         inside[0] = now
 
     where, gun, regions_data = pipeline_pre.resolve_origin(gun, typed, asked, provider, real_scorer, progress, report)
+    searched = search_name.for_origin(gun, where)  # R18b: the sites' own search pages get the full name too, not the typed text (the local indexes and saved pages keep the typed one)
     att_board = where.attachment  # the typed name is an attachment (D4): its own sections, only pictures that name it
     att_entries = [att_board] if att_board else (attachments.typical(gun, 3) if gun != "gun" and not asked else [])  # a gun board: its typical attachments
     store_path = learned_path
@@ -142,6 +144,8 @@ def _run(
     report.filters_off = filters.off_names(off)
     if "stock" in off:
         bl = bl.without_stock()
+    misses_path = None if getattr(provider, "name", "") == "fixtures" else (cache_dir or paths.cache_dir()) / "site_misses.json"
+    misses = site_misses.load(misses_path)  # site queries that only brought other sites' results in earlier runs (left out of this plan)
     eff = effort.for_count(board_size, deep)
     report.deep = deep
     report.board_size = board_size or None
@@ -152,9 +156,9 @@ def _run(
     else:
         queries = regions.plan(
             gun, where, sites, eff.queries, regions_data,
-            learned=learned.suggestions(store, sites, seeds),
+            learned=learned.suggestions(store, sites, seeds), muted=site_misses.muted(misses),
         )
-    queries, seed_pages, bl = pipeline_pre.vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, bl, report, cache_dir, page_fetch)
+    queries, seed_pages, bl = pipeline_pre.vet_seeds(searched, where, asked, provider, real_scorer, queries, regions_data, bl, report, cache_dir, page_fetch, sites)
     report.learned_queries = sum(1 for q in queries if q.kind == "learned")
     report.queries = len(queries)
     report.bloc, report.origin_source = where.bloc, where.source
@@ -163,19 +167,26 @@ def _run(
     report.queries_by_region = regions.summary(queries)
     progress(f"searching ({len(queries)} queries)")
     tr = trace.current()
-    tr.log("planned queries:\n" + "\n".join(plan_view.listing(typed, where, gun, search_name.for_origin(gun, where), queries)))
+    for line in site_misses.note(misses, seed_pages):
+        tr.log(line)
+    tr.log("planned queries:\n" + "\n".join(plan_view.listing(typed, where, gun, searched, queries)))
+
+    other_by_site: dict[str, int] = {}
 
     def other_site(cand, q) -> None:  # a site: query whose result page is on another site (the engines take the domain as a keyword)
         report.site_other += 1
+        other_by_site[q.site] = other_by_site.get(q.site, 0) + 1
         tr.found([cand])
         tr.drop([cand], "site_query", f"result of the query on {q.site} whose page is on another site")
 
     per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, on_other_site=other_site)
+    if not runctl.current().stop_requested():  # (a stopped run saw only part of the queries: no news)
+        site_misses.after_run(misses_path, misses, queries, per_query, other_by_site)
     if hasattr(provider, "health"):
         report.engine_health = provider.health()
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
             progress(note)
-    pipeline_pre.own_pages(per_query, gun, where, provider, bl, report, seed_pages, regions_data, page_fetch, progress)
+    pipeline_pre.own_pages(per_query, searched, where, provider, bl, report, seed_pages, regions_data, page_fetch, progress)
     if "video" in off or video_files:
         lap("search")  # the search so far; the video step is timed on its own  # V1: its own step and its own time in the summary
         if "video" in off:

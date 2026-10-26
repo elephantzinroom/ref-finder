@@ -13,7 +13,7 @@ def resolve(gun: str, sites: SiteList | None = None, board_size: int | None = No
     name = where.corrected or gun
     regions_data = origin_lookup.load_regions()
     queries = regions.plan(name, where, sites if sites is not None else load_sites(), effort.for_count(board_size, deep).queries, regions_data)
-    return where, name, search_name.for_origin(name, where) if not where.attachment else "", queries
+    return where, name, search_name.for_origin(name, where), queries
 
 
 def listing(typed: str, where, name: str, search: str, queries) -> list[str]:

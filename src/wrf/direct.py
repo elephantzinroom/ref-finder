@@ -25,11 +25,15 @@ def templates() -> dict[str, str]:
 
 
 def search_names(gun: str, origin: Origin | None) -> list[str]:
+    """The names a site's own search page is asked, best first: the SEARCH NAME of the run ("HK G3", pass it as `gun`), the gun's other full names
+    (variants: "Heckler & Koch G3") and its local names, then the spaced form (auction houses write "MP 40" and "P 08" where the typed name is MP40 / P08).
+    The bare typed text ("g3") is not asked unless nothing better is known (R18b)."""
     names = [gun]
     if origin:
+        names += list(origin.variants[:2])
         names += [v for k, v in origin.labels.items() if k in ("en", "de", "ru", "cs", "pl") and v]
     names = list(dict.fromkeys(names))
-    spaced = [re.sub(r"([A-Za-z])(\d)", r" ", n) for n in names]  # auction houses write "MP 40" and "P 08" where the typed name is MP40 / P08
+    spaced = [re.sub(r"([A-Za-z])(\d)", r"\1 \2", n) for n in names]
     return list(dict.fromkeys(names + [n for n in spaced if n not in names]))[:4]
 
 

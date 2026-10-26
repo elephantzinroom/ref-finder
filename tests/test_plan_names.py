@@ -32,7 +32,7 @@ def test_the_names_the_planner_finds():
     assert plan("spas-12")[2] == "Franchi SPAS-12" and plan("k2")[2] == "Daewoo K2"
     assert plan("mosin")[2] == "Mosin Nagant"
     assert plan("glock 17")[2] == "glock 17" and plan("fn fal")[2] == "fn fal"  # the maker is in the typed text already
-    assert plan("uh-1")[2] == "uh-1"  # not in any table: the typed text
+    assert plan("uh-1")[2] == "Vortex AMG UH-1"  # R18b: the code of an attachment finds it
     assert search_name.for_origin("acog", origin.lookup("acog")) == "Trijicon ACOG"  # an attachment: its full name
     assert search_name.for_origin("Glock 17L", origin.lookup("Glock 17L")) == "Glock 17L"  # a name that only ends alike is another model
 

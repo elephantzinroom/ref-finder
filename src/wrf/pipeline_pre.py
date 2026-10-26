@@ -4,7 +4,7 @@ pages, saved pages and the Web Archive index, and the hard text / domain filters
 from __future__ import annotations
 
 from wrf import (
-    archive_index, blocklist, config, hijack_archive, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, rivals, seedcheck, trace,
+    archive_index, blocklist, config, hijack_archive, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, seedcheck, trace,
 )
 from wrf import origin as origin_lookup
 from wrf import saved_pages as saved_pages_mod
@@ -36,9 +36,11 @@ def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: R
     return where, gun, regions_data
 
 
-def vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, bl, report: RunReport, cache_dir, page_fetch):
+def vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, bl, report: RunReport, cache_dir, page_fetch, sites=None):
     """(queries, seed_pages, bl): the seeds read on their own pages, and the hijacked-domain check (once per release) over every seed / learned domain in use."""
     seed_pages = regions.direct_seeds(gun, where, regions_data, regions.is_old(where)) if (real_scorer and getattr(provider, "name", "") != "fixtures" and not asked and gun != "gun") else {}
+    if seed_pages or (real_scorer and getattr(provider, "name", "") != "fixtures" and not asked and gun != "gun"):  # R18b: sites with a search page of their own are read there, not by an engine "site:" query
+        seed_pages = {**regions_direct.replacements([s.domain for s in (sites.sites if sites else [])], regions_data, where), **seed_pages}
     if real_scorer and getattr(provider, "name", "") != "fixtures":  # the hijacked-domain check, once per release: no seed or learned domain that now serves spam is ever queried
         in_use = [q.site for q in queries if q.site and q.kind in ("seed", "learned")] + list(seed_pages)
         report.hijacked = seedcheck.vet(in_use, regions_data, (cache_dir or paths.cache_dir()) / "seed_check.json", fetch=page_fetch) if in_use else {}

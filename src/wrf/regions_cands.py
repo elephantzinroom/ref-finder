@@ -38,6 +38,7 @@ def region_candidates(
     forum_terms: list[str] | None = None,
     home: bool = False,
     old: bool = False,
+    skip: frozenset[str] | set[str] = frozenset(),
 ) -> list[Query]:
     """All queries a region could run, best first.
 
@@ -75,7 +76,7 @@ def region_candidates(
     if cyr and cyr != text and local:
         cyr_word = next((t for t in (forum_terms or []) if has_cyrillic(t)), "")
         local.insert(1, Query(f"{cyr} {cyr_word}".strip(), engines="yandex images", language="sr", region=region_name, kind="local"))
-    region_seeds = [s for s in region.get("seeds", []) if s.get("verified")]
+    region_seeds = [s for s in region.get("seeds", []) if s.get("verified") and s["domain"] not in skip]  # (skip: read on their own search page, or muted: regions_direct / site_misses)
     if old:  # era routing (G3): this region's historical sources first
         region_seeds.sort(key=lambda s: 0 if s.get("historical") else 1)
     seeds = [Query(text, site=s["domain"], language=lang, region=region_name, kind="seed") for s in region_seeds]
@@ -83,7 +84,7 @@ def region_candidates(
     picked = [
         Query(text, site=d, language=lang, region=region_name, kind="learned")
         for d in (learned or [])
-        if d not in seed_domains
+        if d not in seed_domains and d not in skip
     ]
     forum = [
         Query(f"{text} {t}", language=lang, region=region_name, kind="forum") for t in terms

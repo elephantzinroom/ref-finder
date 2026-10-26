@@ -33,6 +33,7 @@ def build(report) -> list[Step]:
         steps.append(Step(label, left, count))
 
     dropped = getattr(report, "dropped", {}) or {}
+    drop("site query result from another site", _n(report, "site_other"))
     drop("stock photo sites / watermark URLs", _n(report, "blocked_stock"))
     drop("airsoft / replica words (title, URL, domain)", _n(report, "blocked_text"))
     drop("video game / 3D render sites and words", _n(report, "blocked_games"))

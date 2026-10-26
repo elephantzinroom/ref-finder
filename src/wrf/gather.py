@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import time
+from urllib.parse import urlparse
 from collections.abc import Callable
 
 from wrf import blocklist, config, runctl
@@ -29,6 +30,16 @@ def _accepts(provider: Provider, name: str) -> bool:
     return name in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
 
 
+def on_site(page_url: str | None, site: str) -> bool:
+    """The PAGE of a result is on `site` (the site itself or a subdomain of it: cdn.example.com for example.com). The image's own host does not
+    count: a forum thread that embeds a picture from the auction's CDN is not the auction (R18a). A result without a page address is not judged."""
+    if not page_url:
+        return True
+    host = (urlparse(page_url).hostname or "").lower().removeprefix("www.")
+    want = site.lower().removeprefix("www.")
+    return host == want or host.endswith("." + want)
+
+
 def gather(
     provider: Provider,
     queries: list[Query],
@@ -36,11 +47,14 @@ def gather(
     *,
     per_query_limit: int | None = None,
     pages: int | None = None,
+    on_other_site: Callable[[Candidate, Query], None] | None = None,
 ) -> list[list[Candidate]]:
     """Run every planned query; one result list per query, in query order.
 
     An image URL appears only in the first query that returned it, so lists never overlap.
     Providers may set `query_delay` (seconds) to pause between queries.
+    The engines ignore "site:" and take the domain as a keyword, so a result of a site query whose page is on another site is dropped
+    (and handed to `on_other_site`).
     """
     delay = getattr(provider, "query_delay", 0.0)
     hints = _accepts_hints(provider)
@@ -58,6 +72,10 @@ def gather(
             kwargs["pages"] = pages
         fresh: list[Candidate] = []
         for cand in provider.search(q.text, site=q.site, **kwargs):
+            if q.site and not on_site(cand.page_url, q.site):
+                if on_other_site is not None:
+                    on_other_site(cand, q)
+                continue
             if cand.image_url not in seen:
                 seen.add(cand.image_url)
                 cand.region = q.region  # remembered for learning (T15)

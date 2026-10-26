@@ -48,8 +48,10 @@ from wrf import (
     pipeline_get,
     pipeline_pre,
     paths,
+    plan_view,
     regions,
     rivals,
+    search_name,
     stages,
     wear_clip,
 )
@@ -160,7 +162,15 @@ def _run(
         report.origin_note = f"from maker {where.manufacturer} ({where.country})"
     report.queries_by_region = regions.summary(queries)
     progress(f"searching ({len(queries)} queries)")
-    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages)
+    tr = trace.current()
+    tr.log("planned queries:\n" + "\n".join(plan_view.listing(typed, where, gun, search_name.for_origin(gun, where), queries)))
+
+    def other_site(cand, q) -> None:  # a site: query whose result page is on another site (the engines take the domain as a keyword)
+        report.site_other += 1
+        tr.found([cand])
+        tr.drop([cand], "site_query", f"result of the query on {q.site} whose page is on another site")
+
+    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, on_other_site=other_site)
     if hasattr(provider, "health"):
         report.engine_health = provider.health()
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
@@ -179,8 +189,7 @@ def _run(
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
     saved_pdfs = pipeline_pre.saved_and_archived(per_query, gun, where, provider, saved_pages, report)
-    report.found = sum(len(lst) for lst in per_query)
-    tr = trace.current()
+    report.found = sum(len(lst) for lst in per_query) + report.site_other
     for lst in per_query:
         tr.found(lst)
     lap("search")

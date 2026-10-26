@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from wrf.origin import Origin, has_cyrillic, sr_latin
+from wrf.origin import Origin, has_cyrillic, normalise, sr_latin
 from wrf.regions_base import Query
 
 _CYR_NUMBER = re.compile(r"([А-Яа-яЁё]{2,})(\d)")
@@ -22,7 +22,10 @@ def local_name(gun: str, region: dict, origin: Origin | None) -> str:
     """The gun's name in the region's first language that the table has a name for (else `gun`)."""
     if origin is None:
         return gun
-    return next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
+    label = next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
+    if set(normalise(label).split()) < set(normalise(gun).split()):
+        return gun  # the local name is only a part of the search name ("SPAS-12" for "Franchi SPAS-12"): the bare model finds other things
+    return label
 
 
 def region_candidates(

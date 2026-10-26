@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from wrf import attachments, config
+from wrf import attachments, config, regions_home, search_name
 from wrf.config import SiteList
 from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin  # noqa: F401  (re-exported: tests monkeypatch / import them here)
 from wrf.regions_base import Query, allocate  # noqa: F401  (re-exported: callers and tests use regions.<name>)
@@ -122,6 +122,8 @@ def plan(
     att = getattr(origin, "attachment", None) if origin else None  # an attachment search (D4): its own query words, no gun words
     if att and attachments.is_weak(gun, att) and attachments.anchor(att):
         gun = f"{gun} {attachments.anchor(att)}"  # "Kobra" alone finds 3D printers: "Kobra sight"
+    else:
+        gun = search_name.for_origin(gun, origin)  # R18a: every query below uses the full name ("HK G3"), never the bare typed text ("g3")
     queries: list[Query] = [Query(gun, kind="plain")]
     left = budget - 1
     detail_terms = attachments.query_terms(att) if att else config.DETAIL_TERMS
@@ -212,6 +214,7 @@ def plan(
                     seen.add(key)
                     queries.append(q)
 
+    queries = regions_home.ensure(queries, cands, home, regions, budget)
     for s in rest:  # whatever budget is left goes to the user's other sites
         if len(queries) >= budget:
             break

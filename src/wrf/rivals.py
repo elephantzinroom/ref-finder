@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from wrf import config, origin, origin_rules
+from wrf import config, origin, origin_rules, search_name
 from wrf.origin import normalise
 
 COMMON = ["AR-15 rifle", "AK-47 rifle", "Glock 17 pistol", "Remington 870 pump-action shotgun", "M1911 pistol", "Mosin-Nagant rifle"]
@@ -194,7 +194,7 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     keys = set(_own_keys(entry, gun))
     where = origin.lookup(gun)
     mine = _digits(gun)
-    for text in list(where.labels.values()) + list(where.variants):
+    for text in list(where.labels.values()) + list(where.variants) + [search_name.for_origin(where.corrected or gun, where)]:  # (the search name: "HK G3")
         if _digits(text) <= mine:
             keys.add(normalise(text))
     return {k for k in keys if k and (len(k) >= 4 or _digits(k))}
@@ -203,7 +203,8 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
 def names_ours(text: str, keys: set[str]) -> bool:
     """True when `text` (title, page URL, image file name) contains one of our names as whole words."""
     padded = f" {normalise(text)} "
-    return any(f" {k} " in padded or (len(k) >= 6 and k in padded) for k in keys)
+    # a longer word that starts with our name still counts (kar 98 in kar 98k), but a longer NUMBER does not: "hk g 3" is not in "hk g 36" (R18a)
+    return any(f" {k} " in padded or (len(k) >= 6 and re.search(re.escape(k) + (r"(?!\d)" if k[-1].isdigit() else ""), padded)) for k in keys)
 
 
 def candidate_text(c) -> str:

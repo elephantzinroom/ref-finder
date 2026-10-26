@@ -22,6 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="where candidate images come from (builtin = the app's own web search, the default, nothing to install; "
         "searxng = local SearXNG in Docker, a developer option; fixtures = offline test images, no network)",
     )
+    parser.add_argument("--plan-only", action="store_true", help="print the resolved gun, the name searched with and the numbered list of planned queries, then exit without searching")
     parser.add_argument("--max", type=int, default=None, help="cap on images to process")
     parser.add_argument("--pick", type=int, default=None, help="when the name could be several guns (\"Did you mean?\"), the number of the one you mean (the list is printed when you leave it out)")
     parser.add_argument("--debug", action="store_true", help="write debug.csv and debug_log.txt next to the board (one row per candidate picture, every verdict and score)")
@@ -181,6 +182,12 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     args = build_parser().parse_args(argv)
+    if args.plan_only:  # nothing is searched or written: no instance lock needed
+        from wrf import plan_view
+
+        prefs = settings_mod.load()
+        print(plan_view.text(args.gun, board_size=args.board if args.board is not None else prefs.board_size, deep=args.deep if args.deep is not None else prefs.deep))
+        return 0
     lock = single.InstanceLock()
     if not lock.acquire():  # one copy at a time (window or command line)
         print(single.MESSAGE)

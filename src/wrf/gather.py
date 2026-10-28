@@ -7,7 +7,7 @@ import time
 from urllib.parse import urlparse
 from collections.abc import Callable
 
-from wrf import blocklist, config, runctl
+from wrf import blocklist, config, rivals, runctl
 from wrf.models import Candidate
 from wrf.providers.base import Provider
 from wrf.regions import Query
@@ -40,6 +40,17 @@ def on_site(page_url: str | None, site: str) -> bool:
     return host == want or host.endswith("." + want)
 
 
+NAMED_KINDS = ("site", "seed", "learned")  # the "<name> site:domain" queries: their results must NAME the gun (R18c)
+
+
+def page_text(c: Candidate) -> str:
+    """The words of a result's page: its title and the page address (not the image's file name)."""
+    from urllib.parse import unquote
+
+    u = urlparse(c.page_url or "")
+    return f"{c.title or ''} {unquote(u.path)} {unquote(u.query)}"
+
+
 def gather(
     provider: Provider,
     queries: list[Query],
@@ -48,13 +59,17 @@ def gather(
     per_query_limit: int | None = None,
     pages: int | None = None,
     on_other_site: Callable[[Candidate, Query], None] | None = None,
+    names: set[str] | None = None,
+    on_unnamed: Callable[[Candidate, Query], None] | None = None,
 ) -> list[list[Candidate]]:
     """Run every planned query; one result list per query, in query order.
 
     An image URL appears only in the first query that returned it, so lists never overlap.
     Providers may set `query_delay` (seconds) to pause between queries.
-    The engines ignore "site:" and take the domain as a keyword, so a result of a site query whose page is on another site is dropped
-    (and handed to `on_other_site`).
+    The engines ignore "site:" and take the domain as a keyword, so the result of a site query is judged by its page (R18c): with the gun's `names`
+    it is kept only when the page's title (or address) names the gun, on the asked site or on another one (a review of the gun on a forum is
+    good, a Colt Lightning lot on the auction's page is not); the rest is handed to `on_other_site` (page on another site) or `on_unnamed`
+    (page on the site). Without `names`: a page on another site is dropped, one on the site is kept (the R18a rule).
     """
     delay = getattr(provider, "query_delay", 0.0)
     hints = _accepts_hints(provider)
@@ -72,15 +87,20 @@ def gather(
             kwargs["pages"] = pages
         fresh: list[Candidate] = []
         for cand in provider.search(q.text, site=q.site, **kwargs):
-            if q.site and not on_site(cand.page_url, q.site):
-                if on_other_site is not None:
-                    on_other_site(cand, q)
-                continue
-            if cand.image_url not in seen:
-                seen.add(cand.image_url)
-                cand.region = q.region  # remembered for learning (T15)
-                cand.query = q.text + (f" site:{q.site}" if q.site else "")
-                fresh.append(cand)
+            if cand.image_url in seen:
+                continue  # already found by an earlier query: neither kept again nor counted as dropped
+            if q.site:
+                here = on_site(cand.page_url, q.site)
+                named = rivals.names_ours(page_text(cand), names) if (names and q.kind in NAMED_KINDS) else here
+                if not named:
+                    callback = on_unnamed if here else on_other_site
+                    if callback is not None:
+                        callback(cand, q)
+                    continue
+            seen.add(cand.image_url)
+            cand.region = q.region  # remembered for learning (T15)
+            cand.query = q.text + (f" site:{q.site}" if q.site else "")
+            fresh.append(cand)
         per_query.append(fresh)
     return per_query
 

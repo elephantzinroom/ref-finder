@@ -57,7 +57,8 @@ class RunReport:
     failed_path: object = None  # Path of failed_downloads.txt
     drop_log: list = field(default_factory=list)  # (rule, file, title, page, rival margin) of pictures dropped by the wrong-gun rules, for checking by eye
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
-    site_other: int = 0  # results of a site: query whose page is on another site, dropped when gathered (gather.on_site); counted in `found`
+    site_other: int = 0  # results of a site: query whose page is on another site and does not name the gun, dropped when gathered (gather.gather); counted in `found`
+    site_unnamed: int = 0  # ... whose page is on the asked site but does not name the gun (an auction's other lots), dropped when gathered
     rival_lost: int = 0  # dropped: looks clearly more like a gun of another type (CLIP rival margin)
     cluster_lost: int = 0  # dropped: text does not name the gun and the picture is unlike the ones that do (stages.consensus)
     other_type: int = 0  # a clearly different gun TYPE (pistol / rifle / SMG / shotgun) than the searched gun's (gun_type.py)

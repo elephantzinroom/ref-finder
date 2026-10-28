@@ -171,17 +171,22 @@ def _run(
         tr.log(line)
     tr.log("planned queries:\n" + "\n".join(plan_view.listing(typed, where, gun, searched, queries)))
 
-    other_by_site: dict[str, int] = {}
+    gun_keys = attachments.keys(att_board) if att_board else (rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set())
+    dropped_by_site: dict[str, int] = {}
 
-    def other_site(cand, q) -> None:  # a site: query whose result page is on another site (the engines take the domain as a keyword)
-        report.site_other += 1
-        other_by_site[q.site] = other_by_site.get(q.site, 0) + 1
-        tr.found([cand])
-        tr.drop([cand], "site_query", f"result of the query on {q.site} whose page is on another site")
+    def site_drop(counter: str, why: str):  # a site: query result dropped when gathered (R18c): its page does not name the gun (the engines take the domain as a keyword)
+        def drop(cand, q) -> None:
+            setattr(report, counter, getattr(report, counter) + 1)
+            dropped_by_site[q.site] = dropped_by_site.get(q.site, 0) + 1
+            tr.found([cand])
+            tr.drop([cand], "site_query", f"result of the query on {q.site}: {why}")
+        return drop
 
-    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, on_other_site=other_site)
+    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, names=gun_keys,
+                       on_other_site=site_drop("site_other", "the page is on another site and its title does not name the gun"),
+                       on_unnamed=site_drop("site_unnamed", "the page is on the site but its title does not name the gun"))
     if not runctl.current().stop_requested():  # (a stopped run saw only part of the queries: no news)
-        site_misses.after_run(misses_path, misses, queries, per_query, other_by_site)
+        site_misses.after_run(misses_path, misses, queries, per_query, dropped_by_site)
     if hasattr(provider, "health"):
         report.engine_health = provider.health()
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
@@ -200,7 +205,7 @@ def _run(
         per_query.append(list(extra_candidates))
         report.extra = len(extra_candidates)
     saved_pdfs = pipeline_pre.saved_and_archived(per_query, gun, where, provider, saved_pages, report)
-    report.found = sum(len(lst) for lst in per_query) + report.site_other
+    report.found = sum(len(lst) for lst in per_query) + report.site_other + report.site_unnamed
     for lst in per_query:
         tr.found(lst)
     lap("search")
@@ -249,7 +254,6 @@ def _run(
     own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and not att_board and (not asked or parsed.gun)) else None
     scored = stages.image_filters(scored, report, off, own_type, gun)
     part("clip: filters")
-    gun_keys = attachments.keys(att_board) if att_board else (rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set())
     scored = stages.consensus(scored, report, gun, gun_keys)
     part("clip: consensus")
     lap("clip")

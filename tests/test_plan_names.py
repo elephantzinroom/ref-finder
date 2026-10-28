@@ -108,7 +108,7 @@ def test_the_funnel_shows_the_dropped_results():
     r = RunReport(gun="x", out_dir=None)
     r.found, r.site_other = 20, 3
     steps = funnel.build(r)
-    assert steps[1].label == "site query result from another site" and steps[1].dropped == 3 and steps[1].left == 17
+    assert steps[1].label == "site query: other site, gun not named" and steps[1].dropped == 3 and steps[1].left == 17
 
 
 # ---- names are matched as whole words ---------------------------------------------------------------------------------

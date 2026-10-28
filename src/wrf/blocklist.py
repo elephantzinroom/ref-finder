@@ -79,6 +79,17 @@ def _term_pattern(term: str) -> re.Pattern:
     return re.compile(rf"(?<![^\W_]){body}(?![^\W_])", re.IGNORECASE)
 
 
+_KANA = "ァ-ヿ"  # katakana (with the long-vowel mark)
+_CJK_GAP = re.compile("(?<=[" + _CJK.pattern[1:-1] + r"])\s+(?=[" + _CJK.pattern[1:-1] + "])")
+_KANA_DASH = re.compile("(?<=[" + _KANA + "])-(?=[" + _KANA + "])")
+
+
+def tidy(text: str) -> str:
+    """Titles of some shops put a space between every Japanese / Chinese / Korean character and a hyphen for the long-vowel mark
+    ("ガ ス ブ ロ-バ ッ ク", "エ ア ガ ン"): the spaces between such characters go and a hyphen between katakana becomes ー, so the airsoft terms match (R18c)."""
+    return _KANA_DASH.sub("ー", _CJK_GAP.sub("", text)) if _CJK.search(text) else text
+
+
 def squash(text: str) -> str:
     """Lower-case letters and digits only: 'S.T.A.L.K.E.R. 2' -> 'stalker2', 'Heart-of-Chornobyl' -> 'heartofchornobyl'."""
     return re.sub(r"[\W_]+", "", text.casefold())
@@ -149,7 +160,7 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     """Reason this candidate must be dropped, or None. First matching rule wins."""
     bl = bl or load()
     hosts = {h for h in (host_of(cand.image_url), host_of(cand.page_url), cand.domain.lower()) if h}
-    text0 = " ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)]).casefold()
+    text0 = tidy(" ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])).casefold()
     if any(p.search(text0) for p in bl.unlawful):
         return UNLAWFUL  # safety rule: first, whatever else matches
     for host in hosts:
@@ -166,8 +177,7 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
             return AIRSOFT_DOMAIN
         if any(label.startswith(stem) for label in host.split(".") for stem in bl.domain_stems):
             return AIRSOFT_DOMAIN
-    text = " ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])
-    text = text.casefold()
+    text = tidy(" ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])).casefold()
     if any(p.search(text) for p in bl.terms):
         # Deactivated / training / cutaway guns are real guns: the allow-list wins over the
         # text terms (but never over stock sites, watermarks or airsoft shop domains).
@@ -222,7 +232,7 @@ def game_text_reason(text: str, bl: Blocklist | None = None, min_hits: int = 1) 
 def term_hits(text: str, bl: Blocklist | None = None) -> tuple[int, int]:
     """(airsoft/replica/toy term hits, allow-list hits) in free text, e.g. a page's visible text."""
     bl = bl or load()
-    flat = text.casefold()
+    flat = tidy(text).casefold()
     return (sum(len(p.findall(flat)) for p in bl.terms), sum(len(p.findall(flat)) for p in bl.allow))
 
 

@@ -342,6 +342,8 @@ en = [
   "denix", "kolser", "marushin", "replica arms", "tanaka works", "museum replicas",
   # airsoft accessory makers (W3.2): copies of real scopes, lasers and lights, never the real thing
   "wadsn", "sotac", "night evolution", "night-evolution",
+  # airsoft gun brands that sell nothing else (R18c): E&L (Yahoo Auctions "E&L T-191")
+  "e&l",
   # replica / blank-firing-only makers (makers.json kind "replica", D1): blocked by name alone
   "ekol", "zoraki", "atak arms", "kuzey arms", "kimar", "bruni",
   "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",

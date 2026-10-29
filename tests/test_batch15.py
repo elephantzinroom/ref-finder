@@ -91,21 +91,27 @@ def test_the_stripe_is_30_percent_of_the_fill_a_few_pixels_at_least_and_always_c
     assert ui_bar.fill_rect(QRectF(2, 2, 200, 16), 25, 0, 100).width() == 50 and ui_bar.PERIOD == 1.4
 
 
-def test_nothing_is_painted_outside_the_fill(app):
+def test_nothing_is_painted_outside_the_fill(app, monkeypatch):
+    from wrf import ui_bar
     from wrf.ui_bar import MovingBar
 
     bar = MovingBar()
     bar.resize(300, 22)
     bar.setValue(10)
-    idle = bar.grab().toImage()
     bar.set_running(True)
     try:
-        for offset in (0.0, 0.25, 0.5, 0.75, 0.95):
+        real = ui_bar.stripe_rect
+        monkeypatch.setattr(ui_bar, "stripe_rect", lambda fill, phase: None)  # the same painting path without the stripe ...
+        plain = bar.grab().toImage()
+        monkeypatch.setattr(ui_bar, "stripe_rect", real)
+        for offset in (0.0, 0.25, 0.5, 0.75, 0.95):  # ... against the stripe at five moments of its pass
             bar._started = time.monotonic() - offset * 1.4
             moving = bar.grab().toImage()
-            for x in range(60, 300):  # the empty track (the fill ends near x = 32)
-                for y in range(0, 22, 3):
-                    assert moving.pixel(x, y) == idle.pixel(x, y), (offset, x, y)
+            for x in range(40, 300):  # everything right of the fill (it ends near x = 32), the centred percentage text included
+                for y in range(22):
+                    assert moving.pixel(x, y) == plain.pixel(x, y), (offset, x, y)
+        bar._started = time.monotonic() - 0.5 * 1.4
+        assert any(bar.grab().toImage().pixel(x, 10) != plain.pixel(x, 10) for x in range(2, 32))  # and it does show inside the fill
     finally:
         bar.set_running(False)
 
@@ -544,3 +550,47 @@ def test_a_person_as_the_main_subject_never_lands_in_orthos():
     assert sorter.assign_section(s) != "orthos" and config.ORTHO_PERSON_MAX == 0.9
     s.main_person = 0.82  # the highest of 37 real front views
     assert sorter.assign_section(s) == "orthos"
+
+
+# ---- the Logs window look (0.20.4) -----------------------------------------------------------------------------------------
+
+def test_the_logs_buttons_are_centred_equal_evenly_spaced_and_the_window_fits_them(app, tmp_path):
+    run = tmp_path / "glock-17"
+    run.mkdir()
+    (run / "glock-17_2026-10-29_summary.txt").write_text("x")
+    (run / "glock-17_2026-10-29_documents.html").write_text("x")
+    w = window(tmp_path)
+    w._last_out_dir = run
+    w._testing_no_exec = True
+    w._open_logs()
+    d = w._logs_dialog
+    d.show()
+    app.processEvents()
+    rows = list(d.rows.values())
+    assert len({b.width() for b in rows}) == 1 and len({b.height() for b in rows}) == 1
+    gaps = [rows[i + 1].y() - (rows[i].y() + rows[i].height()) for i in range(2)]
+    assert gaps[0] == gaps[1] == 10
+    assert rows[0].x() == d.width() - rows[0].x() - rows[0].width() and rows[0].y() == d.height() - rows[-1].y() - rows[-1].height()  # the same margin on every side: centred, no empty area
+    assert d.width() == rows[0].width() + 2 * 18
+    d.close()
+
+
+def test_the_logs_buttons_light_up_in_the_accent_colour_and_disabled_ones_say_why(app, tmp_path):
+    from PySide6.QtGui import QPalette
+
+    from wrf import ui_logs
+
+    sheet = ui_logs.style_sheet(app.palette())
+    accent = app.palette().color(getattr(QPalette, "Accent", QPalette.Highlight)).name()
+    assert f"border: 1px solid {accent}" in sheet and "enabled:hover" in sheet and "enabled:focus" in sheet and "enabled:pressed" in sheet and "text-align: center" in sheet
+    assert "disabled" in sheet and ":disabled:hover" not in sheet
+    run = tmp_path / "x"
+    run.mkdir()
+    (run / "x_2026-10-29_summary.txt").write_text("x")
+    (run / "x_2026-10-29_patents.html").write_text("x")
+    w = window(tmp_path)
+    w._last_out_dir = run
+    w._testing_no_exec = True
+    w._open_logs()
+    rows = w._logs_dialog.rows
+    assert rows["patents"].toolTip() == "" and rows["documents"].toolTip() == "No documents in this run" and rows["failed"].toolTip() == "No failed sites in this run"

@@ -1,0 +1,71 @@
+"""DEVELOPER-ONLY (R29): the fixed real-run test panel, run after every batch. Paced real searches (the app's own pacing: 10 a day-hour, nothing is bypassed),
+one after the other; every run keeps its debug files (debug.csv, debug_log.txt, run_summary.txt) for the planner to look at.
+
+    python tools/test_panel.py --out C:\\path\\panel_0.18.0            # all 19 runs (about 2-3 hours with the pacing; PL-15 first: the R40 check)
+    python tools/test_panel.py --out ... --only "AR-15,Glock 17"       # some of them
+    python tools/test_panel.py --out ... --python build\\venv\\Scripts\\python   # another interpreter
+
+Writes <out>/panel_summary.md: per run the pictures placed, the seconds, the sections and the funnel's biggest losses (or the error).
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GUNS = ["PL-15", "AR-15", "AK-74", "Glock 17", "MP5", "HK G3", "FN FAL", "Mosin", "Kar98k", "SPAS-12", "Kolibri", "M60E4", "RPG-7", "SVD", "CZ 75", "Ak 5", "Walther P99",
+        "Vortex UH-1", "PSO-1"]  # the last two are attachments
+
+
+def slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def run_one(name: str, out: Path, python: str, minutes: float) -> dict:
+    folder = out / slug(name)
+    folder.mkdir(parents=True, exist_ok=True)
+    cmd = [python, "-m", "wrf", name, "--pick", "1", "--debug", "--output", str(folder), "--cache", str(out / "cache")]
+    start = time.monotonic()
+    try:
+        done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=minutes * 60)
+        text, code = done.stdout + done.stderr, done.returncode
+    except subprocess.TimeoutExpired as exc:
+        text, code = (exc.stdout or b"").decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or ""), -1
+    (folder / "console.txt").write_text(text, encoding="utf-8")
+    placed = re.search(r"(\d+) images placed", text)
+    sections = re.search(r"sections: (.*)", text)
+    losses = re.search(r"Biggest losses: (.*)", text)
+    return {"name": name, "seconds": round(time.monotonic() - start), "code": code, "placed": int(placed.group(1)) if placed else None,
+            "sections": sections.group(1).strip() if sections else "", "losses": losses.group(1).strip() if losses else "",
+            "error": "" if placed else text.strip().splitlines()[-1][:200] if text.strip() else "no output"}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--only", default="")
+    ap.add_argument("--python", default=sys.executable)
+    ap.add_argument("--minutes", type=float, default=25.0, help="time limit of one run")
+    args = ap.parse_args(argv)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    chosen = [g for g in GUNS if not args.only or g.lower() in {x.strip().lower() for x in args.only.split(",")}]
+    rows = []
+    for name in chosen:
+        print(f"== {name}", flush=True)
+        row = run_one(name, out, args.python, args.minutes)
+        rows.append(row)
+        print(f"   placed {row['placed']} in {row['seconds']} s {row['error']}", flush=True)
+        lines = ["# Test panel", "", "| run | placed | seconds | sections | biggest losses |", "|---|---|---|---|---|"]
+        lines += [f"| {r['name']} | {r['placed'] if r['placed'] is not None else 'ERROR: ' + r['error']} | {r['seconds']} | {r['sections']} | {r['losses']} |" for r in rows]
+        (out / "panel_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return 0 if all(r["placed"] is not None for r in rows) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

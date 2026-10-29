@@ -4,10 +4,11 @@ pages, saved pages and the Web Archive index, and the hard text / domain filters
 from __future__ import annotations
 
 from wrf import (
-    archive_index, blocklist, config, hijack_archive, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, seedcheck, trace,
+    archive_index, blocklist, config, hijack_archive, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, runctl, seedcheck, site_misses, trace,
 )
 from wrf import origin as origin_lookup
 from wrf import saved_pages as saved_pages_mod
+from wrf.gather import gather
 from wrf.report import RunReport
 
 BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
@@ -21,11 +22,16 @@ def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: R
         report.corrected_name, gun = where.corrected, where.corrected
     report.name_known = where.source in ("table", "alias", "attachment")
     regions_data = origin_lookup.load_regions()
-    if where.source == "default" and real_scorer and gun != "gun" and not asked and getattr(provider, "name", "") != "fixtures":
+    kit = precheck.kit_words(gun)  # R37: "m1 abrams" holds a gun name (M1) but says tank: checked like an unknown name
+    if (where.source == "default" or kit) and real_scorer and gun != "gun" and not asked and getattr(provider, "name", "") != "fixtures":
         progress("checking the name")  # a name the table does not know: one search says whether it is a gun at all, and where it is from
         pre = precheck.run(gun, provider)
         if pre.verdict == "not_gun":
+            if kit:
+                raise precheck.BlockedName(typed)  # a vehicle, aircraft, missile or kit: outside the app's small-arms scope ("This search isn't supported.")
             raise precheck.NotAGun(typed, precheck.suggestions(gun))
+        if where.source != "default":
+            return where, gun, regions_data
         if pre.verdict == "attachment":  # (D5) not in the tables and not a gun, but its pictures are sights / suppressors / lights: an unknown ATTACHMENT
             entry = {"n": [gun], "type": pre.kind, "m": "", "c": [pre.country] if pre.country else [], "fits": [], "v": "from the pre-check: not in the attachments table"}
             where = origin_lookup.Origin(gun, origin_lookup.bloc_for_country(pre.country, regions_data) if pre.country else "both", pre.country, None, {}, "precheck", attachment=entry)
@@ -49,6 +55,27 @@ def vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, b
             queries = [q for q in queries if not (q.site and q.site in report.hijacked)]
             seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
     return queries, seed_pages, bl
+
+
+def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_path):
+    """Runs the planned queries (gather) and judges the results of the site: queries by name (R18c); the per-site counters are saved for the next run."""
+    tr = trace.current()
+    dropped_by_site: dict[str, int] = {}
+
+    def site_drop(counter: str, why: str):  # a site: query result dropped when gathered: its page does not name the gun (the engines take the domain as a keyword)
+        def drop(cand, q) -> None:
+            setattr(report, counter, getattr(report, counter) + 1)
+            dropped_by_site[q.site] = dropped_by_site.get(q.site, 0) + 1
+            tr.found([cand])
+            tr.drop([cand], "site_query", f"result of the query on {q.site}: {why}")
+        return drop
+
+    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, names=gun_keys,
+                       on_other_site=site_drop("site_other", "the page is on another site and its title does not name the gun"),
+                       on_unnamed=site_drop("site_unnamed", "the page is on the site but its title does not name the gun"))
+    if not runctl.current().stop_requested():  # (a stopped run saw only part of the queries: no news)
+        site_misses.after_run(misses_path, misses, queries, per_query, dropped_by_site)
+    return per_query
 
 
 def own_pages(per_query, gun, where, provider, bl, report: RunReport, seed_pages, regions_data, page_fetch, progress) -> None:

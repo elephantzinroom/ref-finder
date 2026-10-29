@@ -36,4 +36,6 @@ domains = [
   "alphacoders.com", "hdqwalls.com", "4kwallpapers.com", "uhdpaper.com", "peakpx.com",
   "pxfuel.com", "suwalls.com", "mocah.org", "wallpaperset.com", "hdwallpapers.in",
   "inspiredpencil.com", "pngwing.com", "pngegg.com", "pngimg.com",
+  # fan art and illustration portfolios (R7): kept, ranked below photographs
+  "deviantart.com", "domestika.org",
 ]

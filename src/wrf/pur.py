@@ -25,6 +25,7 @@ SECTION_LABELS = {
     "orthos": "Front, rear, top",
     "angles": "Other angles",
     "disassembled": "Disassembled (field strip, parts laid out)",
+    "magazines": "Magazines (box and drum)",
     "closeups": "Close-ups",
     "wear": "Wear and finish",
     "diagrams": "Diagrams and manuals",
@@ -111,11 +112,40 @@ def source_of(rec: ImageRecord) -> str:
     return ""
 
 
-def note_text(rec: ImageRecord) -> str:
-    """'<document title> - <address>' under a manual page (the PDF's own address, else the page it came from)."""
+NOTE_CHARS_PER_PX = 1 / 9.0  # about how many note characters fit per pixel of picture width at NOTE_SCALE (PureRef text wraps at the picture's width)
+
+
+def wrap_note(text: str, width_px: float, lines: int = 2) -> str:
+    """The note on at most `lines` lines of about the picture's width, cut with an ellipsis when it is longer."""
+    import textwrap
+
+    wrapped = textwrap.wrap(" ".join(text.split()), width=max(14, int(width_px * NOTE_CHARS_PER_PX)))
+    if len(wrapped) > lines:
+        wrapped = wrapped[:lines]
+        wrapped[-1] = wrapped[-1][: max(1, len(wrapped[-1]) - 1)].rstrip() + "…"
+    return "\n".join(wrapped)
+
+
+def note_text(rec: ImageRecord, width_px: float = 0.0) -> str:
+    """The note under a manual page (R5): the readable document name only ("HK MP5 Operator's Manual"), at most 2 lines wrapped to the picture's width;
+    the full PDF address is in manuals.html (and is the picture's source link). Patent sheets keep their own longer note (patents.py)."""
     cand = rec.candidate
+    if cand.source == "pdf-diagram":
+        title = " ".join((cand.title or cand.domain or "").split())
+        return wrap_note(title, width_px) if width_px else title[:70]
     title = " ".join((cand.title or cand.domain or "").split())[:70]
     return f"{title} - {cand.page_url or cand.image_url}".strip(" -")[:200]
+
+
+def wants_note(section: str, rec: ImageRecord, noted: set[str]) -> bool:
+    """A manual page always has its note; of a patent only the first sheet (the others of the same patent follow it without one)."""
+    if section != "patents":
+        return True
+    key = rec.candidate.page_url or rec.candidate.image_url
+    if key in noted:
+        return False
+    noted.add(key)
+    return True
 
 
 def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Label], tuple[float, float]]:
@@ -137,6 +167,7 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Lab
         x = 0.0
         sub = ""
         note = NOTE_BAND if name in ("diagrams", "patents") else 0.0
+        noted: set[str] = set()  # patents: only the first sheet of a patent carries the note (R15)
         for rec in recs:
             tag = rec.placement.label if rec.placement else ""
             if tag and tag != sub:  # a new sub-label (wear condition): its own small heading and a fresh row
@@ -152,8 +183,8 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Lab
             if x > 0 and x + w > ROW_WIDTH:  # wrap
                 x = 0.0
                 y += ROW_HEIGHT + GAP + note
-            if note:  # a manual page: its document title and address as a text note right under it
-                labels.append(_Label(note_text(rec), x, y + ROW_HEIGHT + 8, NOTE_SCALE))
+            if note and wants_note(name, rec, noted):  # a manual page: its document title as a text note right under it
+                labels.append(_Label(note_text(rec, w), x, y + ROW_HEIGHT + 8, NOTE_SCALE))
             images.append(_Image(png, x + w / 2, y + ROW_HEIGHT / 2, w, ROW_HEIGHT, pw, ph, source_of(rec), rec.candidate.domain or ""))
             x += w + GAP
             max_w = max(max_w, x - GAP)

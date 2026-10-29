@@ -50,6 +50,7 @@ def build(report) -> list[Step]:
     drop("added: Web Archive copies of dead image links", -_n(report, "wayback"))
     drop("too small after download", int(dropped.get("small", 0)))
     drop("blurry", int(dropped.get("blurry", 0)))
+    drop("fake transparency (checkerboard background)", int(dropped.get("checkerboard", 0)))
     drop("broken or missing file", int(dropped.get("broken", 0)) + int(dropped.get("missing", 0)))
     drop("added: full-size originals from source pages", -_n(report, "upgraded"))
     drop("added: other images from expanded pages", -_n(report, "expanded_added"))
@@ -65,6 +66,10 @@ def build(report) -> list[Step]:
     drop("collage / infographic / text-heavy", _n(report, "collages"))
     drop("video game or 3D render look (image)", _n(report, "game_image"))
     drop("airsoft or toy look (image)", _n(report, "fake_image"))
+    drop("too many from one page (per-page cap)", _n(report, "page_capped"))
+    drop("person is the subject, no gun visible", _n(report, "people_dropped"))
+    drop("suggestive picture (always dropped)", _n(report, "suggestive_dropped"))
+    drop("illustration / anime / AI-art look (not a technical drawing)", _n(report, "illustration_dropped"))
     drop("looks like a rival gun of another type (CLIP)", _n(report, "rival_lost"))
     drop("text does not name the gun and unlike the pictures that do", _n(report, "cluster_lost"))
     drop("not the right gun", _n(report, "wrong_gun"))
@@ -159,12 +164,17 @@ def origin_line(report) -> str:
 
 
 def manuals_line(report) -> str:
-    """'Manuals: 2 saved (Diagrams & manuals), 6 drawing pages kept, 31 pages skipped (covers, text, blank).' for the run summary."""
+    """'Manuals: 2 saved (Diagrams & manuals), 2 drawing pages on the board, 1 left out (text names neither the gun nor firearms), 31 pages skipped.' for the run summary."""
     manuals = getattr(report, "manuals", None) or []
     if not manuals:
         return ""
-    kept, skipped = sum(m.pages_kept for m in manuals), sum(m.pages_skipped for m in manuals)
-    return f"Manuals: {sum(1 for m in manuals if m.saved_name)} saved, {kept} drawing pages kept, {skipped} pages skipped (covers, text, blank)."
+    saved = sum(1 for m in manuals if m.saved_name)
+    off_topic = sum(1 for m in manuals if not getattr(m, "relevant", True))
+    skipped = sum(m.pages_skipped for m in manuals)
+    tail = f", {off_topic} left out (the text names neither the gun nor firearms)" if off_topic else ""
+    unplaced = len(manuals) - saved - off_topic
+    tail += f", {unplaced} not saved (no drawing page on the board)" if unplaced else ""
+    return f"Manuals: {saved} saved, one drawing page each on the board{tail}, {skipped} pages skipped (covers, text, blank, further pages)."
 
 
 def stopped_line(report) -> str:

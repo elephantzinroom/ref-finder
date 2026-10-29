@@ -43,6 +43,7 @@ class Blocklist:
     unlawful: tuple[re.Pattern, ...] = ()
     game_terms: tuple[re.Pattern, ...] = ()  # render/game words and game titles
     game_partial_terms: tuple[re.Pattern, ...] = ()  # only checked on partial domains
+    always: tuple = ()  # terms the allow-list never overrides (paper mock-ups, 3D prints, airsoft, suggestive words: [blocked.always])
     air_brands: tuple[re.Pattern, ...] = ()  # air-gun makers that also sit on real firearms (Umarex / Walther): block only together with air_hints
     air_hints: tuple[re.Pattern, ...] = ()
     clone_brands: tuple[re.Pattern, ...] = ()  # airsoft accessory brands (FMA, Element ...): block only together with an attachment word
@@ -107,7 +108,7 @@ def build(data: dict) -> Blocklist:
         allowed += words
     allow = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in allowed))
     games = blocked.get("games", {})
-    game_words = games.get("terms", []) + games.get("titles", [])
+    game_words = games.get("terms", []) + games.get("titles", []) + games.get("ai_art", [])
     game_terms = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in game_words))
     game_terms += tuple(re.compile(r, re.IGNORECASE) for r in games.get("regex", []))
     unlawful = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("unlawful", {}).get("terms", [])))
@@ -120,6 +121,7 @@ def build(data: dict) -> Blocklist:
         game_partial_terms=tuple(_term_pattern(t) for t in games.get("partial_terms", [])),
         game_squashed=tuple(dict.fromkeys(q for q in (squash(t) for t in games.get("titles", [])) if len(q) >= 8)),
         ocr_words=tuple(squash(w) for w in games.get("ocr_words", [])),
+        always=tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("always", {}).get("terms", []))),
         stock_domains=stock,
         airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])),
         domain_stems=tuple(s.lower() for s in blocked.get("airsoft_domain_stems", [])),
@@ -178,6 +180,8 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
         if any(label.startswith(stem) for label in host.split(".") for stem in bl.domain_stems):
             return AIRSOFT_DOMAIN
     text = tidy(" ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])).casefold()
+    if any(p.search(text) for p in bl.always):
+        return AIRSOFT_TEXT  # paper / wooden mock-ups, 3D prints, airsoft, suggestive words: no allow-word saves them (R7)
     if any(p.search(text) for p in bl.terms):
         # Deactivated / training / cutaway guns are real guns: the allow-list wins over the
         # text terms (but never over stock sites, watermarks or airsoft shop domains).

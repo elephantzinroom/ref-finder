@@ -104,7 +104,7 @@ def test_fixtures_run_end_to_end(tmp_path):
     assert report.collages == 1  # collage.jpg: layout filter
     assert report.wrong_gun == 1
     # the one fixture that scores "worn" 0.5-0.85 is no longer wear (WORN_MIN is 0.85 since 2026-10-19): it is an ordinary angle shot
-    assert report.sections == {"side": 2, "orthos": 2, "angles": 2, "closeups": 1, "wear": 0, "disassembled": 0, "diagrams": 0, "accessories": 0}
+    assert report.sections == {"side": 2, "orthos": 2, "angles": 2, "closeups": 1, "wear": 0, "disassembled": 0, "magazines": 0, "diagrams": 0, "accessories": 0}
     out = tmp_path / "output" / "glock-17"
     assert report.out_dir == out
     for section, n in report.sections.items():
@@ -538,10 +538,10 @@ def test_only_low_value_hosts_are_capped_never_a_gallery_seed_or_museum():
     museum = [Candidate(f"https://www.rijksmuseum.nl/m/{i}.jpg", None, "rijksmuseum.nl", None, None, "x") for i in range(40)]
     allc = thumbs + pins + gallery + commons + museum
     kept, dropped = pipeline.cap_per_host(allc, 25, only=lambda c: pipeline.low_value(c, sites))
-    assert dropped == 30 and len(kept) == len(allc) - 30  # 15 thumbnails and 15 pins over the cap, nothing else touched
+    assert dropped == 15 and len(kept) == len(allc) - 15  # 15 pins over the cap, nothing else touched (R7: YouTube thumbnails are not capped any more)
     assert sum("swisswaffen" in c.image_url for c in kept) == 200 and sum("wikimedia" in c.image_url for c in kept) == 40
-    assert sum("rijksmuseum" in c.image_url for c in kept) == 40 and sum("ytimg" in c.image_url for c in kept) == 25
-    assert [c.image_url for c in kept if "ytimg" in c.image_url] == [c.image_url for c in thumbs[:25]]  # the best-ranked stay
+    assert sum("rijksmuseum" in c.image_url for c in kept) == 40 and sum("ytimg" in c.image_url for c in kept) == 40
+    assert [c.image_url for c in kept if "ytimg" in c.image_url] == [c.image_url for c in thumbs]  # all of them stay
     plain, n = pipeline.cap_per_host(thumbs, 25)  # without a filter every host is capped (the old behaviour)
     assert n == 15 and len(plain) == 25
     assert pipeline.host_cap_for(60) == 25 and pipeline.host_cap_for(200) == 80 and pipeline.host_cap_for(0) == 75

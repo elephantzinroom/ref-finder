@@ -152,7 +152,7 @@ def test_fake_image_layer_threshold_and_split():
 
 @pytest.mark.parametrize("title", [
     "Dummy AK-74", "Non-firing AR-15 display", "non firing M16", "Dummy rounds for AR-15",
-    "Нестреляющий макет", "Nefunkční pistole",  # translations of the removed words are free too
+    "Nefunkční pistole",  # translations of the removed words are free too ("Нестреляющий макет": a mock-up, blocked since R7 unless it says ММГ / деактивированный)
 ])
 def test_dummy_and_non_firing_are_no_longer_blocked(title):
     assert blocklist.check(cand(title=title)) is None

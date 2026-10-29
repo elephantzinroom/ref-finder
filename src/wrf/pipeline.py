@@ -48,6 +48,8 @@ from wrf import (
     pipeline_get,
     pipeline_pre,
     paths,
+    ar_style,
+    magazines,
     plan_view,
     regions,
     rivals,
@@ -66,7 +68,8 @@ from wrf.providers.base import Provider
 from wrf.report import RunReport  # noqa: F401  (re-exported: other modules import it from here)
 from wrf.sites import candidate_is_mainstream
 from wrf.pipeline_end import size_summary  # noqa: F401  (re-exported)
-from wrf.sorter import sort_records
+from wrf.gather import cap_per_page, page_text as gather_page_text
+from wrf.sorter import right_gun_min_for, sort_records
 
 
 from wrf.pipeline_pre import BLOCK_STAGE  # noqa: F401  (re-exported)
@@ -130,7 +133,7 @@ def _run(
     where, gun, regions_data = pipeline_pre.resolve_origin(gun, typed, asked, provider, real_scorer, progress, report)
     searched = search_name.for_origin(gun, where)  # R18b: the sites' own search pages get the full name too, not the typed text (the local indexes and saved pages keep the typed one)
     att_board = where.attachment  # the typed name is an attachment (D4): its own sections, only pictures that name it
-    att_entries = [att_board] if att_board else (attachments.typical(gun, 3) if gun != "gun" and not asked else [])  # a gun board: its typical attachments
+    att_entries = [att_board] if att_board else (attachments.typical(gun, 3) if gun != "gun" and not asked and "attachments" in allow else [])  # a gun board: its typical attachments
     store_path = learned_path
     if store_path is None and getattr(provider, "name", "") != "fixtures":
         store_path = (cache_dir or paths.cache_dir()) / "learned_sites.json"
@@ -156,7 +159,7 @@ def _run(
     else:
         queries = regions.plan(
             gun, where, sites, eff.queries, regions_data,
-            learned=learned.suggestions(store, sites, seeds), muted=site_misses.muted(misses),
+            learned=learned.suggestions(store, sites, seeds), muted=site_misses.muted(misses), with_attachments="attachments" in allow,
         )
     queries, seed_pages, bl = pipeline_pre.vet_seeds(searched, where, asked, provider, real_scorer, queries, regions_data, bl, report, cache_dir, page_fetch, sites)
     report.learned_queries = sum(1 for q in queries if q.kind == "learned")
@@ -172,21 +175,7 @@ def _run(
     tr.log("planned queries:\n" + "\n".join(plan_view.listing(typed, where, gun, searched, queries)))
 
     gun_keys = attachments.keys(att_board) if att_board else (rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set())
-    dropped_by_site: dict[str, int] = {}
-
-    def site_drop(counter: str, why: str):  # a site: query result dropped when gathered (R18c): its page does not name the gun (the engines take the domain as a keyword)
-        def drop(cand, q) -> None:
-            setattr(report, counter, getattr(report, counter) + 1)
-            dropped_by_site[q.site] = dropped_by_site.get(q.site, 0) + 1
-            tr.found([cand])
-            tr.drop([cand], "site_query", f"result of the query on {q.site}: {why}")
-        return drop
-
-    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, names=gun_keys,
-                       on_other_site=site_drop("site_other", "the page is on another site and its title does not name the gun"),
-                       on_unnamed=site_drop("site_unnamed", "the page is on the site but its title does not name the gun"))
-    if not runctl.current().stop_requested():  # (a stopped run saw only part of the queries: no news)
-        site_misses.after_run(misses_path, misses, queries, per_query, dropped_by_site)
+    per_query = pipeline_pre.search(provider, queries, eff, gun_keys, report, misses, misses_path)
     if hasattr(provider, "health"):
         report.engine_health = provider.health()
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
@@ -248,6 +237,8 @@ def _run(
         attach_clip.score(scored, gun)
         report.attach_tagged = attachments.tag(scored, att_entries)
     disassembled.apply_text(scored)
+    ar_style.score(scored, gun)  # R10: modern / vintage AR-15 look (AR-15 searches only)
+    magazines.score(scored)  # R39: a magazine is the subject
     tr.scores(scored)
     part("clip: picture scores")
 
@@ -255,10 +246,13 @@ def _run(
     scored = stages.image_filters(scored, report, off, own_type, gun)
     part("clip: filters")
     scored = stages.consensus(scored, report, gun, gun_keys)
+    scored, over_page = cap_per_page(scored)  # R7: about 8 pictures of one page
+    report.page_capped += len(over_page)
+    trace.current().drop(over_page, "cut", "more pictures of one page than the per-page cap")
     part("clip: consensus")
     lap("clip")
     if "patents" in off and not att_board and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores)
-        scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress)
+        scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, (searched, *where.names))
         lap("patents")
 
     progress("sorting")
@@ -271,7 +265,13 @@ def _run(
     if where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
         vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
         bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
-    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board))
+    named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None  # R7: Accessories and Wear pictures need the gun's name in the page's own title
+    sorter_min = right_gun_min_for(board_size)  # R7: stricter as the board grows
+    style = ar_style.want(gun)
+    if style:  # the picture of the other AR-15 style is ranked down (the vintage variant typed: the modern ones)
+        base = bonus
+        bonus = lambda r: (base(r) if base else 0.0) + ar_style.penalty(r, style)  # noqa: E731
+    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min)
     stop = runctl.current().stop_requested
     if expand_pages and not stop():
         scored = stages.expand_pass(
@@ -281,7 +281,11 @@ def _run(
         )
         scored = stages.consensus(scored, report, gun, gun_keys)
         evidence = reference_match.extend(named_only, scored, report) if named_only else None
-        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board))
+        scored, over_page = cap_per_page(scored)  # (the expanded pages' pictures too)
+        report.page_capped += len(over_page)
+        trace.current().drop(over_page, "cut", "more pictures of one page than the per-page cap")
+        ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
+        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min)
     lap("expansion")
     return pipeline_end.finish(
         report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,

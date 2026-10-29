@@ -92,7 +92,7 @@ def test_a_manual_page_gets_a_note_with_the_document_title_and_address(tmp_path)
     side = record(tmp_path, 2, "https://s.example/p")
     images, labels, size = pur.layout({"side": [side], "diagrams": [page]})
     notes = [lb for lb in labels if lb.scale == pur.NOTE_SCALE]
-    assert [n.text for n in notes] == ["AK-74 parts catalogue - https://s.example/docs/book.pdf"]
+    assert [n.text for n in notes] == ["AK-74 parts catalogue"]  # R5: the readable name only; the address is in manuals.html
     assert len(labels) == 2 + 1  # two section headings + the one note; ordinary pictures get none
     diagram_image = images[1]
     assert notes[0].y > diagram_image.y  # right under the picture

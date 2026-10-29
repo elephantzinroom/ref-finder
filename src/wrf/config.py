@@ -51,11 +51,17 @@ VIDEO_FILL_MIN = 0.5  # CLIP "gun fills the frame" probability needed to keep a 
 SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 
 # Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).
+PERSON_MIN = 0.85  # subject_clip.py: a person is the subject and no gun is visible (portrait, selfie, hunter with game, group photo)
+SUGGESTIVE_MIN = 0.75  # subject_clip.py: glamour / swimwear / lingerie shot: always dropped
+ILLUSTRATION_MIN = 0.8  # subject_clip.py: anime / cartoon / digital painting / AI-art look that is not a technical drawing
+MAGAZINE_MIN = 0.85  # magazines.py: a magazine is the subject of the picture (against a whole gun, a person, a shop, a printed magazine cover)
+STYLE_MIN = 0.65  # ar_style.py: this much "the other AR-15 style" ranks a picture down
+STYLE_PENALTY = 0.5  # rank score taken off it (below every picture of the right style)
 VARIANT_BONUS = 0.15  # rank score added to a picture whose title / address names the exact variant that was typed (SR-3M, AK-74M, MP7A1)
 NAMED_ENOUGH = 30  # pictures naming the gun in their title / address from which a gun counts as well covered (rivals.evidence_filter)
 RIGHT_GUN_UNKNOWN = 0.97  # for an unknown or obscure name: the gun score a picture needs when its title / address does not name the gun. CLIP cannot tell guns apart (a S&W revolver scored 0.87 on a Kolibri board), so in practice the name must be there: never pad a board with weak matches
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)
-CLOSEUP_MIN = 0.5  # "close-up of part of the gun" probability
+CLOSEUP_MIN = 0.7  # "close-up of part of the gun" probability
 # Disassembled / field-stripped / parts laid out (CLIP mean-prompt 2-way, classify.DISASSEMBLED_PROMPTS). On 48 search
 # images for "field strip / disassembled parts" vs 48 for plain gun photos: AUC 0.915; at 0.8 it caught 38 of 48 and took
 # 1 of 48 plain photos, at 0.9 27 of 48 and none. 0.8 filled the section with 257 accessory shots (magazines, cleaning
@@ -64,7 +70,7 @@ DISASSEMBLED_MIN = 0.9
 # "worn, scratched gun" probability that puts a whole gun in `wear`. It is a two-way question (worn vs clean), so plain clean product photos
 # score 0.5-0.8 on it and took front / top views away from `orthos` (a top view at 0.89 went to wear on worn 0.79). Only a CLEARLY worn
 # picture goes to wear now; everything else falls through to orthos / side / angles.
-WORN_MIN = 0.85
+WORN_MIN = 0.9
 GUN_RULES = os.environ.get("WRF_GUN_RULES", "on") != "off"  # the wrong-gun rules (name check, rival margin, cluster check, feed pages, related blocks); "off" only for A/B tests
 RIVAL_MARGIN_MIN = -2.0  # a picture that looks this much more like a rival gun (of another type) than like ours is dropped (checked on SPAS-12: keeps 53 of 54 right ones)
 CLUSTER_MIN = 0.92  # a picture whose text does not name the gun must be this similar (mean of its 3 nearest) to the pictures whose text does
@@ -78,6 +84,7 @@ OTHER_TYPE_STRICT = 0.99  # shotgun vs rifle / SMG (long guns that fool a small 
 OWN_TYPE_STRICT = 0.01  # ... and the most the searched type may have
 DRAWING_PAGE_MIN = 0.5  # CLIP probability that a rendered PDF page is a drawing / exploded view / parts table (a first page needs 0.3 more: covers)
 ATTACH_MOUNTED_MIN = 0.6  # attachments.py / attach_clip.py: a gun is in the picture (the attachment is mounted on it)
+ATTACH_CAP = 10  # sorter.py: the Attachments section of a gun board ("Include attachments", R8) holds about this many pictures
 ATTACH_VIEW_MIN = 0.3  # the best of the 6 attachment views must reach this (6-way softmax); below it the picture goes to Other angles
 ERA_YEAR = 1950  # guns designed before this year get era routing: the historical sources (regions.toml `historical = true`) take a larger share of the queries (G3)
 HISTORICAL_GLOBAL = 4  # ... museum seeds searched for such a gun, instead of MAX_GLOBAL_SEEDS (2)
@@ -116,6 +123,11 @@ FAKE_MAX = 0.85
 # Video game / 3D render look (CLIP image layer, classify.GAME_PROMPTS). On 143 game-search vs 236
 # real-gun images: 0.9 caught 72 of 143; the 11 real-set images it flagged were renders as well.
 GAME_MAX = 0.9
+GAME_THUMB_MAX = 0.55  # R7: the render limit for YouTube thumbnails and for pages whose text mentions a game (real studio photos from rps.net / Athlon / RIA scored 0.94-0.97, so the general limit stays 0.9)
+# Trusted photo sites (auction houses, museums, known gun sites): their pictures skip the image render check (R7). A domain matches itself and its subdomains.
+TRUSTED_PHOTO_DOMAINS = ("rockislandauction.com", "icollector.com", "rpsauctions.com", "rps.net", "athlonoutdoors.com", "rifleshootermag.com", "gunsamerica.com", "americanrifleman.org",
+                         "nramuseum.org", "royalarmouries.org", "metmuseum.org", "si.edu", "europeana.eu", "hermann-historica.de", "cowans.com", "morphyauctions.com", "bonhams.com",
+                         "ria.com", "poulinauctions.com", "jamesdjulia.com", "modernfirearms.net", "forgottenweapons.com", "wikimedia.org", "commons.wikimedia.org", "imfdb.org")
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 CONNECT_TIMEOUT = 8.0  # seconds to reach a site before giving up on that try
@@ -127,6 +139,7 @@ DOMAIN_DELAY = 1.0  # seconds between requests to the same domain
 CDN_DELAY = 0.25  # seconds between requests to a known image CDN (regions.toml [download] cdn_hosts) ...
 CDN_PARALLEL = 3  # ... with up to this many open at once
 EARLY_MARGIN = 1.0  # early stop: enough once board size x (1 + this) pictures passed the size and sharpness checks (not for Max or the Deeper search). The plan said 0.3, but on AK-74 at 60 that left 56 on the board: about half of the checked pictures are lost later (duplicates, wrong gun, filters)
+MAX_PER_PAGE = 8  # most pictures kept from ONE page (a gunszip.org listing filled 48 G3 close-ups): the best-scored ones stay (pipeline.cap_per_page)
 MAX_PER_HOST = 25  # most pictures downloaded from one image host per batch for a 60-picture board (a host is read one file per DOMAIN_DELAY)
 USER_AGENT = "WeaponRefFinder/0.1 (reference-photo tool for 3D artists)"
 

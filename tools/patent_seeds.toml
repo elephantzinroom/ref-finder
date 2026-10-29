@@ -119,3 +119,15 @@ key = "sig-sauer"
 names = ["sig", "sig sauer", "sauer"]
 match = ["sig sauer", "sig schweiz", "sauer"]
 seeds = ["CH648405A5", "DE102018120038A1", "DE453654C", "EP2116804A1"]
+
+# ---- gun families (R15) ---------------------------------------------------------------------------------------------------------------------------
+# A board shows only the patents tagged for the searched gun. key = family; term = the maker term it belongs to; names = the gun's names (whole words,
+# lower case) matched against the typed name, the search name and the table's names; `all = true` = every patent of the term is for this gun line;
+# `numbers` = hand-tagged patents (REAL numbers, checked on their Google Patents page: never guessed); `title_words` = whole words of a patent's title.
+# After a change:  python tools/build_patent_index.py --retag   (no network; new numbers need  --term <term>  once to be read).
+
+[[family]]
+key = "glock"
+term = "glock"
+names = ["glock"]
+all = true

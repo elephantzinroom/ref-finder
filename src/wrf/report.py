@@ -57,6 +57,10 @@ class RunReport:
     failed_path: object = None  # Path of failed_downloads.txt
     drop_log: list = field(default_factory=list)  # (rule, file, title, page, rival margin) of pictures dropped by the wrong-gun rules, for checking by eye
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
+    page_capped: int = 0  # more than config.MAX_PER_PAGE pictures from one page: the surplus (gather.cap_per_page)
+    people_dropped: int = 0  # a person is the subject and no gun is visible (subject_clip.py)
+    suggestive_dropped: int = 0  # glamour / swimwear / lingerie shots (always dropped)
+    illustration_dropped: int = 0  # anime / cartoon / painting / AI-art look that is not a technical drawing
     site_other: int = 0  # results of a site: query whose page is on another site and does not name the gun, dropped when gathered (gather.gather); counted in `found`
     site_unnamed: int = 0  # ... whose page is on the asked site but does not name the gun (an auction's other lots), dropped when gathered
     rival_lost: int = 0  # dropped: looks clearly more like a gun of another type (CLIP rival margin)

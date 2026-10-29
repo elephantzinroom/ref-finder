@@ -10,7 +10,7 @@ from wrf import attachments, notices, paths, version, cache, config, documents, 
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
-GUN_SECTIONS = ("side", "orthos", "angles", "closeups", "wear", "disassembled", "diagrams", "accessories")  # always listed in the run's section counts
+GUN_SECTIONS = ("side", "orthos", "angles", "closeups", "wear", "disassembled", "magazines", "diagrams", "accessories")  # always listed in the run's section counts
 
 
 def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
@@ -21,12 +21,14 @@ def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
     return (ordered[0], ordered[len(ordered) // 2], ordered[-1])
 
 
-def save_manuals(report: RunReport, out_dir: Path) -> None:
-    """The source PDFs go into "Diagrams & manuals" next to the page images; manuals.html lists them; the work folder is removed. Never fails the run."""
+def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) -> None:
+    """The source PDFs of which a drawing page is on the board go into "Diagrams & manuals" next to the page images (R5); manuals.html lists them (the one place
+    with the full links); the work folder is removed. Never fails the run."""
     import shutil
 
+    placed = {r.candidate.page_url for sec in board.values() for r in sec if r.candidate.source == "pdf-diagram"} if board is not None else None
     try:
-        saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR)
+        saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR, placed)
         report.manuals_html = documents.write_manuals_html(saved, out_dir, export.MANUALS_DIR)
     except OSError:
         report.manuals_html = None
@@ -86,7 +88,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
 
     export.export_all(board, out_dir, extras)
     mark_final(board, extras, scored, asked)
-    save_manuals(report, out_dir)
+    save_manuals(report, out_dir, board)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
     report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites)

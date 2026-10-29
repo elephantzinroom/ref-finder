@@ -9,14 +9,15 @@ NEEDED = ("local", "view", "forum")  # the name in the home language (with a det
 
 def ensure(queries: list[Query], cands: dict[str, list[Query]], home: str | None, regions: dict, budget: int) -> list[Query]:
     """`queries` with the missing kinds of the home region added from its candidates. Room is made by dropping the last English detail queries
-    (two of them stay); other regions are not touched. Nothing happens for an English home (US, GB ...) or a small budget."""
+    (one of them stays); other regions are not touched. Nothing happens for an English home (US, GB ...) or a small budget."""
     if not home or budget < 10:
         return queries
     lang = ((regions.get("regions", {}).get(home) or {}).get("langs") or ["en"])[0]
     if lang == "en":
         return queries
     out = list(queries)
-    have = {q.kind for q in out if q.region == home}
+    alias = {"magazine": "forum", "seed": "local"}  # a magazine query in the home language is a detail query there; a seed-site query is the plain name there
+    have = {alias.get(q.kind, q.kind) for q in out if q.region == home}
     for kind in NEEDED:
         if kind in have:
             continue
@@ -25,7 +26,7 @@ def ensure(queries: list[Query], cands: dict[str, list[Query]], home: str | None
             continue
         if len(out) >= budget:
             details = [i for i, q in enumerate(out) if q.kind == "detail" and not q.region]
-            if len(details) <= 2:
+            if len(details) <= 1:  # (one English detail query stays; the magazine queries took part of their share already, R39)
                 continue
             del out[details[-1]]
         out.append(pick)

@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -31,6 +32,11 @@ def merge_extra(data: dict, path: Path | None = None) -> dict:
         return data
     drop = set(extra.get("drop", []))
     entries = [e for e in data.get("entries", []) if e.get("q") not in drop]
+    junk = [re.compile(p) for p in extra.get("drop_name_patterns", [])]  # slug-style names from web addresses ("walther p99 eng"): removed from every entry (R29)
+    if junk:
+        for e in entries:
+            names = e.get("n", [])
+            e["n"] = names[:1] + [n for n in names[1:] if not any(j.search(n) for j in junk)]
     for e in entries:
         patch = extra.get("patch", {}).get(e.get("q"))
         if patch:

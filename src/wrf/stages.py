@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (documents_clip, accessories, blocklist, game_ui, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (magazines, subject_clip, documents_clip, accessories, blocklist, game_ui, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -81,6 +81,12 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     report.fake_image += len(fakes_)
     remember(report, [(r, "fake") for r in fakes_])
     _log(report, "fake", fakes_)
+    subject_clip.score(scored)  # R7: a person without a gun, a glamour shot, an anime / AI-art look: always dropped (no option switches them off)
+    scored, gone = subject_clip.split(scored)
+    for why, recs in gone.items():
+        trace.current().drop(recs, "gate", f"{why} (subject_clip)")
+        setattr(report, f"{'people' if why == 'person' else why}_dropped", getattr(report, f"{'people' if why == 'person' else why}_dropped") + len(recs))
+        remember(report, [(r, "unrelated") for r in recs])
     return scored
 
 
@@ -203,7 +209,7 @@ def expand_pass(
         report.pdfs = len(pdfs)
         judge = documents_clip.drawing_probability if getattr(report, "real_scorer", False) else None
         manuals: list[documents.Manual] = []
-        for cand, path in documents.candidates_from(pdfs, images_dir, pdf_sources, manuals, judge):
+        for cand, path in documents.candidates_from(pdfs, images_dir, pdf_sources, manuals, judge, rivals.naming_keys(gun) if gun != "gun" else None):
             rec = ImageRecord(candidate=cand, path=path)
             (diagrams if cand.source == "pdf-diagram" else kept).append(rec)
         photos = [r for r in kept if r.candidate.source == "pdf-photo"]
@@ -229,6 +235,7 @@ def expand_pass(
     scored_new = score_fn(fresh, gun) if fresh else []
     trace.current().scores(scored_new)
     disassembled.apply_text(scored_new)
+    magazines.score(scored_new)  # R39
     new = image_filters(scored_new, report, off, rivals.gun_type(gun) if gun != "gun" else None, gun)
     detail("expansion: CLIP")
     return older + new + diagrams

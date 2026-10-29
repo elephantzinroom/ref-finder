@@ -116,7 +116,7 @@ def low_value(c: Candidate, sites) -> bool:
 
     hosts = [blocklist.host_of(c.image_url), c.domain or ""]
     if any(h == t or h.endswith("." + t) for h in hosts for t in THUMBNAIL_HOSTS):
-        return True
+        return False  # R7: YouTube thumbnails are NOT capped (the user likes them; the CDN is fetched 3 at a time); the sorter places them after other sites' photos when they would be most of the board
     if any(h == t or h.endswith("." + t) for h in hosts for t in UNCAPPED_MAINSTREAM):
         return False
     return candidate_is_mainstream(c, sites)
@@ -137,6 +137,21 @@ def cap_per_host(candidates: list[Candidate], cap: int, only=None) -> tuple[list
         if not host or seen[host] <= cap:
             kept.append(c)
     return kept, len(candidates) - len(kept)
+
+
+def cap_per_page(records: list, cap: int = config.MAX_PER_PAGE) -> tuple[list, list]:
+    """(kept, dropped): at most `cap` pictures of one page (its address), the best "right gun" scores first. Manual pages, patent sheets and pictures without a page
+    address are not counted. Input order is kept for the kept ones."""
+    best: dict[str, list] = {}
+    for r in records:
+        page = r.candidate.page_url
+        if page and r.candidate.source not in ("pdf-diagram", "pdf-photo", "patent"):
+            best.setdefault(page, []).append(r)
+    drop: set[int] = set()
+    for recs in best.values():
+        if len(recs) > cap:
+            drop |= {id(r) for r in sorted(recs, key=lambda r: -r.scores.right_gun)[cap:]}
+    return [r for r in records if id(r) not in drop], [r for r in records if id(r) in drop]
 
 
 def host_cap_for(board_size: int | None) -> int:

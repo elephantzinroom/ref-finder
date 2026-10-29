@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from wrf import attachments, config, regions_direct, regions_home, search_name
+from wrf import attachments, config, magazines, regions_direct, regions_home, search_name
 from wrf.config import SiteList
 from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin  # noqa: F401  (re-exported: tests monkeypatch / import them here)
 from wrf.regions_base import Query, allocate  # noqa: F401  (re-exported: callers and tests use regions.<name>)
@@ -116,6 +116,7 @@ def plan(
     regions: dict | None = None,
     learned: dict[str, list[str]] | None = None,
     muted: frozenset[str] = frozenset(),
+    with_attachments: bool = False,
 ) -> list[Query]:
     """Build the query list for one run; never longer than `budget` (at least 1)."""
     regions = regions if regions is not None else load_regions()
@@ -157,11 +158,16 @@ def plan(
         n_hist = min(len(hist), max(3, left // 2))  # at least 3, so the share is larger than the 2 museum seeds a normal run has even at 12 queries
         queries += [Query(gun, site=g["domain"], kind="seed") for g in hist[:n_hist]]
         left -= n_hist
-    if not att and budget >= 8 and left >= 3:  # a gun board: also look for the attachments typical for this gun (PSO-1 on the SVD) for the Attachments section
+    if not att and with_attachments and budget >= 8 and left >= 3:  # a gun board with "Include attachments" (R8): also look for the attachments typical for this gun (PSO-1 on the SVD)
         typ = [Query(f"{gun} {e['n'][0]}", kind="attachment") for e in attachments.typical(gun, 2 if budget >= 16 else 1)]
         queries += typ
         left -= len(typ)
     n_detail = min(len(detail_terms), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
+    if not att and budget >= 10 and left >= 4:  # R39: a magazine query in English and one in the home language, out of the detail queries' share (the rest of the plan stays as it was)
+        mags = magazines.queries(gun, origin, regions, home_region(origin, regions), local_name)[: max(1, n_detail - 1)]
+        queries += mags
+        left -= len(mags)
+        n_detail = max(1, n_detail - len(mags))
     queries += [Query(f"{gun} {t}", kind="detail") for t in detail_terms[:n_detail]]
     left -= n_detail
     already = {q.site for q in queries if q.kind == "seed"} | no_engine

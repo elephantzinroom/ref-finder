@@ -83,8 +83,8 @@ def test_three_quarter_and_unsure_go_to_angles():
 
 
 def test_threshold_edges():
-    assert sorter.assign_section(scores(closeup=0.5)) == "closeups"
-    assert sorter.assign_section(scores(closeup=0.49, worn=0.9)) == "wear"
+    assert sorter.assign_section(scores(closeup=0.7)) == "closeups"  # R7: the part must fill most of the frame
+    assert sorter.assign_section(scores(closeup=0.69, worn=0.9)) == "wear"
     assert sorter.assign_section(scores(side=0.45)) == "side"
     assert sorter.assign_section(scores(side=0.44)) == "angles"
     assert sorter.assign_section(scores(front=0.6, side=0.1, three_quarter=0.1)) == "orthos"
@@ -195,7 +195,7 @@ def test_sections_fixed_order_exactly_one_each_and_ranks_contiguous():
         rec("f", scores(three_quarter=0.9)),
     ]
     board = sorter.sort_records(recs, SITES)
-    assert list(board) == ["side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "closeups", "wear", "mounted", "diagrams", "patents", "attachments", "accessories"]  # (D4 added the attachment sections, E3 the patents)
+    assert list(board) == ["side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "magazines", "closeups", "wear", "mounted", "diagrams", "patents", "attachments", "accessories"]  # (D4 added the attachment sections, E3 the patents)
     placed = [r for section in board.values() for r in section]
     assert len(placed) == len(recs) and len({id(r) for r in placed}) == len(recs)
     for name, section in board.items():

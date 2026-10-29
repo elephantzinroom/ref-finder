@@ -48,6 +48,7 @@ class Manual:
     saved_name: str = ""  # its name in "Diagrams & manuals" once saved
     pages_kept: int = 0  # drawing / exploded-view / parts-table pages that went on the board
     pages_skipped: int = 0  # covers, text pages, blank pages
+    relevant: bool = True  # False: the document's text names neither the gun nor firearms (a whitepaper, a catalogue of something else): nothing is taken from it
 
 
 def title_of(pdf: Path, url: str = "") -> str:
@@ -93,6 +94,36 @@ def skip_page(index: int, chars: int, ink: float) -> str:
     if index == 0 and ink >= COVER_INK:
         return "cover"
     return ""
+
+
+FIREARM_WORDS = ("rifle", "rifles", "pistol", "pistols", "firearm", "firearms", "handgun", "carbine", "revolver", "shotgun", "ammunition", "cartridge", "barrel", "trigger",
+                 "magazine", "bolt", "receiver", "sight", "safety", "muzzle", "stock", "gewehr", "pistole", "waffe", "fusil", "pistolet", "arme", "fucile", "pistola",
+                 "винтовка", "пистолет", "автомат", "оружие", "карабин", "ствол", "затвор", "puška", "pistole", "zbraň", "karabin", "broń")
+FIREARM_HITS_MIN = 6  # without the gun's name in the text: this many firearm words in the first pages (a crypto whitepaper has none)
+TEXT_PAGES = 12
+
+
+def pdf_text(pdf: Path, pages: int = TEXT_PAGES) -> str:
+    """The text of the first pages (empty when the file cannot be read)."""
+    try:
+        import pypdfium2 as pdfium
+
+        doc = pdfium.PdfDocument(str(pdf))
+        text = " ".join(doc[n].get_textpage().get_text_range() for n in range(min(len(doc), pages)))
+        doc.close()
+        return text
+    except Exception:
+        return ""
+
+
+def text_names_gun(text: str, keys: set[str]) -> bool:
+    """R5: the document is about this gun or about firearms: its text names the gun (whole words, any of its names) or holds enough firearm words."""
+    from wrf import rivals
+
+    if keys and rivals.names_ours(text, keys):
+        return True
+    words = re.findall(r"[^\W\d_]+", text.casefold())
+    return sum(1 for w in words if w in FIREARM_WORDS) >= FIREARM_HITS_MIN
 
 
 def is_pdf_url(url: str) -> bool:
@@ -204,26 +235,37 @@ def drawing_pages(pdf: Path, dest: Path, limit: int = MAX_RENDERED, stats: dict 
 
 
 def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[str, str] | None = None, manuals: list[Manual] | None = None,
-                    page_judge=None) -> list[tuple[Candidate, Path]]:
+                    page_judge=None, gun_keys: set[str] | None = None) -> list[tuple[Candidate, Path]]:
     """(candidate, file) pairs for photos and drawing pages; the files are already on disk.
 
     `sources` maps a PDF address to the page it was found on; `manuals` (when given) gets one Manual per PDF with its page counts; `page_judge(paths)` may
-    return one 0-1 "this is a drawing / diagram page" probability per path (CLIP): pages below config.DRAWING_PAGE_MIN (a first page: 0.3 more) are dropped."""
+    return one 0-1 "this is a drawing / diagram page" probability per path (CLIP): pages below config.DRAWING_PAGE_MIN (a first page: 0.3 more) are dropped.
+    R5: a document whose text does not name the gun (`gun_keys`) or firearms is left out completely (no pages, not saved); of a manual ONE page goes on the board,
+    the one that looks most like a drawing (a text-only page never does)."""
     out: list[tuple[Candidate, Path]] = []
     for url, pdf in pdfs:
         host = urlparse(url).hostname or ""
         title = title_of(pdf, url)
+        if gun_keys is not None and not text_names_gun(f"{pdf_text(pdf)} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys):  # (a scanned manual has no text: its name and address decide)
+            if manuals is not None:
+                manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))
+            continue
         stats: dict = {}
         pages = drawing_pages(pdf, work_dir, stats=stats)
         skipped = dict(stats.get("skipped", {}))
         if page_judge is not None and pages:
-            kept = []
+            kept, best = [], {}
             for path, p in zip(pages, page_judge(pages)):
                 if p >= config.DRAWING_PAGE_MIN + (0.3 if path.stem.endswith("_page1") else 0.0):
                     kept.append(path)
+                    best[path] = p
                 else:
                     skipped["not a drawing (CLIP)"] = skipped.get("not a drawing (CLIP)", 0) + 1
-            pages = kept
+            pages = [max(kept, key=best.get)] if kept else []  # ONE page per manual: the most drawing-like
+            skipped["further drawing pages (one per manual)"] = len(kept) - len(pages)
+        elif pages:
+            skipped["further drawing pages (one per manual)"] = len(pages) - 1
+            pages = pages[:1]
         if manuals is not None:
             manuals.append(Manual(title, url, (sources or {}).get(url, ""), pdf, "", len(pages), sum(skipped.values())))
         for source, paths in (("pdf-photo", embedded_photos(pdf, work_dir)), ("pdf-diagram", pages)):
@@ -232,14 +274,15 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
     return out
 
 
-def save_manuals(manuals: list[Manual], folder: Path) -> list[Manual]:
-    """Copy each downloaded PDF into `folder` (named after its title); returns the manuals that were saved. Never fails the run."""
+def save_manuals(manuals: list[Manual], folder: Path, placed: set[str] | None = None) -> list[Manual]:
+    """Copy each downloaded PDF into `folder` (named after its title); returns the manuals that were saved. Never fails the run.
+    R5: only a manual of which at least one drawing page is on the board (`placed`: PDF addresses) is saved; with `placed` None every relevant one is."""
     import shutil
 
     saved: list[Manual] = []
     taken: set[str] = set()
     for m in manuals:
-        if m.path is None or not Path(m.path).is_file():
+        if m.path is None or not Path(m.path).is_file() or not m.relevant or (placed is not None and m.pdf_url not in placed):
             continue
         try:
             folder.mkdir(parents=True, exist_ok=True)

@@ -46,7 +46,7 @@ def test_the_old_bare_queries_are_gone():
 
 def test_a_spas_12_is_searched_in_italian_and_hk_guns_in_german():
     italian = [q for q in plan("spas-12")[3] if q.language == "it"]
-    assert len(italian) >= 3 and {"view", "local", "forum"} <= {q.kind for q in italian} | {"forum"}
+    assert len(italian) >= 3 and {"view", "seed", "magazine"} <= {q.kind for q in italian}  # the name (a seed page query), a view query, a detail-type query (the magazine one)
     assert any("vista" in q.text for q in italian) and all(q.text.startswith("Franchi SPAS-12") for q in italian)
     for typed in ("g3", "mp5"):
         german = [q for q in plan(typed)[3] if q.language == "de"]

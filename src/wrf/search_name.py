@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from wrf import makers
+from wrf import makers, origin_rules
 from wrf.origin import Origin, normalise
 
 # the legal / long form of a maker -> the short form people type and websites use
@@ -51,6 +51,18 @@ def _prefixed(typed_tokens: list[str], name: str, maker_words: set[str] = frozen
     return len(toks) > n and toks[-n:] == typed_tokens and set(toks[:-n]) <= maker_words
 
 
+def _wider(typed_words: list[str], name: str) -> bool:
+    """`name` is the typed words with more whole words INSIDE them: the typed text is a shortened form of a longer name of this gun ("FN 150" of "FN Browning 150").
+    Words are the space-separated words as written ("G17" is not "17"; "G3A3" is not "G3"); the first and the last word are the typed ones (an addition at the
+    start is a maker, handled by `_prefixed`; at the end it is another model: Glock 17L)."""
+    words = name.casefold().split()
+    n = len(typed_words)
+    if len(words) <= n or n < 2 or words[0] != typed_words[0] or words[-1] != typed_words[-1] or len(words) - n > 3:
+        return False
+    it = iter(words)
+    return all(t in it for t in typed_words) and not (set(words) - set(typed_words)) & _GENERIC
+
+
 def for_origin(typed: str, origin: Origin | None) -> str:
     """The name to search with. The typed text when nothing better is known (unknown names, attachments, makers typed already)."""
     typed = " ".join(typed.split())
@@ -59,6 +71,8 @@ def for_origin(typed: str, origin: Origin | None) -> str:
     tokens = normalise(typed).split()
     if not tokens:
         return typed
+    if origin.search:  # the entry says which name finds it ("search" in origins_extra.json: PL-15 -> "Lebedev PL-15"; a typed variant letter is kept: PL-15K)
+        return origin_rules.with_variant(origin.search, origin.variant, "en")
     if origin.attachment and origin.attachment.get("search"):
         return origin.attachment["search"]  # the table says which name finds it ("search" in attachments.json: "Vortex AMG UH-1")
     if origin.attachment:  # an attachment: its full name from attachments.json ("UH-1" -> "Vortex UH-1"), the maker being the attachment's own
@@ -67,6 +81,9 @@ def for_origin(typed: str, origin: Origin | None) -> str:
         found = [n for n in names if _prefixed(tokens, n, maker_words)]
         return min(found, key=lambda n: len(normalise(n).split())) if found else typed
     names = [n for n in (origin.names or []) if n.isascii() and len(n) <= 40 and "/" not in n]
+    wider = [shorten(n) for n in names if _wider(typed.casefold().split(), n)]
+    if wider:  # R29: "fn 150" is a short form of the gun's own longer name "FN Browning 150"
+        return min(wider, key=lambda n: (len(normalise(n).split()), len(n)))
     maker = normalise(short_maker(origin.manufacturer) or "").split()
     long_maker = {t for t in normalise(origin.manufacturer or "").split() if len(t) > 2}
     words = set(long_maker) | {t for v in SHORT_MAKER.values() for t in normalise(v).split()} | set(maker)
@@ -79,7 +96,4 @@ def for_origin(typed: str, origin: Origin | None) -> str:
         toks = normalise(n).split()
         if len(toks) > len(tokens) and toks[: len(tokens)] == tokens and len(toks) <= 3 and not set(toks) & _GENERIC:
             return n
-    sm = short_maker(origin.manufacturer)  # a short model name the table lists without its maker: "<maker> <model>", when that maker is one the makers table knows
-    if sm and len(sm.split()) == 1 and any(c.isdigit() for c in typed) and len(tokens) <= 3 and not set(tokens) & _GENERIC and _prefixed(tokens, f"{sm} {typed}", words):
-        return shorten(f"{sm} {typed}")
-    return typed
+    return typed  # (no "<maker> <model>" guess: "Kalashnikov pl-15" found every Kalashnikov product; the table's own names or a `search` name decide)

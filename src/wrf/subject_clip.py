@@ -1,0 +1,75 @@
+"""What the picture is ABOUT (R7), from the CLIP embeddings the run already has: three always-on checks that no board option switches off.
+
+  * person:       a person is the subject and no gun is visible (a portrait, a selfie, a hunter with a dead animal, a group photo) against a gun picture
+                  (a person holding a gun is a gun picture).
+  * suggestive:   glamour / swimwear / lingerie / pin-up shots with a gun (a gun board is never a pin-up board; not tied to the sensitive-content option).
+  * illustration: an anime / cartoon / digital-painting / AI-art look, against a real photograph and against a technical line drawing (real drawings go to Diagrams).
+Thresholds are high on purpose (a wrong drop costs a good picture); `scores.person` / `suggestive` / `illustration` are in the debug report.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from wrf import config
+from wrf.models import ImageRecord
+
+SCALE = 100.0  # CLIP's logit scale
+PERSON = ("a portrait photo of a person's face", "a close-up selfie of a smiling person", "a hunter posing next to a dead animal", "a group photo of people",
+          "a person standing and smiling for the camera")
+GUN = ("a photo of a firearm", "a person holding a gun", "a soldier aiming a rifle", "a close-up of a gun part", "a pistol lying on a table", "a rifle lying on the ground")
+SUGGESTIVE = ("a woman in a bikini holding a gun", "a model in lingerie posing", "a glamour pin-up photo of a woman", "a sexy girl posing with a rifle", "a topless model")
+NORMAL = ("a gun on a table", "a soldier in uniform holding a rifle", "a hunter in camouflage", "a gun shop display", "a person at a shooting range wearing safety gear")
+ILLUSTRATION = ("an anime girl illustration", "a cartoon drawing", "a digital painting or concept art", "an AI-generated artwork", "a stylised fantasy illustration")
+PHOTO = ("a real photograph of a firearm", "a product photo of a gun", "a museum photograph of an old rifle")
+TECHNICAL = ("a technical line drawing of a firearm with labels", "an exploded view drawing of a gun", "a patent drawing of a firearm")
+
+
+def _unit(group):
+    from wrf import classify
+
+    v = classify._encode_text(tuple(group)).mean(axis=0)
+    return v / np.linalg.norm(v)
+
+
+def _softmax(feats: np.ndarray, groups: list) -> np.ndarray:
+    rows = np.stack([_unit(g) for g in groups]).astype(np.float32)
+    z = SCALE * feats @ rows.T
+    z -= z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=1, keepdims=True)
+
+
+def score(records: list[ImageRecord]) -> None:
+    """Fill `person`, `suggestive` and `illustration` for the records that have an embedding (the others keep 0)."""
+    judged = [r for r in records if r.embedding is not None]
+    if not judged:
+        return
+    feats = np.stack([r.embedding for r in judged])
+    person = _softmax(feats, [PERSON, GUN])[:, 0]
+    suggestive = _softmax(feats, [SUGGESTIVE, NORMAL])[:, 0]
+    art = _softmax(feats, [ILLUSTRATION, PHOTO, TECHNICAL])[:, 0]
+    for r, p, s, a in zip(judged, person, suggestive, art):
+        r.scores.person, r.scores.suggestive, r.scores.illustration = float(p), float(s), float(a)
+
+
+def reason(r: ImageRecord) -> str:
+    """"" when the picture is fine, else why it goes: person | suggestive | illustration."""
+    s = r.scores
+    if s.suggestive >= config.SUGGESTIVE_MIN:
+        return "suggestive"
+    if s.person >= config.PERSON_MIN:
+        return "person"
+    if s.illustration >= config.ILLUSTRATION_MIN and s.drawing < config.DRAWING_MIN:  # a real technical drawing is a Diagrams picture
+        return "illustration"
+    return ""
+
+
+def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], dict[str, list[ImageRecord]]]:
+    """(kept, {reason: dropped})."""
+    kept: list[ImageRecord] = []
+    gone: dict[str, list[ImageRecord]] = {}
+    for r in records:
+        why = reason(r)
+        (gone.setdefault(why, []) if why else kept).append(r)
+    return kept, gone

@@ -307,6 +307,8 @@ stock_domains = [
   "agefotostock.com", "pond5.com", "bigstockphoto.com", "canstockphoto.com", "fotolia.com",
   "vecteezy.com", "freepik.com", "pixta.jp", "colourbox.com", "superstock.com",
   "masterfile.com", "eyeem.com",
+  # clip-art PNG sites (R9): cut-out pictures on fake transparency, never a reference photo
+  "seekpng.com", "pngwing.com", "pngtree.com", "kindpng.com", "pngitem.com", "cleanpng.com", "pngegg.com", "freepng.com", "pngfind.com",
 ]
 # CDN hosts that serve stock images from a domain that does not carry the brand name.
 stock_cdn_domains = ["picdn.net", "shutterstock.net"]
@@ -349,6 +351,8 @@ en = [
   "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
   "bb gun", "bb guns", "toy gun", "toy guns", "prop gun", "prop guns", "cosplay",
   "3d printed", "nerf", "rubber gun", "rubber guns",
+  # airsoft brands and miniatures (R7)
+  "king arms", "cyma", "classic army", "marui", "tokyo marui", "jing gong", "6mm bb", "miniature model", "miniature replica", "miniature figure", "souvenir", "souvenirs", "1:3", "1:6", "1/3 scale", "1/6 scale",
   # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
   "air pistol", "air pistols", "air rifle", "air rifles", "airgun", "airguns", "air gun", "air guns", "pellet gun", "pellet guns", "pellet pistol", "pellet rifle", "bb pistol", "bb rifle", ".177", ".22 pellet", "4.5 mm", "4.5mm", "co2 pistol", "co2 pistols", "co2 rifle", "co2 gun", "co2 blowback", "gas blowback", "gbb", "gbbr", "pcp rifle", "spring piston rifle",
 ]
@@ -356,6 +360,9 @@ ru = [
   "страйкбол", "страйкбола", "страйкболе", "страйкбольный", "страйкбольная", "страйкбольное",
   "страйкбольные", "реплика", "реплики", "муляж", "муляжи", "игрушечный", "игрушечная",
   "игрушечное", "игрушечные", "косплей", "нерф", "резиновый пистолет",
+  # miniatures, souvenirs, rubber toys and "макет" (a mock-up: blocked unless the title also says ММГ / массо-габаритный / охолощённый / СХП / деактивированный, see [blocked.allow]) (R7)
+  "миниатюрная модель", "миниатюрная копия", "миниатюрный макет", "сувенир", "сувениры", "сувенирный", "сувенирная", "сувенирное", "резиновый", "резиновая", "резиновое",
+  "игрушка", "игрушки", "макет", "макеты", "макета",
   # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
   "пневматический пистолет", "пневматическая винтовка", "пневматическое оружие", "пневматика", "пневматики", "пневматический", "пневматическая", "пневматические", "пневматическое", "пневматику", "газобаллонный", "газобаллонная", "воздушка", "воздушки", "co2 пистолет", "4.5 мм", "4,5 мм",
 ]
@@ -489,6 +496,17 @@ regex = [
   "(?<![a-z0-9])pbs1[-./]\\d",
 ]
 
+[blocked.always]
+# Never overridden by the allow-list below (R7): paper / cardboard / wooden mock-ups, home-made models, 3D prints, airsoft, and suggestive / NSFW words (a gun board is
+# never a pin-up board, whatever the sensitive-content option says). Whole words, any case; a hyphen or space inside a phrase is interchangeable.
+terms = [
+  "из бумаги", "из картона", "макет из дерева", "papercraft", "paper craft", "cardboard", "своими руками", "рукоделие", "рукодельный", "3d-печать", "3d печать", "3d print", "3d printing",
+  "страйкбол",
+  "bikini", "lingerie", "sexy", "hot girl", "hot girls", "pin-up", "pinup", "glamour", "glamor", "girls with guns", "nsfw", "18+", "topless", "erotic", "boudoir",
+  "бикини", "нижнее бельё", "нижнее белье", "эротика", "эротический", "сексуальная", "сексуальные", "девушки с оружием", "горячие девушки",
+  "lencería", "sexi", "erotik", "dessous", "lingerie sexy", "sexy girl", "ragazze con armi", "filles avec des armes", "mädchen mit waffen", "dziewczyny z bronią",
+]
+
 [blocked.air]
 # Air-gun makers whose names ALSO sit on real firearms (Umarex owns Walther, Gletcher copies the Makarov and the Nagant): the brand alone never
 # blocks a picture, the brand together with one of these air-gun words does ("Umarex Walther PPK" stays, "Umarex Walther PPK/S CO2 blowback" goes).
@@ -520,7 +538,7 @@ hints = [
 # or airsoft shop domains). Same matching rules: whole words, case-insensitive.
 en = ["deactivated", "deact", "training weapon", "training weapons", "cutaway"]
 ru = [
-  "охолощенное", "охолощённое", "охолощенный", "охолощённый", "охолощенная", "охолощённая",
+  "деактивированный", "деактивированная", "деактивированное", "деактивированные", "деактивированного", "охолощенное", "охолощённое", "охолощенный", "охолощённый", "охолощенная", "охолощённая",
   "охолощенные", "охолощённые", "учебное", "учебный", "учебная", "учебные", "ммг", "схп",
   "макет массо-габаритный", "макет массогабаритный", "макеты массо-габаритные",
 ]
@@ -568,6 +586,9 @@ domains = [
   # other 3D-model / CAD / 3D-print catalogues seen in real results (renders, not photos)
   "3dcadbrowser.com", "grabcad.com", "thingiverse.com", "printables.com", "cults3d.com",
   "myminifactory.com", "cadnav.com",
+  # game / wiki / esports sites and AI-art generators (R7): never photos of the real gun
+  "gta5-mods.com", "enlisted.net", "liquipedia.net",
+  "pixai.art", "shedevrum.ai", "civitai.com", "midjourney.com", "nightcafe.studio", "lexica.art", "openart.ai", "tensor.art", "seaart.ai", "playgroundai.com", "playground.com",
 ]
 partial = ["imfdb.org"]
 terms = [
@@ -611,6 +632,13 @@ titles = [
   "epic games", "respawn entertainment", "riot games", "digital extremes", "overkill software", "starbreeze", "cd projekt red", "bethesda game studios",
   "gaijin entertainment", "wargaming", "black matter", "gearbox software", "capcom", "konami", "tripwire interactive", "kojima productions",
   "escape from tarkov arena", "unreal engine 5", "unity 3d",
+  # more game titles (R7): the user's boards showed them
+  "killing floor", "world of guns", "rising storm", "enlisted game", "gta", "gta v", "gta 5", "grand theft auto", "scp", "garena free fire", "free fire max", "warface",  # ("enlisted" and "free fire" alone are plain English words)
+]
+# AI-generated pictures (R7). Only the phrases below: a bare "ai" is never a term (Accuracy International AXMC / AWM / AT308 are real guns).
+ai_art = [
+  "ai-generated", "ai generated", "ai art", "aiart", "#aiart", "midjourney", "stable diffusion", "stablediffusion", "#stablediffusion", "#midjourney", "made with ai", "created with ai",
+  "generative ai", "ии-арт", "иии арт", "нейросеть", "нейросети", "сгенерировано", "сгенерировано нейросетью", "ai image", "ai-art",
 ]
 # words that only count when read OUT OF the picture itself (ocr_games.py): logos and credits on a render's bar
 ocr_words = ["stalker", "chornobyl", "chernobyl", "gsc", "tarkov", "battlestate", "activision", "ubisoft", "unreal engine", "cd projekt", "gameplay", "wishlist", "steam",
@@ -633,6 +661,29 @@ es = ["vista frontal", "vista desde arriba"]
 uk = ["вигляд спереду", "вигляд зверху"]
 hr = ["pogled sprijeda", "pogled odozgo"]
 zh = ["正面图", "俯视图"]
+
+# "magazine" in the gun's home language (R39). "{gun}" in a word = the whole query form ("магазин для <gun>": a bare "магазин" also means a shop).
+[magazine_terms]
+en = "magazine"
+de = "Magazin"
+fr = "chargeur"
+it = "caricatore"
+es = "cargador"
+pt = "carregador"
+cs = "zásobník"
+pl = "magazynek"
+ru = "магазин для {gun}"
+uk = "магазин для {gun}"
+hu = "tár"
+ro = "încărcător"
+tr = "şarjör"
+sv = "magasin"
+fi = "lipas"
+hr = "okvir"
+bg = "пълнител"
+zh = "弹匣"
+ja = "マガジン"
+ko = "탄창"
 
 [forum_terms]
 en = ["photo thread", "detail pics", "range report", "field strip", "markings"]

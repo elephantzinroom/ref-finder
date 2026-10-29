@@ -12,6 +12,12 @@ DRAWING = (
     "a parts diagram or a parts table of a gun",
     "a blueprint with dimensions",
 )
+NOT_A_GUN_DRAWING = (  # a drawing that is not about a gun (R2: a trench diagram "Окоп для стрельбы лежа" got in)
+    "a drawing of a trench or a fortification",
+    "a map, a floor plan or a diagram of a building",
+    "a technical drawing of a vehicle, an aircraft or a machine that is not a gun",
+    "a flowchart, a graph or a chart",
+)
 TEXT_OR_COVER = (
     "a page of printed text with paragraphs",
     "a book cover or title page with a photo and a title",
@@ -27,7 +33,7 @@ def drawing_probability(paths: list[Path]) -> list[float]:
     if not paths:
         return []
     rows = []
-    for group in (DRAWING, TEXT_OR_COVER):
+    for group in (DRAWING, TEXT_OR_COVER, NOT_A_GUN_DRAWING):
         v = classify._encode_text(group).mean(axis=0)
         rows.append(v / np.linalg.norm(v))
     feats = classify.encode_images(list(paths))

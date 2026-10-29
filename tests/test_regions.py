@@ -43,9 +43,9 @@ def test_plan_starts_plain_then_sites_then_details():
     q = regions.plan("Walther PPK", origin("western"), TWO_HIGH, 12, REGIONS)  # (a gun with no typical attachment: no attachment query takes a slot, D4)
     assert q[0] == regions.Query("Walther PPK", kind="plain")
     assert [(x.kind, x.site) for x in q[1:3]] == [("site", "smugmug.com"), ("site", "rockislandauction.com")]
-    assert [x.kind for x in q[3:7]] == ["detail"] * 4
-    assert [x.text for x in q[3:7]] == [f"Walther PPK {t}" for t in config.DETAIL_TERMS[:4]]
-    assert "Walther PPK field strip" in [x.text for x in q] and "Walther PPK disassembled" in [x.text for x in q]
+    assert [x.kind for x in q[3:7]] == ["magazine"] + ["detail"] * 3  # (R39: the magazine query takes its slot out of the detail queries' share)
+    assert [x.text for x in q[4:7]] == [f"Walther PPK {t}" for t in config.DETAIL_TERMS[:3]]
+    assert "Walther PPK magazine" in [x.text for x in q] and "Walther PPK disassembled" not in [x.text for x in q]
     assert all(x.kind in ("seed", "local", "forum") for x in q[7:])
 
 
@@ -263,7 +263,7 @@ def test_no_museum_query_when_the_budget_is_tiny():
 
 def test_home_region_searches_its_best_seed_before_the_local_engine():
     q = regions.plan("Stgw 57", origin_in("CH", de="Sturmgewehr 57"), NO_SITES, 12, REGIONS)
-    dach = [x for x in q if x.region == "dach"]
+    dach = [x for x in q if x.region == "dach" and x.kind != "magazine"]
     assert dach[0].kind == "seed" and dach[0].site == "swisswaffen.com" and dach[0].text == "Sturmgewehr 57"
     other = [x for x in regions.plan("Stgw 57", origin_in("US"), NO_SITES, 12, REGIONS) if x.region == "dach"]
     assert not other or other[0].kind == "local"  # a foreign gun keeps the local engine first

@@ -49,6 +49,7 @@ class Origin:
     corrected: str = ""  # the typed name with a typo repaired ("kolibro model 2" -> "kolibri model 2"); "" when nothing was repaired
     year: int | None = None  # design / introduction year from Wikidata (data/years.json); guns from before config.ERA_YEAR get era routing (G3)
     attachment: dict | None = None  # the typed name is an attachment (PSO-1, Trijicon ACOG): its row of attachments.json (D4)
+    search: str = ""  # the table entry's own search name ("search" in origins_extra.json), when the generic rules would not find the right one
     names: list[str] = field(default_factory=list)  # the matched table entry's own names (label first), for the search name (search_name.py)
 
 
@@ -268,6 +269,7 @@ def _from_entry(query: str, entry: dict, regions: dict) -> Origin:
         variants=pick_variants(query, entry),
         year=entry.get("y"),
         names=list(entry.get("n", [])[:40]),
+        search=entry.get("search", ""),
     )
 
 

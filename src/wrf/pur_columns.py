@@ -29,6 +29,7 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[pur._Image], list[
         y = pur.LABEL_BAND
         sub = ""
         note = pur.NOTE_BAND if name in ("diagrams", "patents") else 0.0
+        noted: set[str] = set()
         for rec in recs:
             tag = rec.placement.label if rec.placement else ""
             if tag and tag != sub:
@@ -38,8 +39,8 @@ def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[pur._Image], list[
                 sub = tag
             png, pw, ph = pngs[id(rec)]
             h = COLUMN_WIDTH * ph / pw
-            if note:
-                labels.append(pur._Label(pur.note_text(rec), x, y + h + 8, pur.NOTE_SCALE))
+            if note and pur.wants_note(name, rec, noted):
+                labels.append(pur._Label(pur.note_text(rec, COLUMN_WIDTH), x, y + h + 8, pur.NOTE_SCALE))
             images.append(pur._Image(png, x + COLUMN_WIDTH / 2, y + h / 2, COLUMN_WIDTH, h, pw, ph, pur.source_of(rec), rec.candidate.domain or ""))
             y += h + pur.GAP + note
         tallest = max(tallest, y - pur.GAP)

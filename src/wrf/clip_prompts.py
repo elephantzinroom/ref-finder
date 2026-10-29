@@ -235,6 +235,16 @@ VEHICLE_PROMPTS = (
     "a car exhaust pipe or a car part",
     "a flashlight or a torch",
 )
+# R2: never exempt from the unrelated-picture gate, whatever the picture's text says and on every board (an attachment board too): a Flettner Kolibri helicopter on a
+# Kolibri board, a UH-1 helicopter on a "UH-1" sight board, a camera case on a lens-name board.
+NEVER_EXEMPT = (
+    "a helicopter or an aeroplane",
+    "a battle tank or an armoured vehicle",
+    "a warship or a boat",
+    "a camera or a camera lens on its own",
+    "a hard case or a suitcase",
+    "a car or a motorcycle",
+)
 FIREARM_SIDE = tuple(p for p in FIREARM_ANY_PROMPTS if "bayonet" not in p) + ("a gun magazine, a holster or a gun sling", "a bayonet fixed on a rifle")
 
 

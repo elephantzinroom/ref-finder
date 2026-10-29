@@ -34,6 +34,11 @@ def pair_scores(records: list[ImageRecord], gun: str, small_arms: bool = False) 
         best = np.maximum(best, p)
     for r, v in zip(judged, best):
         r.scores.unrelated_max = float(v)
+    never = np.zeros(len(judged))
+    for prompt in clip_prompts.NEVER_EXEMPT:  # R2: on every board, attachment boards included
+        never = np.maximum(never, classify.softmax(scale * feats @ np.stack([unit((prompt,)), fire]).astype(np.float32).T)[:, 0])
+    for r, v in zip(judged, never):
+        r.scores.never_max = float(v)
 
 
 def is_unrelated(r: ImageRecord) -> bool:
@@ -42,6 +47,8 @@ def is_unrelated(r: ImageRecord) -> bool:
 
 def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(related, unrelated)."""
-    gone = [r for r in records if is_unrelated(r) and not accessories.rifle_grenade(r.candidate) and not r.scores.attach]  # (an attachment named by its text is not unrelated)
+    gone = [r for r in records if not accessories.rifle_grenade(r.candidate)
+            and ((is_unrelated(r) and not r.scores.attach)  # (an attachment named by its text is not unrelated ...)
+                 or r.scores.never_max >= config.UNRELATED_SURE)]  # ... but a helicopter, tank, ship, camera, case or car is, whatever its text says (R2)
     ids = {id(r) for r in gone}
     return [r for r in records if id(r) not in ids], gone

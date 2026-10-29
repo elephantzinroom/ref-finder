@@ -44,7 +44,7 @@ def kind_probs(feats: np.ndarray, scale: float) -> np.ndarray:
 
 def split(records: list[ImageRecord], own: str | None, gun: str) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(kept, other-type). Without an own type or without embeddings nothing is dropped."""
-    if own not in KINDS or not config.GUN_RULES:
+    if own not in KINDS or own == "shotgun" or not config.GUN_RULES:  # (R7: real SPAS-12s score "rifle" above "shotgun": the check is not trusted for shotguns until it is fixed)
         return records, []
     judged = [r for r in records if r.embedding is not None]
     if not judged:
@@ -57,7 +57,7 @@ def split(records: list[ImageRecord], own: str | None, gun: str) -> tuple[list[I
     gone: list[ImageRecord] = []
     for r, p in zip(judged, probs):
         s = r.scores
-        exempt = (s.closeup >= config.CLOSEUP_MIN or s.disassembled >= config.DISASSEMBLED_MIN or s.drawing >= config.DRAWING_MIN
+        exempt = (s.magazine >= config.MAGAZINE_MIN or s.closeup >= config.CLOSEUP_MIN or s.disassembled >= config.DISASSEMBLED_MIN or s.drawing >= config.DRAWING_MIN
                   or s.accessory >= config.ACCESSORY_MIN or s.attach)  # (s.attach: an attachment named by its text)
         if exempt:
             continue

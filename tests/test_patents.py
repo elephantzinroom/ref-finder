@@ -80,9 +80,10 @@ def test_the_crawler_follows_only_rows_that_show_the_term_and_stops_at_the_limit
 
 
 INDEX = {"glock": {"names": ["glock"], "patents": [
-    {"number": f"US{1000 + i}A", "title": f"Pistol {i}", "assignee": "Individual", "inventors": ["Gaston Glock"], "year": 1980 + i, "cpc": ["F41A9/00"],
+    {"number": f"US{1000 + i}A", "title": f"Pistol {i}", "assignee": "Individual", "inventors": ["Gaston Glock"], "year": 1980 + i, "cpc": ["F41A9/00"], "for": ["glock"],
      "drawings": [URL.format(n=f"US{1000 + i}", p=k) for k in range(2, 8)]} for i in range(12)]
-}, "fn": {"names": ["fn", "fn herstal"], "patents": [{"number": "EP5B1", "title": "Magazine", "assignee": "FN Herstal", "inventors": [], "year": 1999, "cpc": ["F41A9/65"], "drawings": [URL.format(n="EP5", p=2)]}]}}
+}, "fn": {"names": ["fn", "fn herstal"], "patents": [{"number": "EP5B1", "title": "Magazine", "assignee": "FN Herstal", "inventors": [], "year": 1999, "cpc": ["F41A9/65"], "for": ["fn"], "drawings": [URL.format(n="EP5", p=2)]}]}}
+FAM = {"glock": {"term": "glock", "names": ["glock"]}, "fn": {"term": "fn", "names": ["fn", "fn herstal"]}}
 
 
 def test_the_typed_gun_or_its_maker_finds_the_index_terms_as_whole_words():
@@ -92,18 +93,18 @@ def test_the_typed_gun_or_its_maker_finds_the_index_terms_as_whole_words():
 
 
 def test_a_few_patents_spread_over_the_years_and_only_their_first_sheets_are_chosen():
-    cands = patents.candidates("Glock 17", terms=INDEX)
+    cands = patents.candidates("Glock 17", terms=INDEX, families=FAM)
     numbers = list(dict.fromkeys(c.page_url for c in cands))
     assert len(numbers) == patents.MAX_PATENTS == 8 and len(cands) == 8 * patents.MAX_SHEETS
     assert numbers[0].endswith("US1000A/en") and numbers[-1].endswith("US1011A/en")  # first and last year are both in
     c = cands[0]
     assert c.source == "patent" and c.domain == "patents.google.com" and c.title.startswith("US1000A: Pistol 0 (Gaston Glock, 1980)") and "US patent drawing" in c.licence
-    eu = patents.candidates("FN P90", terms=INDEX)[0]
+    eu = patents.candidates("FN P90", terms=INDEX, families=FAM)[0]
     assert "EP patent drawing" in eu.licence and eu.title == "EP5B1: Magazine (FN Herstal, 1999)"
 
 
 def test_a_patent_without_drawings_is_never_chosen_and_an_unknown_maker_gives_nothing():
-    assert patents.choose([{"number": "X1", "drawings": []}]) == [] and patents.candidates("Kalashnikov AK-74", terms=INDEX) == []
+    assert patents.choose([{"number": "X1", "drawings": []}]) == [] and patents.candidates("Kalashnikov AK-74", terms=INDEX, families=FAM) == []
 
 
 # ---- the board ---------------------------------------------------------------------------------------------------------
@@ -139,8 +140,9 @@ def test_the_option_is_an_opt_in_with_its_own_texts():
 def test_a_run_with_the_option_on_puts_the_drawing_sheets_in_the_patents_section(tmp_path, monkeypatch):
     fixture_dir = FixturesProvider().dir
     sheets = [(fixture_dir / n).resolve().as_uri() for n in ("a.jpg", "b.jpg")] if (fixture_dir / "a.jpg").exists() else [p.resolve().as_uri() for p in sorted(fixture_dir.glob("*.jpg"))[:2]]
-    index = {"glock": {"names": ["glock"], "patents": [{"number": "US7A", "title": "Pistol", "assignee": "Individual", "inventors": ["Gaston Glock"], "year": 1985, "cpc": ["F41A9/00"], "drawings": sheets}]}}
+    index = {"glock": {"names": ["glock"], "patents": [{"number": "US7A", "title": "Pistol", "assignee": "Individual", "inventors": ["Gaston Glock"], "year": 1985, "cpc": ["F41A9/00"], "for": ["glock"], "drawings": sheets}]}}
     monkeypatch.setattr(patents, "load", lambda: index)
+    monkeypatch.setattr(patents, "load_families", lambda: FAM)
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(), allow=["patents"])
     assert report.sections.get("patents") == 2 and "patents" not in report.filters_off and "diagrams" not in {k for k, v in report.sections.items() if v and k == "diagrams" and v > 2}
     assert report.patent_note == "Patent drawings: 2 sheets of 1 patents (Google Patents, from the app's index)."
@@ -153,8 +155,9 @@ def test_a_run_with_the_option_on_puts_the_drawing_sheets_in_the_patents_section
 
 def test_a_maker_that_is_not_in_the_index_says_so_and_costs_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(patents, "load", lambda: {})
+    monkeypatch.setattr(patents, "load_families", lambda: {})
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(), allow=["patents"])
-    assert report.patent_note == "Patent drawings: no patents of this maker are in the app's index." and report.sections.get("patents", 0) == 0
+    assert report.patent_note == "Patent drawings: no patents for this gun in the app's list yet." and report.sections.get("patents", 0) == 0
 
 
 def test_newer_patents_name_their_sheets_differently_and_the_cover_figure_is_left_out():

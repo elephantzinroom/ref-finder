@@ -40,6 +40,7 @@ def attach(app, window, gun: str, out: Path | None) -> None:
         app.quit()
 
     window.filter_checks["video"].setChecked("--selftest-video" in sys.argv)
+    window.filter_checks["attachments"].setChecked("--selftest-attachments" in sys.argv)  # an opt-in too: ticked only when asked
     window.filter_checks["patents"].setChecked("--selftest-patents" in sys.argv)  # the option is remembered between runs: ticked only when asked  # "Include video frames" is ticked only when asked: the option is remembered between runs
     if "--selftest-video-file" in sys.argv:  # what "Add video file..." does once a file is chosen
         window.video_files.append(sys.argv[sys.argv.index("--selftest-video-file") + 1])

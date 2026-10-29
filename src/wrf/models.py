@@ -47,6 +47,7 @@ class Scores:
     accessory_forced: bool = False  # a rifle grenade (words in the title): an accessory whatever the scores say
     attach: str = ""  # the picture's text names an attachment of this board: its type (optic, suppressor, ...); exempt from the gun rules (attachments.py)
     attach_name: str = ""  # ... and which one
+    vintage_style: float = 0.0  # AR-15 searches: looks like the military / vintage rifle (carry handle, triangular handguard) against the modern one (ar_style.py)
     attach_mounted: float = 0.0  # the attachment is mounted on a gun, against on its own (attach_clip.py)
     attach_view: dict[str, float] = field(default_factory=dict)  # side | top | ends | mounts | markings | angled (6-way softmax, attach_clip.py)
     ui: float = 0.0  # a game inventory / stats / HUD screen against a real photograph (game_ui.py); only orders the OCR reading
@@ -57,6 +58,11 @@ class Scores:
     orient_grip: float = 0.0  # + : grip / magazine in the right half
     orient_conf: float = 0.0
     orient_why: str = ""  # the reason, for the debug report
+    magazine: float = 0.0  # a magazine (box / drum) is the subject of the picture (magazines.py)
+    person: float = 0.0  # a person is the subject, no gun visible (subject_clip.py)
+    suggestive: float = 0.0  # glamour / swimwear / lingerie look (subject_clip.py)
+    illustration: float = 0.0  # anime / cartoon / painting / AI-art look against a photo and a technical drawing (subject_clip.py)
+    never_max: float = 0.0  # the strongest 'helicopter / tank / ship / camera / case / car' prompt against the firearm side (clip_prompts.NEVER_EXEMPT): never exempt from the gate
     unrelated_max: float = 0.0  # the most unrelated-looking single prompt against firearm (relevance.pair_scores): a sword, an oil bottle, an ad
     unrelated: float = 0.0  # not about firearms at all (electronics, appliances, clothing, medals, militaria ...) against firearm / part / drawing (relevance.py)
     drawing: float = 0.0  # a drawing, blueprint or scanned book page against a photograph (goes to Diagrams)

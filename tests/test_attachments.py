@@ -76,7 +76,8 @@ def test_attachment_queries_use_type_words_and_no_gun_words():
     queries = [q.text for q in regions.plan("PSO-1", o, config.SiteList(sites=[]), 20, origin.load_regions())]
     assert "PSO-1" in queries and "PSO-1 mount" in queries and "PSO-1 reticle" in queries
     assert not any("firearm" in q or "front view" in q for q in queries)
-    gun = [q.text for q in regions.plan("SVD", origin.lookup("SVD"), config.SiteList(sites=[]), 24, origin.load_regions())]
+    gun = [q.text for q in regions.plan("SVD", origin.lookup("SVD"), config.SiteList(sites=[]), 24, origin.load_regions(), with_attachments=True)]
+    assert not any("PSO-1" in q.text for q in regions.plan("SVD", origin.lookup("SVD"), config.SiteList(sites=[]), 24, origin.load_regions()))  # off by default (R8)
     assert "SVD Dragunov PSO-1" in gun  # a gun board also looks for its typical attachment
 
 

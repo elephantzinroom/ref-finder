@@ -14,7 +14,7 @@ from wrf import accessories, attach_orient, attachments, credits, orientation
 from wrf import sites as sites_mod
 from wrf.sites import candidate_is_mainstream, domain_score
 
-SECTIONS = ("side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "closeups", "wear", "mounted", "diagrams", "patents", "attachments", "accessories")  # fixed board order; accessories only with the filter off; top / ends / mounts / markings / mounted belong to attachment boards, attachments to gun boards (D4)
+SECTIONS = ("side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "magazines", "closeups", "wear", "mounted", "diagrams", "patents", "attachments", "accessories")  # fixed board order; accessories only with the filter off; top / ends / mounts / markings / mounted belong to attachment boards, attachments to gun boards (D4)
 
 BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
 
@@ -28,6 +28,7 @@ WEIGHTS: dict[str, dict[str, float]] = {
     "angles": {"angle": 0.00, "whole": 0.20, "clean": 0.10, "detail": 0.15, "gun": 0.15, "oblique": 0.10, "site": 0.10, "size": 0.20},
     "closeups": {"angle": 0.00, "macro": 0.35, "worn": 0.10, "detail": 0.20, "gun": 0.05, "site": 0.10, "size": 0.20},
     "disassembled": {"angle": 0.00, "detail": 0.30, "gun": 0.20, "disassembled": 0.20, "site": 0.10, "size": 0.20},
+    "magazines": {"detail": 0.30, "site": 0.20, "size": 0.50},  # R39: the CLIP gun score means nothing for a magazine on its own
     "diagrams": {"site": 0.2, "size": 0.8},
     "patents": {"site": 0.2, "size": 0.8},  # drawing sheets of patents (E3): kept in the order of the index, see sort_records  # drawing pages of PDFs: no photo scores apply
     "accessories": {"site": 0.2, "size": 0.8},  # nothing to rank by: the biggest, best-sourced first
@@ -50,6 +51,20 @@ def ortho_prob(s: Scores) -> float:
 
 def is_right_gun(s: Scores, minimum: float = config.RIGHT_GUN_MIN) -> bool:
     return s.right_gun >= minimum
+
+
+def right_gun_min_for(board_size: int | None) -> float:
+    """The right-gun threshold grows with the board (R7): a Max board let in a Barrett M82, a Boys AT rifle and bare lowers on an AR-15 search.
+    60 pictures or fewer: RIGHT_GUN_MIN; Max (0) and 1000+: +0.25; in between linear."""
+    n = 60 if board_size is None else (1000 if board_size <= 0 else board_size)
+    return config.RIGHT_GUN_MIN + 0.25 * min(1.0, max(0.0, (n - 60) / 400.0))
+
+
+def is_thumbnail(rec: ImageRecord) -> bool:
+    from wrf.games import THUMBNAIL_HOSTS
+
+    host = (rec.candidate.domain or "").lower()
+    return any(host == d or host.endswith("." + d) for d in THUMBNAIL_HOSTS)
 
 
 def condition_label(s: Scores, asked: tuple[str, ...] = ()) -> str:
@@ -187,6 +202,8 @@ def sort_records(
     asked: tuple[str, ...] = (),
     left_hand: bool = False,  # the search itself asked for a left-hand model
     attachments_board: bool = False,  # the search is an attachment (PSO-1): only pictures that name it are placed, in the attachment sections
+    named=None,  # callable(record) -> bool: the gun's name in the page's own title / address; Accessories and Wear pictures need it (R7)
+    right_gun_min: float = config.RIGHT_GUN_MIN,  # grows with the board size (right_gun_min_for)
     name_bonus=None,  # callable(record) -> extra rank score: pictures that name the exact variant (SR-3M) above ones that only name the base gun
     name_evidence=None,  # unknown gun name: callable(record) -> does its text name the gun? Pictures without it need a high gun score (config.RIGHT_GUN_UNKNOWN)
 ) -> dict[str, list[ImageRecord]]:
@@ -200,6 +217,9 @@ def sort_records(
     out: dict[str, list[tuple[bool, bool, float, int, ImageRecord]]] = {name: [] for name in SECTIONS}
     for i, rec in enumerate(records):
         if rec.candidate.source == "pdf-diagram":  # drawings from manuals: their own section, no gun check
+            if attachments_board and not attachments.exempt(rec):  # R2: on an attachment board a manual page needs the attachment's name in its source too
+                rec.placement = None
+                continue
             section = "diagrams"
         elif rec.candidate.source == "patent":  # drawing sheets of patents (E3): their own section, never mixed into Diagrams, no gun check
             section = "patents"
@@ -212,14 +232,22 @@ def sort_records(
             section = "attachments"  # an attachment of this gun on its own: not judged as the gun
         elif attachments.exempt(rec):
             section = assign_section(rec.scores, asked)  # mounted on the gun: a gun picture, named by its text
+        elif named is not None and rec.scores.magazine >= config.MAGAZINE_MIN and named(rec):
+            section = "magazines"  # R39: a magazine of this gun (its page names the gun): not judged as "the gun"
+        elif rec.scores.magazine >= config.MAGAZINE_MIN and not attachments_board:
+            rec.placement = None  # a magazine whose page does not name the gun: never padded in as another section
+            continue
         elif name_evidence is not None and not name_evidence(rec) and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN:
             rec.placement = None
             continue
-        elif not is_right_gun(rec.scores) and not (name_evidence is not None and name_evidence(rec)):  # a rare gun: CLIP does not know it, so a picture whose title names it is trusted (the gate and type checks already ran)
+        elif not is_right_gun(rec.scores, right_gun_min) and not (name_evidence is not None and name_evidence(rec)):  # a rare gun: CLIP does not know it, so a picture whose title names it is trusted (the gate and type checks already ran)
             rec.placement = None
             continue
         else:
             section = assign_section(rec.scores, asked)
+            if named is not None and section in ("accessories", "wear") and not named(rec):  # (R7) an accessory or a worn gun is only believed when its page names the gun
+                rec.placement = None
+                continue
         site = domain_score(rec.candidate.domain, sites, learned)
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
         prio = credits.is_priority(rec.candidate)  # a priority photographer is never ranked down as mainstream
@@ -236,6 +264,10 @@ def sort_records(
             score = 0.6 * match + 0.4 * score + (0.05 if condition.is_auction(rec.candidate.domain) else 0.0)
         out[section].append((2 * rec.scores.blurry + rec.scores.small, main, score, i, rec))  # sharp full-size, sharp small, blurry full-size, blurry small
 
+    entries = [t for name in SECTIONS for t in out[name]]
+    if sum(1 for t in entries if is_thumbnail(t[4])) * 2 > len(entries):  # R7: mostly video thumbnails: they go after the other sites' pictures (never removed)
+        for name in SECTIONS:
+            out[name] = [(t[0], True, t[2], t[3], t[4]) if is_thumbnail(t[4]) else t for t in out[name]]
     sides = orient_side(out["side"], left_hand, attachments_board)
     board: dict[str, list[ImageRecord]] = {}
     for name in SECTIONS:
@@ -249,7 +281,7 @@ def sort_records(
 
             ranked = sorted(out[name], key=lambda t: (t[0], t[1], group(t[4]), -t[2], t[3]))
         elif name == "attachments":  # sub-labels Optics / Suppressors & muzzle devices / Lights & lasers / Grips, bipods & stocks
-            ranked = sorted(out[name], key=lambda t: (attachments.GROUP_ORDER.index(attachments.GROUP.get(t[4].scores.attach, attachments.GROUP_ORDER[0])), t[0], t[1], -t[2], t[3]))
+            ranked = sorted(out[name], key=lambda t: (attachments.GROUP_ORDER.index(attachments.GROUP.get(t[4].scores.attach, attachments.GROUP_ORDER[0])), t[0], t[1], -t[2], t[3]))[:config.ATTACH_CAP]  # (R8: about 10 on a gun board)
         elif name == "side" and sides:  # left side first, then right side, then everything else; inside a group the usual order
             ranked = sorted(out[name], key=lambda t: (orientation.LABELS.index(t[4].scores.orient), t[0], t[1], -t[2], t[3]))
         else:

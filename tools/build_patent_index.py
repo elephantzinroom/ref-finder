@@ -3,12 +3,18 @@
     python tools/build_patent_index.py --term glock --minutes 20        # one term from tools/patent_seeds.toml (resumable)
     python tools/build_patent_index.py --all --minutes 90               # every term, the ones with the most guns first
     python tools/build_patent_index.py --discover US4539889A            # who cites / is cited by a patent: maker names and numbers for the seed file
+    python tools/build_patent_index.py --retag                          # re-tag the shipped index with the [[family]] blocks of the seed file (no network)
 
 What it may use (checked 2026-10-25, docs/DECISIONS.md E3): ONLY Google Patents pages by number (patents.google.com/patent/<number>/en): robots.txt
 allows /patent/ and disallows the search pages, and Google's terms forbid automated access only against a site's robots.txt. Not used: USPTO PPUBS
 (its terms say the site is not for bulk downloads), DEPATISnet (robots.txt Disallow: /), Espacenet (needs a key for automated use).
 Politeness: the app's page fetcher (robots.txt first, descriptive User-Agent without any personal data), 2 s between requests, a time limit per run,
 every page parsed once and kept in cache/patents/ so a stopped run continues where it stopped.
+
+GUN FAMILIES (R15): every patent of the index carries "for": [family keys]. A board shows only patents tagged for the searched gun; a maker alone never
+matches. The [[family]] blocks of tools/patent_seeds.toml say which patents belong to which gun: `all = true` (every patent of the maker's term is for this gun
+line: Glock), `numbers` (hand tags: real numbers only, checked on the patent page), `title_words` (whole words in the patent's title). Hand numbers are fetched
+even when the maker words are not in the assignee (Saive's FAL patents are not "FN" ones by name).
 
 How a term is built: start at its seed patents; a patent is RELEVANT when it has a small-arms class (F41A / F41C / F41B) AND the term shows in its
 assignee or inventors, or a model name in its title; from relevant patents the cited and citing patents are followed (depth 3, 200 patents per term),
@@ -60,10 +66,31 @@ def load_page(number: str, fetch, deadline: float) -> pp.Patent | None:
     return patent
 
 
-def build_term(term: dict, fetch, deadline: float, log=print) -> dict:
+def family_blocks() -> list[dict]:
+    return tomllib.loads(SEEDS.read_text(encoding="utf-8")).get("family", [])
+
+
+def tag(patent: dict, term_key: str, families: list[dict]) -> list[str]:
+    """The family keys a patent is for (R15): its term's families with `all`, its number among the hand `numbers`, or a `title_words` word in its title."""
+    import re
+
+    title = " ".join(re.findall(r"\w+", (patent.get("title") or "").casefold()))
+    out = []
+    for f in families:
+        if f.get("term") != term_key:
+            continue
+        words = [" ".join(re.findall(r"\w+", w.casefold())) for w in f.get("title_words", [])]
+        if f.get("all") or patent["number"] in f.get("numbers", []) or any(w and f" {w} " in f" {title} " for w in words):
+            out.append(f["key"])
+    return out
+
+
+def build_term(term: dict, fetch, deadline: float, log=print, families: list[dict] | None = None) -> dict:
+    families = family_blocks() if families is None else families
     match, models = term["match"], term.get("models", [])
-    queue = deque((n, 0) for n in term["seeds"])
-    seen, found = set(term["seeds"]), []
+    hand = [n for f in families if f.get("term") == term["key"] for n in f.get("numbers", [])]  # hand-tagged numbers: read and kept whatever their assignee
+    queue = deque((n, 0) for n in [*term["seeds"], *hand])
+    seen, found = set(term["seeds"]) | set(hand), []
     fetched = 0
     while queue and len(found) < MAX_PER_TERM and time.time() < deadline:
         number, depth = queue.popleft()
@@ -72,7 +99,7 @@ def build_term(term: dict, fetch, deadline: float, log=print) -> dict:
         if p is None:
             log(f"  {number}: not read")
             continue
-        if not pp.is_relevant(p, match, models):
+        if number not in hand and not pp.is_relevant(p, match, models):
             log(f"  {number}: not relevant ({p.assignee or '-'}; {', '.join(p.inventors[:2])}; {p.cpc[:2]})")
             continue
         found.append(p)
@@ -82,7 +109,10 @@ def build_term(term: dict, fetch, deadline: float, log=print) -> dict:
                     seen.add(ref.number)
                     queue.append((ref.number, depth + 1))
     log(f"{term['key']}: {len(found)} relevant of {fetched} patents looked at ({len(queue)} left in the queue)")
-    return {"names": term["names"], "patents": [slim(p) for p in sorted(found, key=lambda p: (p.year, p.number))]}
+    patents = [slim(p) for p in sorted(found, key=lambda p: (p.year, p.number))]
+    for p in patents:
+        p["for"] = tag(p, term["key"], families)
+    return {"names": term["names"], "patents": patents}
 
 
 def slim(p: pp.Patent) -> dict:
@@ -101,13 +131,34 @@ def discover(number: str, fetch) -> None:
         print(f"{len(nums):3d}  {name}  {nums[:4]}")
 
 
+def write_families(index: dict, families: list[dict]) -> None:
+    index["families"] = {f["key"]: {"term": f["term"], "names": f["names"]} for f in families}
+
+
+def retag(path: Path | None = None) -> int:
+    """Re-tag every patent of the index with the seed file's [[family]] blocks and rewrite the families table."""
+    path = path or INDEX
+    families = family_blocks()
+    index = json.loads(path.read_text(encoding="utf-8"))
+    for key, term in index["terms"].items():
+        for p in term["patents"]:
+            p["for"] = tag(p, key, families)
+    write_families(index, families)
+    path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    print({f["key"]: sum(1 for t in index["terms"].values() for p in t["patents"] if f["key"] in p.get("for", [])) for f in families})
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--term")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--minutes", type=float, default=30.0, help="time limit of this run (the next run continues from the cache)")
     ap.add_argument("--discover", metavar="NUMBER")
+    ap.add_argument("--retag", action="store_true", help="only re-tag the shipped index with the [[family]] blocks (no network)")
     args = ap.parse_args(argv)
+    if args.retag:
+        return retag()
     fetch = fetcher()
     if args.discover:
         discover(args.discover, fetch)
@@ -124,6 +175,7 @@ def main(argv=None) -> int:
             print("time limit reached; run again to continue (the cache keeps every page already read)")
             break
         index["terms"][term["key"]] = build_term(term, fetch, deadline)
+        write_families(index, family_blocks())
         index["about"] = "patent index (E3): small-arms patents per maker / gun, from Google Patents pages by number; built by tools/build_patent_index.py on " + time.strftime("%Y-%m-%d")
         INDEX.parent.mkdir(parents=True, exist_ok=True)
         INDEX.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")

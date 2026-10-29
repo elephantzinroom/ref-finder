@@ -9,6 +9,7 @@ drops a picture whose title / URL names a different gun from origins.json and do
 from __future__ import annotations
 
 import re
+from difflib import get_close_matches
 from functools import lru_cache
 
 from wrf import config, origin, origin_rules, search_name
@@ -181,6 +182,10 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> s
     for g in sorted(grams):  # one-word model names the index leaves out (a bare word is too generic for most guns)
         if g in SINGLE_NAMES and not any(g in o for o in own):
             return g
+    for g in sorted(t for t in toks if len(t) >= 5 and t not in SINGLE_NAMES):  # R7: the same names misspelled or transposed (CEMTE for CETME, Mozin, Garrand)
+        close = get_close_matches(g, SINGLE_NAMES, n=1, cutoff=0.8)
+        if close and not any(close[0] in o for o in own):
+            return close[0]
     return None
 
 

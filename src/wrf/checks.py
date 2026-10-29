@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from wrf import config
+from wrf import checkerboard, config
 from wrf.models import Candidate, ImageRecord
 
 # Sharpness is measured on a copy scaled to this long side, so a big photo and a small
@@ -20,7 +20,7 @@ BLUR_MEASURE_SIDE = 800
 @dataclass
 class Dropped:
     record: ImageRecord
-    reason: str  # "missing" | "broken" | "small" | "blurry"
+    reason: str  # "missing" | "broken" | "small" | "blurry" | "checkerboard"
 
 
 def load_gray(path: Path) -> tuple[np.ndarray, int, int]:
@@ -106,6 +106,9 @@ def basic(
             continue
         if not is_big_enough(rec.width, rec.height, min_long_side):
             dropped.append(Dropped(rec, "small"))
+            continue
+        if checkerboard.has_fake_transparency(gray):  # R9: a cut-out picture with the editor's grey / white chequer baked into its background
+            dropped.append(Dropped(rec, "checkerboard"))
             continue
         rec.scores.blur = laplacian_variance(gray)
         rec.scores.small = not is_big_enough(rec.width, rec.height)

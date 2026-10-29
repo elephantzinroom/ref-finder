@@ -123,14 +123,14 @@ def test_pdf_on_an_expanded_page_end_to_end(tmp_path):
         return recs
 
     report = pipeline.run("Stgw 57", P(), sites=SiteList(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
-                          score_fn=score, page_fetch=lambda u: '<title>Stgw 57</title><a href="/docs/manual.pdf">Manual</a>',
+                          score_fn=score, page_fetch=lambda u: '<title>Stgw 57</title><a href="/docs/stgw57-manual.pdf">Manual</a>',
                           download_kwargs={"transport": httpx.MockTransport(handler), "delay": 0})
     assert report.pdfs == 1 and report.diagram_pages == 1
     assert report.sections["diagrams"] == 1
     folder = report.out_dir / "Diagrams & manuals"
-    assert [p.name for p in folder.glob("*.pdf")] == ["manual.pdf"] and list(folder.glob("*.png"))  # the PDF next to its page images, named after the title
+    assert [p.name for p in folder.glob("*.pdf")] == ["stgw57 manual.pdf"] and list(folder.glob("*.png"))  # the PDF next to its page images, named after the title
     assert not (report.out_dir / "documents").exists() and not (report.out_dir / "diagrams").exists()
     html = (report.out_dir / "manuals.html").read_text(encoding="utf-8")
-    assert "https://s.example" not in html and "/docs/manual.pdf" in html and "Diagrams%20%26%20manuals/manual.pdf" in html and "1 drawing pages" in html
-    assert report.manuals_html == report.out_dir / "manuals.html" and report.manuals[0].saved_name == "manual.pdf"
+    assert "https://s.example" not in html and "/docs/stgw57-manual.pdf" in html and "Diagrams%20%26%20manuals/stgw57%20manual.pdf" in html and "1 drawing pages" in html
+    assert report.manuals_html == report.out_dir / "manuals.html" and report.manuals[0].saved_name == "stgw57 manual.pdf"
     assert report.funnel[-1].left == report.placed

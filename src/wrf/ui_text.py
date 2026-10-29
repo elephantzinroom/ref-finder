@@ -27,6 +27,7 @@ FILTER_TEXT = {
     "accessories": "Hide accessories",
     "video": "Include video frames",
     "patents": "Include patent drawings",
+    "attachments": "Include attachments",
 }
 # the line under each checkbox (muted); the graphic one is the plain description of what the filter does
 FILTER_HELP = {
@@ -37,6 +38,7 @@ FILTER_HELP = {
     "accessories": "Pouches, holsters, bayonets, slings, cases and cleaning kits. Unticked: kept in a last section.",
     "video": "Adds still frames from free video archives and any video files you add.",
     "patents": "Adds drawing sheets from patents of the gun's maker, in their own section (only for makers in the app's patent index).",
+    "attachments": "Also looks for the optics, suppressors and lights typical for the gun and shows up to 10 of them in their own section.",
 }
 
 def stage_percent(message: str) -> int | None:

@@ -27,6 +27,17 @@ def listing(typed: str, where, name: str, search: str, queries) -> list[str]:
     return lines
 
 
+def own_pages(where, sites: SiteList | None = None) -> dict[str, str]:
+    """The sites that are read on their own search pages instead of an engine "site:" query (R18b / R29)."""
+    from wrf import regions_direct
+
+    sites = sites if sites is not None else load_sites()
+    return regions_direct.replacements([s.domain for s in sites.sites], origin_lookup.load_regions(), where)
+
+
 def text(typed: str, board_size: int | None = None, deep: bool = False) -> str:
     where, name, search, queries = resolve(typed, board_size=board_size, deep=deep)
-    return "\n".join(listing(typed, where, name, search, queries))
+    lines = listing(typed, where, name, search, queries)
+    pages = own_pages(where)
+    lines.append("read on their own search pages (no engine site: query): " + (", ".join(pages) if pages else "-"))
+    return "\n".join(lines)

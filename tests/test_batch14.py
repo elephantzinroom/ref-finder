@@ -33,34 +33,42 @@ def test_a_section_wraps_into_rows_of_eight_with_the_heading_above_and_equal_hei
     assert labels[0].text == "Other angles (20)" and labels[0].y < min(i.y - i.height / 2 for i in images)
 
 
-def test_the_number_per_row_is_the_users_choice_and_works_for_both_directions(tmp_path):
+def test_the_number_per_row_is_the_users_choice_and_in_the_left_to_right_layout_it_is_the_number_per_column(tmp_path):
     b = board(tmp_path, 12)
-    for direction_layout in (pur.layout, pur_columns.layout):
-        images, _, _ = direction_layout(b, 4)
-        assert sorted(sum(1 for i in images if round(i.y) == y) for y in {round(i.y) for i in images}) == [4, 4, 4]
+    images, _, _ = pur.layout(b, 4)  # top to bottom: rows of 4
+    assert sorted(sum(1 for i in images if round(i.y) == y) for y in {round(i.y) for i in images}) == [4, 4, 4]
+    images, _, _ = pur_columns.layout(b, 4)  # left to right: columns of 4, filled downwards first
+    xs = sorted({round(i.x) for i in images})
+    assert len(xs) == 3 and [sum(1 for i in images if round(i.x) == x) for x in xs] == [4, 4, 4]
+    first = sorted((i for i in images if round(i.x) == xs[0]), key=lambda i: i.y)
+    assert [round(i.y) for i in first] == sorted(round(i.y) for i in first) and len({round(i.width) for i in images}) == 1  # one picture below the other; every picture of a column is as wide as the column
     h_images, h_labels, h_size = pur_columns.layout({"side": board(tmp_path, 3, "side")["side"], "angles": board(tmp_path, 3, "angles")["angles"]}, 8)
     assert len({round(l.y) for l in h_labels}) == 1 and h_labels[1].x > h_labels[0].x  # two blocks side by side, headings along the top
 
 
-def test_a_max_board_in_the_left_to_right_layout_is_no_longer_one_endless_column(tmp_path):
+def test_a_max_board_in_the_left_to_right_layout_is_a_grid_of_columns(tmp_path):
     b = board(tmp_path, 200)
     _, _, (w, h) = pur_columns.layout(b, 8)
-    assert h < 200 * pur.ROW_HEIGHT / 6 and w < 8 * (pur.ROW_HEIGHT * 1.4 + pur.GAP) * 1.1  # 25 rows of 8 instead of 200 pictures stacked
-    _, _, (vw, vh) = pur.layout(b, 8)
-    assert vh == pytest.approx(h) and vw == pytest.approx(w)  # the same block in both directions
+    col = pur.ROW_HEIGHT * pur_blocks.COLUMN_WIDTH_RATIO
+    assert h < 8 * (pur.ROW_HEIGHT * pur_blocks.MAX_PICTURE_HEIGHT_RATIO + pur.GAP) and w == pytest.approx(25 * col + 24 * pur.GAP)  # 25 columns of 8 instead of 200 pictures stacked
 
 
-def test_a_sub_heading_starts_a_fresh_row_and_a_full_row_wraps(tmp_path):
-    recs = [rec(tmp_path, 1, "side", "side:right"), rec(tmp_path, 2, "side", "side:right"), rec(tmp_path, 3, "side", "side:left"), rec(tmp_path, 4, "side", "side:other")]
+def test_only_the_side_profiles_have_side_headings_left_first_and_the_rest_come_last_without_one(tmp_path):
+    recs = [rec(tmp_path, 1, "side", "side:left"), rec(tmp_path, 2, "side", "side:left"), rec(tmp_path, 3, "side", "side:right"), rec(tmp_path, 4, "side", "side:other")]
     images, labels, _ = pur.layout({"side": recs}, 8)
-    assert [round(i.y) for i in images].count(round(images[0].y)) == 2 and len({round(i.y) for i in images}) == 3  # right (2) / left (1) / no side (1): three rows
-    assert [l.text for l in labels][1:] == ["Right side (muzzle right) (2)", "Left side (muzzle left) (1)", "No side (1)"]
+    assert [round(i.y) for i in images].count(round(images[0].y)) == 2 and len({round(i.y) for i in images}) == 3  # left (2) / right (1) / the rest (1): three rows
+    assert [l.text for l in labels][1:] == ["Left side (muzzle left) (2)", "Right side (muzzle right) (1)"]  # no heading for the rest, no "No side" anywhere
     ys = [l.y for l in labels]
     assert ys == sorted(ys)
+    other = [rec(tmp_path, n, "angles", tag) for n, tag in ((11, "side:left"), (12, "side:right"), (13, "side:other"))]
+    images, labels, _ = pur.layout({"angles": other}, 8)
+    assert [l.text for l in labels] == ["Other angles (3)"] and len({round(i.y) for i in images}) == 1  # one block, one row, no sub-headings (the order is the sides')
+    images, labels, _ = pur_columns.layout({"side": recs}, 8)
+    assert [l.text for l in labels][1:] == ["Left side (muzzle left) (2)", "Right side (muzzle right) (1)"] and len({round(i.x) for i in images}) == 3  # columns: left, right, the rest
 
 
 def test_the_picture_count_per_row_is_remembered_and_repaired():
-    assert settings.Settings().per_row == 8 and settings.Settings(per_row=99).clamp().per_row == 20 and settings.Settings(per_row=1).clamp().per_row == 3
+    assert settings.Settings().per_row == 8 and settings.Settings(per_row=99).clamp().per_row == 30 and settings.Settings(per_row=1).clamp().per_row == 2
     paths.configure(settings.Settings(per_row=6))
     assert paths.per_row() == 6
     paths.override(per_row=10)

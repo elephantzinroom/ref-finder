@@ -58,7 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", default=None, metavar="DIR", help="put the board in this folder for this run (the folder chosen in Preferences stays as it is)")
     parser.add_argument("--cache", default=None, metavar="DIR", help="use this picture cache folder for this run")
     parser.add_argument("--patents-only", action="store_true", help="no web search: only the drawing sheets of the gun's patents from the app's list (the window's \"Patents only\")")
-    parser.add_argument("--per-row", type=int, default=None, metavar="N", help="pictures per row in every section of the board (3-20; default: the saved Preferences choice, 8)")
+    parser.add_argument("--per-row", type=int, default=None, metavar="N", help="pictures per row in every section of the board (2-30; default: the saved Preferences choice, 8)")
     parser.add_argument("--layout", choices=("vertical", "horizontal"), default=None, help="board layout: sections top to bottom (vertical) or left to right (horizontal). Default: the saved Preferences choice.")
     parser.add_argument("--video-source", choices=("archives", "youtube"), default="archives", help=argparse.SUPPRESS)  # developer-only: never in the installer
     return parser

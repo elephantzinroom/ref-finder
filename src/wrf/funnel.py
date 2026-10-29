@@ -226,7 +226,7 @@ def condition_line(report) -> str:
 def cache_line(report) -> str:
     """'Cache: 41 MB (this run deleted 120 unused pictures, 310 MB) ...' for Details, the summary file and the command line."""
     done = getattr(report, "cache_cleanup", None) or {}
-    freed = f"; this run deleted {done.get('removed', 0)} unused pictures ({paths.size_text(done.get('freed_bytes', 0) / 1e6)})" if done else ""
+    freed = f"; this run deleted {done.get('removed', 0)} unused pictures ({paths.size_text(done.get('freed_bytes', 0) / (1024 * 1024))})" if done else ""
     known = _n(report, "skipped_known") + _n(report, "skipped_known_expand")
     skipped = f"; {known} pictures rejected in an earlier run were not downloaded again" if known else ""
     return f"Cache: {paths.size_text(getattr(report, 'cache_mb', 0.0))}{freed}{skipped}. Pictures that are not on the board are deleted at the end of every run; copies of used pictures after 7 days without use."

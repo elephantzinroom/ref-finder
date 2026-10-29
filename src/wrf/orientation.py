@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-LABELS = ("right", "left", "other", "left_hand")  # row order inside a section: right side (muzzle right), left side (muzzle left), no side, left-hand models
+LABELS = ("left", "right", "other", "left_hand")  # the order of the rows: muzzle left first, then muzzle right, then no clear side
 TEXT = {"right": "Right side (muzzle right)", "left": "Left side (muzzle left)", "other": "No side", "left_hand": "Other: left-hand models"}
 SECTIONS = ("side", "angles", "closeups", "disassembled", "wear")  # sections whose pictures are read for the side rows (wear: not in a condition search)
 MODEL = Path(__file__).parent / "data" / "side_model.json"
@@ -140,7 +140,7 @@ def scores_for(paths: list[Path]) -> list[float]:
 
 def result_for(score: float, section: str | None = None) -> Result:
     _, minimum = model()
-    minimum = max(minimum, section_minimums().get(section or "", 0.0))
+    minimum = 0.0 if section == "side" else max(minimum, section_minimums().get(section or "", 0.0))  # 0.20.5: a picture the view check calls a side view ALWAYS gets the more likely side; the limit is for angled shots, close-ups and the other sections
     if abs(score) < minimum:
         return Result("other", score, 0.0, 0.0, f"no clear muzzle direction (score {score:+.2f}, needs {minimum:.2f})")
     label = "left" if score > 0 else "right"

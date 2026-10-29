@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
+from wrf.ui_spin import DecimalBox, IntBox
 from wrf import cache, config, launch, paths, settings
 
 LAYOUTS = (("vertical", "Top to bottom"), ("horizontal", "Left to right"))
@@ -115,7 +116,7 @@ class PreferencesDialog(QDialog):
         lay.addWidget(QLabel("Picture cache folder:"))
         lay.addLayout(self._row(self.cache_edit, self.cache_browse, self.cache_clear))
         lay.addWidget(self.cache_label)
-        self.limit = QDoubleSpinBox()  # in the unit chosen next to it (R34); stored in MB
+        self.limit = DecimalBox(0.1, 100.0, 1)  # in the unit chosen next to it (R34); stored in MB
         self.unit = QComboBox()
         self.unit.addItems(["MB", "GB"])
         lim = QHBoxLayout()
@@ -124,8 +125,11 @@ class PreferencesDialog(QDialog):
         lim.addWidget(self.unit)
         lim.addStretch(1)
         lay.addLayout(lim)
-        self.row_spin = QSpinBox()
-        self.row_spin.setRange(3, 20)
+        self.limit_warn = QLabel()
+        self.limit_warn.setStyleSheet("color: #b7791f; font-size: 11px;")
+        self.limit_warn.setVisible(False)
+        lay.addWidget(self.limit_warn)
+        self.row_spin = IntBox(2, 30)
         per = QHBoxLayout()
         per.addWidget(QLabel("Pictures per row:"))
         per.addWidget(self.row_spin)
@@ -214,16 +218,20 @@ class PreferencesDialog(QDialog):
 
     def _fit_limit(self) -> None:
         """The limit box shows the stored MB in the chosen unit: whole MB (100 and up) or GB in tenths."""
-        gb = self.prefs.cache_unit == "GB"
+        per = 1024 if self.prefs.cache_unit == "GB" else 1  # 1 GB = 1024 MB: a unit switch converts the number and never changes the real limit
         self.limit.blockSignals(True)
-        self.limit.setDecimals(1 if gb else 0)
-        self.limit.setRange(settings.MIN_CACHE_MB / (1000 if gb else 1), settings.MAX_CACHE_MB / (1000 if gb else 1))
-        self.limit.setSingleStep(0.5 if gb else 100)
-        self.limit.setValue(self.prefs.cache_limit_mb / (1000 if gb else 1))
+        self.limit.setDecimals(1 if per > 1 else 0)
+        self.limit.setRange(0.1 if per > 1 else settings.MIN_CACHE_MB, settings.MAX_CACHE_MB / per)
+        self.limit.setSingleStep(0.5 if per > 1 else 100)
+        self.limit.setValue(self.prefs.cache_limit_mb / per)
         self.limit.blockSignals(False)
+        free = paths.free_mb(paths.cache_dir())  # a limit above the free space is allowed, with a warning
+        too_big = free is not None and self.prefs.cache_limit_mb > free
+        self.limit_warn.setText(f"The limit is larger than the free space on this drive ({paths.size_text(free)} free)." if too_big else "")
+        self.limit_warn.setVisible(too_big)
 
     def set_limit(self, value: float) -> None:
-        self.prefs.cache_limit_mb = int(round(value * (1000 if self.prefs.cache_unit == "GB" else 1)))
+        self.prefs.cache_limit_mb = max(settings.MIN_CACHE_MB, min(settings.MAX_CACHE_MB, int(round(value * (1024 if self.prefs.cache_unit == "GB" else 1)))))
         self._changed()
 
     def set_unit(self, unit: str) -> None:

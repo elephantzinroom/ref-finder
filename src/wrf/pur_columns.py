@@ -1,7 +1,6 @@
 """The left-to-right board layout (F3): every section is a BLOCK, side by side (pur.py draws the top-to-bottom one).
 
-R38: a block is no longer one endless column: its pictures wrap into rows of `per_row` (pur_blocks.py), the same rows as in the vertical layout, with the heading
-(and the sub-headings) above them and the notes under the manual pages and patents. A Max board stays a grid of reasonable blocks.
+0.20.5: inside a block the pictures fill DOWNWARDS first, `per_row` per column (pur_blocks.py), then wrap into a new column to the right, with the heading above them and the notes under the manual pages and patents. A Max board stays a grid of reasonable blocks.
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ def layout(board: dict[str, list[ImageRecord]], per_row: int = 8) -> tuple[list[
         recs = board.get(name, [])
         if not recs:
             continue
-        im, lb, w, h = pur_blocks.section_block(name, recs, pngs, per_row, x, 0.0)
+        im, lb, w, h = pur_blocks.section_block(name, recs, pngs, per_row, x, 0.0, columns=True)
         images += im
         labels += lb
         tallest = max(tallest, h)

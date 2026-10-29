@@ -157,4 +157,4 @@ def size_mb(root: Path) -> float:
                     total += os.path.getsize(os.path.join(dirpath, name))
                 except OSError:
                     pass
-    return total / 1e6
+    return total / (1024 * 1024)

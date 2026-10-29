@@ -16,7 +16,7 @@ DEFAULT_BOARD_SIZE = 60
 MIN_BOARD_SIZE = 10
 PATENT_MODES = ("both", "photos", "only")
 MIN_CACHE_MB = 100
-MAX_CACHE_MB = 100_000
+MAX_CACHE_MB = 102_400  # 100 GB (1 GB = 1024 MB)
 MAX_BOARD_SIZE = 1000  # 0 = Max (everything that passes the filters)
 
 
@@ -29,7 +29,7 @@ class Settings:
     video_files: list[str] = field(default_factory=list)  # the user's own video files added in this window session (never saved)
     output_dir: str = ""  # Preferences (F1): where boards go ("" = the default, Documents\WeaponReferenceFinder\output)
     cache_dir: str = ""  # ... and the picture cache ("" = the default, in the app's data folder)
-    cache_limit_mb: int = 2000  # the cache is trimmed to this size at the end of a run, on top of the usual clean-up (R34: stored in MB)
+    cache_limit_mb: int = 2048  # the cache is trimmed to this size at the end of a run, on top of the usual clean-up (R34: stored in MB)
     cache_unit: str = "GB"  # the unit the user chose for the limit and every size shown (MB or GB)
     layout: str = "vertical"  # board layout direction (F3): vertical = sections top to bottom, horizontal = left to right
     intro_seen: bool = False  # the one-time first-launch note (where boards go, how big they get) has been shown
@@ -47,11 +47,11 @@ class Settings:
         try:
             self.cache_limit_mb = max(MIN_CACHE_MB, min(MAX_CACHE_MB, int(round(float(self.cache_limit_mb)))))
         except (TypeError, ValueError):
-            self.cache_limit_mb = 2000
+            self.cache_limit_mb = 2048
         self.cache_unit = self.cache_unit if self.cache_unit in ("MB", "GB") else "GB"
         self.layout = self.layout if self.layout in ("vertical", "horizontal") else "vertical"
         try:
-            self.per_row = max(3, min(20, int(self.per_row)))
+            self.per_row = max(2, min(30, int(self.per_row)))
         except (TypeError, ValueError):
             self.per_row = 8
         self.intro_seen = bool(self.intro_seen)
@@ -65,9 +65,9 @@ class Settings:
 def _limit_mb(data: dict):
     """The cache limit in MB; settings of 0.19 and older keep it in GB (`cache_limit_gb`). Anything unreadable gives the default (clamp does the range)."""
     try:
-        return data["cache_limit_mb"] if "cache_limit_mb" in data else float(data.get("cache_limit_gb", 2.0)) * 1000
+        return data["cache_limit_mb"] if "cache_limit_mb" in data else float(data.get("cache_limit_gb", 2.0)) * 1024
     except (TypeError, ValueError):
-        return 2000
+        return 2048
 
 
 def load(path: Path | None = None) -> Settings:

@@ -111,6 +111,8 @@ ORTHO_MIN = 0.6  # front/rear/top probability needed for `orthos` (strict; "fron
 OBLIQUE_MIN = 0.9  # flat-vs-oblique contrast: at or above this a shot is never a side profile (R6: was 0.65)
 THREE_QUARTER_MIN = 0.3  # three-quarter probability that, with the ratio below, means angles (R6: was 0.2)
 THREE_QUARTER_RATIO = 1.0  # ...when it is at least this fraction of the side probability (R6: was 0.7)
+TAKEN_APART_MIN = 0.8  # subject_clip.taken_apart: the gun is taken apart or only a frame / receiver (held-out at 0.8: 13 of 22 found, 2 of 161 whole guns wrongly called taken apart; at 0.5 it moved 77 of 723 board pictures, many of them hands, shooters and whole Kolibri pistols)
+WHOLE_GUN_MIN = 0.5  # subject_clip.whole_gun: the whole gun is in the frame, so a picture is never a close-up (held-out: 172 of 180 whole guns recognised, 10 of 55 detail shots wrongly called whole)
 ORTHO_PERSON_MAX = 0.9  # a person as the main subject (CLIP, subject_clip.main_person) keeps a picture out of Orthos: 0.94-0.98 for soldiers firing a Carl Gustaf / RPG-7, at most 0.82 for 37 real front views
 ORTHO_TUBE_MIN = 0.85  # R6: front / rear / top probability a TUBE weapon (RPG-7, Carl Gustaf) needs: the long round tube read as a front view (20 side / firing shots in the RPG-7 Orthos)
 # Content filter, two scores. `blood` (narrow contrast, classify.BLOOD_PROMPTS): the real

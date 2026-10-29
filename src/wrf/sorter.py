@@ -96,8 +96,10 @@ def decide(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -> tuple[
         return "wear", f"asked condition {condition_label(s, asked)}"
     if s.disassembled >= config.DISASSEMBLED_MIN:
         return "disassembled", f"disassembled {s.disassembled:.2f} >= {config.DISASSEMBLED_MIN}"
-    if s.closeup >= config.CLOSEUP_MIN:
-        return "closeups", f"closeup {s.closeup:.2f} >= {config.CLOSEUP_MIN}"
+    if s.closeup >= config.CLOSEUP_MIN and s.whole_gun < config.WHOLE_GUN_MIN:  # (the whole gun in the frame is never a close-up: it goes on to Side profiles / Other angles)
+        return "closeups", f"closeup {s.closeup:.2f} >= {config.CLOSEUP_MIN}, not a whole gun ({s.whole_gun:.2f} < {config.WHOLE_GUN_MIN})"
+    if s.taken_apart >= config.TAKEN_APART_MIN:  # a field-stripped gun, a loose frame / receiver, parts laid out: never Side profiles (0.20.5; after the close-up rule: a detail shot stays a close-up)
+        return "disassembled", f"taken apart or frame only {s.taken_apart:.2f} >= {config.TAKEN_APART_MIN}"
     if s.worn >= config.WORN_MIN and s.closeup >= config.WEAR_CLOSEUP_MIN:
         return "wear", f"worn {s.worn:.2f} >= {config.WORN_MIN}"
     side, ortho = side_prob(s), ortho_prob(s)

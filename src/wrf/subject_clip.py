@@ -9,11 +9,16 @@ Thresholds are high on purpose (a wrong drop costs a good picture); `scores.pers
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 
 from wrf import config
 from wrf.models import ImageRecord
 
+WHOLE_FILE = Path(__file__).parent / "data" / "whole_gun.json"
+APART_FILE = Path(__file__).parent / "data" / "taken_apart.json"
 SCALE = 100.0  # CLIP's logit scale
 PERSON = ("a portrait photo of a person's face", "a close-up selfie of a smiling person", "a hunter posing next to a dead animal", "a group photo of people",
           "a person standing and smiling for the camera")
@@ -25,6 +30,31 @@ PHOTO = ("a real photograph of a firearm", "a product photo of a gun", "a museum
 MAIN_PERSON = ("a soldier firing a weapon", "a person holding a gun", "a soldier carrying a weapon", "a photo of a person with a weapon", "people standing around a weapon")
 ALONE = ("a firearm on a plain background", "a product photo of a gun", "a photo of a firearm seen from the front", "a gun lying on a table", "a studio photo of a rifle")
 TECHNICAL = ("a technical line drawing of a firearm with labels", "an exploded view drawing of a gun", "a patent drawing of a firearm")
+
+
+_MODELS: dict = {}
+
+
+def trained_scores(file: Path, feats: np.ndarray) -> np.ndarray:
+    """A linear check trained on CLIP embeddings (tools/train_whole_gun.py, tools/train_taken_apart.py): the probability per embedding row; 0 for all without the model file."""
+    if file not in _MODELS:
+        try:
+            d = json.loads(file.read_text(encoding="utf-8"))
+            _MODELS[file] = (np.array(d["w"], dtype=np.float64), float(d["bias"]), float(d.get("sharpness", 3.0)))
+        except (OSError, ValueError, KeyError):
+            _MODELS[file] = None
+    model = _MODELS[file]
+    if model is None:
+        return np.zeros(len(feats))
+    w, b, k = model
+    x = feats.astype(np.float64)
+    x = x / np.linalg.norm(x, axis=1, keepdims=True)
+    return 1.0 / (1.0 + np.exp(-k * (x @ w + b)))
+
+
+def whole_gun_scores(feats: np.ndarray) -> np.ndarray:
+    """Probability that the WHOLE gun is in the frame (data/whole_gun.json)."""
+    return trained_scores(WHOLE_FILE, feats)
 
 
 def _unit(group):
@@ -52,8 +82,10 @@ def score(records: list[ImageRecord]) -> None:
     suggestive = _softmax(feats, [SUGGESTIVE, NORMAL])[:, 0]
     art = _softmax(feats, [ILLUSTRATION, PHOTO, TECHNICAL])[:, 0]
     main = _softmax(feats, [MAIN_PERSON, ALONE])[:, 0]
-    for r, p, s, a, m in zip(judged, person, suggestive, art, main):
-        r.scores.person, r.scores.suggestive, r.scores.illustration, r.scores.main_person = float(p), float(s), float(a), float(m)
+    whole = whole_gun_scores(feats)
+    apart = trained_scores(APART_FILE, feats)  # a gun taken apart, or a frame / receiver without its slide or barrel (data/taken_apart.json)
+    for r, p, s, a, m, wg, ta in zip(judged, person, suggestive, art, main, whole, apart):
+        r.scores.person, r.scores.suggestive, r.scores.illustration, r.scores.main_person, r.scores.whole_gun, r.scores.taken_apart = float(p), float(s), float(a), float(m), float(wg), float(ta)
 
 
 def reason(r: ImageRecord) -> str:

@@ -86,5 +86,4 @@ class MovingBar(QProgressBar):
             top.fillRect(stripe, gradient)
         top.end()
         painter.drawImage(0, 0, layer)
-        style.drawControl(QStyle.CE_ProgressBarLabel, opt, painter, self)  # the percentage and the time left are drawn last, above the stripe
         painter.end()

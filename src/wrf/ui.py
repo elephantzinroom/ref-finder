@@ -36,6 +36,7 @@ from wrf.ui_bar import MovingBar
 from wrf.ui_logs import LogsMixin
 from wrf.ui_pick import PickMixin
 from wrf.ui_run import RunMixin
+from wrf.ui_spin import IntBox
 from wrf.ui_prefs import PrefsMixin
 from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
 from wrf.ui_stop import StopMixin
@@ -44,6 +45,9 @@ from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-expo
 from wrf.ui_text import PATENT_TEXT, PATENT_TIP, FILTER_HELP, FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 
 
+
+
+BAR_TEXT_WIDTH = 210  # the label right of the progress bar has this width: a long time-left text is cut (...), the bar never shrinks to nothing
 
 
 class MainWindow(RunMixin, SuggestMixin, AboutMixin, LogsMixin, StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
@@ -82,12 +86,19 @@ class MainWindow(RunMixin, SuggestMixin, AboutMixin, LogsMixin, StopMixin, SizeM
         self.bar = MovingBar()
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
+        self.bar.setTextVisible(False)  # the percentage and the time left are a label to the RIGHT of the bar (0.20.5), never drawn over it
+        self.bar_text = QLabel("0%")
+        self.bar_text.setFixedWidth(max(BAR_TEXT_WIDTH, self.bar_text.fontMetrics().horizontalAdvance("100%  about 120–150 min left") + 10))  # fits the longest usual text
+        self.bar_text.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.bar.valueChanged.connect(lambda _: self._show_eta())
+        bar_row = QHBoxLayout()
+        bar_row.addWidget(self.bar, 1)
+        bar_row.addWidget(self.bar_text)
         self.slider = QSlider(Qt.Horizontal)
         self.slider.setRange(settings.MIN_BOARD_SIZE, SLIDER_MAX)
         self.slider.setSingleStep(10)
         self.slider.setPageStep(10)
-        self.spin = QSpinBox()  # exact number, linked to the slider (the slider stops at 300, the box goes to 1000)
-        self.spin.setRange(settings.MIN_BOARD_SIZE, settings.MAX_BOARD_SIZE)
+        self.spin = IntBox(settings.MIN_BOARD_SIZE, settings.MAX_BOARD_SIZE)  # exact number, linked to the slider (the slider stops at 300, the box goes to 1000)
         self.max_box = QCheckBox("Max")  # everything that passes the filters
         shown = self.prefs.board_size or effort.DEFAULT_COUNT
         self.slider.setValue(min(shown, SLIDER_MAX))
@@ -155,7 +166,7 @@ class MainWindow(RunMixin, SuggestMixin, AboutMixin, LogsMixin, StopMixin, SizeM
         layout.addWidget(self.warn_label)
         layout.addWidget(self.filters_button)
         layout.addWidget(self.filters_box)
-        layout.addWidget(self.bar)
+        layout.addLayout(bar_row)
         layout.addWidget(self.status)
         layout.addWidget(self.details_button)
         layout.addWidget(self.debug_box)

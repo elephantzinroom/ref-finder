@@ -14,7 +14,8 @@ from pathlib import Path
 
 from wrf import config
 
-DEFAULT_LIMIT_MB = 2000
+MB = 1024 * 1024  # 1 MB (and 1 GB = 1024 MB everywhere in the app: the unit box of Preferences converts with 1024)
+DEFAULT_LIMIT_MB = 2048
 MB_PER_PICTURE = 2.9  # a 60-picture board is about 170 MB (copies in the section folders, the extra folder and the .pur file)
 _chosen = {"output": "", "cache": "", "limit_mb": DEFAULT_LIMIT_MB, "unit": "GB", "layout": "vertical", "per_row": 8}
 _override = {"output": "", "cache": "", "layout": "", "per_row": 0}
@@ -56,11 +57,11 @@ def layout_direction() -> str:
 
 def per_row() -> int:
     """Pictures per row in every section of the board (R38; 3..20)."""
-    return max(3, min(20, _override["per_row"] or _chosen["per_row"]))
+    return max(2, min(30, _override["per_row"] or _chosen["per_row"]))
 
 
 def cache_limit_bytes() -> int:
-    return int(_chosen["limit_mb"] * 1e6)
+    return int(_chosen["limit_mb"] * MB)
 
 
 def unit() -> str:
@@ -70,7 +71,7 @@ def unit() -> str:
 
 def size_text(mb: float, in_unit: str | None = None) -> str:
     """"1.5 GB" or "1500 MB": every size the app shows uses the unit chosen in Preferences."""
-    return f"{mb / 1000:.1f} GB" if (in_unit or unit()) == "GB" else f"{mb:.0f} MB"
+    return f"{mb / 1024:.1f} GB" if (in_unit or unit()) == "GB" else f"{mb:.0f} MB"
 
 
 def board_count(folder: Path) -> int:
@@ -92,6 +93,17 @@ def writable(folder: Path) -> bool:
         return False
 
 
+def free_mb(folder: Path) -> float | None:
+    """Free space (MB) on the drive of `folder` (a folder that does not exist yet: its nearest existing parent), or None when it cannot be read."""
+    probe = Path(folder)
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    try:
+        return shutil.disk_usage(probe).free / MB
+    except OSError:
+        return None
+
+
 def board_estimate_mb(count: int) -> float:
     """About how big a board of `count` pictures gets on disk (0 = Max: counted as 300)."""
     return (count or 300) * MB_PER_PICTURE
@@ -103,7 +115,7 @@ def low_space(folder: Path, count: int) -> tuple[float, float] | None:
     while not probe.exists() and probe != probe.parent:
         probe = probe.parent
     try:
-        free = shutil.disk_usage(probe).free / 1e6
+        free = shutil.disk_usage(probe).free / MB
     except OSError:
         return None
     need = board_estimate_mb(count) * 1.2
@@ -118,7 +130,7 @@ def folder_size_mb(folder: Path) -> float:
                 total += os.path.getsize(os.path.join(dirpath, name))
             except OSError:
                 pass
-    return total / 1e6
+    return total / MB
 
 
 def move_contents(old: Path, new: Path) -> int:

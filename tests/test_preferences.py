@@ -16,11 +16,11 @@ from tests.test_pur import board as pur_board, parse
 def test_defaults_then_preferences_then_the_command_line_win_in_that_order(tmp_path):
     assert paths.output_dir() == Path(config.OUTPUT_DIR) and paths.cache_dir() == Path(config.CACHE_DIR) and paths.layout_direction() == "vertical"
     paths.configure(settings.Settings(output_dir=str(tmp_path / "o"), cache_dir=str(tmp_path / "c"), layout="horizontal", cache_limit_mb=3000))
-    assert paths.output_dir() == tmp_path / "o" and paths.cache_dir() == tmp_path / "c" and paths.layout_direction() == "horizontal" and paths.cache_limit_bytes() == 3_000_000_000
+    assert paths.output_dir() == tmp_path / "o" and paths.cache_dir() == tmp_path / "c" and paths.layout_direction() == "horizontal" and paths.cache_limit_bytes() == 3000 * 1024 * 1024
     paths.override(output=str(tmp_path / "x"), layout="vertical")
     assert paths.output_dir() == tmp_path / "x" and paths.cache_dir() == tmp_path / "c" and paths.layout_direction() == "vertical"
     paths.reset()
-    assert paths.output_dir() == Path(config.OUTPUT_DIR) and paths.cache_limit_bytes() == 2_000_000_000
+    assert paths.output_dir() == Path(config.OUTPUT_DIR) and paths.cache_limit_bytes() == 2048 * 1024 * 1024
 
 
 def test_a_folder_must_be_writable_and_a_board_estimate_matches_170_mb_for_60(tmp_path):
@@ -33,7 +33,7 @@ def test_a_folder_must_be_writable_and_a_board_estimate_matches_170_mb_for_60(tm
 
 def test_low_space_is_reported_only_when_the_drive_is_too_full(tmp_path, monkeypatch):
     class Usage:
-        free = 100e6
+        free = 100 * 1024 * 1024
 
     monkeypatch.setattr(paths.shutil, "disk_usage", lambda p: Usage)
     free, need = paths.low_space(tmp_path / "not" / "there" / "yet", 60)
@@ -61,7 +61,7 @@ def test_settings_remember_the_new_choices_and_repair_bad_ones(tmp_path):
     assert (got.output_dir, got.cache_dir, got.cache_limit_mb, got.layout, got.intro_seen) == (str(tmp_path / "o"), str(tmp_path / "c"), 5000, "horizontal", True)
     p.write_text('{"layout": "sideways", "cache_limit_gb": "lots", "board_size": 60}', encoding="utf-8")
     got = settings.load(p)
-    assert got.layout == "vertical" and got.cache_limit_mb == 2000 and got.output_dir == "" and not got.intro_seen
+    assert got.layout == "vertical" and got.cache_limit_mb == 2048 and got.output_dir == "" and not got.intro_seen
 
 
 def test_the_cache_limit_removes_the_oldest_pictures_first_and_never_the_index(tmp_path):
@@ -113,10 +113,10 @@ def test_the_cli_warns_when_the_drive_is_nearly_full(tmp_path, monkeypatch, caps
     monkeypatch.setattr(config, "OUTPUT_DIR", tmp_path / "o")
     monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "c")
     monkeypatch.setattr(cli.launch, "open_board", lambda p: True)
-    monkeypatch.setattr(paths, "low_space", lambda folder, count: (50.0, 210.0))
+    monkeypatch.setattr(paths, "low_space", lambda folder, count: (500.0, 2150.0))
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
     out = capsys.readouterr().out
-    assert "only 0.1 GB free" in out and "needs about 0.2 GB" in out and "--output" in out  # (sizes follow the unit of Preferences: GB by default)
+    assert "only 0.5 GB free" in out and "needs about 2.1 GB" in out and "--output" in out  # (sizes follow the unit of Preferences: GB by default)
 
 
 # ---- the dialog and the window ----------------------------------------------------------------------------------------
@@ -185,15 +185,15 @@ def test_the_dialog_clears_the_cache_sets_the_limit_and_picks_the_layout(app, tm
     d._sizes.wait()
     app.processEvents()
     assert d.cache_label.text() == "Uses 3 MB"
-    assert 2.9 < d.clear_cache() < 3.1
+    assert 2.8 < d.clear_cache() < 3.1
     d._sizes.wait()
     app.processEvents()
     assert d.cache_label.text() == "Uses 0 MB"
     d.unit.setCurrentText("GB")
     d.limit.setValue(4.5)
-    assert prefs.cache_limit_mb == 4500 and paths.cache_limit_bytes() == 4_500_000_000 and paths.unit() == "GB"
+    assert prefs.cache_limit_mb == 4608 and paths.cache_limit_bytes() == 4608 * 1024 * 1024 and paths.unit() == "GB"  # 4.5 GB = 4608 MB
     d.unit.setCurrentText("MB")
-    assert prefs.cache_limit_mb == 4500 and d.limit.value() == 4500  # the same size in the other unit
+    assert prefs.cache_limit_mb == 4608 and d.limit.value() == 4608  # the same size in the other unit
     d.limit.setValue(50)
     assert prefs.cache_limit_mb == 100  # the box stops at 100 MB
     assert d.tiles["vertical"].selected and not d.tiles["horizontal"].selected
@@ -243,7 +243,7 @@ def test_the_horizontal_layout_puts_the_sections_side_by_side_as_columns(tmp_pat
     cols = [l.x for l in h_labels]
     assert cols == sorted(cols) and len(set(cols)) == 3 and all(l.y == 0.0 for l in h_labels)  # three sections: three blocks side by side, headings along the top
     assert h_size[0] > v_size[0] / 2 and v_labels[0].x == 0.0 and v_labels[1].x == 0.0  # the vertical layout keeps everything in one column of rows
-    assert len({round(i.height) for i in h_images}) == 1  # R38: every picture of a row has the same height
+    assert max(round(i.width) for i in h_images) == round(pur.ROW_HEIGHT * 1.5)  # 0.20.5: a column is 1.5 row heights wide (a tall picture is scaled down, never wider)
 
 
 def test_both_directions_write_a_board_that_reads_back(tmp_path):
@@ -264,7 +264,8 @@ def test_the_sub_headings_and_manual_notes_follow_the_column(tmp_path):
     texts = [l.text for l in labels]
     assert "Left side (muzzle left) (1)" in texts and "Right side (muzzle right) (1)" in texts
     x_side = next(l.x for l in labels if l.text.startswith("Side"))
-    assert all(l.x == x_side for l in labels if l.text in ("Left side (muzzle left) (1)", "Right side (muzzle right) (1)"))
+    left, right = (next(l for l in labels if l.text == t) for t in ("Left side (muzzle left) (1)", "Right side (muzzle right) (1)"))
+    assert left.x == x_side and right.x > left.x  # one column each, the left one first, both under the section heading
 
 
 def test_a_run_writes_the_layout_chosen_in_preferences(tmp_path, monkeypatch):

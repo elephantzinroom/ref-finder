@@ -55,7 +55,8 @@ class RunMixin:
         self._worker.start()
 
     def _show_eta(self) -> None:
-        self.bar.setFormat(f"%p%   {self._eta.text(time.monotonic())}" if self._eta is not None else "%p%")
+        text = f"{self.bar.value()}%" + (f"  {self._eta.text(time.monotonic())}" if self._eta is not None else "")
+        self.bar_text.setText(self.bar_text.fontMetrics().elidedText(text, Qt.ElideRight, self.bar_text.width()))
 
     def _on_progress(self, message: str) -> None:
         if self._eta is not None:
@@ -99,7 +100,7 @@ class RunMixin:
             self._save_prefs()
         self._eta = None
         self._last_ok = False
-        self.bar.setFormat("%p%")
+        self._show_eta()
         self._control = None
         runctl.disarm()
         self._set_busy(False)

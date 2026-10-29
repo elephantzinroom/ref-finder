@@ -512,15 +512,15 @@ def test_link_only_keeps_the_links_and_saves_no_pdf(tmp_path):
 def test_the_cache_limit_is_stored_in_mb_and_old_settings_convert(tmp_path):
     p = tmp_path / "s.json"
     p.write_text('{"cache_limit_gb": 3.5}', encoding="utf-8")
-    assert settings.load(p).cache_limit_mb == 3500 and settings.Settings(cache_limit_mb=5).clamp().cache_limit_mb == 100
-    assert settings.Settings(cache_unit="TB").clamp().cache_unit == "GB" and settings.Settings().cache_limit_mb == 2000
+    assert settings.load(p).cache_limit_mb == 3584 and settings.Settings(cache_limit_mb=5).clamp().cache_limit_mb == 100  # 1 GB = 1024 MB
+    assert settings.Settings(cache_unit="TB").clamp().cache_unit == "GB" and settings.Settings().cache_limit_mb == 2048
 
 
 def test_sizes_are_shown_in_the_chosen_unit(tmp_path):
     paths.configure(settings.Settings(cache_unit="MB"))
     assert paths.size_text(75.4) == "75 MB" and paths.size_text(9300) == "9300 MB"
     paths.configure(settings.Settings(cache_unit="GB"))
-    assert paths.size_text(9300) == "9.3 GB" and paths.size_text(75.4) == "0.1 GB"
+    assert paths.size_text(9523) == "9.3 GB" and paths.size_text(75.4) == "0.1 GB" and paths.size_text(2048) == "2.0 GB"
     paths.reset()
     from wrf.report import RunReport
 
@@ -594,3 +594,152 @@ def test_the_logs_buttons_light_up_in_the_accent_colour_and_disabled_ones_say_wh
     w._open_logs()
     rows = w._logs_dialog.rows
     assert rows["patents"].toolTip() == "" and rows["documents"].toolTip() == "No documents in this run" and rows["failed"].toolTip() == "No failed sites in this run"
+
+
+# ---- 0.20.5: typing in the number boxes, layout headings, the label right of the bar ------------------------------------------
+
+def type_into(app, box, text, key="Enter"):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    box.show()
+    box.setFocus()
+    app.processEvents()
+    box.lineEdit().selectAll()
+    QTest.keyClicks(box.lineEdit(), text)
+    if key == "Enter":
+        QTest.keyClick(box.lineEdit(), Qt.Key_Return)
+    else:  # Tab / clicking elsewhere: the box loses the focus (an offscreen test window cannot move the focus itself)
+        from PySide6.QtCore import QEvent
+        from PySide6.QtGui import QFocusEvent
+        from PySide6.QtWidgets import QApplication
+
+        QApplication.sendEvent(box, QFocusEvent(QEvent.FocusOut, Qt.TabFocusReason))
+    app.processEvents()
+
+
+def prefs_dialog(app, tmp_path, **kw):
+    from wrf import ui_prefs
+
+    prefs = settings.Settings(**kw)
+    saved = []
+    d = ui_prefs.PreferencesDialog(prefs, lambda *a: saved.append(1), None)
+    return d, prefs
+
+
+def test_pictures_per_row_takes_typed_numbers_exactly_and_clamps_to_2_30(app, tmp_path):
+    d, prefs = prefs_dialog(app, tmp_path)
+    assert (d.row_spin.minimum(), d.row_spin.maximum()) == (2, 30) and not d.row_spin.keyboardTracking()
+    for typed, key, want in (("12", "Enter", 12), ("25", "Tab", 25), ("3", "Enter", 3), ("99", "Enter", 30), ("1", "Enter", 2)):
+        type_into(app, d.row_spin, typed, key)
+        assert d.row_spin.value() == want and prefs.per_row == want, (typed, d.row_spin.value(), prefs.per_row)
+    d.row_spin.setFocus()
+    app.processEvents()
+    assert d.row_spin.lineEdit().selectedText() == "2"  # the whole number is selected on focus
+    d.row_spin.stepBy(1)
+    assert d.row_spin.value() == 3  # the arrows still work
+
+
+def test_nothing_is_applied_while_typing(app, tmp_path):
+    from PySide6.QtTest import QTest
+
+    d, prefs = prefs_dialog(app, tmp_path)
+    d.show()
+    d.row_spin.setFocus()
+    d.row_spin.lineEdit().selectAll()
+    QTest.keyClicks(d.row_spin.lineEdit(), "1")
+    assert prefs.per_row == 8 and d.row_spin.lineEdit().text() == "1"  # unfinished: the box keeps the text, the setting waits
+    QTest.keyClicks(d.row_spin.lineEdit(), "5")
+    assert prefs.per_row == 8 and d.row_spin.lineEdit().text() == "15"
+
+
+def test_the_cache_limit_takes_multi_digit_values_in_both_units_and_a_unit_switch_never_changes_the_limit(app, tmp_path):
+    d, prefs = prefs_dialog(app, tmp_path, cache_unit="MB", cache_limit_mb=2048)
+    d.refresh()
+    for typed, want in (("2048", 2048), ("500", 500)):
+        type_into(app, d.limit, typed)
+        assert prefs.cache_limit_mb == want, typed
+    type_into(app, d.limit, "50")
+    assert prefs.cache_limit_mb == 100 and d.limit.value() == 100  # the minimum, applied on Enter
+    type_into(app, d.limit, "2048")
+    d.unit.setCurrentText("GB")
+    assert prefs.cache_limit_mb == 2048 and prefs.cache_unit == "GB" and d.limit.value() == 2.0  # 2048 MB shows as 2 GB, the real limit is untouched
+    type_into(app, d.limit, "1.5")
+    assert prefs.cache_limit_mb == 1536
+    d.unit.setCurrentText("MB")
+    assert prefs.cache_limit_mb == 1536 and d.limit.value() == 1536  # 1.5 GB -> 1536 MB
+    d.unit.setCurrentText("GB")
+    type_into(app, d.limit, "25")
+    assert prefs.cache_limit_mb == 25 * 1024
+    type_into(app, d.limit, "0.05")
+    assert prefs.cache_limit_mb == 102 and d.limit.value() == 0.1  # 0.1 GB, the minimum
+    d.unit.setCurrentText("MB")
+    d.unit.setCurrentText("GB")
+    assert prefs.cache_limit_mb == 102  # flipping the unit back and forth never drifts
+
+
+def test_the_limit_survives_reopening_and_a_restart_and_a_too_big_limit_warns(app, tmp_path, monkeypatch):
+    from wrf import ui_prefs
+
+    p = tmp_path / "s.json"
+    prefs = settings.Settings(cache_unit="GB", cache_limit_mb=1536)
+    settings.save(prefs, p)
+    again = settings.load(p)
+    assert again.cache_limit_mb == 1536 and again.cache_unit == "GB"
+    d = ui_prefs.PreferencesDialog(again, lambda *a: None, None)
+    assert d.limit.value() == 1.5 and d.unit.currentText() == "GB"
+    monkeypatch.setattr(paths, "free_mb", lambda folder: 500.0)
+    d.refresh()
+    assert not d.limit_warn.isHidden() and "larger than the free space" in d.limit_warn.text() and "0.5 GB free" in d.limit_warn.text()
+    monkeypatch.setattr(paths, "free_mb", lambda folder: 50_000.0)
+    d.refresh()
+    assert d.limit_warn.isHidden() and again.cache_limit_mb == 1536  # allowed either way, never changed
+
+
+def test_the_board_size_box_takes_two_and_three_digit_numbers(app, tmp_path):
+    w = window(tmp_path)
+    for typed, want in (("120", 120), ("45", 45), ("5", 10), ("2000", 1000)):
+        type_into(app, w.spin, typed)
+        assert w.spin.value() == want, typed
+    assert not w.spin.keyboardTracking()
+
+
+def test_the_left_to_right_side_profiles_have_one_column_each(tmp_path):
+    from PIL import Image
+
+    from wrf import pur_columns
+    from wrf.models import Candidate, ImageRecord, Placement
+
+    def rec(n, label):
+        f = tmp_path / f"{n}.png"
+        Image.new("RGB", (600, 400), (30, 30, 30)).save(f)
+        r = ImageRecord(Candidate(f"u/{n}", "p", "d", None, None, "t"), width=600, height=400, path=f)
+        r.placement = Placement("side", n, 0.5, label)
+        return r
+
+    recs = [rec(1, "side:left"), rec(2, "side:left"), rec(3, "side:right"), rec(4, "side:other")]
+    images, labels, _ = pur_columns.layout({"side": recs}, 2)
+    xs = sorted({round(i.x) for i in images})
+    assert len(xs) == 3 and [l.text for l in labels][1:] == ["Left side (muzzle left) (2)", "Right side (muzzle right) (1)"]
+
+
+def test_the_percentage_and_the_time_left_are_a_label_right_of_the_bar(app, tmp_path):
+    from PySide6.QtCore import QRectF
+
+    w = window(tmp_path)
+    w.show()
+    app.processEvents()
+    assert not w.bar.isTextVisible() and w.bar_text.text() == "0%"
+    assert w.bar.geometry().right() < w.bar_text.geometry().left() and w.bar.height() == w.bar_text.height() or abs(w.bar.geometry().center().y() - w.bar_text.geometry().center().y()) <= 2
+    import time
+
+    from wrf import eta
+
+    w._eta = eta.Eta(60, False, False, [], time.monotonic())
+    w.bar.setValue(5)
+    assert w.bar_text.text().startswith("5%  about ") and w.bar_text.text().endswith("min left")
+    w._eta = eta.Eta(60, False, False, [{"board": 60, "deep": False, "video": False, "seconds": 9999999, "stage_start": {}}], time.monotonic())
+    w.bar.setValue(6)
+    assert w.bar_text.fontMetrics().horizontalAdvance(w.bar_text.text()) <= w.bar_text.width() and w.bar.width() > 150  # a long text is cut, the bar keeps its room
+    w._eta = None
+    w.close()

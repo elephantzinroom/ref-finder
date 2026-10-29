@@ -57,7 +57,9 @@ class RunReport:
     failed_path: object = None  # Path of failed_downloads.txt
     drop_log: list = field(default_factory=list)  # (rule, file, title, page, rival margin) of pictures dropped by the wrong-gun rules, for checking by eye
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
-    page_capped: int = 0  # more than config.MAX_PER_PAGE pictures from one page: the surplus (gather.cap_per_page)
+    patents_html: Path | None = None  # patents.html: the log page of the patents on the board (R4)
+    sides_read: int = 0  # pictures of a gun board that got a side (Right / Left side rows, pipeline_end.orient_board)
+    page_capped: int = 0  # pictures beyond config.MAX_PER_PAGE of one page: ranked after all others, NOT removed (gather.cap_per_page)
     people_dropped: int = 0  # a person is the subject and no gun is visible (subject_clip.py)
     suggestive_dropped: int = 0  # glamour / swimwear / lingerie shots (always dropped)
     illustration_dropped: int = 0  # anime / cartoon / painting / AI-art look that is not a technical drawing

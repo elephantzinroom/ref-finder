@@ -66,7 +66,6 @@ def build(report) -> list[Step]:
     drop("collage / infographic / text-heavy", _n(report, "collages"))
     drop("video game or 3D render look (image)", _n(report, "game_image"))
     drop("airsoft or toy look (image)", _n(report, "fake_image"))
-    drop("too many from one page (per-page cap)", _n(report, "page_capped"))
     drop("person is the subject, no gun visible", _n(report, "people_dropped"))
     drop("suggestive picture (always dropped)", _n(report, "suggestive_dropped"))
     drop("illustration / anime / AI-art look (not a technical drawing)", _n(report, "illustration_dropped"))

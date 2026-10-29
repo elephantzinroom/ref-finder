@@ -65,7 +65,7 @@ def test_the_filter_is_the_fourth_switch_and_everything_that_lists_filters_knows
 def test_drawings_and_book_scans_go_to_diagrams_never_wear_or_closeups():
     s = rec(worn=0.95, drawing=0.9, closeup=0.9).scores
     assert sorter.assign_section(s) == "diagrams"
-    assert sorter.assign_section(rec(worn=0.95, drawing=0.1).scores) == "wear"  # a real worn gun still goes to wear
+    assert sorter.assign_section(rec(worn=0.95, closeup=0.4, drawing=0.1).scores) == "wear"  # a real worn gun still goes to wear
 
 
 def test_a_complete_gun_with_a_field_strip_title_is_not_disassembled_but_a_taken_apart_one_is():

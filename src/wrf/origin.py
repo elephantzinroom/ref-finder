@@ -213,6 +213,14 @@ class Table:
         got = origin_rules.prefix_match(self, tokens)
         if got is not None:
             return got
+        # 1c) a model with variant letters (590A1 = 590 + A1): the same words without the letters after the number, when that is a known name
+        for k, tok in enumerate(tokens):
+            m = re.fullmatch(r"(\d+)[a-z]+", tok)
+            if m and k >= 1:
+                got = self.hits(tokens[:k] + [m.group(1)])
+                if got:
+                    idx, _, _ = max(got, key=lambda h: self._quality(self.entries[h[0]], h[1], h[2]))
+                    return self.entries[idx]
         # 2) approximate: only entries sharing a meaningful word with the query
         pool: set[int] = set()
         for tok in tokens:

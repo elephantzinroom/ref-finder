@@ -31,9 +31,16 @@ def _safe(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9.-]+", "_", text).strip("._") or "unknown"
 
 
+SIDE_WORDS = {"side:right": "right-side", "side:left": "left-side", "side:other": "no-side", "side:left_hand": "left-hand-model"}  # the side rows (R6) in file names and sources.csv
+
+
+def plain_label(label: str) -> str:
+    return SIDE_WORDS.get(label, label)
+
+
 def file_name(rank: int, domain: str, source: Path, label: str = "") -> str:
-    """NN_domain.ext, or NN_label_domain.ext when the picture has a sub-label (the wear condition of a condition search)."""
-    tag = f"{_safe(label)}_" if label else ""
+    """NN_domain.ext, or NN_label_domain.ext when the picture has a sub-label (the wear condition of a condition search, right-side / left-side / no-side)."""
+    tag = f"{_safe(plain_label(label))}_" if label else ""
     return f"{rank:02d}_{tag}{_safe(domain)}{source.suffix.lower() or '.jpg'}"
 
 
@@ -90,7 +97,7 @@ def export_folders(
                     "license": licence,
                     "credit": credit,
                     "fetched_via": cand.via or "original",
-                    "label": rec.placement.label,
+                    "label": plain_label(rec.placement.label),
                 }
             )
     return rows

@@ -228,10 +228,9 @@ def test_the_horizontal_layout_puts_the_sections_side_by_side_as_columns(tmp_pat
     h_images, h_labels, h_size = pur_columns.layout(b)
     assert len(h_images) == len(v_images) == 4 and [l.text for l in h_labels] == [l.text for l in v_labels]  # the same pictures and headings
     cols = [l.x for l in h_labels]
-    assert cols == sorted(cols) and len(set(cols)) == 3 and all(l.y == 0.0 for l in h_labels)  # three sections: three columns, headings along the top
-    side = [i for i in h_images if i.x == pytest.approx(pur_columns.COLUMN_WIDTH / 2)]
-    assert len(side) == 2 and side[0].y < side[1].y and all(i.width == pur_columns.COLUMN_WIDTH for i in h_images)  # pictures stacked inside the column
+    assert cols == sorted(cols) and len(set(cols)) == 3 and all(l.y == 0.0 for l in h_labels)  # three sections: three blocks side by side, headings along the top
     assert h_size[0] > v_size[0] / 2 and v_labels[0].x == 0.0 and v_labels[1].x == 0.0  # the vertical layout keeps everything in one column of rows
+    assert len({round(i.height) for i in h_images}) == 1  # R38: every picture of a row has the same height
 
 
 def test_both_directions_write_a_board_that_reads_back(tmp_path):
@@ -246,13 +245,13 @@ def test_both_directions_write_a_board_that_reads_back(tmp_path):
 
 def test_the_sub_headings_and_manual_notes_follow_the_column(tmp_path):
     b = _placed(pur_board(tmp_path))
-    for r, tag in zip(b["side"], ("left", "right")):
+    for r, tag in zip(b["side"], ("side:left", "side:right")):
         r.placement = Placement("side", r.placement.rank, 0.5, tag)
     _, labels, _ = pur_columns.layout(b)
     texts = [l.text for l in labels]
-    assert "Left side (1)" in texts and "Right side (1)" in texts
+    assert "Left side (muzzle left) (1)" in texts and "Right side (muzzle right) (1)" in texts
     x_side = next(l.x for l in labels if l.text.startswith("Side"))
-    assert all(l.x == x_side for l in labels if l.text in ("Left side (1)", "Right side (1)"))
+    assert all(l.x == x_side for l in labels if l.text in ("Left side (muzzle left) (1)", "Right side (muzzle right) (1)"))
 
 
 def test_a_run_writes_the_layout_chosen_in_preferences(tmp_path, monkeypatch):
@@ -262,6 +261,6 @@ def test_a_run_writes_the_layout_chosen_in_preferences(tmp_path, monkeypatch):
     paths.configure(settings.Settings(layout="horizontal"))
     called = []
     real = pur.write_board
-    monkeypatch.setattr(pur, "write_board", lambda board, path, direction="vertical": called.append(direction) or real(board, path, direction))
+    monkeypatch.setattr(pur, "write_board", lambda board, path, direction="vertical", per_row=8: called.append((direction, per_row)) or real(board, path, direction, per_row))
     pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer())
-    assert called == ["horizontal"]
+    assert called == [("horizontal", 8)]

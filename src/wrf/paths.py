@@ -16,8 +16,8 @@ from wrf import config
 
 DEFAULT_LIMIT_GB = 2.0
 MB_PER_PICTURE = 2.9  # a 60-picture board is about 170 MB (copies in the section folders, the extra folder and the .pur file)
-_chosen = {"output": "", "cache": "", "limit_gb": DEFAULT_LIMIT_GB, "layout": "vertical"}
-_override = {"output": "", "cache": "", "layout": ""}
+_chosen = {"output": "", "cache": "", "limit_gb": DEFAULT_LIMIT_GB, "layout": "vertical", "per_row": 8}
+_override = {"output": "", "cache": "", "layout": "", "per_row": 0}
 
 
 def configure(prefs) -> None:
@@ -25,11 +25,13 @@ def configure(prefs) -> None:
     _chosen["output"], _chosen["cache"] = str(getattr(prefs, "output_dir", "") or ""), str(getattr(prefs, "cache_dir", "") or "")
     _chosen["limit_gb"] = float(getattr(prefs, "cache_limit_gb", DEFAULT_LIMIT_GB) or DEFAULT_LIMIT_GB)
     _chosen["layout"] = getattr(prefs, "layout", "vertical") or "vertical"
+    _chosen["per_row"] = int(getattr(prefs, "per_row", 8) or 8)
 
 
-def override(output: str | None = None, cache: str | None = None, layout: str | None = None) -> None:
-    """For this run only (--output, --cache, --layout); nothing is saved."""
+def override(output: str | None = None, cache: str | None = None, layout: str | None = None, per_row: int | None = None) -> None:
+    """For this run only (--output, --cache, --layout, --per-row); nothing is saved."""
     _override["output"], _override["cache"], _override["layout"] = str(output or ""), str(cache or ""), str(layout or "")
+    _override["per_row"] = int(per_row or 0)
 
 
 def reset() -> None:
@@ -49,6 +51,11 @@ def cache_dir() -> Path:
 def layout_direction() -> str:
     """"vertical" (sections top to bottom, the default) or "horizontal" (sections as columns, left to right)."""
     return _override["layout"] or _chosen["layout"]
+
+
+def per_row() -> int:
+    """Pictures per row in every section of the board (R38; 3..20)."""
+    return max(3, min(20, _override["per_row"] or _chosen["per_row"]))
 
 
 def cache_limit_bytes() -> int:

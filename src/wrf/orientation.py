@@ -1,44 +1,54 @@
-"""Which way a side-view gun points: muzzle left or muzzle right (never mirrors or rotates a picture).
+"""Which way a gun points in a picture: muzzle RIGHT = the gun's RIGHT side is shown (the ejection port of an AR-15 is visible), muzzle LEFT = its LEFT side (R6).
 
-The gun is cut out of its background (the colour along the picture's border is the background), and two cues are read from the silhouette:
-  * thickness: the muzzle end is thin and long (barrel), the other end is tall (stock, or grip and slide); mean column thickness of the two end quarters;
-  * grip / magazine: the lowest part of the silhouette (grip, magazine) sits at the rear; its position along the gun.
-Both cues must agree and be clear, the gun must lie roughly horizontal, and the background must be plain, otherwise the answer is "other" (the picture
-stays exactly as it is). Muzzle left = the gun's RIGHT side is shown, muzzle right = its LEFT side.
-Left-hand models (words in the title / address) are tagged and kept out of the left / right groups unless the search asked for them.
+A small classifier on the CLIP embeddings of the left and of the right half of the picture (data/side_model.json, trained by tools/train_side_model.py on 100 pictures
+labelled by eye, each also as its own mirror image): d = CLIP(left half) - CLIP(right half), score = d . w; score > 0 = the muzzle points left, < 0 = right. A side is only
+placed when |score| reaches the model's minimum; everything else is "No side" (the picture stays exactly as it is, never mirrored or rotated). Hold-out check: 89 % and 96 %
+right on the clearly labelled pictures. Left-hand models (words in the title / address) are tagged and kept out of the left / right rows unless the search asked for them.
+The old outline method is gone for guns; `silhouette` stays for the attachment boards (attach_orient.py).
 """
 
 from __future__ import annotations
 
+import json
 import re
+import tempfile
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
-LABELS = ("left", "right", "other", "left_hand")  # sort order inside the Side section
-TEXT = {"left": "Left side", "right": "Right side", "other": "Other", "left_hand": "Other: left-hand models"}
+LABELS = ("right", "left", "other", "left_hand")  # row order inside a section: right side (muzzle right), left side (muzzle left), no side, left-hand models
+TEXT = {"right": "Right side (muzzle right)", "left": "Left side (muzzle left)", "other": "No side", "left_hand": "Other: left-hand models"}
+SECTIONS = ("side", "angles", "closeups", "disassembled", "wear")  # sections whose pictures are read for the side rows (wear: not in a condition search)
+MODEL = Path(__file__).parent / "data" / "side_model.json"
 LEFT_HAND = re.compile(
     r"(?<![^\W_])(?:left[\s\-_]?hand(?:ed)?|lefty|lh[\s\-_]?(?:model|version|rifle|variant)|linksh(?:ä|ae)nder\w*|linkshand\w*|links[\s\-_]?(?:ausf|version)\w*"
     r"|левш\w+|для\s+левш\w+|леворук\w+|gaucher\w*|zurdo\w*|mancino\w*|lev[ée]\s?(?:ruk|hand)\w*|leworęczn\w+|leworeczn\w+|levák\w*|levacky\w*)(?![^\W_])",
     re.IGNORECASE)
-MAX_SIDE = 320  # the picture is looked at at this long side
-MIN_ASPECT = 1.5  # silhouette box width / height: a gun lying roughly horizontal is long
-MAX_TILT = 25.0  # degrees between the silhouette's long axis and the horizontal
+MAX_SIDE = 320  # the picture is looked at at this long side (attachment outlines)
 MIN_FILL = 0.03  # silhouette area / picture area
 MAX_FILL = 0.75
-MIN_THICK = 0.12  # |thickness cue| needed
-MIN_GRIP = 0.04  # |grip cue| needed (a rifle magazine sits near the middle of the silhouette: small but it must point the same way)
 BORDER_STD = 15.0  # the border colour may vary this much (a plain background)
 
 
 @dataclass
 class Result:
-    label: str  # left | right | other
-    thick: float = 0.0  # + : the right end is thicker (stock / grip at the right: muzzle left)
-    grip: float = 0.0  # + : the lowest part (grip / magazine) is on the right half
+    label: str  # right | left | other | left_hand
+    thick: float = 0.0  # gun boards: the model's score (+ = muzzle left); attachment boards: + = the right end is wider
+    grip: float = 0.0
     confidence: float = 0.0
     why: str = ""
+
+
+@lru_cache(maxsize=1)
+def model() -> tuple[np.ndarray | None, float]:
+    """(weights, minimum |score|) of data/side_model.json; (None, 0) when the file is missing (every picture is then "No side")."""
+    try:
+        d = json.loads(MODEL.read_text(encoding="utf-8"))
+        return np.array(d["w"], dtype=np.float32), float(d.get("min_score", 0.3))
+    except (OSError, ValueError, KeyError):
+        return None, 0.0
 
 
 def asked_left_hand(gun_query: str) -> bool:
@@ -83,49 +93,71 @@ def silhouette(path: Path) -> tuple[np.ndarray | None, str]:
     return mask, ""
 
 
-def analyse(path: Path) -> Result:
-    """Orientation of the gun in `path` (label "other" with the reason when it is not clear)."""
-    import cv2
+def scores_for(paths: list[Path]) -> list[float]:
+    """The model's score of each picture (+ = the muzzle points left), from the CLIP embeddings of its two halves. 0.0 for a file that cannot be read."""
+    from PIL import Image
 
-    try:
-        mask, why = silhouette(Path(path))
-    except Exception as exc:  # a broken file never stops a run
-        return Result("other", why=f"unreadable ({type(exc).__name__})")
-    if mask is None:
-        return Result("other", why=why)
-    ys, xs = np.nonzero(mask)
-    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-    bw, bh = x1 - x0 + 1, y1 - y0 + 1
-    if bw / bh < MIN_ASPECT:
-        return Result("other", why=f"not lying horizontal (box {bw}x{bh})")
-    m = cv2.moments(mask, binaryImage=True)
-    tilt = abs(np.degrees(0.5 * np.arctan2(2 * m["mu11"], m["mu20"] - m["mu02"])))
-    if tilt > MAX_TILT:
-        return Result("other", why=f"tilted {tilt:.0f} degrees")
-    cols = mask[y0:y1 + 1, x0:x1 + 1].sum(axis=0).astype(np.float64)
-    q = max(2, bw // 4)
-    left_t, right_t = cols[:q].mean(), cols[-q:].mean()
-    thick = float((right_t - left_t) / max(1.0, right_t + left_t))
-    lowest = np.array([np.nonzero(mask[y0:y1 + 1, x0 + i])[0].max() if mask[y0:y1 + 1, x0 + i].any() else 0 for i in range(bw)], dtype=np.float64)
-    top = np.argsort(lowest)[-max(3, bw // 20):]
-    grip = float((np.mean(top) / max(1, bw - 1) - 0.5) * 2)
-    res = Result("other", thick, grip, 0.0)
-    if abs(thick) < MIN_THICK or abs(grip) < MIN_GRIP:
-        res.why = f"not clear (thickness {thick:+.2f}, grip {grip:+.2f})"
-    elif (thick > 0) != (grip > 0):
-        res.why = f"cues disagree (thickness {thick:+.2f}, grip {grip:+.2f}): bullpup, folded stock or a busy picture"
-    else:
-        res.label = "right" if thick > 0 else "left"
-        res.confidence = float(min(abs(thick) / 0.4, 1.0) * 0.5 + min(abs(grip) / 0.6, 1.0) * 0.5)
-        res.why = f"muzzle {'left' if thick > 0 else 'right'}: thickness {thick:+.2f}, grip {grip:+.2f}"
-    return res
+    w, _ = model()
+    if w is None or not paths:
+        return [0.0] * len(paths)
+    from wrf import classify
+
+    out = [0.0] * len(paths)
+    with tempfile.TemporaryDirectory() as tmp:
+        crops, owners = [], []
+        for n, path in enumerate(paths):
+            try:
+                with Image.open(path) as im:
+                    im = im.convert("RGB")
+                    width, height = im.size
+                    for side, box in (("l", (0, 0, width // 2, height)), ("r", (width // 2, 0, width, height))):
+                        f = Path(tmp) / f"{n}{side}.jpg"
+                        im.crop(box).save(f, quality=90)
+                        crops.append(str(f))
+                owners.append(n)
+            except Exception:
+                continue
+        if crops:
+            emb = classify.encode_images(crops)
+            for k, n in enumerate(owners):
+                out[n] = float((emb[2 * k] - emb[2 * k + 1]) @ w)
+    return out
+
+
+def result_for(score: float) -> Result:
+    _, minimum = model()
+    if abs(score) < minimum:
+        return Result("other", score, 0.0, 0.0, f"no clear muzzle direction (score {score:+.2f}, needs {minimum:.2f})")
+    label = "left" if score > 0 else "right"
+    return Result(label, score, 0.0, float(min(abs(score) / 1.0, 1.0)), f"muzzle {label}: score {score:+.2f}")
+
+
+def label_records(recs: list, asked_left: bool = False) -> list[Result]:
+    """The orientation of each record (one CLIP pass over all the readable pictures). Left-hand models are tagged; a record without a file is "No side"."""
+    out: list[Result | None] = [None] * len(recs)
+    todo = []
+    for n, rec in enumerate(recs):
+        c = rec.candidate
+        if is_left_hand_model(c.title, c.page_url or "", c.image_url) and not asked_left:
+            out[n] = Result("left_hand", why="the title or page says left-hand model")
+        elif rec.path is None:
+            out[n] = Result("other", why="no picture file")
+        else:
+            todo.append(n)
+    for n, sc in zip(todo, scores_for([Path(recs[n].path) for n in todo])):
+        out[n] = result_for(sc)
+    return out  # type: ignore[return-value]
 
 
 def label_for(rec, asked_left: bool = False) -> Result:
-    """The orientation of a Side-section record, with left-hand models tagged. Pictures without a readable file are 'other'."""
-    cand = rec.candidate
-    if is_left_hand_model(cand.title, cand.page_url or "", cand.image_url) and not asked_left:
-        return Result("left_hand", why="the title or page says left-hand model")
-    if rec.path is None:
-        return Result("other", why="no picture file")
-    return analyse(Path(rec.path))
+    return label_records([rec], asked_left)[0]
+
+
+def apply(recs: list, asked_left: bool = False) -> bool:
+    """Set `scores.orient` (+ score / why) on every record; True when at least one side is decided."""
+    decided = False
+    for rec, res in zip(recs, label_records(recs, asked_left)):
+        s = rec.scores
+        s.orient, s.orient_thick, s.orient_grip, s.orient_conf, s.orient_why = res.label, res.thick, res.grip, res.confidence, res.why
+        decided = decided or res.label in ("left", "right")
+    return decided

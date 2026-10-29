@@ -5,8 +5,8 @@ import pytest
 from wrf import __main__ as cli
 from wrf import origin_pick
 
-AMBIGUOUS = ["M1", "M70", "PM", "Type 56", "AR-15", "ar15", "MP-18", "MP-43", "PMM", "SA-58", "Vepr"]
-CLEAR = ["Glock 17", "AK-74", "SPAS-12", "Makarov", "Stgw 57", "G36", "Walther PPK", "Uzi", "Colt AR-15", "AR-15 rifle", "AR-15 oil", "Kolibri", "SVD", "Zastava M70", "P1", "kolibro model 2"]
+AMBIGUOUS = ["M1", "M70", "PM", "Type 56", "Zastava M70", "AR-15", "ar15", "MP-18", "MP-43", "PMM", "SA-58", "Vepr"]
+CLEAR = ["Glock 17", "AK-74", "SPAS-12", "Makarov", "Stgw 57", "G36", "Walther PPK", "Uzi", "Colt AR-15", "AR-15 rifle", "AR-15 oil", "Kolibri", "SVD", "Zastava M70 rifle", "P1", "kolibro model 2"]
 
 
 @pytest.mark.parametrize("name", AMBIGUOUS)
@@ -26,12 +26,12 @@ def test_the_ar15_choices_default_to_the_modern_rifle():
     ch = origin_pick.choices("AR-15")
     assert [c.run_as for c in ch] == ["AR-15", "ArmaLite AR-15", "Colt AR-15"] or ch[0].run_as == "AR-15"
     assert "default" in ch[0].note and {c.run_as for c in ch} == {"AR-15", "Colt AR-15", "ArmaLite AR-15"}
-    assert {c.run_as for c in origin_pick.choices("M70")} == {"Zastava M70", "Winchester Model 70"}
+    assert {c.run_as for c in origin_pick.choices("M70")} == {"Zastava M70 rifle", "Zastava M70 pistol", "Winchester Model 70"}
     assert {c.country for c in origin_pick.choices("PMM")} == {"PL", "RU"}
 
 
 def test_a_picked_gun_is_searched_by_its_own_name_and_is_then_clear():
-    for name in ["Zastava M70", "Winchester Model 70", "Colt AR-15", "ArmaLite AR-15", "M1 Garand", "Baikal MP-18", "DS Arms SA58", "Type 56 SKS carbine"]:
+    for name in ["Zastava M70 rifle", "Zastava M70 pistol", "Winchester Model 70", "Colt AR-15", "ArmaLite AR-15", "M1 Garand", "Baikal MP-18", "DS Arms SA58", "Type 56 SKS carbine"]:
         assert origin_pick.choices(name) == [], name
 
 

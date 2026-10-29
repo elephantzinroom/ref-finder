@@ -29,7 +29,7 @@ def test_order_closeup_beats_worn_and_angle():
 
 
 def test_order_worn_beats_angle():
-    assert sorter.assign_section(scores(worn=0.9, side=0.9)) == "wear"
+    assert sorter.assign_section(scores(worn=0.9, closeup=0.4, side=0.9)) == "wear"  # (a worn whole gun with no close view is a side picture, R7b)
 
 
 def test_side_wins_when_it_is_the_best_and_clear_enough():
@@ -52,17 +52,18 @@ def test_orthos_for_front_rear_top():
 
 def test_clear_three_quarter_shots_land_in_angles_not_side():
     # a decent side score does not keep a clearly three-quarter shot out of `angles`
-    assert sorter.assign_section(scores(side=0.40, three_quarter=0.30)) == "angles"
-    assert sorter.assign_section(scores(side=0.50, three_quarter=0.35)) == "angles"  # 0.35 >= 0.7*0.5
+    assert sorter.assign_section(scores(side=0.40, three_quarter=0.45)) == "angles"
+    assert sorter.assign_section(scores(side=0.50, three_quarter=0.50)) == "angles"  # equal: R6 ratio 1.0
+    assert sorter.assign_section(scores(side=0.50, three_quarter=0.35)) == "side"  # (R6: a clearly weaker three-quarter signal no longer decides)
     # ...but a weak three-quarter signal next to a strong side profile stays a side profile
     assert sorter.assign_section(scores(side=0.70, three_quarter=0.15)) == "side"
 
 
 def test_oblique_shots_are_never_side_profiles():
     s = scores(side=0.80, three_quarter=0.05)
-    s.oblique = 0.64
+    s.oblique = 0.89
     assert sorter.assign_section(s) == "side"  # just below the line: still a profile
-    s.oblique = 0.65
+    s.oblique = 0.9
     assert sorter.assign_section(s) == "angles"
     # confident orthos are not taken over by the oblique rule
     o = scores(front=0.8, three_quarter=0.05)
@@ -86,7 +87,8 @@ def test_threshold_edges():
     assert sorter.assign_section(scores(closeup=0.7)) == "closeups"  # R7: the part must fill most of the frame
     assert sorter.assign_section(scores(closeup=0.69, worn=0.9)) == "wear"
     assert sorter.assign_section(scores(side=0.45)) == "side"
-    assert sorter.assign_section(scores(side=0.44)) == "angles"
+    assert sorter.assign_section(scores(side=0.34)) == "angles"
+    assert sorter.assign_section(scores(side=0.35)) == "side"
     assert sorter.assign_section(scores(front=0.6, side=0.1, three_quarter=0.1)) == "orthos"
     assert sorter.assign_section(scores(front=0.59, side=0.1, three_quarter=0.1)) == "angles"
 
@@ -320,5 +322,5 @@ def test_a_clean_front_or_top_view_goes_to_orthos_even_when_the_worn_score_is_mi
     top = scores(worn=0.79, top=0.89, side=0.01)  # a Savage top view that scored 0.79 on "worn" went to wear before
     assert sorter.assign_section(top) == "orthos"
     assert sorter.assign_section(scores(worn=0.6, side=0.9)) == "side"  # a clean side profile that CLIP calls 0.6 worn stays a side profile
-    assert sorter.assign_section(scores(worn=0.9, top=0.9)) == "wear"  # clearly worn still goes to wear
+    assert sorter.assign_section(scores(worn=0.9, closeup=0.4, top=0.9)) == "wear"  # clearly worn (and a close view) still goes to wear
     assert config.WORN_MIN >= 0.8

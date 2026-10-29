@@ -55,6 +55,10 @@ PERSON_MIN = 0.85  # subject_clip.py: a person is the subject and no gun is visi
 SUGGESTIVE_MIN = 0.75  # subject_clip.py: glamour / swimwear / lingerie shot: always dropped
 ILLUSTRATION_MIN = 0.8  # subject_clip.py: anime / cartoon / digital painting / AI-art look that is not a technical drawing
 MAGAZINE_MIN = 0.85  # magazines.py: a magazine is the subject of the picture (against a whole gun, a person, a shop, a printed magazine cover)
+PAGE_SURPLUS_PENALTY = 0.6  # rank score taken off a picture beyond MAX_PER_PAGE of its page (below every other picture, but never removed)
+PROP_PENALTY = 0.4  # rank_bonus.py: imfdb.org (movie props) ranks after the real photographs unless the search asks for a film
+TITLE_CARD_MIN = 0.05  # title_card.py: share of the thumbnail covered by big coloured overlay letters
+TITLE_CARD_PENALTY = 0.3  # rank score taken off such a thumbnail (it stays on the board, after the clean ones)
 STYLE_MIN = 0.65  # ar_style.py: this much "the other AR-15 style" ranks a picture down
 STYLE_PENALTY = 0.5  # rank score taken off it (below every picture of the right style)
 VARIANT_BONUS = 0.15  # rank score added to a picture whose title / address names the exact variant that was typed (SR-3M, AK-74M, MP7A1)
@@ -70,6 +74,7 @@ DISASSEMBLED_MIN = 0.9
 # "worn, scratched gun" probability that puts a whole gun in `wear`. It is a two-way question (worn vs clean), so plain clean product photos
 # score 0.5-0.8 on it and took front / top views away from `orthos` (a top view at 0.89 went to wear on worn 0.79). Only a CLEARLY worn
 # picture goes to wear now; everything else falls through to orthos / side / angles.
+WEAR_CLOSEUP_MIN = 0.3  # R7b: a Wear picture must also be a close view of the finish (closeup score at least this): a whole old rifle in a museum is a side picture, not a wear picture (25 of 68 Wear pictures of the 0.18.0 panel were whole guns)
 WORN_MIN = 0.9
 GUN_RULES = os.environ.get("WRF_GUN_RULES", "on") != "off"  # the wrong-gun rules (name check, rival margin, cluster check, feed pages, related blocks); "off" only for A/B tests
 RIVAL_MARGIN_MIN = -2.0  # a picture that looks this much more like a rival gun (of another type) than like ours is dropped (checked on SPAS-12: keeps 53 of 54 right ones)
@@ -100,12 +105,13 @@ ACCESSORY_MIN = 0.8  # accessory-on-its-own probability (accessories.py) above w
 DRAWING_MIN = 0.8  # drawing / scanned-page probability above which a picture goes to Diagrams, whatever else it looks like
 CONDITION_MIN = 0.65  # wear-condition probability (condition search only, wear_clip.py) that puts a picture in the wear section
 # Angle sections (checked by eye on 92 real whole-gun images, see DECISIONS):
-STRAIGHT_MIN = 0.45  # side-profile probability needed for `side` (strict)
+STRAIGHT_MIN = 0.35  # side-profile probability needed for `side` (R6: 0.45 left 56 of 100 clean profiles of the 0.18.0 panel boards in Other angles; 0.35 with the limits below: 16)
 ORTHO_MIN = 0.6  # front/rear/top probability needed for `orthos` (strict; "front" fires on
 # any foreshortened or diagonal shot, so below this the image is an other-angle)
-OBLIQUE_MIN = 0.65  # flat-vs-oblique contrast: at or above this a shot is never a side profile
-THREE_QUARTER_MIN = 0.2  # three-quarter probability that, with the ratio below, means angles
-THREE_QUARTER_RATIO = 0.7  # ...when it is at least this fraction of the side probability
+OBLIQUE_MIN = 0.9  # flat-vs-oblique contrast: at or above this a shot is never a side profile (R6: was 0.65)
+THREE_QUARTER_MIN = 0.3  # three-quarter probability that, with the ratio below, means angles (R6: was 0.2)
+THREE_QUARTER_RATIO = 1.0  # ...when it is at least this fraction of the side probability (R6: was 0.7)
+ORTHO_TUBE_MIN = 0.85  # R6: front / rear / top probability a TUBE weapon (RPG-7, Carl Gustaf) needs: the long round tube read as a front view (20 side / firing shots in the RPG-7 Orthos)
 # Content filter, two scores. `blood` (narrow contrast, classify.BLOOD_PROMPTS): the real
 # red-splatter AR-15 photo scored 0.48-0.75 in five crops, every other real image <= 0.10
 # (one off-topic red-lit concert photo 0.74), so 0.25 leaves ~2x margin on both sides.
@@ -139,6 +145,7 @@ DOMAIN_DELAY = 1.0  # seconds between requests to the same domain
 CDN_DELAY = 0.25  # seconds between requests to a known image CDN (regions.toml [download] cdn_hosts) ...
 CDN_PARALLEL = 3  # ... with up to this many open at once
 EARLY_MARGIN = 1.0  # early stop: enough once board size x (1 + this) pictures passed the size and sharpness checks (not for Max or the Deeper search). The plan said 0.3, but on AK-74 at 60 that left 56 on the board: about half of the checked pictures are lost later (duplicates, wrong gun, filters)
+MAX_DOMAIN_SHARE = 0.3  # gather.cap_per_domain: the share of the board one site may fill before the rest of its pictures ranks last
 MAX_PER_PAGE = 8  # most pictures kept from ONE page (a gunszip.org listing filled 48 G3 close-ups): the best-scored ones stay (pipeline.cap_per_page)
 MAX_PER_HOST = 25  # most pictures downloaded from one image host per batch for a 60-picture board (a host is read one file per DOMAIN_DELAY)
 USER_AGENT = "WeaponRefFinder/0.1 (reference-photo tool for 3D artists)"

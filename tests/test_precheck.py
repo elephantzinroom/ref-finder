@@ -112,7 +112,7 @@ def test_a_run_with_an_unknown_name_stops_on_a_non_gun_and_known_names_skip_the_
 
     with pytest.raises(precheck.NotAGun) as err:
         pipeline.run("banana", P([]), cache_dir=tmp_path / "c", output_root=tmp_path / "o", board_size=10, learned_path=tmp_path / "l.json", debug=False)
-    assert calls == ["banana"] and err.value.suggestions == ["Glock 17"] and err.value.name == "banana"
+    assert calls == ["banana"] and err.value.suggestions == [] and err.value.name == "banana" and str(err.value) == "This search isn't supported."  # no spelling suggestions any more
 
 
 def test_the_window_shows_the_close_names_as_links_and_a_click_starts_that_search(tmp_path):

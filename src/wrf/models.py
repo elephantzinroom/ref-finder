@@ -58,6 +58,9 @@ class Scores:
     orient_grip: float = 0.0  # + : grip / magazine in the right half
     orient_conf: float = 0.0
     orient_why: str = ""  # the reason, for the debug report
+    title_card: float = 0.0  # YouTube thumbnail: share covered by big coloured overlay letters (title_card.py)
+    site_surplus: bool = False  # beyond the per-domain share of the board (gather.cap_per_domain): ranked after the others
+    page_surplus: bool = False  # beyond MAX_PER_PAGE pictures of one page: ranked after all others (gather.cap_per_page)
     magazine: float = 0.0  # a magazine (box / drum) is the subject of the picture (magazines.py)
     person: float = 0.0  # a person is the subject, no gun visible (subject_clip.py)
     suggestive: float = 0.0  # glamour / swimwear / lingerie look (subject_clip.py)

@@ -12,7 +12,7 @@ from pathlib import Path
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
-    QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget,
+    QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from wrf import cache, config, launch, paths, settings
@@ -97,6 +97,13 @@ class PreferencesDialog(QDialog):
         lim.addWidget(self.limit)
         lim.addStretch(1)
         lay.addLayout(lim)
+        self.row_spin = QSpinBox()
+        self.row_spin.setRange(3, 20)
+        per = QHBoxLayout()
+        per.addWidget(QLabel("Pictures per row:"))
+        per.addWidget(self.row_spin)
+        per.addStretch(1)
+        lay.addLayout(per)
         lay.addWidget(QLabel("Board layout:"))
         self.tiles = {d: LayoutTile(d, text) for d, text in LAYOUTS}
         tiles = QHBoxLayout()
@@ -113,6 +120,7 @@ class PreferencesDialog(QDialog):
         self.output_open.clicked.connect(lambda: launch.open_folder(paths.output_dir()))
         self.cache_clear.clicked.connect(self.clear_cache)
         self.limit.valueChanged.connect(self.set_limit)
+        self.row_spin.valueChanged.connect(self.set_per_row)
         self.refresh()
 
     @staticmethod
@@ -129,6 +137,9 @@ class PreferencesDialog(QDialog):
         self.limit.blockSignals(True)
         self.limit.setValue(self.prefs.cache_limit_gb)
         self.limit.blockSignals(False)
+        self.row_spin.blockSignals(True)
+        self.row_spin.setValue(self.prefs.per_row)
+        self.row_spin.blockSignals(False)
         for d, tile in self.tiles.items():
             tile.set_selected(d == self.prefs.layout)
 
@@ -163,6 +174,10 @@ class PreferencesDialog(QDialog):
 
     def set_limit(self, gb: float) -> None:
         self.prefs.cache_limit_gb = gb
+        self._changed()
+
+    def set_per_row(self, n: int) -> None:
+        self.prefs.per_row = n
         self._changed()
 
     def set_layout(self, direction: str) -> None:

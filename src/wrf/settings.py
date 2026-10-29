@@ -29,6 +29,7 @@ class Settings:
     cache_limit_gb: float = 2.0  # the cache is trimmed to this size at the end of a run, on top of the usual clean-up
     layout: str = "vertical"  # board layout direction (F3): vertical = sections top to bottom, horizontal = left to right
     intro_seen: bool = False  # the one-time first-launch note (where boards go, how big they get) has been shown
+    per_row: int = 8  # board layout (R38): pictures per row in every section, both directions
 
     def clamp(self) -> "Settings":
         size = int(self.board_size)
@@ -41,6 +42,10 @@ class Settings:
         except (TypeError, ValueError):
             self.cache_limit_gb = 2.0
         self.layout = self.layout if self.layout in ("vertical", "horizontal") else "vertical"
+        try:
+            self.per_row = max(3, min(20, int(self.per_row)))
+        except (TypeError, ValueError):
+            self.per_row = 8
         self.intro_seen = bool(self.intro_seen)
         self.allow = [f for f in filters.FILTERS if f in set(self.allow or ())]
         return self
@@ -54,7 +59,7 @@ def load(path: Path | None = None) -> Settings:
         allow = [str(a) for a in allow] if isinstance(allow, list) else []
         return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE)), allow=allow, deep=bool(data.get("deep", False)),
                         debug=bool(data.get("debug", True)), output_dir=str(data.get("output_dir", "")), cache_dir=str(data.get("cache_dir", "")),
-                        cache_limit_gb=data.get("cache_limit_gb", 2.0), layout=str(data.get("layout", "vertical")), intro_seen=bool(data.get("intro_seen", False))).clamp()
+                        cache_limit_gb=data.get("cache_limit_gb", 2.0), layout=str(data.get("layout", "vertical")), per_row=data.get("per_row", 8), intro_seen=bool(data.get("intro_seen", False))).clamp()
     except (OSError, ValueError, TypeError, AttributeError):
         return Settings()
 

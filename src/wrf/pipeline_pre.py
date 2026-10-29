@@ -27,9 +27,7 @@ def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: R
         progress("checking the name")  # a name the table does not know: one search says whether it is a gun at all, and where it is from
         pre = precheck.run(gun, provider)
         if pre.verdict == "not_gun":
-            if kit:
-                raise precheck.BlockedName(typed)  # a vehicle, aircraft, missile or kit: outside the app's small-arms scope ("This search isn't supported.")
-            raise precheck.NotAGun(typed, precheck.suggestions(gun))
+            raise precheck.BlockedName(typed)  # not a gun (a vehicle, a missile, a banana): one calm sentence, no spelling hint, no suggestions (the user's decision 2026-10-29)
         if where.source != "default":
             return where, gun, regions_data
         if pre.verdict == "attachment":  # (D5) not in the tables and not a gun, but its pictures are sights / suppressors / lights: an unknown ATTACHMENT

@@ -127,7 +127,7 @@ def test_patent_sheets_have_their_own_section_in_index_order_with_a_note(tmp_pat
     from wrf import pur_columns
 
     _, labels, _ = pur.layout({"patents": board["patents"]})
-    assert any(l.text.startswith("US1A: Pistol (3) - https://patents.google.com/patent/US1A/en") for l in labels)  # the note under each sheet
+    assert [l.text for l in labels if l.scale == pur.NOTE_SCALE] == ["Pistol"]  # R4: the first sheet of the patent carries the cleaned title only (number and link are in patents.html)
     _, labels2, _ = pur_columns.layout({"patents": board["patents"]})
     assert len(labels2) == len(labels)
 

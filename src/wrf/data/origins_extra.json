@@ -1,6 +1,9 @@
 {
  "_about": "Guns added by hand to the Wikidata table (origins.json), names added to existing entries, entries dropped. 'v' says where country and maker were checked.",
  "drop": [
+  "MF:alfa-44-alfa-55-3",
+  "MF:lwrc-six8-uciw-3",
+  "MF:milkor-mgl-eng",
   "Q1008040",
   "Q1010542",
   "Q103499686",
@@ -15,13 +18,17 @@
   "Q106085810",
   "Q107176943",
   "Q10858212",
+  "Q109017815",
+  "Q110271008",
   "Q110281270",
   "Q11185231",
   "Q11230771",
+  "Q112933136",
   "Q113320",
   "Q11372363",
   "Q114094",
   "Q11683858",
+  "Q1323988",
   "Q135455011",
   "Q135458891",
   "Q135494682",
@@ -39,6 +46,7 @@
   "Q136203891",
   "Q136203892",
   "Q136914227",
+  "Q137771595",
   "Q1388207",
   "Q1388264",
   "Q139042557",
@@ -131,6 +139,7 @@
   "Q2980709",
   "Q30632459",
   "Q3088248",
+  "Q3143458",
   "Q3165258",
   "Q3297732",
   "Q3297777",
@@ -177,6 +186,7 @@
   "Q4548745",
   "Q4548755",
   "Q4548971",
+  "Q4549288",
   "Q4549577",
   "Q4549586",
   "Q4549966",
@@ -210,19 +220,23 @@
   "Q4835882",
   "Q4835886",
   "Q4835911",
+  "Q48948511",
   "Q48948774",
   "Q48955511",
   "Q48988192",
   "Q4957180",
   "Q509830",
+  "Q544999",
   "Q552153",
   "Q56274204",
   "Q56704121",
   "Q56704124",
+  "Q56807989",
   "Q573370",
   "Q58578925",
   "Q5970527",
   "Q601395",
+  "Q6068772",
   "Q60742341",
   "Q60748791",
   "Q6132319",
@@ -233,9 +247,11 @@
   "Q6439384",
   "Q648273",
   "Q65065044",
+  "Q65066760",
   "Q670219",
   "Q6713594",
   "Q6713596",
+  "Q6713888",
   "Q689398",
   "Q697896",
   "Q7078689",
@@ -375,9 +391,10 @@
    "run_as": "Maxim PM M1910"
   },
   "Q1142312": {
-   "family": "type56",
-   "pick": "Type 56 assault rifle, the Chinese AK",
-   "run_as": "Type 56 assault rifle"
+   "family": "type-56",
+   "pick": "the Chinese Type 56 assault rifle (AK type)",
+   "run_as": "Type 56 assault rifle",
+   "label": "Type 56 assault rifle"
   },
   "Q696172": {
    "family": "mp18",
@@ -406,8 +423,12 @@
   },
   "Q148247": {
    "family": "m70",
-   "pick": "Zastava M70, the Yugoslav AK",
-   "run_as": "Zastava M70"
+   "pick": "the Zastava M70 assault rifle (AK type)",
+   "run_as": "Zastava M70 rifle",
+   "label": "Zastava M70 rifle",
+   "names": [
+    "M70"
+   ]
   },
   "Q513478": {
    "family": "pm",
@@ -415,20 +436,28 @@
    "run_as": "Makarov PM"
   },
   "Q11818668": {
-   "pick": "PMM, the Polish modular machine pistol",
-   "run_as": "PMM pistolet maszynowy modułowy"
+   "pick": "the Polish PMM submachine gun",
+   "run_as": "Lucznik PMM",
+   "label": "Lucznik PMM submachine gun",
+   "family": "pmm"
   },
   "Q12667378": {
-   "pick": "PMM, the modernised Makarov pistol (Russia)",
-   "run_as": "Makarov PMM"
+   "pick": "the Russian PMM (modernised Makarov) pistol",
+   "run_as": "Makarov PMM",
+   "label": "Makarov PMM pistol",
+   "family": "pmm"
   },
   "Q968780": {
-   "pick": "Vepr, the Ukrainian bullpup rifle",
-   "run_as": "Vepr Ukrainian bullpup rifle"
+   "pick": "the Ukrainian Vepr rifle",
+   "run_as": "Vepr Ukrainian rifle",
+   "label": "Vepr (Ukrainian rifle)",
+   "family": "vepr"
   },
   "Q4107336": {
-   "pick": "Vepr, the Molot (Russia) AK-based rifle and shotgun",
-   "run_as": "Molot Vepr"
+   "pick": "the Russian Molot Vepr rifle (AK type)",
+   "run_as": "Molot Vepr rifle",
+   "label": "Molot Vepr rifle",
+   "family": "vepr"
   },
   "Q2497614": {
    "names": [
@@ -532,6 +561,145 @@
    "family": "k1",
    "pick": "Kucher Model K1, the Hungarian rifle",
    "run_as": "Kucher Model K1"
+  },
+  "Q142928": {
+   "names": [
+    "OTS-14 Groza"
+   ],
+   "q_alias": [
+    "Q110271008"
+   ]
+  },
+  "Q4056281": {
+   "names": [],
+   "q_alias": [
+    "Q137771595"
+   ]
+  },
+  "Q24894226": {
+   "names": [],
+   "q_alias": [
+    "Q112933136"
+   ]
+  },
+  "MF:alfa-44-alfa-55-2": {
+   "names": [],
+   "q_alias": [
+    "MF:alfa-44-alfa-55-3"
+   ]
+  },
+  "MF:lwrc-six8-uciw": {
+   "names": [
+    "LWRC Six8 UCIW assault rifle (USA)"
+   ],
+   "q_alias": [
+    "MF:lwrc-six8-uciw-3"
+   ]
+  },
+  "Q4127959": {
+   "names": [
+    "Husqvarna M40"
+   ],
+   "q_alias": [
+    "Q3143458"
+   ],
+   "c": [
+    "SE"
+   ],
+   "mc": [
+    "SE"
+   ]
+  },
+  "Q15134664": {
+   "label": "Zastava M70 pistol",
+   "family": "m70",
+   "pick": "the Zastava M70 pistol",
+   "run_as": "Zastava M70 pistol",
+   "remove_names": [
+    "Zastava M70 M70A M70B M70A1 M70AB1 M70AB2 M70B1 M05E assault rifle (Serbia / former Yugoslavia)"
+   ],
+   "names": [
+    "M70"
+   ]
+  },
+  "Q4053549": {
+   "label": "Zastava M84 Škorpion",
+   "family": "zastava-m84",
+   "pick": "the M84 Škorpion machine pistol",
+   "run_as": "Zastava M84 Skorpion"
+  },
+  "Q11306930": {
+   "label": "Zastava M84 machine gun",
+   "family": "zastava-m84",
+   "pick": "the M84 general-purpose machine gun",
+   "run_as": "Zastava M84 machine gun"
+  },
+  "Q10846132": {
+   "label": "Type 56 carbine",
+   "family": "type-56",
+   "pick": "the Chinese Type 56 semi-automatic carbine (SKS type)",
+   "run_as": "Type 56 carbine"
+  },
+  "Q1009592": {
+   "label": "Gepard anti-materiel rifle",
+   "family": "gepard",
+   "pick": "the Hungarian Gepard anti-materiel rifle",
+   "run_as": "Gepard anti-materiel rifle"
+  },
+  "Q15966701": {
+   "label": "Gepard submachine gun",
+   "family": "gepard",
+   "pick": "the Russian Gepard submachine gun",
+   "run_as": "Gepard submachine gun"
+  },
+  "Q276568": {
+   "label": "Type 80 machine pistol",
+   "family": "type-80",
+   "pick": "the Chinese Type 80 machine pistol",
+   "run_as": "Type 80 pistol"
+  },
+  "Q1059689": {
+   "label": "Type 80 machine gun",
+   "family": "type-80",
+   "pick": "the Chinese Type 80 general-purpose machine gun",
+   "run_as": "Type 80 GPMG"
+  },
+  "Q597743": {
+   "label": "Type 92 heavy machine gun",
+   "family": "type-92",
+   "pick": "the Japanese Type 92 heavy machine gun",
+   "run_as": "Type 92 heavy machine gun"
+  },
+  "Q1441148": {
+   "label": "Type 92 aircraft machine gun",
+   "family": "type-92",
+   "pick": "the Japanese Type 92 aircraft machine gun",
+   "run_as": "Type 92 aircraft machine gun"
+  },
+  "Q4363685": {
+   "label": "Kalashnikov submachine gun (1942)",
+   "family": "kalashnikov-smg",
+   "pick": "Kalashnikov's 1942 submachine gun",
+   "run_as": "Kalashnikov submachine gun 1942"
+  },
+  "Q137794368": {
+   "label": "Kalashnikov submachine gun (1948)",
+   "family": "kalashnikov-smg",
+   "pick": "Kalashnikov's 1948 submachine guns",
+   "run_as": "Kalashnikov submachine gun 1948"
+  },
+  "Q5015029": {
+   "label": "CZ 75 Tactical Sports",
+   "remove_names": [
+    "CZ 75"
+   ]
+  },
+  "Q1389335": {
+   "remove_names": [
+    "FN Browning Kleinkaliber Selbstladepistole",
+    "FN Browning 150",
+    "FN 150"
+   ]
   }
  },
  "entries": [
@@ -796,7 +964,10 @@
     "Remington RSASS",
     "R11 RSASS",
     "JP Enterprises RSASS",
-    "Remington Semi Automatic Sniper System"
+    "Remington Semi Automatic Sniper System",
+    "雷明登R11 RSASS狙擊步槍",
+    "Самозарядна снайперська система Remington",
+    "Système Semi Automatique Sniper Remington"
    ],
    "c": [
     "US"
@@ -806,7 +977,19 @@
    ],
    "v": "checked 2026-10-23 by web search (IMFDB / Wikipedia / maker page) (maker is Remington with JP Enterprises parts, not JP alone)",
    "m": "Remington Arms (JP Enterprises parts)",
-   "common": true
+   "common": true,
+   "l": {
+    "ru": "Remington R11 RSASS",
+    "de": "Remington R11 RSASS",
+    "zh": "雷明登R11 RSASS狙擊步槍",
+    "uk": "Самозарядна снайперська система Remington",
+    "it": "Remington Semi Automatic Sniper System",
+    "fr": "Système Semi Automatique Sniper Remington",
+    "tr": "Remington R11 RSASS"
+   },
+   "q_alias": [
+    "Q6068772"
+   ]
   },
   {
    "q": "X015",
@@ -862,7 +1045,10 @@
     "ZA"
    ],
    "v": "planner's checklist docs/COVERAGE_CHECK.md; well known, not searched separately",
-   "m": "Milkor"
+   "m": "Milkor",
+   "q_alias": [
+    "MF:milkor-mgl-eng"
+   ]
   },
   {
    "q": "X018",
@@ -1509,7 +1695,12 @@
     "K-14",
     "SNT Motiv K14",
     "K14 sniper rifle",
-    "Daewoo K14"
+    "Daewoo K14",
+    "Karabin S&T Motiv K14",
+    "K14狙擊步槍",
+    "邪惡之家",
+    "K14 (狙撃銃)",
+    "K14 소총"
    ],
    "c": [
     "KR"
@@ -1522,7 +1713,19 @@
    "pick": "S&T Motiv K14, the Korean .308 sniper rifle (default)",
    "run_as": "S&T Motiv K14",
    "v": "checked 2026-10-23 by web search (Wikipedia / IMFDB / thefirearmblog)",
-   "preferred": true
+   "preferred": true,
+   "l": {
+    "ru": "S&T Motiv K14",
+    "pl": "Karabin S&T Motiv K14",
+    "zh": "K14狙擊步槍",
+    "uk": "S&T Motiv K14",
+    "ja": "K14 (狙撃銃)",
+    "ko": "K14 소총"
+   },
+   "q_alias": [
+    "Q4549288"
+   ],
+   "y": 2012
   },
   {
    "q": "X068",
@@ -1573,7 +1776,10 @@
    ],
    "m": "Glock Ges.m.b.H.",
    "common": true,
-   "v": "known model; maker country from makers.json"
+   "v": "known model; maker country from makers.json",
+   "q_alias": [
+    "Q56807989"
+   ]
   },
   {
    "q": "X071",
@@ -1590,6 +1796,23 @@
    "m": "Glock Ges.m.b.H.",
    "common": true,
    "v": "known model; maker country from makers.json"
+  },
+  {
+   "q": "X101",
+   "n": [
+    "FN Browning 150",
+    "FN 150",
+    "FN Browning Kleinkaliber Selbstladepistole"
+   ],
+   "c": [
+    "BE"
+   ],
+   "mc": [
+    "BE"
+   ],
+   "m": "FN Herstal",
+   "v": "split from Wikidata's Browning Buck Mark (R29 follow-up): the Belgian .22 sporting pistol, not the later American Buck Mark",
+   "common": false
   }
  ],
  "drop_name_patterns": [

@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
+from wrf import patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -71,12 +71,45 @@ def write_debug(tr, report) -> None:
         tr.log(f"debug report not written: {exc}")
 
 
+def orient_board(board: dict, asked: tuple, left_hand: bool, progress: Callable[[str], None] = lambda m: None) -> int:
+    """R6: the side rows (Right side (muzzle right) / Left side (muzzle left) / No side) of the Side views, Other angles, Close-ups, Disassembled and Wear sections of a GUN board.
+    Only the pictures that stay on the board are read (one CLIP pass); a section in which no side is decided gets no rows (the pictures stay as they were); Wear in a
+    condition search keeps its condition rows. Within a section the rows come in the order right, left, no side, left-hand models; the rank order stays inside a row.
+    Returns how many pictures got a side."""
+    from wrf import orientation
+
+    names = [n for n in orientation.SECTIONS if board.get(n) and not (n == "wear" and asked)]
+    recs = [r for n in names for r in board[n]]
+    if not recs:
+        return 0
+    progress("reading which way the guns point")
+    orientation.apply(recs, left_hand)
+    decided = 0
+    for n in names:
+        section = board[n]
+        if not any(r.scores.orient in ("left", "right") for r in section):
+            for r in section:
+                r.scores.orient = ""
+            continue
+        for r in section:
+            if r.placement is not None:
+                r.placement.label = "side:" + r.scores.orient
+        board[n] = sorted(section, key=lambda r: orientation.LABELS.index(r.scores.orient))  # (stable: the rank order stays inside a row)
+        for rank, r in enumerate(board[n], start=1):
+            if r.placement is not None:
+                r.placement.rank = rank
+        decided += sum(1 for r in section if r.scores.orient in ("left", "right"))
+    return decided
+
+
 def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tuple, board_size: int | None, out_dir: Path, images_dir: Path,
-           sites, seeds, store, store_path, page_fetch, progress: Callable[[str], None], lap: Callable[[str], None]) -> RunReport:
+           sites, seeds, store, store_path, page_fetch, progress: Callable[[str], None], lap: Callable[[str], None], att_board: bool = False, left_hand: bool = False, read_sides: bool = True) -> RunReport:
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
     report.board_size = board_size or None
     board, extras = select_board(board, board_size)
     report.board_cut = sum(len(v) for v in extras.values())
+    if not att_board and read_sides:  # (a test double of the scorer has no real pictures to read)
+        report.sides_read = orient_board(board, asked, left_hand, progress)
     report.sections = {name: len(board[name]) for name in SECTIONS if board[name] or name in GUN_SECTIONS}  # the attachment sections (D4) show only when a picture is in them
     if asked:
         report.wear_labels = dict(Counter(r.placement.label for r in board["wear"] if r.placement))
@@ -89,6 +122,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     export.export_all(board, out_dir, extras)
     mark_final(board, extras, scored, asked)
     save_manuals(report, out_dir, board)
+    report.patents_html = patents.write_log(board, out_dir)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
     report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites)
@@ -122,7 +156,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     progress("writing PureRef board")
     pur_file = out_dir / f"{export.slugify(gun)}.pur"
     try:
-        pur.write_board(board, pur_file, paths.layout_direction())
+        pur.write_board(board, pur_file, paths.layout_direction(), paths.per_row())
         report.pur_path = pur_file
     except Exception as exc:  # the folders are the fallback, never fail the run
         pur_file.unlink(missing_ok=True)

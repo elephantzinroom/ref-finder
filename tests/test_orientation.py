@@ -1,102 +1,84 @@
-"""C2: the Side section is ordered left side (muzzle right), right side (muzzle left), other; pictures are never mirrored or rotated."""
+"""R6: which way a gun points: muzzle RIGHT = the gun's RIGHT side, muzzle LEFT = its LEFT side; a classifier on the CLIP halves of the picture; rows in every section."""
+
+import json
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from wrf import export, orientation, pur, sorter
-from wrf.config import Site, SiteList
-from wrf.models import Candidate, ImageRecord, Scores
-
-SITES = SiteList(sites=[Site("a.example", "high")])
+from wrf import orientation, pipeline_end, pur
+from wrf.models import Candidate, ImageRecord, Placement
 
 
-def rifle(path, mirror=False, vertical=False, noisy=False, bullpup=False):
-    """White background, a dark rifle silhouette: thin barrel at the left, receiver, tall stock at the right, magazine and grip below the rear half."""
-    im = Image.new("RGB", (640, 320), "white")
-    if noisy:  # a busy background: random colour blocks everywhere
-        rng = np.random.default_rng(1)
-        im = Image.fromarray(rng.integers(0, 255, (16, 32, 3), dtype=np.uint8)).resize((640, 320), Image.NEAREST)
-    d = ImageDraw.Draw(im)
-    d.rectangle((20, 150, 270, 165), fill=(30, 30, 30))  # barrel
-    d.rectangle((270, 120, 400, 180), fill=(40, 40, 40))  # receiver
-    d.polygon([(400, 130), (610, 110), (610, 210), (400, 185)], fill=(35, 35, 35))  # stock
-    d.polygon([(310, 180), (340, 180), (352, 262), (322, 262)], fill=(30, 30, 30))  # magazine
-    d.polygon([(372, 180), (396, 180), (405, 240), (381, 240)], fill=(30, 30, 30))  # pistol grip
-    if bullpup:  # the magazine behind the grip, the stock short: both cues point to the same end only weakly
-        d.polygon([(480, 180), (520, 180), (525, 270), (485, 270)], fill=(30, 30, 30))
-    if mirror:
-        im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    if vertical:
-        im = im.transpose(Image.ROTATE_90)
-    im.save(path)
-    return path
-
-
-def pistol(path, mirror=False):
-    im = Image.new("RGB", (500, 330), "#eeeeee")
-    d = ImageDraw.Draw(im)
-    d.rectangle((40, 80, 400, 140), fill=(25, 25, 25))  # slide and barrel
-    d.polygon([(300, 140), (400, 140), (400, 310), (330, 310)], fill=(30, 30, 30))  # grip and magazine
-    if mirror:
-        im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    im.save(path)
-    return path
-
-
-def test_muzzle_left_is_the_right_side_and_muzzle_right_is_the_left_side(tmp_path):
-    right = orientation.analyse(rifle(tmp_path / "r.png"))
-    left = orientation.analyse(rifle(tmp_path / "l.png", mirror=True))
-    assert right.label == "right" and "muzzle left" in right.why and right.confidence > 0.5
-    assert left.label == "left" and "muzzle right" in left.why
-    assert orientation.analyse(pistol(tmp_path / "p.png")).label == "right"
-    assert orientation.analyse(pistol(tmp_path / "p2.png", mirror=True)).label == "left"
-
-
-def test_unclear_pictures_stay_other_with_the_reason(tmp_path):
-    vertical = orientation.analyse(rifle(tmp_path / "v.png", vertical=True))
-    assert vertical.label == "other" and "horizontal" in vertical.why or "tilted" in vertical.why
-    busy = orientation.analyse(rifle(tmp_path / "n.png", noisy=True))
-    assert busy.label == "other" and "busy" in busy.why
-    blank = Image.new("RGB", (300, 200), "white")
-    blank.save(tmp_path / "b.png")
-    assert orientation.analyse(tmp_path / "b.png").label == "other"
-    assert orientation.analyse(tmp_path / "missing.png").label == "other"
-
-
-def test_left_hand_models_are_recognised_in_many_languages_and_kept_out_unless_asked():
-    for text in ["AR-15 left hand model", "Remington 700 left-handed", "LH version of the rifle", "Linkshänder Repetierbüchse", "винтовка для левшей", "Lefty bolt action",
-                 "kulovnice pro leváky", "carabine pour gaucher", "Savage 110 LH model"]:
-        assert orientation.is_left_hand_model(text), text
-    for text in ["Left side view of an AK-74", "AK-74 right hand side", "Lehigh Valley", "Glock 17"]:
-        assert not orientation.is_left_hand_model(text), text
-    assert orientation.asked_left_hand("Remington 700 left handed") and not orientation.asked_left_hand("AK-74")
-
-
-def rec(path, title="x", n=1):
-    c = Candidate(f"https://a.example/{n}.jpg", "https://a.example/p", "a.example", 640, 320, "t", title=title)
-    r = ImageRecord(c, path=path, width=640, height=320, scores=Scores(right_gun=0.9, angle={"side": 0.9 - n * 0.01}))
+def rec(tmp_path, n, title="AR-15", section="side"):
+    path = tmp_path / f"{n}.png"
+    Image.new("RGB", (400, 200), "white").save(path)
+    r = ImageRecord(Candidate(f"u/{n}", f"https://p/{n}", "p", None, None, "t", title=title), width=400, height=200, path=path)
+    r.placement = Placement(section, n, 0.5)
     return r
 
 
-def test_the_side_section_is_ordered_left_then_right_then_other_and_labelled(tmp_path):
-    items = [rec(rifle(tmp_path / "1.png", vertical=True), n=1), rec(rifle(tmp_path / "2.png"), n=2), rec(rifle(tmp_path / "3.png", mirror=True), n=3),
-             rec(rifle(tmp_path / "4.png", mirror=True), "Left hand model rifle", n=4), rec(rifle(tmp_path / "5.png"), n=5)]
-    board = sorter.sort_records(items, SITES)
-    side = board["side"]
-    assert [r.placement.label for r in side] == ["left", "right", "right", "other", "left_hand"]
-    assert [r.placement.rank for r in side] == [1, 2, 3, 4, 5]
-    assert side[0].scores.orient_why.startswith("muzzle right") and side[3].scores.orient_why
-    asked = sorter.sort_records([rec(rifle(tmp_path / "6.png", mirror=True), "Left hand model rifle", n=6)], SITES, left_hand=True)["side"]
-    assert asked[0].placement.label == "left"  # the search itself asked for a left-hand model: it is judged like any other
-    # file names carry the group, the board gets headings
-    assert export.file_name(1, "a.example", tmp_path / "x.png", "left") == "01_left_a.example.png"
-    images, labels, size = pur.layout(board)
-    heads = [lb.text for lb in labels]
-    assert "Left side (1)" in heads and "Right side (2)" in heads and "Other (1)" in heads and "Other: left-hand models (1)" in heads
+def test_the_convention_is_muzzle_right_equals_the_right_side():
+    assert orientation.TEXT["right"] == "Right side (muzzle right)" and orientation.TEXT["left"] == "Left side (muzzle left)" and orientation.TEXT["other"] == "No side"
+    assert orientation.LABELS == ("right", "left", "other", "left_hand")  # the rows come in this order
+    assert orientation.result_for(0.9).label == "left" and "muzzle left" in orientation.result_for(0.9).why  # score > 0: the muzzle points left
+    assert orientation.result_for(-0.9).label == "right" and orientation.result_for(0.1).label == "other" and orientation.result_for(-0.29).label == "other"
 
 
-def test_a_side_section_without_any_decided_picture_stays_as_it_was(tmp_path):
-    items = [rec(rifle(tmp_path / "1.png", vertical=True), n=1), rec(tmp_path / "gone.png", n=2)]
-    board = sorter.sort_records(items, SITES)
-    assert [r.placement.label for r in board["side"]] == ["", ""] and all(r.scores.orient == "" for r in board["side"])
-    assert [r.candidate.image_url[-5:] for r in board["side"]] == ["1.jpg", "2.jpg"]
+def test_the_shipped_model_is_there_and_a_mirrored_picture_gets_the_opposite_score(monkeypatch, tmp_path):
+    w, minimum = orientation.model()
+    assert w is not None and w.shape == (512,) and minimum == 0.3
+    data = json.loads(orientation.MODEL.read_text(encoding="utf-8"))
+    assert data["trained_on"] >= 100
+    rng = np.random.default_rng(0)
+    left, right = rng.normal(size=512).astype(np.float32), rng.normal(size=512).astype(np.float32)
+    seen = []
+
+    def fake_encode(paths):
+        seen.append(paths)
+        return np.stack([left if p.endswith("l.jpg") else right for p in paths])
+
+    from wrf import classify
+
+    monkeypatch.setattr(classify, "encode_images", fake_encode)
+    path = tmp_path / "a.png"
+    Image.new("RGB", (400, 200), "white").save(path)
+    s = orientation.scores_for([path])[0]
+    assert s == float((left - right) @ w) and len(seen[0]) == 2  # two crops, one CLIP pass
+    monkeypatch.setattr(classify, "encode_images", lambda paths: np.stack([right if p.endswith("l.jpg") else left for p in paths]))  # the mirrored picture: halves swapped
+    assert orientation.scores_for([path])[0] == -s
+
+
+def test_left_hand_models_and_missing_files_are_tagged_not_read(tmp_path):
+    lh = rec(tmp_path, 1, "Left-handed AR-15")
+    none = rec(tmp_path, 2)
+    none.path = None
+    res = orientation.label_records([lh, none], asked_left=False)
+    assert [r.label for r in res] == ["left_hand", "other"]
+    assert orientation.label_records([lh], asked_left=True)[0].label != "left_hand"  # the search asked for left-hand models: read like any other
+
+
+def test_the_board_gets_rows_in_the_sections_that_have_a_side_and_none_where_nothing_is_decided(monkeypatch, tmp_path):
+    scores = {"s1": -0.8, "s2": 0.7, "s3": 0.05, "s4": -0.6, "a1": 0.9, "a2": 0.8, "c1": 0.01, "c2": 0.02}
+    monkeypatch.setattr(orientation, "scores_for", lambda paths: [scores[p.stem] for p in paths])
+    side = [rec(tmp_path, "s3"), rec(tmp_path, "s2"), rec(tmp_path, "s1"), rec(tmp_path, "s4")]
+    angles = [rec(tmp_path, "a1", section="angles"), rec(tmp_path, "a2", section="angles")]
+    closeups = [rec(tmp_path, "c1", section="closeups"), rec(tmp_path, "c2", section="closeups")]
+    board = {"side": side, "angles": angles, "closeups": closeups, "orthos": [rec(tmp_path, "o1", section="orthos")], "wear": []}
+    assert pipeline_end.orient_board(board, (), False) == 5
+    assert [r.candidate.image_url[2:] for r in board["side"]] == ["s1", "s4", "s2", "s3"]  # right (muzzle right), left (muzzle left), no side; ranks 1..4
+    assert [r.placement.rank for r in board["side"]] == [1, 2, 3, 4] and [r.placement.label for r in board["side"]] == ["side:right", "side:right", "side:left", "side:other"]
+    assert [r.placement.label for r in board["angles"]] == ["side:left", "side:left"]
+    assert all(r.placement.label == "" and r.scores.orient == "" for r in board["closeups"])  # nothing decided: no rows, the pictures stay as they were
+    assert board["orthos"][0].scores.orient == ""  # Front, rear, top are not split
+    images, labels, _ = pur.layout(board)
+    heads = [lb.text for lb in labels if "side" in lb.text.lower()]
+    assert "Right side (muzzle right) (2)" in heads and "Left side (muzzle left) (1)" in heads and "No side (1)" in heads and "Left side (muzzle left) (2)" in heads
+
+
+def test_wear_keeps_its_condition_rows_in_a_condition_search(monkeypatch, tmp_path):
+    monkeypatch.setattr(orientation, "scores_for", lambda paths: [0.9] * len(paths))
+    wear = [rec(tmp_path, "w1", section="wear")]
+    wear[0].placement.label = "rust"
+    board = {"wear": wear, "side": []}
+    assert pipeline_end.orient_board(board, ("rust",), False) == 0 and wear[0].placement.label == "rust" and wear[0].scores.orient == ""
+    assert pipeline_end.orient_board({"wear": [rec(tmp_path, "w2", section="wear")]}, (), False) == 1  # without a condition search the Wear section gets side rows too

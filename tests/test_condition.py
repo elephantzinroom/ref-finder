@@ -105,7 +105,7 @@ def test_pictures_showing_a_condition_go_to_wear_with_the_asked_condition_first(
 
 
 def test_without_a_condition_in_the_query_the_sections_are_exactly_as_before():
-    recs = [_rec("a.example", {"rust": 0.9}, name="rusty"), _rec("b.example", {}, worn=0.9, name="worn")]
+    recs = [_rec("a.example", {"rust": 0.9}, name="rusty"), _rec("b.example", {}, worn=0.9, closeup=0.4, name="worn")]
     board = sorter.sort_records(recs, config.SiteList())
     assert [r.path for r in board["wear"]] == ["worn.jpg"] and all(r.placement.label == "" for r in board["wear"])
     assert [r.path for r in board["side"]] == ["rusty.jpg"]

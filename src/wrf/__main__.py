@@ -57,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--output", default=None, metavar="DIR", help="put the board in this folder for this run (the folder chosen in Preferences stays as it is)")
     parser.add_argument("--cache", default=None, metavar="DIR", help="use this picture cache folder for this run")
+    parser.add_argument("--per-row", type=int, default=None, metavar="N", help="pictures per row in every section of the board (3-20; default: the saved Preferences choice, 8)")
     parser.add_argument("--layout", choices=("vertical", "horizontal"), default=None, help="board layout: sections top to bottom (vertical) or left to right (horizontal). Default: the saved Preferences choice.")
     parser.add_argument("--video-source", choices=("archives", "youtube"), default="archives", help=argparse.SUPPRESS)  # developer-only: never in the installer
     return parser
@@ -218,7 +219,7 @@ def _run_cli(args) -> int:
         provider, score_fn = make_provider(args.provider)
         prefs = settings_mod.load()
         paths.configure(prefs)  # the folders chosen in Preferences ...
-        paths.override(args.output, args.cache, args.layout)  # ... unless this run says otherwise
+        paths.override(args.output, args.cache, args.layout, args.per_row)  # ... unless this run says otherwise
         low = paths.low_space(paths.output_dir(), board_size_for_space(args, prefs))
         if low:
             print(f"Warning: only {low[0]:.0f} MB free on the drive of {paths.output_dir()}; this board needs about {low[1]:.0f} MB. Use --output to pick another folder.", flush=True)

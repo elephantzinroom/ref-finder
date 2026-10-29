@@ -56,7 +56,7 @@ def test_vehicles_and_kit_stop_with_the_calm_sentence(name, monkeypatch):
     assert str(err.value) == "This search isn't supported."
 
 
-def test_a_name_that_is_not_a_gun_keeps_its_own_message_and_real_guns_are_not_checked(monkeypatch):
+def test_everything_that_is_not_a_gun_gets_the_calm_sentence_and_real_guns_are_not_checked(monkeypatch):
     from wrf import pipeline_pre
 
     provider, run = fake_pre("not_gun")
@@ -65,9 +65,9 @@ def test_a_name_that_is_not_a_gun_keeps_its_own_message_and_real_guns_are_not_ch
         assert precheck.kit_words(gun) == [] and origin.lookup(gun).source in ("table", "alias")
         pipeline_pre.resolve_origin(gun, gun, (), provider, True, lambda m: None, RunReport(gun=gun, out_dir=Path(".")))
     monkeypatch.setattr(precheck, "run", run)
-    with pytest.raises(precheck.NotAGun) as err:
+    with pytest.raises(precheck.BlockedName) as err:  # "banana" too: no spelling suggestions, autocomplete (R19) will help with typos later
         pipeline_pre.resolve_origin("banana", "banana", (), provider, True, lambda m: None, RunReport(gun="banana", out_dir=Path(".")))
-    assert not isinstance(err.value, precheck.BlockedName) and "No gun called 'banana'" in str(err.value)
+    assert str(err.value) == "This search isn't supported." and err.value.suggestions == []
 
 
 def test_a_gun_with_a_vehicle_word_is_pre_checked_and_runs_when_the_pictures_are_guns(monkeypatch):
@@ -327,10 +327,15 @@ def test_youtube_thumbnails_are_not_capped_and_go_after_other_photos_when_they_a
     assert few["side"][0] is t[0]  # a minority of thumbnails ranks by score as before
 
 
-def test_at_most_eight_pictures_of_one_page_stay():
-    recs = [rec(f"p{i}", page="https://gunszip.example/g3", right_gun=i / 100) for i in range(20)] + [rec("other", page="https://other.example/x")]
-    kept, dropped = gather.cap_per_page(recs)
-    assert len(kept) == 9 and len(dropped) == 12 and all(r.scores.right_gun < 0.12 for r in dropped) and recs[-1] in kept
+def test_after_eight_pictures_of_one_page_the_rest_is_ranked_last_but_not_removed():
+    recs = [rec(f"p{i}", page="https://gunszip.example/g3", right_gun=0.5 + i / 100, angle={"side": 0.9}) for i in range(20)] + [rec("other", page="https://other.example/x", right_gun=0.4, angle={"side": 0.9})]
+    first, surplus = gather.cap_per_page(recs)
+    assert len(first) == 9 and len(surplus) == 12 and all(r.scores.right_gun < 0.62 for r in surplus) and recs[-1] in first
+    assert [r.scores.page_surplus for r in recs[:3]] == [True, True, True] and not recs[-1].scores.page_surplus
+    bonus = lambda r: -config.PAGE_SURPLUS_PENALTY if r.scores.page_surplus else 0.0  # noqa: E731
+    board = sorter.sort_records(recs, config.SiteList(sites=[]), name_bonus=bonus)
+    order = board["side"]
+    assert len(order) == 21 and order[-1].scores.page_surplus and not any(r.scores.page_surplus for r in order[:9])  # a thin board is still filled by them
 
 
 def test_the_gun_type_check_is_not_used_for_shotguns():

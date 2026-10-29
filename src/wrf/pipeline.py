@@ -50,6 +50,8 @@ from wrf import (
     paths,
     ar_style,
     magazines,
+    rank_bonus,
+    title_card,
     plan_view,
     regions,
     rivals,
@@ -68,7 +70,7 @@ from wrf.providers.base import Provider
 from wrf.report import RunReport  # noqa: F401  (re-exported: other modules import it from here)
 from wrf.sites import candidate_is_mainstream
 from wrf.pipeline_end import size_summary  # noqa: F401  (re-exported)
-from wrf.gather import cap_per_page, page_text as gather_page_text
+from wrf.gather import cap_per_domain, cap_per_page, page_text as gather_page_text
 from wrf.sorter import right_gun_min_for, sort_records
 
 
@@ -239,6 +241,7 @@ def _run(
     disassembled.apply_text(scored)
     ar_style.score(scored, gun)  # R10: modern / vintage AR-15 look (AR-15 searches only)
     magazines.score(scored)  # R39: a magazine is the subject
+    title_card.score(scored)  # R7b: big coloured titles on YouTube thumbnails (ranked lower, never removed)
     tr.scores(scored)
     part("clip: picture scores")
 
@@ -246,9 +249,8 @@ def _run(
     scored = stages.image_filters(scored, report, off, own_type, gun)
     part("clip: filters")
     scored = stages.consensus(scored, report, gun, gun_keys)
-    scored, over_page = cap_per_page(scored)  # R7: about 8 pictures of one page
-    report.page_capped += len(over_page)
-    trace.current().drop(over_page, "cut", "more pictures of one page than the per-page cap")
+    _, over_page = cap_per_page(scored)  # R7: about 8 pictures of one page; the rest is ranked last, not removed
+    report.page_capped += len(over_page) + len(cap_per_domain(scored, board_size))  # (and the surplus of a site: R7b)
     part("clip: consensus")
     lap("clip")
     if "patents" in off and not att_board and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores)
@@ -268,10 +270,9 @@ def _run(
     named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None  # R7: Accessories and Wear pictures need the gun's name in the page's own title
     sorter_min = right_gun_min_for(board_size)  # R7: stricter as the board grows
     style = ar_style.want(gun)
-    if style:  # the picture of the other AR-15 style is ranked down (the vintage variant typed: the modern ones)
-        base = bonus
-        bonus = lambda r: (base(r) if base else 0.0) + ar_style.penalty(r, style)  # noqa: E731
-    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min)
+    tube = rivals.is_tube_weapon(gun)
+    bonus = rank_bonus.make(bonus, style, typed)  # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
+    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube)
     stop = runctl.current().stop_requested
     if expand_pages and not stop():
         scored = stages.expand_pass(
@@ -281,15 +282,14 @@ def _run(
         )
         scored = stages.consensus(scored, report, gun, gun_keys)
         evidence = reference_match.extend(named_only, scored, report) if named_only else None
-        scored, over_page = cap_per_page(scored)  # (the expanded pages' pictures too)
-        report.page_capped += len(over_page)
-        trace.current().drop(over_page, "cut", "more pictures of one page than the per-page cap")
+        report.page_capped = len(cap_per_page(scored)[1]) + len(cap_per_domain(scored, board_size))  # (the expanded pages' pictures too; counted again over all)
         ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
-        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min)
+        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube)
     lap("expansion")
     return pipeline_end.finish(
         report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,
         seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch, progress=progress, lap=lap,
+        att_board=bool(att_board), left_hand=orientation.asked_left_hand(typed), read_sides=real_scorer,
     )
 
 

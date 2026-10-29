@@ -148,6 +148,17 @@ _M16_FAMILY = re.compile(r"(?:^| )(?:xm )?m (?:16|4)(?:a\d|e\d)?(?= |$)")
 _NOT_MODERN = {"colt", "sp1", "sp 1", "armalite", "vintage", "m16", "xm16", "m4", "a1", "a2", "sporter", "1960s", "1964", "1950s", "military"}
 
 
+TUBE_WORDS = ("rpg", "panzerfaust", "carl gustaf", "carl gustav", "bazooka", "rocket launcher", "recoilless", "m72", "at4", "at 4", "javelin", "stinger", "grenade launcher", "pzf", "spg 9", "nlaw", "law 80")
+
+
+def is_tube_weapon(gun: str, table: origin.Table | None = None) -> bool:
+    """A tube launcher (RPG-7, Carl Gustaf, Panzerfaust ...): its front / rear / top views need a surer score (sorter.decide)."""
+    table = table or origin.bundled_table()
+    entry = table.find(gun)
+    hay = " " + " ".join(normalise(n) for n in [gun] + (entry.get("n", [])[:6] if entry else [])) + " "
+    return any(f" {w} " in hay or (len(w) > 6 and w in hay) for w in TUBE_WORDS)
+
+
 def is_modern_ar15(gun: str) -> bool:
     """The search is the civilian AR-15 ("AR-15", "ar15 rifle", "AR-15 build", "AR-15 lower"): not Colt / SP1 / ArmaLite / M16 / A1 / A2."""
     text = normalise(gun)

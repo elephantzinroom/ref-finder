@@ -80,13 +80,13 @@ def condition_label(s: Scores, asked: tuple[str, ...] = ()) -> str:
     return "other"
 
 
-def assign_section(s: Scores, asked: tuple[str, ...] = ()) -> str:
+def assign_section(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -> str:
     """SPEC order: disassembled (a field strip is not a close-up), close-up, worn whole gun, side, orthos, else angles.
     In a condition search (`asked`), a picture that shows any wear condition clearly goes to `wear` first."""
-    return decide(s, asked)[0]
+    return decide(s, asked, tube)[0]
 
 
-def decide(s: Scores, asked: tuple[str, ...] = ()) -> tuple[str, str]:
+def decide(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -> tuple[str, str]:
     """(section, the rule that decided it, in words with the numbers): the debug report prints the rule."""
     if s.drawing >= config.DRAWING_MIN:
         return "diagrams", f"drawing {s.drawing:.2f} >= {config.DRAWING_MIN}"  # drawings and scanned book pages: never wear, never a close-up
@@ -98,12 +98,13 @@ def decide(s: Scores, asked: tuple[str, ...] = ()) -> tuple[str, str]:
         return "disassembled", f"disassembled {s.disassembled:.2f} >= {config.DISASSEMBLED_MIN}"
     if s.closeup >= config.CLOSEUP_MIN:
         return "closeups", f"closeup {s.closeup:.2f} >= {config.CLOSEUP_MIN}"
-    if s.worn >= config.WORN_MIN:
+    if s.worn >= config.WORN_MIN and s.closeup >= config.WEAR_CLOSEUP_MIN:
         return "wear", f"worn {s.worn:.2f} >= {config.WORN_MIN}"
     side, ortho = side_prob(s), ortho_prob(s)
     three_q = s.angle.get("three_quarter", 0.0)
-    if ortho >= config.ORTHO_MIN and ortho > side and ortho >= three_q:
-        return "orthos", f"front/rear/top {ortho:.2f} >= {config.ORTHO_MIN} and above side {side:.2f}"  # confident front/rear/top only
+    ortho_min = config.ORTHO_TUBE_MIN if tube else config.ORTHO_MIN  # (R6: a long round tube reads as a front view)
+    if ortho >= ortho_min and ortho > side and ortho >= three_q:
+        return "orthos", f"front/rear/top {ortho:.2f} >= {ortho_min} and above side {side:.2f}"  # confident front/rear/top only
     if s.oblique >= config.OBLIQUE_MIN:
         return "angles", f"oblique {s.oblique:.2f} >= {config.OBLIQUE_MIN}"  # clearly oblique or three-quarter: texturing / form reference
     if three_q >= config.THREE_QUARTER_MIN and three_q >= config.THREE_QUARTER_RATIO * side:
@@ -182,10 +183,12 @@ def select_board(
 def orient_side(entries: list, left_hand: bool, attachment: bool = False) -> bool:
     """Read the orientation of every Side picture (orientation.py; an attachment board: attach_orient.py, riflescopes and lights only). True when at least
     one is decided (left / right / left-hand model): only then the Side section is grouped and labelled; otherwise it stays exactly as before."""
+    if not attachment:
+        return False  # gun boards: the side rows are read after the board is cut (pipeline_end.orient_board, R6): only the pictures that stay are looked at
     decided = False
     for t in entries:
         rec = t[4]
-        res = attach_orient.label_for(rec) if attachment else orientation.label_for(rec, left_hand)
+        res = attach_orient.label_for(rec)
         s = rec.scores
         s.orient, s.orient_thick, s.orient_grip, s.orient_conf, s.orient_why = res.label, res.thick, res.grip, res.confidence, res.why
         decided = decided or res.label != "other"
@@ -204,6 +207,7 @@ def sort_records(
     attachments_board: bool = False,  # the search is an attachment (PSO-1): only pictures that name it are placed, in the attachment sections
     named=None,  # callable(record) -> bool: the gun's name in the page's own title / address; Accessories and Wear pictures need it (R7)
     right_gun_min: float = config.RIGHT_GUN_MIN,  # grows with the board size (right_gun_min_for)
+    tube: bool = False,  # a tube weapon (RPG-7, Carl Gustaf): front / rear / top needs a much surer score
     name_bonus=None,  # callable(record) -> extra rank score: pictures that name the exact variant (SR-3M) above ones that only name the base gun
     name_evidence=None,  # unknown gun name: callable(record) -> does its text name the gun? Pictures without it need a high gun score (config.RIGHT_GUN_UNKNOWN)
 ) -> dict[str, list[ImageRecord]]:
@@ -231,7 +235,7 @@ def sort_records(
         elif attachments.exempt(rec) and rec.scores.attach_mounted < config.ATTACH_MOUNTED_MIN:
             section = "attachments"  # an attachment of this gun on its own: not judged as the gun
         elif attachments.exempt(rec):
-            section = assign_section(rec.scores, asked)  # mounted on the gun: a gun picture, named by its text
+            section = assign_section(rec.scores, asked, tube)  # mounted on the gun: a gun picture, named by its text
         elif named is not None and rec.scores.magazine >= config.MAGAZINE_MIN and named(rec):
             section = "magazines"  # R39: a magazine of this gun (its page names the gun): not judged as "the gun"
         elif rec.scores.magazine >= config.MAGAZINE_MIN and not attachments_board:
@@ -244,7 +248,7 @@ def sort_records(
             rec.placement = None
             continue
         else:
-            section = assign_section(rec.scores, asked)
+            section = assign_section(rec.scores, asked, tube)
             if named is not None and section in ("accessories", "wear") and not named(rec):  # (R7) an accessory or a worn gun is only believed when its page names the gun
                 rec.placement = None
                 continue
@@ -288,6 +292,6 @@ def sort_records(
             ranked = sorted(out[name], key=lambda t: (t[0], t[1], -t[2], t[3]))
         for rank, (_, _, score, _, rec) in enumerate(ranked, start=1):
             rec.placement = Placement(section=name, rank=rank, score=round(score, 4),
-                                      label=condition_label(rec.scores, asked) if asked and name == "wear" else (rec.scores.orient if name == "side" and sides else (attachments.GROUP.get(rec.scores.attach, "") if name == "attachments" else "")))
+                                      label=condition_label(rec.scores, asked) if asked and name == "wear" else ("side:" + rec.scores.orient if name == "side" and sides else (attachments.GROUP.get(rec.scores.attach, "") if name == "attachments" else "")))
         board[name] = [rec for *_, rec in ranked]
     return board

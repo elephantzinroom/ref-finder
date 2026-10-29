@@ -90,6 +90,27 @@ def candidates(gun: str, maker: str = "", *, terms: dict | None = None, families
     return out
 
 
+def write_log(board: dict, out_dir: Path) -> Path | None:
+    """patents.html (R4): one entry per patent on the board: number, full title, applicant, year and the link. The board's notes carry only the cleaned title. None when there is none."""
+    from html import escape
+
+    from wrf.pur_notes import parse_patent
+
+    seen: dict[str, tuple] = {}
+    for rec in board.get("patents", []):
+        c = rec.candidate
+        if c.page_url and c.page_url not in seen:
+            seen[c.page_url] = parse_patent(c.title)
+    if not seen:
+        return None
+    items = "".join(f'<li><b>{escape(num)}</b> {escape(title)}<br>{escape(who)}<br><a href="{escape(url)}">{escape(url)}</a></li>' for url, (num, title, who) in seen.items())
+    html = ('<!doctype html><html><head><meta charset="utf-8"><title>Patents</title><style>body{font-family:Segoe UI,Arial,sans-serif;max-width:60em;margin:2em auto;line-height:1.5}li{margin:1em 0}</style></head>'
+            f"<body><h1>Patents ({len(seen)})</h1><p>Patent drawings from Google Patents; the board shows only the cleaned title under the first sheet of each patent.</p><ul>{items}</ul></body></html>")
+    path = out_dir / "patents.html"
+    path.write_text(html, encoding="utf-8")
+    return path
+
+
 def drawing_records(gun: str, maker: str, images_dir: Path, report, download_kwargs: dict | None = None, progress=lambda m: None, names: tuple[str, ...] = ()) -> list[ImageRecord]:
     """Download the drawing sheets and check them (a size floor of MIN_SIDE; line drawings are never 'blurry'). Sets the report's patent line."""
     cands = candidates(gun, maker, names=names)

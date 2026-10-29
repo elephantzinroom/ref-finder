@@ -18,6 +18,7 @@ from pathlib import Path
 from PIL import Image
 
 from wrf.models import ImageRecord
+from wrf.pur_notes import NOTE_BAND, NOTE_SCALE, centred_x, note_text, picture_name, wants_note, wrap_note  # noqa: F401  (the note code: pur_notes.py)
 from wrf.sorter import SECTIONS
 
 SECTION_LABELS = {
@@ -46,8 +47,6 @@ GAP = 40.0  # between images
 LABEL_SCALE = 8.0  # text item scale
 LABEL_BAND = 260.0  # vertical space reserved for a section label
 SECTION_GAP = 300.0
-NOTE_SCALE = 4.0  # the note under a manual page: document title + where it came from
-NOTE_BAND = 90.0  # vertical space for that note
 HEADER_SIZE = 224
 
 
@@ -98,9 +97,11 @@ def heading(section: str, tag: str) -> str:
     """Sub-heading inside a section: the wear condition, or the side-view group (Left side / Right side / Other)."""
     from wrf import condition, orientation
 
+    if tag.startswith("side:"):
+        return orientation.TEXT.get(tag[5:], tag[5:])  # the side rows (R6): Right side (muzzle right) / Left side (muzzle left) / No side
     if section == "attachments":
         return tag  # Optics / Suppressors & muzzle devices / Lights & lasers / Grips, bipods & stocks
-    return orientation.TEXT.get(tag, tag) if section == "side" else condition.label(tag)
+    return condition.label(tag)
 
 
 def source_of(rec: ImageRecord) -> str:
@@ -112,83 +113,26 @@ def source_of(rec: ImageRecord) -> str:
     return ""
 
 
-NOTE_CHARS_PER_PX = 1 / 9.0  # about how many note characters fit per pixel of picture width at NOTE_SCALE (PureRef text wraps at the picture's width)
-
-
-def wrap_note(text: str, width_px: float, lines: int = 2) -> str:
-    """The note on at most `lines` lines of about the picture's width, cut with an ellipsis when it is longer."""
-    import textwrap
-
-    wrapped = textwrap.wrap(" ".join(text.split()), width=max(14, int(width_px * NOTE_CHARS_PER_PX)))
-    if len(wrapped) > lines:
-        wrapped = wrapped[:lines]
-        wrapped[-1] = wrapped[-1][: max(1, len(wrapped[-1]) - 1)].rstrip() + "…"
-    return "\n".join(wrapped)
-
-
-def note_text(rec: ImageRecord, width_px: float = 0.0) -> str:
-    """The note under a manual page (R5): the readable document name only ("HK MP5 Operator's Manual"), at most 2 lines wrapped to the picture's width;
-    the full PDF address is in manuals.html (and is the picture's source link). Patent sheets keep their own longer note (patents.py)."""
-    cand = rec.candidate
-    if cand.source == "pdf-diagram":
-        title = " ".join((cand.title or cand.domain or "").split())
-        return wrap_note(title, width_px) if width_px else title[:70]
-    title = " ".join((cand.title or cand.domain or "").split())[:70]
-    return f"{title} - {cand.page_url or cand.image_url}".strip(" -")[:200]
-
-
-def wants_note(section: str, rec: ImageRecord, noted: set[str]) -> bool:
-    """A manual page always has its note; of a patent only the first sheet (the others of the same patent follow it without one)."""
-    if section != "patents":
-        return True
-    key = rec.candidate.page_url or rec.candidate.image_url
-    if key in noted:
-        return False
-    noted.add(key)
-    return True
-
-
-def layout(board: dict[str, list[ImageRecord]]) -> tuple[list[_Image], list[_Label], tuple[float, float]]:
-    """Stack the non-empty sections top to bottom; wrap images into rows inside each band.
+def layout(board: dict[str, list[ImageRecord]], per_row: int = 8) -> tuple[list[_Image], list[_Label], tuple[float, float]]:
+    """Stack the non-empty sections top to bottom; every section wraps into rows of `per_row` pictures (pur_blocks.py).
 
     Coordinates start at (0, 0) top-left; returns items plus the (width, height) used.
     """
+    from wrf import pur_blocks
+
     images: list[_Image] = []
     labels: list[_Label] = []
     pngs = encode_all(board)
-    y = 0.0
-    max_w = 0.0
+    y, max_w = 0.0, 0.0
     for name in SECTIONS:
         recs = board.get(name, [])
         if not recs:
             continue
-        labels.append(_Label(f"{SECTION_LABELS[name]} ({len(recs)})", 0.0, y))
-        y += LABEL_BAND
-        x = 0.0
-        sub = ""
-        note = NOTE_BAND if name in ("diagrams", "patents") else 0.0
-        noted: set[str] = set()  # patents: only the first sheet of a patent carries the note (R15)
-        for rec in recs:
-            tag = rec.placement.label if rec.placement else ""
-            if tag and tag != sub:  # a new sub-label (wear condition): its own small heading and a fresh row
-                if x > 0:
-                    x = 0.0
-                    y += ROW_HEIGHT + GAP
-                n = sum(1 for r in recs if r.placement and r.placement.label == tag)
-                labels.append(_Label(f"{heading(name, tag)} ({n})", 0.0, y))
-                y += LABEL_BAND / 2
-                sub = tag
-            png, pw, ph = pngs[id(rec)]
-            w = ROW_HEIGHT * pw / ph
-            if x > 0 and x + w > ROW_WIDTH:  # wrap
-                x = 0.0
-                y += ROW_HEIGHT + GAP + note
-            if note and wants_note(name, rec, noted):  # a manual page: its document title as a text note right under it
-                labels.append(_Label(note_text(rec, w), x, y + ROW_HEIGHT + 8, NOTE_SCALE))
-            images.append(_Image(png, x + w / 2, y + ROW_HEIGHT / 2, w, ROW_HEIGHT, pw, ph, source_of(rec), rec.candidate.domain or ""))
-            x += w + GAP
-            max_w = max(max_w, x - GAP)
-        y += ROW_HEIGHT + SECTION_GAP + note
+        im, lb, w, h = pur_blocks.section_block(name, recs, pngs, per_row, 0.0, y)
+        images += im
+        labels += lb
+        max_w = max(max_w, w)
+        y += h + SECTION_GAP
     return images, labels, (max_w, max(0.0, y - SECTION_GAP))
 
 
@@ -306,15 +250,15 @@ def _build(images: list[_Image], labels: list[_Label], size: tuple[float, float]
     return bytes(out)
 
 
-def write_board(board: dict[str, list[ImageRecord]], path: Path, direction: str = "vertical") -> int:
+def write_board(board: dict[str, list[ImageRecord]], path: Path, direction: str = "vertical", per_row: int = 8) -> int:
     """Write the board to `path`. Returns the number of images embedded. `direction`: "vertical" (sections top to bottom) or "horizontal" (sections as
     columns, left to right: pur_columns.py)."""
     if direction == "horizontal":
         from wrf import pur_columns
 
-        images, labels, size = pur_columns.layout(board)
+        images, labels, size = pur_columns.layout(board, per_row)
     else:
-        images, labels, size = layout(board)
+        images, labels, size = layout(board, per_row)
     if not images:
         raise ValueError("no images to put on the board")
     data = _build(images, labels, size)

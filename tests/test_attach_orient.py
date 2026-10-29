@@ -64,7 +64,7 @@ def test_the_side_section_of_an_attachment_board_is_ordered_left_right_other(tmp
     ]
     board = sorter.sort_records(recs, sites, attachments_board=True)
     labels = [(r.candidate.image_url[-6:], r.placement.label) for r in board["side"]]
-    assert [lab for _, lab in labels] == ["left", "right", "other", "other"]  # the Aimpoint (no bell) is never guessed
+    assert [lab for _, lab in labels] == ["side:right", "side:left", "side:other", "side:other"]  # the Aimpoint (no bell) is never guessed
     assert recs[3].scores.orient == "other" and "no front end" in recs[3].scores.orient_why
     assert "wider end" in recs[0].scores.orient_why
 

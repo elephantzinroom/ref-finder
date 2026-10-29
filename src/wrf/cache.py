@@ -5,7 +5,6 @@ During a run every download goes to the cache folder (`images/`). When the run i
   * a small index (`rejected.json`: url hash -> reason, time) remembers pictures rejected for reasons that do not depend on the gun
     (too small, broken, blurry, graphic, collage, game look, airsoft look), so a repeat run skips them without downloading them;
   * cached copies of used pictures are deleted after 7 days without use (they are copies of what is in the output folder);
-  * downloaded videos are deleted (the frames taken from them are pictures like any other).
 Nothing here ever touches an output folder. There is no setting: this is how the cache always behaves.
 """
 
@@ -101,15 +100,6 @@ def finish_run(images_dir: Path, board: dict, extras: dict | None, rejected: dic
             (images_dir / INDEX_NAME).write_text(json.dumps(index), encoding="utf-8")
         except OSError:
             pass
-    videos = images_dir.parent / "video"
-    if videos.is_dir():  # downloaded videos are large and never needed again; their frames are pictures like the others
-        shutil.rmtree(videos / "videos", ignore_errors=True)
-        for f in (videos / "frames").glob("*") if (videos / "frames").is_dir() else []:
-            try:
-                if now - f.stat().st_mtime > KEEP_USED_DAYS * 86400:
-                    f.unlink()
-            except OSError:
-                pass
     return {"removed": removed, "freed_bytes": freed, "kept": kept_used}
 
 
@@ -118,7 +108,7 @@ def enforce_limit(cache_root: Path, limit_bytes: int) -> int:
     board). Returns the bytes freed. The rejected-pictures index and the learned-sites files are never touched."""
     files = []
     total = 0
-    for sub in ("images", "video"):
+    for sub in ("images",):
         for f in (cache_root / sub).rglob("*") if (cache_root / sub).is_dir() else []:
             try:
                 if f.is_file() and f.name != INDEX_NAME:
@@ -140,9 +130,9 @@ def enforce_limit(cache_root: Path, limit_bytes: int) -> int:
 
 
 def clear(cache_root: Path) -> float:
-    """Empty the picture cache (pictures, rejected index, downloaded videos); returns the MB freed. Learned sites stay: they are what the app has learned."""
-    before = size_mb(cache_root / "images") + size_mb(cache_root / "video")
-    for sub in ("images", "video"):
+    """Empty the picture cache (pictures, rejected index); returns the MB freed. Learned sites stay: they are what the app has learned."""
+    before = size_mb(cache_root / "images")
+    for sub in ("images",):
         shutil.rmtree(cache_root / sub, ignore_errors=True)
     return before
 

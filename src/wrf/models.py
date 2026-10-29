@@ -16,13 +16,12 @@ class Candidate:
     width: int | None
     height: int | None
     source: str  # provider name
-    timestamp: float | None = None  # seconds into the video, for frames (page_url = the video)
     title: str = ""  # the result's title, used by the text filters
     region: str = ""  # region of the planner query that found it ("" = a global query)
     fallback_url: str = ""  # the original URL when image_url was rewritten to a bigger version (fullsize.py)
     original_url: str = ""  # the search result's image URL when the picture came from a copy (recover.py)
     via: str = ""  # how it was fetched when not the normal way: "yandex" | "archive" (sources.csv fetched_via)
-    query: str = ""  # the search query (and site) that found it; page expansion / video / archive pictures keep their source instead
+    query: str = ""  # the search query (and site) that found it; page expansion / archive pictures keep their source instead
     credit: str = ""  # priority photographer found on the file page (credits.py), e.g. "Vitaly V. Kuzmin"
     licence: str = ""  # the item's own licence read from its page (museum_pages.py, Europeana); beats the site-wide text of regions.toml [licenses]
 
@@ -62,7 +61,10 @@ class Scores:
     site_surplus: bool = False  # beyond the per-domain share of the board (gather.cap_per_domain): ranked after the others
     page_surplus: bool = False  # beyond MAX_PER_PAGE pictures of one page: ranked after all others (gather.cap_per_page)
     magazine: float = 0.0  # a magazine (box / drum) is the subject of the picture (magazines.py)
+    mount_named: bool = False  # a mount is named in the title: on an attachment board it goes to the Mounts section (accessories.mount_hit)
+    part_named: bool = False  # a part / accessory is named in the title (handguard, drum, case, sling, mag): never Side / Orthos / Other angles (accessories.part_hit)
     taken_apart: float = 0.0  # the gun is taken apart, or a frame / receiver without slide or barrel: Disassembled (subject_clip.trained_scores, data/taken_apart.json)
+    look_soft: float = 0.0  # the toy / render look was over its limit but the picture was kept (trusted-site rule, page text does not agree): ranked lower (rank_bonus)
     whole_gun: float = 0.0  # the WHOLE gun is in the frame (muzzle to grip / stock): never a close-up (subject_clip.whole_gun, data/whole_gun.json)
     main_person: float = 0.0  # a person is the main subject even though a gun is visible (a soldier firing it): never in Orthos (subject_clip.py)
     person: float = 0.0  # a person is the subject, no gun visible (subject_clip.py)

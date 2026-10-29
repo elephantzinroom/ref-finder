@@ -166,6 +166,14 @@ def is_modern_ar15(gun: str) -> bool:
     return "ar 15" in text and not any(w in toks or w in text for w in _NOT_MODERN)
 
 
+_M4_FAMILY = re.compile(r"(?<![a-z0-9])(?:m\s?4(?:\s?a\s?1)?|mk\s?18|cqb-?r|m\s?1\s?carbine)(?![a-z0-9])", re.I)  # the M4 family and the M1 carbine: not on an M16 board (0.20.6)
+
+
+def is_m16(gun: str) -> bool:
+    toks = normalise(gun).split()
+    return "m" in toks and "16" in toks or "m16" in toks
+
+
 def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> str | None:
     """The name of another gun if `text` (title + URL words) names one and does NOT name ours; else None."""
     table = table or origin.bundled_table()
@@ -180,6 +188,10 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> s
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
     if any(g in specific or any(o in g for o in specific if len(o) >= 4) for g in grams):
         return None  # ours is named too
+    if is_m16(gun):
+        hit = _M4_FAMILY.search(text)
+        if hit:
+            return hit.group(0).strip()
     if is_modern_ar15(gun):
         hit = _M16_FAMILY.search(" ".join(toks))
         if hit:
@@ -213,11 +225,30 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     for text in list(where.labels.values()) + list(where.variants) + [search_name.for_origin(where.corrected or gun, where)]:  # (the search name: "HK G3")
         if _digits(text) <= mine:
             keys.add(normalise(text))
-    return {k for k in keys if k and (len(k) >= 4 or _digits(k))}
+    keys = {k for k in keys if k and (len(k) >= 4 or _digits(k))}
+    return _ppsh_rules(gun, keys)
+
+
+PPSH_WORDS = {"ppsh", "ппш", "ppš", "ppsz", "ppsch", "ppsj"}
+PPSH_DESIGNER = {"ппш", "shpagin", "spagin", "špagin", "szpagin", "шпагин", "шпагина", "шпагіна"}
+
+
+def _ppsh_rules(gun: str, keys: set[str]) -> set[str]:
+    """PPSh-41 (0.20.6): the WHOLE token counts - PPSh, ППШ, PPŠ, PPSz, PPSch, Shpagin / Шпагин(а). \"PPS\" by itself never counts as our gun (PPS-43 is its rival, and PPS 041 pumps, PPS 35
+    cabinets and PPS-41 polymer posts are not guns at all)."""
+    toks = set(normalise(gun).split())
+    if not any(t in PPSH_WORDS or t.startswith("ppsh") for t in toks):
+        return keys
+    return keys | PPSH_DESIGNER  # (the bare \"PPS\" is cut out of the TEXT in names_ours: the Czech PPŠ folds to \"pps\" when normalised)
+
+
+_PPS_BARE = re.compile(r"(?i)(?<![a-zšž])pps(?=[\s\-]?\d)")
 
 
 def names_ours(text: str, keys: set[str]) -> bool:
     """True when `text` (title, page URL, image file name) contains one of our names as whole words."""
+    if "ppsh 41" in keys:  # the PPSh-41 board: \"PPS-41\" / \"PPS 35\" written with a plain S and no h / z / ch is not our gun (PPŠ with its caron is)
+        text = _PPS_BARE.sub("ppsx", text)
     padded = f" {normalise(text)} "
     # a longer word that starts with our name still counts (kar 98 in kar 98k), but a longer NUMBER does not: "hk g 3" is not in "hk g 36" (R18a)
     return any(f" {k} " in padded or (len(k) >= 6 and re.search(re.escape(k) + (r"(?!\d)" if k[-1].isdigit() else ""), padded)) for k in keys)
@@ -235,16 +266,59 @@ def candidate_text(c) -> str:
     return " ".join(bits)
 
 
+def file_text(c) -> str:
+    """The picture's own file name (no folders, no extension): 'sg-550-sniper.jpg' -> 'sg-550-sniper'."""
+    from pathlib import PurePosixPath
+    from urllib.parse import unquote, urlparse
+
+    return PurePosixPath(unquote(urlparse(c.image_url or "").path)).stem.replace("_", " ")
+
+
+MAGNIFIER = re.compile(r"(?<![a-z0-9])(?:magnifiers?|g\s?[23][345]|увеличител\w*)(?![a-z0-9])", re.I)  # a magnifier on its own (EOTech G23 / G33 / G45) is not a sight
+
+
+def sibling_named(text: str, keys: set[str]) -> str | None:
+    """The sibling model (same letters, another number: "exps 2" for our "exps 3") if `text` names one and does NOT name ours; else None."""
+    padded = f" {normalise(text)} "
+    if names_ours(text, keys):
+        return None
+    for k in keys:
+        m = re.fullmatch(r"([a-z]{2,}) (\d{1,3})", k)
+        if not m:
+            continue
+        hit = re.search(rf" {re.escape(m.group(1))} (\d{{1,3}})(?![\d]) ", padded)
+        if hit and hit.group(1) != m.group(2):
+            return f"{m.group(1)} {hit.group(1)}"
+    return None
+
+
 def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]:
     """Candidates whose title / page address / file name name a DIFFERENT gun and not ours are dropped before anything is downloaded.
     Returns (kept, dropped)."""
     from wrf import attachments
 
-    if gun == "gun" or not config.GUN_RULES or attachments.find(gun):  # (an attachment board: "PSO-1 on an SVD" is a good title)
+    if gun == "gun" or not config.GUN_RULES:
         return candidates, 0
+    att = attachments.find(gun)
+    if att:  # an attachment board: "PSO-1 on an SVD" is a good title, but the SIBLING model (EXPS2 on an EXPS3 board) is another sight (0.20.6)
+        entry = att[0] if isinstance(att, tuple) else att
+        keys = attachments.keys(entry)
+        kept = []
+        for c in candidates:
+            text = candidate_text(c)
+            other = sibling_named(text, keys) or sibling_named(file_text(c), keys)
+            if other is None and not names_ours(text, keys) and MAGNIFIER.search(text) and not att.get("type") == "magnifier":
+                other = "magnifier"
+            if other is None:
+                kept.append(c)
+            elif on_drop is not None:
+                on_drop(c, other)
+        return kept, len(candidates) - len(kept)
     kept = []
     for c in candidates:
         other = names_other_gun(candidate_text(c), gun)
+        if other is None:  # the PAGE names ours too (a review of two guns): the picture's own file name decides (0.20.6)
+            other = names_other_gun(file_text(c), gun)
         if other is None:
             kept.append(c)
         elif on_drop is not None:

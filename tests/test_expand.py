@@ -77,11 +77,9 @@ def test_choose_pages_skips_mainstream_platforms_images_blocked_and_limits_per_d
                    "https://museum.example/object/9"]  # round-robin over sections, best ranks first
 
 
-def test_choose_pages_limit_and_video_frames():
+def test_choose_pages_limit():
     board = {"side": [rec(f"p{i}", f"https://s{i}.example/p", domain=f"s{i}.example") for i in range(5)]}
-    board["side"][0].candidate = Candidate("u", "https://v.example/w", "v.example", None, None, "video", timestamp=3.0)
     assert len(expand.choose_pages(board, SITES, blocklist.load(), limit=3)) == 3
-    assert "https://v.example/w" not in [c.page_url for c in expand.choose_pages(board, SITES, blocklist.load())]
 
 
 # ---- collecting -------------------------------------------------------------------------

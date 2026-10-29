@@ -137,7 +137,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.small_kept = sum(1 for sec in board.values() for r in sec if r.scores.small)
     report.funnel = funnel.build(report)
-    notes = [n for n in (version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.video_note, report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
+    notes = [n for n in (version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir, report.stem)
 
     lap("export")
@@ -169,7 +169,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
         cache.enforce_limit(images_dir.parent, paths.cache_limit_bytes())  # the size limit of Preferences, on top of the usual clean-up
         report.cache_mb = cache.size_mb(images_dir.parent if images_dir.name == "images" else images_dir)
         with open(out_dir / runfiles.name(report.stem, "summary"), "a", encoding="utf-8") as fh:
-            fh.write(chr(10) + funnel.cache_line(report) + chr(10))
+            fh.write(chr(10) + funnel.cache_line(report) + chr(10) + (notices.PUREREF_TIP + chr(10) if report.pur_path else ""))
     except OSError:
         pass
     lap("board file")

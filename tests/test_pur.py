@@ -80,19 +80,19 @@ def test_written_board_parses_and_checksums(tmp_path):
     data = out.read_bytes()
     info = parse(data)
     assert info["version"] == "1.10"
-    assert info["n_images"] == 4 and info["total"] == 4 + 3  # 4 images + 3 section labels
+    assert info["n_images"] == 4 and info["total"] == 4 + 3 + 1  # 4 images + 3 section labels + the one-line tip at the top
     assert info["checksum"] == hashlib.md5(data[108:]).hexdigest()
     assert [r[0] for r in info["refs"]] == [0, 1, 2, 3]
     assert [(r[1], r[2]) for r in info["refs"]] == info["spans"]
     assert len(data) == info["refs_at"] + 20 * 4
-    assert [i[1] for i in info["items"]] == list(range(7))
+    assert [i[1] for i in info["items"]] == list(range(8))
 
 
 def test_labels_follow_section_order_and_skip_empty(tmp_path):
     out = tmp_path / "b.pur"
     pur.write_board(board(tmp_path), out)
     labels = [i[2] for i in parse(out.read_bytes())["items"] if i[0] == "GraphicsTextItem"]
-    assert labels == ["Side profiles (2)", "Other angles (1)", "Wear and finish (1)"]
+    assert labels[0].startswith("Tip: in PureRef") and labels[1:] == ["Side profiles (2)", "Other angles (1)", "Wear and finish (1)"]
     # wear label and the other-angles label come after the side band, in SPEC order
 
 

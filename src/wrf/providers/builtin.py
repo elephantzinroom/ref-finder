@@ -22,7 +22,6 @@ import httpx
 
 from wrf import config, recover, runctl
 from wrf.models import Candidate
-from wrf.providers import yandex_video
 from wrf.origin import normalise
 
 log = logging.getLogger(__name__)
@@ -266,25 +265,6 @@ class BuiltinProvider:
                     seen.add(g[i].image_url)
                     out.append(g[i])
         return out[:limit]
-
-    def search_videos(self, query: str, limit: int = 10, engines: str | None = None):
-        """Video results from Yandex Video (watch-page links). Skipped for the run after a captcha / block, like the image engines."""
-        health = self._health.get("yandex")
-        if health is None or health["status"] != "ok":
-            return []
-        self._wait("yandex")
-        try:
-            r = self._client.get("https://yandex.ru/video/search", params={"text": query})
-        except httpx.HTTPError:
-            return []
-        health["requests"] += 1
-        if yandex_blocked(r):
-            health["status"] = f"skipped for this run: captcha or block (HTTP {r.status_code})"
-            log.warning("builtin engine yandex %s", health["status"])
-            return []
-        hits = yandex_video.parse(r.text)
-        health["results"] += len(hits)
-        return hits[:limit]
 
     def usable(self) -> bool:
         """True while at least one engine is not skipped and has given results (or has not been asked yet)."""

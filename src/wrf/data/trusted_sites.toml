@@ -1,0 +1,34 @@
+# Trusted photo sites (0.20.6, hotfix B). Pictures from these sites skip the toy / replica look check and the render look check completely: the pictures there are
+# real photographs of real guns (maker sites, auction houses, collector forums, gun magazines, deactivated / blank-gun dealers). A domain matches itself and its subdomains
+# (api.rockislandauction.com). The text checks (airsoft / toy / game words in the title, address, domain) and the clearly-wrong-gun checks still apply.
+# How a picture LOOKS never drops it on its own anywhere else either: see fakes.py / games.py. YouTube thumbnails and pages whose text mentions a game keep the strict render check.
+
+[makers]
+domains = [
+  "sigsauer.com", "colt.com", "fnamerica.com", "fnherstal.com", "glock.com", "hk-usa.com", "heckler-koch.com", "ruger.com", "smith-wesson.com", "beretta.com",
+  "remington.com", "winchester.com", "mossberg.com", "kalashnikov.group", "zastava-arms.rs", "cz.cz", "czub.cz", "steyr-arms.com", "benelli.it", "franchi.com",
+  "springfield-armory.com", "daniel-defense.com", "bcmgunfighter.com", "barrett.net", "accuracyinternational.com", "sako.fi", "tikka.fi", "eotechinc.com", "aimpoint.com",
+  "trijicon.com", "vortexoptics.com", "holosun.com", "leupold.com", "iwi.us", "walther.com", "walther-arms.com", "taurususa.com", "kimberamerica.com", "saiga-12.com",
+]
+
+[auction_houses]
+domains = [
+  "rockislandauction.com", "icollector.com", "rpsauctions.com", "rps.net", "hermann-historica.de", "cowans.com", "morphyauctions.com", "bonhams.com", "ria.com",
+  "poulinauctions.com", "jamesdjulia.com", "springer-vienna.com", "czernys.com", "proxibid.com", "liveauctioneers.com", "invaluable.com",
+]
+
+[collector_forums]
+domains = ["ar15.com", "sturmgewehr.com", "forum.guns.ru", "ww1.ru", "ww2.ru", "gunboards.com", "machinegunboards.com", "thecoltar15resource.com", "m14forum.com"]
+
+[gun_magazines_and_blogs]
+domains = [
+  "kalashnikov.ru", "athlonoutdoors.com", "thearmorylife.com", "smallarmsreview.com", "thefirearmblog.com", "guns.ru", "guns.com", "tacretailer.com", "militarnyi.com",
+  "zonwar.ru", "milmag.pl", "soldiersystems.net", "recoilweb.com", "all4shooters.com", "gundigest.com", "americanrifleman.org", "rifleshootermag.com", "gunsamerica.com",
+  "joint-forces.com", "topwar.ru", "forgottenweapons.com", "modernfirearms.net", "outdoorlife.com", "shootingtimes.com", "guns.ru", "weaponsman.com",
+]
+
+[museums_and_references]
+domains = ["nramuseum.org", "royalarmouries.org", "metmuseum.org", "si.edu", "europeana.eu", "wikimedia.org", "commons.wikimedia.org", "imfdb.org", "iwm.org.uk"]
+
+[deactivated_and_blank_gun_dealers]
+domains = ["zib-militaria.de", "ima-usa.com", "chasemilitaria.com", "dwsuk.org", "apparmsco.com", "deactivatedguns.co.uk", "oboronashop.ru", "ww2guns.eu"]

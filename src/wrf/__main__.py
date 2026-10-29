@@ -47,20 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="a web page saved from your own browser (Ctrl+S, HTML only); its pictures and PDFs are used. "
         "Pages in the saved_pages folder that name the gun are used automatically.",
     )
-    parser.add_argument(
-        "--video", action="store_true",
-        help="include video frames from free video archives that allow downloading (same as --allow video). Makes the search considerably slower.",
-    )
-    parser.add_argument(
-        "--video-file", action="append", default=None, metavar="PATH",
-        help="a video file of your own: frames are taken from it like from the archive videos (repeat for more files)",
-    )
     parser.add_argument("--output", default=None, metavar="DIR", help="put the board in this folder for this run (the folder chosen in Preferences stays as it is)")
     parser.add_argument("--cache", default=None, metavar="DIR", help="use this picture cache folder for this run")
     parser.add_argument("--patents-only", action="store_true", help="no web search: only the drawing sheets of the gun's patents from the app's list (the window's \"Patents only\")")
     parser.add_argument("--per-row", type=int, default=None, metavar="N", help="pictures per row in every section of the board (2-30; default: the saved Preferences choice, 8)")
     parser.add_argument("--layout", choices=("vertical", "horizontal"), default=None, help="board layout: sections top to bottom (vertical) or left to right (horizontal). Default: the saved Preferences choice.")
-    parser.add_argument("--video-source", choices=("archives", "youtube"), default="archives", help=argparse.SUPPRESS)  # developer-only: never in the installer
     return parser
 
 
@@ -85,29 +76,6 @@ def board_size_for_space(args, prefs) -> int:
     return args.board if args.board is not None else prefs.board_size
 
 
-def collect_video_frames(gun: str, provider, progress):
-    """DEVELOPER-ONLY `--video-source youtube`: YouTube frames (video_youtube.py, not in the installer). Returns (frame candidates, one-line note).
-    Raises with a plain message if the optional pieces are missing."""
-    from wrf import config, video
-
-    try:
-        from wrf import video_youtube
-    except ImportError:
-        raise RuntimeError("--video-source youtube is a developer option and is not part of this build") from None
-    if not hasattr(provider, "search_videos"):
-        raise RuntimeError("--video-source youtube needs a provider with video search (not the offline fixtures)")
-    problem = video_youtube.check_extras()
-    if problem:
-        raise RuntimeError(problem)
-    if not video.ffmpeg_available():
-        progress("ffmpeg not found; using OpenCV for frame extraction (install ffmpeg for more formats)")
-    result = video_youtube.collect(gun, provider, paths.cache_dir() / "video", progress=progress)
-    note = f"{result.found} found, {result.downloaded} downloaded, {result.frames} frames kept"
-    if result.errors:
-        note += f" ({len(result.errors)} failed: {result.errors[0]})"
-    return result.candidates, note
-
-
 def print_report(r: RunReport) -> None:
     print(f"\n{r.gun}: {r.placed} images placed -> {r.out_dir}")
     if funnel.stopped_line(r):
@@ -126,8 +94,6 @@ def print_report(r: RunReport) -> None:
     if r.expanded_pages or r.wayback:
         print(f"  page expansion: {funnel.expansion_line(r) or 'no page could be read.'}"
               f" {r.expanded_added} new pictures passed the checks; {r.wayback} dead links recovered from the Web Archive")
-    if r.video_note:
-        print("  " + r.video_note)
     if r.patent_note:
         print("  " + r.patent_note)
     if r.deep:
@@ -179,7 +145,6 @@ def _on_ctrl_c(control) -> None:
 def main(argv: list[str] | None = None) -> int:
     from wrf import config
 
-    config.add_bundled_tools_to_path()
     for stream in (sys.stdout, sys.stderr):  # a Windows console (cp1252) must not crash on a Cyrillic or Chinese video title
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
@@ -228,17 +193,11 @@ def _run_cli(args) -> int:
         allow = list(args.allow if args.allow is not None else prefs.allow)
         if args.patents_only and "patents" not in allow:
             allow.append("patents")
-        if args.video and "video" not in allow:
-            allow.append("video")
-        youtube = args.video_source == "youtube"  # developer-only source: its frames come in as extra candidates, the archive step is skipped
-        if youtube:
-            allow = [a for a in allow if a != "video"]
         deep = args.deep if args.deep is not None else prefs.deep
-        for line in notices.warnings(deep, board_size, "video" in allow or youtube):  # the same warnings as the window, once, before the search starts
+        for line in notices.warnings(deep, board_size):  # the same warnings as the window, once, before the search starts
             print(line, flush=True)
         if deep:
             print(f"  Deeper search is on: about {effort.extra_minutes(board_size)} more minutes", flush=True)
-        frames, video_note = [], None
         budget = runctl.LONG_BUDGET if (deep or not board_size) else runctl.NORMAL_BUDGET
         with runctl.running(progress, budget) as control:
             try:
@@ -246,8 +205,6 @@ def _run_cli(args) -> int:
             except ValueError:  # not the main thread (tests): no handler
                 previous = None
             try:
-                if youtube:
-                    frames, video_note = collect_video_frames(args.gun, provider, progress)
                 report = run(
                     args.gun,
                     provider,
@@ -258,8 +215,6 @@ def _run_cli(args) -> int:
                     debug=(args.debug or prefs.debug) and not args.no_debug,
                     saved_pages=args.page,
                     score_fn=score_fn,
-                    extra_candidates=frames,
-                    video_files=args.video_file or (),
                     patents_only=args.patents_only,
                     progress=progress,
                 )
@@ -278,8 +233,6 @@ def _run_cli(args) -> int:
         print(f"wrf: {exc}", file=sys.stderr)
         return 1
     print_report(report)
-    if video_note:
-        print(f"  video: {video_note}")
     if report.pur_path and not launch.open_board(report.pur_path):
         print("  (could not open the board automatically; open the .pur file yourself)")
     return 0

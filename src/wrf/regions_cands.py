@@ -25,6 +25,13 @@ def local_name(gun: str, region: dict, origin: Origin | None) -> str:
     label = next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
     if set(normalise(label).split()) < set(normalise(gun).split()):
         return gun  # the local name is only a part of the search name ("SPAS-12" for "Franchi SPAS-12"): the bare model finds other things
+    label_words, gun_words = normalise(label).split(), normalise(gun).split()
+    latin = [w for w in label_words if w.isascii()]
+    if (latin and latin != label_words and set(latin) <= set(gun_words) and len(latin) <= 2 and any(w.isalpha() for w in latin)
+            and any(w.isalpha() and not w.isascii() and not has_cyrillic(w) for w in label_words)):  # a local label that is a short code with a local word ("K2 소총"): the maker in front, as in the search name
+        lead = [w for w in gun.split() if normalise(w) and not set(normalise(w).split()) <= set(label_words)]
+        if lead and gun.split()[0] == lead[0]:
+            return " ".join(lead[:1]) + " " + label
     return label
 
 

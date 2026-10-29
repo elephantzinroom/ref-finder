@@ -30,10 +30,15 @@ MERGES = [
     ("X067", ["Q4549288"]),  # S&T Motiv K14
     ("X014", ["Q6068772"]),  # Remington R11 RSASS
     ("X070", ["Q56807989"]),  # Glock 19X
+    # 0.20.6: the maker + model search names made three more pairs visible
+    ("Q1192651", ["MF:st-kinetics-sar-21-eng"]),  # SAR 21
+    ("Q4052591", ["Q85847022"]),  # Valmet Rk 71
+    ("Q111710863", ["MF:ngsw-r-sig-mcx-spear-2"]),  # SIG Sauer M7 = the SIG NGSW-R
 ]
 DROPS = ["Q544999", "Q48948511",  # TM-1-180 railway gun
          "Q65066760", "Q109017815",  # 25 mm APX modele 1937 anti-tank gun
-         "Q6713888", "Q1323988"]  # M60 82 mm and M40 106 mm recoilless guns (the M60 machine gun and the M40 rifle stay)
+         "Q6713888", "Q1323988",
+         "MF:ngsw-r-textron-2"]  # (0.20.6) the Textron NGSW-R prototype: not the M7, and its name made it resolve to the M7  # M60 82 mm and M40 106 mm recoilless guns (the M60 machine gun and the M40 rifle stay)
 # clash: Q -> (new label, family, pick text, run_as)
 CLASHES = {
     "Q148247": ("Zastava M70 rifle", "m70", "the Zastava M70 assault rifle (AK type)", "Zastava M70 rifle"),

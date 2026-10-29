@@ -22,13 +22,6 @@ class SearXNGUnavailable(RuntimeError):
     """The local SearXNG service cannot be reached or refused the request."""
 
 
-@dataclass
-class VideoHit:
-    url: str  # watch page, e.g. https://www.youtube.com/watch?v=...
-    title: str
-    engine: str
-    author: str = ""  # uploader / channel name when the engine gives one
-
 
 def parse_resolution(text: str | None) -> tuple[int | None, int | None]:
     """'1920 x 1080' -> (1920, 1080); anything else -> (None, None)."""
@@ -135,30 +128,6 @@ class SearXNGProvider:
             if len(out) >= limit:
                 break
         return out[:limit]
-
-    def search_videos(
-        self, query: str, limit: int = 10, engines: str | None = None
-    ) -> list[VideoHit]:
-        """Video results (SearXNG `videos` category): watch-page URLs, not image files."""
-        params = {"q": query, "categories": "videos", "format": "json", "pageno": 1}
-        if engines:
-            params["engines"] = engines
-        try:
-            resp = self._client.get(f"{self.base_url}/search", params=params)
-            resp.raise_for_status()
-            data = resp.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise SearXNGUnavailable(f"video search failed: {type(exc).__name__}") from exc
-        for engine, reason in data.get("unresponsive_engines", []):
-            log.warning("SearXNG engine %s did not answer: %s", engine, reason)
-        hits: list[VideoHit] = []
-        seen: set[str] = set()
-        for item in data.get("results", []):
-            url = item.get("url") or ""
-            if url.startswith(("http://", "https://")) and url not in seen:
-                seen.add(url)
-                hits.append(VideoHit(url, item.get("title") or "", item.get("engine") or "", item.get("author") or ""))
-        return hits[:limit]
 
     def close(self) -> None:
         self._client.close()

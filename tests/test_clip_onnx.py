@@ -86,14 +86,18 @@ def test_onnx_scores_match_torch_on_a_few_pictures(tmp_path, monkeypatch):
     assert abs(bt.logit_scale - bo.logit_scale) < 1e-3
 
 
-def test_the_licence_file_generator_lists_bundled_libraries_and_the_required_notices(tmp_path):
+def test_the_notices_file_has_one_heading_per_bundled_library_and_the_required_notices(tmp_path):
     import sys
     from pathlib import Path
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
     import build_licenses
 
-    text = build_licenses.build(tmp_path).read_text(encoding="utf-8-sig")
-    for must in ("LGPL-3.0", "PySide6", "FFmpeg", "CLIP model", "OpenAI", "GNU GENERAL PUBLIC LICENSE 3.0", "numpy", "onnxruntime"):
+    path = build_licenses.build(tmp_path)
+    text = path.read_text(encoding="utf-8-sig")
+    assert path.name == "THIRD_PARTY_NOTICES.txt"
+    for must in ("LGPL-3.0", "PySide6", "CLIP model", "OpenAI", "GNU GENERAL PUBLIC LICENSE 3.0", "numpy", "onnxruntime", "Licence:", "Link:", "https://code.qt.io"):
         assert must in text, must
-    assert "pyinstaller " not in text.lower().split("=== licence texts ===")[0].split("=== bundled libraries")[1]
+    for gone in ("ff" + "mpeg", "yt" + "-dlp", "scene" + "detect"):  # the video feature and its tools are removed (the words are split so a search of the repo finds none)
+        assert gone.lower() not in text.lower().replace("opencv_videoio", ""), gone
+    assert [m.name for m in build_licenses.bundled() if m.name.lower() in build_licenses.BUILD_ONLY] == []

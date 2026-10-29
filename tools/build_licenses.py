@@ -1,10 +1,10 @@
-"""DEVELOPER-ONLY: write THIRD_PARTY_LICENSES.txt for the installer (run by tools/build_installer.py with the build venv's Python).
+"""DEVELOPER-ONLY: write THIRD_PARTY_NOTICES.txt for the installer (run by tools/build_installer.py with the build venv's Python).
 
     build\\venv\\Scripts\\python tools\\build_licenses.py <output folder>
 
-Lists every library that is bundled (everything installed in the build venv except the build tools), its version, licence and home page, then
-the full texts: LGPL-3.0 (Qt for Python / PySide6) and the GPL-3.0 it builds on, the CLIP model's MIT licence, and each library's own
-licence file. Notices with obligations (LGPL: where the source is and how to replace the libraries; MPL: source) come first.
+ONE file with one heading per bundled library (name, version, licence, home page, then the library's own licence text), everything installed in the build venv except
+the build tools. Notices with obligations come first: the Qt for Python LGPL-3.0 (where the source is, how to replace the libraries) with its full text and the GPL-3.0 it
+builds on, the MPL libraries (source), the CLIP model (MIT) and PyInstaller. The window shows only a small "Open-source licences" link in About that opens this file.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ BUILD_ONLY = {"altgraph", "pefile", "pyinstaller", "pyinstaller-hooks-contrib", 
 MAX_TEXT = 120_000  # bytes of one library's licence text (huge third-party notices are cut with a pointer)
 LICENCE_FILES = ("licen", "copying", "notice")
 
-HEADER = """THIRD-PARTY SOFTWARE AND MODEL LICENCES
+HEADER = """THIRD-PARTY NOTICES
 Weapon Reference Finder bundles the libraries, the program and the model listed below. Their licences apply to them, not to this application.
 
 === NOTICES WITH OBLIGATIONS ===
@@ -31,10 +31,6 @@ Qt for Python (PySide6, Shiboken6, Qt 6) - LGPL-3.0
   Source code: https://code.qt.io/cgit/pyside/pyside-setup.git/  and  https://download.qt.io/official_releases/qt/
   The full LGPL-3.0 and GPL-3.0 texts are below.
 
-FFmpeg library inside OpenCV - LGPL-2.1 or later
-  Video files are read by the FFmpeg library that the OpenCV wheel (opencv-python-headless) carries as opencv_videoio_ffmpeg*.dll in the '_internal/cv2' folder,
-  unmodified; you may replace it with your own build of the same library. FFmpeg source code: https://ffmpeg.org/download.html
-
 Certifi, tqdm - MPL-2.0 (unmodified; source: https://github.com/certifi/python-certifi, https://github.com/tqdm/tqdm)
 
 CLIP model (ViT-B/32, OpenAI weights, stored as ONNX files in the 'models\\clip' folder) - MIT
@@ -44,7 +40,6 @@ CLIP model (ViT-B/32, OpenAI weights, stored as ONNX files in the 'models\\clip'
 Python - PSF-2.0 (https://docs.python.org/3/license.html). PyInstaller (the tool that built this folder) is GPL-2.0 with an exception that allows
   the program it builds to be distributed under any licence; its bootloader is part of WeaponReferenceFinder.exe and wrf.exe.
 
-yt-dlp - The Unlicense (public domain). Downloading a video is the user's responsibility under that site's terms.
 """
 
 CLIP_MIT = """MIT License
@@ -85,25 +80,31 @@ def _licence_files(dist: md.Distribution) -> list[tuple[str, str]]:
     return out
 
 
+def licence_of(m) -> str:
+    return (m.get("License-Expression") or m.get("License") or "").split(chr(10))[0][:80] or next(
+        (c.split("::")[-1].strip() for c in (m.get_all("Classifier") or []) if c.startswith("License ::")), "see the licence text below")
+
+
+def bundled() -> list:
+    return sorted((d for d in md.distributions() if d.metadata["Name"] and d.metadata["Name"].lower() not in BUILD_ONLY), key=lambda d: d.metadata["Name"].lower())
+
+
 def build(out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
-    dists = sorted((d for d in md.distributions() if d.metadata["Name"] and d.metadata["Name"].lower() not in BUILD_ONLY),
-                   key=lambda d: d.metadata["Name"].lower())
-    lines = [HEADER, "=== BUNDLED LIBRARIES (name, version, licence, home page) ===\n"]
+    dists = bundled()
+    lines = [HEADER, "=== LIBRARIES (one heading each: name, version, licence, link, then its licence text) ===\n"]
     for d in dists:
         m = d.metadata
-        lic = (m.get("License-Expression") or m.get("License") or "").split("\n")[0][:80] or next(
-            (c.split("::")[-1].strip() for c in (m.get_all("Classifier") or []) if c.startswith("License ::")), "see the licence text below")
-        lines.append(f"  {m['Name']} {m['Version']}  -  {lic}  -  {_home(m)}")
-    lines += ["", "=== LICENCE TEXTS ===", "", "-" * 78, "GNU LESSER GENERAL PUBLIC LICENSE 3.0 (Qt for Python / PySide6)", "-" * 78,
-              (ROOT / "packaging" / "licenses" / "LGPL-3.0.txt").read_text(encoding="utf-8"), "-" * 78,
-              "GNU GENERAL PUBLIC LICENSE 3.0 (incorporated by the LGPL-3.0)", "-" * 78,
-              (ROOT / "packaging" / "licenses" / "GPL-3.0.txt").read_text(encoding="utf-8"), "-" * 78,
-              "CLIP model (OpenAI) - MIT", "-" * 78, CLIP_MIT]
-    for d in dists:
-        for fname, text in _licence_files(d):
-            lines += ["-" * 78, f"{d.metadata['Name']} {d.metadata['Version']} - {fname}", "-" * 78, text.strip(), ""]
-    path = out_dir / "THIRD_PARTY_LICENSES.txt"
+        lines += ["=" * 78, f"{m['Name']} {m['Version']}", f"Licence: {licence_of(m)}", f"Link: {_home(m)}", "=" * 78]
+        texts = _licence_files(d)
+        for fname, text in texts:
+            lines += [f"[{fname}]", text.strip(), ""]
+        if not texts:
+            lines += ["(no separate licence file in the package; the licence named above applies)", ""]
+    lines += ["=" * 78, "CLIP model (OpenAI ViT-B/32 weights) - MIT", "=" * 78, CLIP_MIT,
+              "=" * 78, "GNU LESSER GENERAL PUBLIC LICENSE 3.0 (Qt for Python / PySide6)", "=" * 78, (ROOT / "packaging" / "licenses" / "LGPL-3.0.txt").read_text(encoding="utf-8"),
+              "=" * 78, "GNU GENERAL PUBLIC LICENSE 3.0 (incorporated by the LGPL-3.0)", "=" * 78, (ROOT / "packaging" / "licenses" / "GPL-3.0.txt").read_text(encoding="utf-8")]
+    path = out_dir / "THIRD_PARTY_NOTICES.txt"
     path.write_text("\n".join(lines), encoding="utf-8-sig", newline="\r\n")  # BOM + CRLF: Notepad shows it correctly
     return path
 

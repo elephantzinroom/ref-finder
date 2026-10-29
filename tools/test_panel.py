@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GUNS = ["PL-15", "AR-15", "AK-74", "Glock 17", "MP5", "HK G3", "FN FAL", "Mosin", "Kar98k", "SPAS-12", "Kolibri", "M60E4", "RPG-7", "SVD", "CZ 75", "Ak 5", "Walther P99",
-        "Vortex UH-1", "PSO-1", "Carl Gustaf", "F2000"]  # the last two are attachments
+        "Vortex UH-1", "PSO-1", "Carl Gustaf", "F2000", "m7", "SIG Sauer SIG516", "m16", "EOTech EXPS3", "ppsh-41"]  # the last two are attachments
 
 
 def slug(name: str) -> str:

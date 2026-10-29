@@ -52,7 +52,7 @@ def sites():
 
 
 def test_the_filter_is_the_fourth_switch_and_everything_that_lists_filters_knows_it():
-    assert filters.FILTERS == ("graphic", "stock", "blurry", "small", "accessories", "video", "patents", "attachments", "clean", "pdf_link") and filters.parse("accessories") == frozenset({"accessories"})
+    assert filters.FILTERS == ("graphic", "stock", "blurry", "small", "accessories", "patents", "attachments", "clean", "pdf_link") and filters.parse("accessories") == frozenset({"accessories"})
     assert "accessories" in filters.off_line({"accessories"})
     from wrf import ui_text
 

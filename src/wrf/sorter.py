@@ -88,6 +88,13 @@ def assign_section(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -
 
 def decide(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -> tuple[str, str]:
     """(section, the rule that decided it, in words with the numbers): the debug report prints the rule."""
+    section, why = _decide(s, asked, tube)
+    if s.part_named and section in ("side", "orthos", "angles"):  # (0.20.6) the title names a part or accessory: the picture shows that part
+        return "closeups", f"a part or accessory is named in the title (was {section}: {why})"
+    return section, why
+
+
+def _decide(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -> tuple[str, str]:
     if s.drawing >= config.DRAWING_MIN:
         return "diagrams", f"drawing {s.drawing:.2f} >= {config.DRAWING_MIN}"  # drawings and scanned book pages: never wear, never a close-up
     if s.accessory_forced or (s.accessory >= config.ACCESSORY_MIN and not accessories.whole_gun(s)):
@@ -238,9 +245,9 @@ def sort_records(
             section = "attachments"  # an attachment of this gun on its own: not judged as the gun
         elif attachments.exempt(rec):
             section = assign_section(rec.scores, asked, tube)  # mounted on the gun: a gun picture, named by its text
-        elif named is not None and rec.scores.magazine >= config.MAGAZINE_MIN and named(rec):
+        elif named is not None and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and named(rec):
             section = "magazines"  # R39: a magazine of this gun (its page names the gun): not judged as "the gun"
-        elif rec.scores.magazine >= config.MAGAZINE_MIN and not attachments_board:
+        elif rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and not attachments_board:  # (a WHOLE gun with its drum in the frame is a gun picture, not a magazine: 0.20.6)
             rec.placement = None  # a magazine whose page does not name the gun: never padded in as another section
             continue
         elif name_evidence is not None and not name_evidence(rec) and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN:

@@ -66,6 +66,10 @@ class Blocklist:
         return replace(self, airsoft_domains=self.airsoft_domains + tuple(d.lower() for d in domains))
 
 
+# Denix replica article numbers ("артикул DE-130", "article DE 1021", "art. DE-1011"): never rescued by an ММГ word (0.20.6)
+DENIX_ARTICLE = re.compile(r"(?:артикул|article|art\.?|арт\.?|ref\.?|item)\s*[:#№-]?\s*de[-\s]?1\d{2,3}", re.I)
+# an imfdb.org "File:" page whose name starts with a game code (File:BO6 PPSh-41, BO3, BOCW, BF4 ...): a game picture
+GAME_CODE_FILE = re.compile(r"\bfile:\s*(?:bo\d|bocw|bf\d|cod|mw\d|cs ?go|gta|r6s|pubg|tarkov|eft|ghost recon)\b", re.I)
 _CJK = re.compile(r"[぀-ヿ㐀-鿿가-힯豈-﫿]")  # kana, Han, Hangul
 
 
@@ -180,6 +184,8 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
         if any(label.startswith(stem) for label in host.split(".") for stem in bl.domain_stems):
             return AIRSOFT_DOMAIN
     text = tidy(" ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])).casefold()
+    if DENIX_ARTICLE.search(text0):
+        return AIRSOFT_TEXT  # a Denix replica, whatever the title says (ММГ models of Denix are replicas)
     if any(p.search(text) for p in bl.always):
         return AIRSOFT_TEXT  # paper / wooden mock-ups, 3D prints, airsoft, suggestive words: no allow-word saves them (R7)
     if any(p.search(text) for p in bl.terms):
@@ -209,7 +215,7 @@ def game_reason(hosts, text: str, bl: Blocklist) -> str | None:
     flat = squash(text)
     if any(t in flat for t in bl.game_squashed):
         return GAME_TEXT  # the title written with other punctuation or none at all
-    if partial and any(p.search(text) for p in bl.game_partial_terms):
+    if partial and (any(p.search(text) for p in bl.game_partial_terms) or GAME_CODE_FILE.search(text)):
         return GAME_TEXT
     return None
 

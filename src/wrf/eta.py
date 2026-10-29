@@ -24,11 +24,11 @@ def stage_of(message: str) -> str | None:
     return None
 
 
-def similar(history: list[dict], board: int, deep: bool, video: bool) -> list[dict]:
+def similar(history: list[dict], board: int, deep: bool) -> list[dict]:
     out = []
     for h in history:
         try:
-            ok = bool(h["deep"]) == deep and bool(h.get("video")) == video and 0.5 <= (h["board"] or 300) / (board or 300) <= 2.0 and h["seconds"] > 0
+            ok = bool(h["deep"]) == deep and 0.5 <= (h["board"] or 300) / (board or 300) <= 2.0 and h["seconds"] > 0
         except (KeyError, TypeError, ZeroDivisionError):
             ok = False
         if ok:
@@ -36,13 +36,13 @@ def similar(history: list[dict], board: int, deep: bool, video: bool) -> list[di
     return out
 
 
-def guess_seconds(board: int, deep: bool, video: bool, history: list[dict]) -> float:
+def guess_seconds(board: int, deep: bool, history: list[dict]) -> float:
     """The total time to expect, in seconds."""
-    runs = similar(history, board, deep, video)
+    runs = similar(history, board, deep)
     if runs:
         return statistics.median(h["seconds"] * ((board or 300) / (h["board"] or 300)) ** 0.5 for h in runs)  # (a bigger board costs less than proportionally: searching is the same)
     seconds = effort.estimate_minutes(board, deep) * 60.0
-    return seconds + (600 if video else 0)
+    return seconds
 
 
 def range_text(low: float, high: float) -> str:
@@ -54,11 +54,11 @@ def range_text(low: float, high: float) -> str:
 
 
 class Eta:
-    def __init__(self, board: int, deep: bool, video: bool, history: list[dict], now: float):
-        self.board, self.deep, self.video = board, deep, video
+    def __init__(self, board: int, deep: bool, history: list[dict], now: float):
+        self.board, self.deep = board, deep
         self.start = now
-        self.total = guess_seconds(board, deep, video, history)
-        runs = similar(history, board, deep, video)
+        self.total = guess_seconds(board, deep, history)
+        runs = similar(history, board, deep)
         self.share = dict(SHARE)
         for stage in STAGES:  # the shares the earlier runs showed
             seen = [h["stage_start"][stage] / h["seconds"] for h in runs if stage in (h.get("stage_start") or {})]
@@ -89,7 +89,7 @@ class Eta:
 
     def record(self, now: float) -> dict:
         """The history entry of this run (kept with the settings)."""
-        return {"board": self.board, "deep": self.deep, "video": self.video, "seconds": round(now - self.start), "stage_start": {k: round(v) for k, v in self.stage_start.items()}}
+        return {"board": self.board, "deep": self.deep, "seconds": round(now - self.start), "stage_start": {k: round(v) for k, v in self.stage_start.items()}}
 
 
 def keep(history: list[dict], entry: dict) -> list[dict]:

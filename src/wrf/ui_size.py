@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel
 
 from wrf import effort, filters, notices
 from wrf.ui_text import FILTER_HELP, FILTER_TEXT, PDF_TEXT, PDF_TIP
@@ -85,9 +85,6 @@ class SizeMixin:
                 self.graphic_note.setVisible(not check.isChecked())
                 check.toggled.connect(lambda on: self.graphic_note.setVisible(not on))
                 box_layout.addWidget(self.graphic_note)
-            if name == "video":  # opt-in: its cost under it (always shown), and the user's own video files
-                box_layout.addWidget(self._muted(notices.VIDEO_WARNING, amber=True))
-                self._add_video_files(box_layout)
         row = QHBoxLayout()  # R27: what happens to the PDF manuals found on the way
         row.addWidget(QLabel("PDF manuals:"))
         self.pdf_box = QComboBox()
@@ -102,32 +99,3 @@ class SizeMixin:
         box_layout.addWidget(self._muted(PDF_TIP))
         self.warn_label = self._muted("", amber=True)
         self._show_warnings()
-
-    def _add_video_files(self, box_layout) -> None:
-        """"Add video file...": frames are taken from the user's own videos too (same checks and sorting). The list belongs to this window session."""
-        self.video_files: list[str] = []
-        row = QHBoxLayout()
-        self.video_button = QPushButton("Add video file...")
-        self.video_clear = QPushButton("Clear")
-        self.video_label = self._muted("")
-        self.video_button.clicked.connect(self._pick_video_files)
-        self.video_clear.clicked.connect(self._clear_video_files)
-        for w in (self.video_button, self.video_clear, self.video_label):
-            row.addWidget(w)
-        row.addStretch(1)
-        box_layout.addLayout(row)
-        self._show_video_files()
-
-    def _pick_video_files(self) -> None:
-        names, _ = QFileDialog.getOpenFileNames(self, "Add video files", "", "Videos (*.mp4 *.mkv *.mov *.avi *.webm *.ogv *.mpg *.mpeg *.m4v);;All files (*)")
-        self.video_files += [n for n in names if n not in self.video_files]
-        self._show_video_files()
-
-    def _clear_video_files(self) -> None:
-        self.video_files.clear()
-        self._show_video_files()
-
-    def _show_video_files(self) -> None:
-        n = len(self.video_files)
-        self.video_label.setText(f"{n} video file{'s' if n != 1 else ''} added" if n else "")
-        self.video_clear.setVisible(bool(n))

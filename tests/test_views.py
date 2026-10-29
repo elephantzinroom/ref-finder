@@ -11,7 +11,7 @@ def views(gun, budget):
 
 def test_a_normal_run_asks_one_english_and_one_local_view_query():
     got = views("Glock 17", 12)
-    assert [q.text for q in got] == ["Glock 17 front view", "Glock 17 Ansicht von vorne"]  # the home language (German, Austria) first
+    assert [q.text for q in got] == ["Glock 17 front view", "Glock 17 Waffe Ansicht von vorne"]  # the home language (German, Austria) first; the local query says WHAT is seen (0.20.6)
     assert got[1].language == "de" and got[1].region == "dach"
 
 

@@ -53,6 +53,25 @@ def is_ambiguous(gun: str) -> bool:
     return bool(words) and all(len(t) <= 4 for t in words)  # every word is short: no maker or long name (Walther, Zastava, Glock) to anchor it
 
 
+# a local view query ("pohled zepředu", "widok z przodu") finds buildings, churches and locomotives from Wikimedia unless it also says WHAT is seen (0.20.6, PPSh-41 run)
+GUN_WORD = {"cs": ("samopal", "zbraň"), "pl": ("pistolet maszynowy", "broń"), "de": ("Waffe", "Waffe"), "fr": ("arme", "arme"), "it": ("arma", "arma"), "es": ("arma", "arma"), "hr": ("oružje", "oružje"),
+            "uk": ("зброя", "зброя"), "ru": ("оружие", "оружие"), "zh": ("枪", "枪")}
+
+
+def with_gun_word(name: str, lang: str, gun: str) -> str:
+    """The local name with a word for the weapon ("PPŠ-41 samopal pohled zepředu"), unless the name already says what it is (a type word in it)."""
+    from wrf import rivals
+
+    if lang not in GUN_WORD:
+        return name
+    smg_word, any_word = GUN_WORD[lang]
+    kind = rivals.gun_type(gun)
+    word = smg_word if kind == "smg" else any_word
+    low = name.casefold()
+    typed_already = any(w.casefold() in low for w in {smg_word, any_word, "pistole", "puška", "pistol", "pistolet", "пулемёт", "пулемет", "пистолет", "винтовка", "автомат", "karabin", "puska", "samopal", "gewehr", "fusil", "fucile", "fusile", "rifle", "oružje", "броня"})
+    return name if typed_already else f"{name} {word}"
+
+
 def view_queries(gun: str, origin: Origin | None, regions: dict, budget: int) -> list[Query]:
     """A few view-targeted queries ("<gun> front view", "<gun> top view", the same words in a region's language): the Orthos section needs
     straight front / rear / top photos, which a plain gun-name query rarely returns. an eighth of the queries (at least 1 English + 1 local), more in bigger searches."""
@@ -70,7 +89,7 @@ def view_queries(gun: str, origin: Origin | None, regions: dict, budget: int) ->
         if reg is None or r in done or lang not in terms or lang == "en":
             continue
         done.add(r)
-        out.append(Query(f"{local_name(gun, reg, origin)} {terms[lang][0]}", language=lang, region=r, kind="view"))
+        out.append(Query(f"{with_gun_word(local_name(gun, reg, origin), lang, gun)} {terms[lang][0]}", language=lang, region=r, kind="view"))
         if len(done) >= n_local:
             break
     return out
@@ -175,7 +194,7 @@ def plan(
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
     queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
     left -= n_global
-    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold()][:2]
+    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v)][:2]  # (never a bare "PPSh": it finds pumps, saws and plasma cutters)
     n_var = min(len(variants), 0 if left < 5 else 1 if left < 8 else 2)  # other names of the same gun, when there is room
     queries += [Query(v, kind="variant") for v in variants[:n_var]]
     left -= n_var

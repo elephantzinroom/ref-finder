@@ -38,15 +38,10 @@ def version() -> str:
     return _from_pyproject() or _bundled().get("version") or "0.0.0"
 
 
-def built() -> str:
-    """The build date of the installed app ("2026-10-24"); "development" in a checkout that was never built."""
-    return _bundled().get("built") or "development"
-
-
 def title() -> str:
     return f"{NAME} {version()}"
 
 
 def line() -> str:
     """One line for Details and the run summary."""
-    return f"{NAME} {version()} (built {built()})"
+    return f"{NAME} {version()}"

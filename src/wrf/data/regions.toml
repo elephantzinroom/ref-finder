@@ -309,6 +309,8 @@ stock_domains = [
   "masterfile.com", "eyeem.com",
   # clip-art PNG sites (R9): cut-out pictures on fake transparency, never a reference photo
   "seekpng.com", "pngwing.com", "pngtree.com", "kindpng.com", "pngitem.com", "cleanpng.com", "pngegg.com", "freepng.com", "pngfind.com",
+  # more clip-art PNG sites (0.20.6)
+  "favpng.com", "pngaaa.com", "pngkey.com", "pngmart.com", "pngimg.com", "pngkit.com", "purepng.com",
 ]
 # CDN hosts that serve stock images from a domain that does not carry the brand name.
 stock_cdn_domains = ["picdn.net", "shutterstock.net"]
@@ -331,6 +333,8 @@ airsoft_domains = [
   "pnevmat24.ru", "superpnevmat.ru",
   # verified 2026-10-16: home page title "Planeta strajkbola | internet-magazin strajkbolnogo oruzhiya"
   "strikeplanet.ru",
+  # 0.20.6: airsoft collector / custom GBB sites, a gel-blaster club, a model-gun shop
+  "specprecision.com", "collectorairsoft.com", "customgbb.blogspot.com", "ver-team.ru", "makety-oruzhiya.ru",
 ]
 # Any domain label starting with one of these is blocked (airsoftmegastore, softair-shop, ...).
 airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strikball", "denix", "kolser", "marushin"]
@@ -341,6 +345,9 @@ airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strik
 [blocked.terms]
 # Whole words / phrases; a space in a phrase also matches "-" or "_".
 en = [
+  # 0.20.6: airsoft brands and words, replica makers, scale models
+  "aeg", "gbb", "cybergun", "vfc", "vipertech", "e&c", "airsoftology", "mgc", "model gun corporation", "plug fire", "plug-fire", "we tech", "we-tech", "we airsoft", "we gbb",
+  "jac airsoft", "s&t airsoft", "scale model", "scale miniature", "1:2", "1:4", "1/4 scale", "1/2 scale",
   "denix", "kolser", "marushin", "replica arms", "tanaka works", "museum replicas",
   # airsoft accessory makers (W3.2): copies of real scopes, lasers and lights, never the real thing
   "wadsn", "sotac", "night evolution", "night-evolution",
@@ -357,7 +364,7 @@ en = [
   "air pistol", "air pistols", "air rifle", "air rifles", "airgun", "airguns", "air gun", "air guns", "pellet gun", "pellet guns", "pellet pistol", "pellet rifle", "bb pistol", "bb rifle", ".177", ".22 pellet", "4.5 mm", "4.5mm", "co2 pistol", "co2 pistols", "co2 rifle", "co2 gun", "co2 blowback", "gas blowback", "gbb", "gbbr", "pcp rifle", "spring piston rifle",
 ]
 ru = [
-  "страйкбол", "страйкбола", "страйкболе", "страйкбольный", "страйкбольная", "страйкбольное",
+  "страйкбол", "страйкбола", "миниатюра", "миниатюры", "миниатюрная", "масштабная модель", "модель автомата", "модель пистолета", "модель винтовки", "модель оружия", "модель пистолета-пулемета", "страйкболе", "страйкбольный", "страйкбольная", "страйкбольное",
   "страйкбольные", "реплика", "реплики", "муляж", "муляжи", "игрушечный", "игрушечная",
   "игрушечное", "игрушечные", "косплей", "нерф", "резиновый пистолет",
   # miniatures, souvenirs, rubber toys and "макет" (a mock-up: blocked unless the title also says ММГ / массо-габаритный / охолощённый / СХП / деактивированный, see [blocked.allow]) (R7)
@@ -374,7 +381,7 @@ cs = [
   "vzduchovka", "vzduchovky", "vzduchovku", "vzduchová pistole", "vzduchová puška", "vzduchové zbraně", "kuličkovka", "co2 pistole", "4,5 mm",
 ]
 de = [
-  "airsoft", "softair", "replika", "replik", "replikat", "attrappe", "attrappen", "atrappe",
+  "airsoft", "softair", "replika", "schuss-spielzeugwaffen", "schuss-spielzeugwaffe", "anscheinswaffe", "anscheinswaffen", "replik", "replikat", "attrappe", "attrappen", "atrappe",
   "spielzeugpistole", "spielzeugwaffe", "spielzeug", "cosplay",
   "gelblaster", "kostümwaffe", "gummipistole",
   # air guns, 2026-10-19 (air pistol / rifle, CO2, BB, pellet, pneumatic)
@@ -485,6 +492,8 @@ terms = [
   "spielzeug", "modellbau", "modellbausatz", "bausatz", "klemmbausteine", "игрушка", "игрушки", "игрушечный", "игрушечная", "сборная модель", "сборные модели",
   "масштабная модель", "диорама", "конструктор", "hračka", "hračky", "stavebnice", "zabawka", "zabawki", "klocki", "jouet", "jouets", "maquette", "juguete", "juguetes",
   "pin header", "pin headers", "разъем", "разъём", "разъемы", "переключатель кнопочный", "кнопочный переключатель",
+  # PPS name clashes (0.20.6, PPSh-41 run): plasma cutters, hydraulic pumps, saws, drying cabinets, polymer posts that share the letters "PPS"
+  "plasma cutter", "плазморез", "плазменный резак", "гидравлический насос", "hydraulic pump", "pedrollo", "parkside", "proma", "esotbor", "ленточнопильный", "ленточнопильный станок", "шкафы для сушки", "шкаф для сушки", "drying cabinet", "pps041", "pps 041", "pps-041", "pps-220", "pps 220", "pps 40 b3", "pps 35",
   "giocattolo", "giocattoli", "brinquedo", "játék", "oyuncak", "leksak", "lelu", "おもちゃ", "プラモデル", "玩具", "模型", "积木", "장난감",
 ]
 regex = [
@@ -497,10 +506,14 @@ regex = [
 ]
 
 [blocked.always]
+# 0.20.6: gel blasters (Orbeez) and the Spanish replica maker Denix are never rescued by an "ММГ" / "deactivated" word: Denix replicas are sold as ММГ models
 # Never overridden by the allow-list below (R7): paper / cardboard / wooden mock-ups, home-made models, 3D prints, airsoft, and suggestive / NSFW words (a gun board is
 # never a pin-up board, whatever the sensitive-content option says). Whole words, any case; a hyphen or space inside a phrase is interchangeable.
 terms = [
-  "из бумаги", "из картона", "макет из дерева", "papercraft", "paper craft", "cardboard", "своими руками", "рукоделие", "рукодельный", "3d-печать", "3d печать", "3d print", "3d printing",
+  # .22 lookalikes and their magazines (0.20.6): Walther / Umarex Colt M16 .22 LR, Pietta PPS41/22, the EMF PPS/50 drum
+  "colt/walther", "walther/colt", ".22lr m16", "22lr m16", "m16 .22lr", "m16 22lr", "m16 spr",
+  "pps41/22", "pps 41/22", "pps-41/22", "pps/50", "pps50", "pps 50", "50rd drum for pps", "umarex colt m16", "walther colt m16", "colt m16 .22", "m16 .22", "m16 spr .22", "colt .22lr m16", "ppsh .22", "ppsh-41 .22",
+  "из бумаги", "repros i like", "шпагина-2", "шпагин-2", "пп дегтярева", "орбиз", "орбизы", "орбизов", "orbeez", "gel blaster", "gel blasters", "гидрогель", "гелебой", "гелебои", "гелевый бластер", "denix", "деникс", "из картона", "макет из дерева", "papercraft", "paper craft", "cardboard", "своими руками", "рукоделие", "рукодельный", "3d-печать", "3d печать", "3d print", "3d printing",
   "страйкбол",
   "bikini", "lingerie", "sexy", "hot girl", "hot girls", "pin-up", "pinup", "glamour", "glamor", "girls with guns", "nsfw", "18+", "topless", "erotic", "boudoir",
   "бикини", "нижнее бельё", "нижнее белье", "эротика", "эротический", "сексуальная", "сексуальные", "девушки с оружием", "горячие девушки",
@@ -524,9 +537,9 @@ hints = [
 # W3.2: airsoft accessory brands (rail scopes, lasers, lights, grips that copy real attachments). The brand alone never blocks (a word like "element"
 # or "fma" sits on real things); the brand together with one of the attachment words below does. Brands that sell ONLY airsoft accessories
 # (wadsn, sotac, night evolution) are plain blocked terms (blocked.terms en).
-brands = ["fma", "element", "emerson"]
+brands = ["fma", "element", "emerson", "evolution gear", "holy warrior", "specprecision", "spec precision", "pirate arms", "558", "clone", "clones", "xps3 replica", "exps3 replica"]
 hints = [
-  "scope", "sight", "optic", "optics", "red dot", "reflex", "holographic", "holo", "magnifier", "laser", "peq", "peq-15", "dbal", "flashlight", "weapon light", "tactical light", "torch",
+  "hws", "exps", "exps3", "xps3", "xps", "rmr", "trijicon", "vortex", "holosun", "scope", "sight", "optic", "optics", "red dot", "reflex", "holographic", "holo", "magnifier", "laser", "peq", "peq-15", "dbal", "flashlight", "weapon light", "tactical light", "torch",
   "grip", "foregrip", "vertical grip", "bipod", "mount", "rail", "handguard", "suppressor", "silencer", "tracer", "stock", "acog", "eotech", "aimpoint",
   "прицел", "коллиматор", "фонарь", "лцу", "глушитель", "кронштейн", "рукоятка",
   "zielfernrohr", "visier", "leuchte", "laserpointer", "griff", "schalldämpfer",
@@ -588,6 +601,7 @@ domains = [
   "myminifactory.com", "cadnav.com",
   # game / wiki / esports sites and AI-art generators (R7): never photos of the real gun
   "gta5-mods.com", "enlisted.net", "liquipedia.net",
+  "3dmodels.org", "mgs5.ru",
   "pixai.art", "shedevrum.ai", "civitai.com", "midjourney.com", "nightcafe.studio", "lexica.art", "openart.ai", "tensor.art", "seaart.ai", "playgroundai.com", "playground.com",
 ]
 partial = ["imfdb.org"]
@@ -894,12 +908,6 @@ note = "Museum Wales collections online, ~1370 px"
 # file page; such an image is not treated as "mainstream" and gets a ranking bonus. The credit stays in sources.csv.
 [priority_credits]
 names = ["Vitaly V. Kuzmin", "Vitaly Kuzmin", "Виталий Кузьмин", "Виталий В. Кузьмин"]
-
-# Video channels for --video (T36). `history` channels are searched first for every gun; `disassembly`
-# channels are preferred for field-strip videos (the Disassembled section).
-[video_channels]
-history = ["C&Rsenal", "Forgotten Weapons"]
-disassembly = ["Brownells", "Garand Thumb", "Guncademy", "Walther Arms"]
 
 # Full-size rules (NEXT_TASKS_2 section 18): thumbnail URL -> the site's bigger version (regex, case-insensitive).
 # The original URL stays as a fallback when the big one cannot be downloaded.

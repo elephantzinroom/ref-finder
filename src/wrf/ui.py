@@ -206,7 +206,7 @@ class MainWindow(RunMixin, SuggestMixin, AboutMixin, LogsMixin, StopMixin, SizeM
         self.prefs.debug = self.debug_box.isChecked()
         self.prefs.patents = self.patents_box.currentData()
         self.prefs.pdf = "link" if self.pdf_box.currentIndex() == 1 else "save"
-        self.prefs.allow = [n for n, c in self.filter_checks.items() if c.isChecked() == (n in filters.OPT_IN)]  # a filter: unticked = off; the video option: ticked = on
+        self.prefs.allow = [n for n, c in self.filter_checks.items() if c.isChecked() == (n in filters.OPT_IN)]  # a filter: unticked = off
         try:
             settings.save(self.prefs, self._settings_path)
         except OSError:
@@ -221,7 +221,6 @@ class MainWindow(RunMixin, SuggestMixin, AboutMixin, LogsMixin, StopMixin, SizeM
 def main(argv: list[str] | None = None) -> int:
     from wrf import config
 
-    config.add_bundled_tools_to_path()
     argv = list(sys.argv[1:] if argv is None else argv)
     runner: Runner = default_runner
     if "--provider" in argv and argv[argv.index("--provider") + 1] == "fixtures":

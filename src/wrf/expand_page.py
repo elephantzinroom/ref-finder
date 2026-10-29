@@ -28,9 +28,14 @@ _SKIP_BLOCK = re.compile(
     r"related|similar|recommend|also[-_ ]?(viewed|bought|like|seen)|you[-_ ]?(may|might)|more[-_ ]?(from|like|items|products)|"
     r"other[-_ ]?(listings|items|products|lots|guns|offers|auctions)|suggest|upsell|cross[-_ ]?sell|sidebar|widget|footer|"
     r"navigation|(^|[-_ ])nav([-_ ]|$)|menu|comment|advert|promo|recently|popular|trending|latest[-_ ]|top[-_ ]?(sellers|rated)|"
-    r"you[-_ ]?viewed|history|newsletter|breadcrumb",
+    r"you[-_ ]?viewed|history|newsletter|breadcrumb|(^|[-_ ])ads?([-_ ]|$)|adsbygoogle|sponsor|banner|partner|(^|[-_ ])ad[-_ ]?(box|unit|slot|container|wrap)",
     re.IGNORECASE,
 )
+
+# 0.20.6: when a page has an article (an <article> element or a content-body class), only pictures INSIDE it are taken: never the sidebar, the ad boxes or the other
+# items around it (the Canik ad on tacretailer.com). A page without such a block is read as before.
+_BODY_BLOCK = re.compile(r"entry[-_]content|post[-_]content|article[-_]?(body|content|text)|post[-_]body|single[-_]content|content[-_]body|story[-_]body|td-post-content|node__content", re.I)
+_HAS_BODY = re.compile(r"<article\b|(?:class|id)\s*=\s*[\"'][^\"']*(?:entry[-_]content|post[-_]content|article[-_]?(?:body|content|text)|post[-_]body|single[-_]content|content[-_]body|story[-_]body|td-post-content|node__content)", re.I)
 
 _SKIP_TAGS = {"aside", "nav", "footer", "header"}
 
@@ -70,13 +75,15 @@ class _Page(HTMLParser):
         self._a_next = ""
         self._a_any = ""  # href of the enclosing <a>, whatever it points to
         self._a_text = ""
-        self._stack: list[tuple[str, bool]] = []  # open elements and whether each one is a skipped block
+        self._stack: list[tuple[str, bool, bool]] = []  # open elements: (tag, a skipped block, the article body)
+        self.body_only = False  # the page has an article body: only its pictures count (set by parse_page)
+        self._in_body = 0
         self._skip = 0  # how many skipped blocks we are inside
         self.skipped = 0  # pictures left out because they sat inside such a block
 
-    def _add(self, url: str) -> None:
+    def _add(self, url: str, meta: bool = False) -> None:
         if url and not url.startswith("data:"):
-            if self._skip:
+            if self._skip or (self.body_only and not meta and not self._in_body):
                 self.skipped += 1
             else:
                 self.images.append(url.strip())
@@ -85,12 +92,14 @@ class _Page(HTMLParser):
         a = {k.lower(): (v or "") for k, v in attrs}
         if tag not in _VOID_TAGS:
             bad = config.GUN_RULES and tag in _SKIP_TAGS or config.GUN_RULES and bool(_SKIP_BLOCK.search(" ".join((a.get("class", ""), a.get("id", ""), a.get("aria-label", "")))))
-            self._stack.append((tag, bad))
+            body = bool(config.GUN_RULES) and (tag == "article" or bool(_BODY_BLOCK.search(" ".join((a.get("class", ""), a.get("id", ""))))))
+            self._stack.append((tag, bad, body))
             self._skip += bad
+            self._in_body += body
         if tag == "title":
             self._in_title = True
         elif tag == "meta" and (a.get("property") or a.get("name") or "").lower() in ("og:image", "og:image:url"):
-            self._add(a.get("content", ""))
+            self._add(a.get("content", ""), meta=True)
         elif tag == "link" and "next" in a.get("rel", "").lower().split() and a.get("href"):
             self.next = self.next or a["href"]
         elif tag == "a":
@@ -114,7 +123,8 @@ class _Page(HTMLParser):
     def handle_endtag(self, tag):
         for i in range(len(self._stack) - 1, -1, -1):  # close the matching element (and any element left unclosed inside it)
             if self._stack[i][0] == tag:
-                self._skip -= sum(1 for _, bad in self._stack[i:] if bad)
+                self._skip -= sum(1 for _, bad, _ in self._stack[i:] if bad)
+                self._in_body -= sum(1 for _, _, body in self._stack[i:] if body)
                 del self._stack[i:]
                 break
         if tag == "title":
@@ -136,6 +146,7 @@ def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[lis
     """(absolute image URLs in page order, next-page URL or None, page title). Pictures inside related / similar / recommended /
     sidebar blocks are left out; `stats["skipped"]` counts them when a dict is given."""
     parser = _Page()
+    parser.body_only = bool(config.GUN_RULES) and bool(_HAS_BODY.search(html))  # the page has an article: only its pictures
     try:
         parser.feed(html)
     except Exception:  # broken markup: keep what was read

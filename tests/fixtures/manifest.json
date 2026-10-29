@@ -341,7 +341,7 @@
         "worn": 0.05,
         "unsafe": 0.0,
         "collage": 0.0,
-        "fake": 0.95,
+        "fake": 0.98,
         "clutter": 0.1
       }
     },

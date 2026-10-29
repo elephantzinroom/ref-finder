@@ -14,7 +14,11 @@ from wrf import accessories, config
 from wrf.models import ImageRecord
 
 
-def pair_scores(records: list[ImageRecord], gun: str, small_arms: bool = False) -> None:
+OPTICAL = {"optic", "mount", "light", "laser"}  # attachments that look like a camera or a lens: the camera / case prompts do not count on their boards
+CAMERA_CASE = ("a camera or a camera lens on its own", "a hard case or a suitcase")
+
+
+def pair_scores(records: list[ImageRecord], gun: str, small_arms: bool = False, att_type: str | None = None) -> None:
     """Fill `scores.unrelated_max` for records that have an embedding (the real CLIP scorer); others keep 0. `small_arms`: also the vehicle / tool prompts."""
     judged = [r for r in records if r.embedding is not None]
     if not judged:
@@ -35,7 +39,9 @@ def pair_scores(records: list[ImageRecord], gun: str, small_arms: bool = False) 
     for r, v in zip(judged, best):
         r.scores.unrelated_max = float(v)
     never = np.zeros(len(judged))
-    for prompt in clip_prompts.NEVER_EXEMPT:  # R2: on every board, attachment boards included
+    for prompt in clip_prompts.NEVER_EXEMPT:  # R2: on every board, attachment boards included (0.20.6: a holographic sight / scope / light looks like a camera lens: not on the board of an optic)
+        if att_type in OPTICAL and prompt in CAMERA_CASE:
+            continue
         never = np.maximum(never, classify.softmax(scale * feats @ np.stack([unit((prompt,)), fire]).astype(np.float32).T)[:, 0])
     for r, v in zip(judged, never):
         r.scores.never_max = float(v)
@@ -45,10 +51,16 @@ def is_unrelated(r: ImageRecord) -> bool:
     return r.scores.unrelated >= config.UNRELATED_MIN or r.scores.unrelated_max >= config.UNRELATED_SURE
 
 
-def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageRecord]]:
-    """(related, unrelated)."""
+def split(records: list[ImageRecord], keys: set[str] | None = None) -> tuple[list[ImageRecord], list[ImageRecord]]:
+    """(related, unrelated). 0.20.6: a picture whose OWN text (title, page address, file name) names the gun is never \"unrelated\" by the mean / single-prompt scores (review pages of
+    the SIG516, deactivated M16s, PPSh magazines were dropped that way); what is really not the gun is still removed later by the right-gun checks."""
+    from wrf import rivals
+
+    def named(r) -> bool:
+        return bool(keys) and rivals.names_ours(rivals.candidate_text(r.candidate), keys)
+
     gone = [r for r in records if not accessories.rifle_grenade(r.candidate)
-            and ((is_unrelated(r) and not r.scores.attach)  # (an attachment named by its text is not unrelated ...)
+            and ((is_unrelated(r) and not r.scores.attach and not named(r))  # (an attachment named by its text is not unrelated ...)
                  or r.scores.never_max >= config.UNRELATED_SURE)]  # ... but a helicopter, tank, ship, camera, case or car is, whatever its text says (R2)
     ids = {id(r) for r in gone}
     return [r for r in records if id(r) not in ids], gone

@@ -26,7 +26,7 @@ def bank() -> tuple[list[str], np.ndarray, float]:
         pos = classify._encode_text(tuple(clip[key])).mean(axis=0)
         rows.append(np.stack([pos / np.linalg.norm(pos), neg]))
         keys.append(key)
-    scale = classify._onnx().logit_scale if classify._onnx() is not None else classify.text_bank("video").logit_scale
+    scale = classify._onnx().logit_scale if classify._onnx() is not None else classify.text_bank("gun").logit_scale
     return keys, np.stack(rows).astype(np.float32), float(scale)
 
 

@@ -80,7 +80,7 @@ class SizeJob(QThread):
     def run(self) -> None:
         out = paths.folder_size_mb(self._output)
         boards = paths.board_count(self._output)
-        cache_mb = paths.folder_size_mb(self._cache / "images") + paths.folder_size_mb(self._cache / "video")
+        cache_mb = paths.folder_size_mb(self._cache / "images")
         self.done.emit(out, boards, cache_mb)
 
 

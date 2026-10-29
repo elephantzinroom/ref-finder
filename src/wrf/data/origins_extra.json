@@ -4,6 +4,9 @@
   "MF:alfa-44-alfa-55-3",
   "MF:lwrc-six8-uciw-3",
   "MF:milkor-mgl-eng",
+  "MF:ngsw-r-sig-mcx-spear-2",
+  "MF:ngsw-r-textron-2",
+  "MF:st-kinetics-sar-21-eng",
   "Q1008040",
   "Q1010542",
   "Q103499686",
@@ -282,6 +285,7 @@
   "Q852052",
   "Q852059",
   "Q858001",
+  "Q85847022",
   "Q915894",
   "Q93533",
   "Q949767",
@@ -699,6 +703,49 @@
     "FN Browning Kleinkaliber Selbstladepistole",
     "FN Browning 150",
     "FN 150"
+   ]
+  },
+  "Q111710863": {
+   "label": "SIG Sauer M7",
+   "names": [
+    "M7",
+    "XM7",
+    "SIG XM7",
+    "SIG M7",
+    "SIG Sauer XM7",
+    "M7 Rifle",
+    "SIG Sauer NGSW-R M7 assault rifle (USA)",
+    "ngsw r sig mcx spear"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "search": "SIG Sauer M7",
+   "q_alias": [
+    "MF:ngsw-r-sig-mcx-spear-2"
+   ]
+  },
+  "Q1192651": {
+   "names": [
+    "ST Kinetics SAR-21",
+    "st kinetics sar 21 eng"
+   ],
+   "q_alias": [
+    "MF:st-kinetics-sar-21-eng"
+   ],
+   "remove_names": [
+    "st kinetics sar 21 eng"
+   ]
+  },
+  "Q4052591": {
+   "names": [
+    "RK 71"
+   ],
+   "q_alias": [
+    "Q85847022"
    ]
   }
  },

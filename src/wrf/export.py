@@ -16,9 +16,9 @@ from wrf.models import ImageRecord
 from wrf.sorter import SECTIONS
 
 CSV_COLUMNS = [
-    "file", "section", "rank", "score", "image_url", "page_url", "domain", "video_url", "timestamp",
+    "file", "section", "rank", "score", "image_url", "page_url", "domain",
     "license", "credit", "fetched_via", "label",
-]  # video_url + timestamp (seconds) are filled only for frames taken from a video
+]
 
 
 def slugify(name: str) -> str:
@@ -81,7 +81,6 @@ def export_folders(
             (out_dir / folder).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, out_dir / rel)
             cand = rec.candidate
-            is_frame = cand.timestamp is not None
             licence, credit = museums.attribution(cand)
             rows.append(
                 {
@@ -92,8 +91,6 @@ def export_folders(
                     "image_url": cand.original_url or cand.image_url,
                     "page_url": cand.page_url or "",
                     "domain": cand.domain,
-                    "video_url": cand.page_url if is_frame else "",
-                    "timestamp": round(cand.timestamp, 1) if is_frame else "",
                     "license": licence,
                     "credit": credit,
                     "fetched_via": cand.via or "original",

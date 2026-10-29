@@ -205,7 +205,7 @@ def test_the_about_window_says_who_owns_it_and_warns(app, tmp_path):
     text = about.about_html()
     assert "Copyright © 2026 Janko Milic. All rights reserved." in text and "Updates: check your Gumroad library." in text
     assert "always check references before you use them" in text and "Mosin-Nagant M91/30" in text and "Guide" in text and "Safety" in text and "Open-source licences" in text
-    assert "@" not in about.COPYRIGHT and (about.licenses_dir()).is_dir()
+    assert "@" not in about.COPYRIGHT and about.notices_file().name == "THIRD_PARTY_NOTICES.txt"
     w = window(tmp_path)
     w._testing_no_exec = True
     w._open_about()
@@ -389,16 +389,16 @@ def test_the_graphic_wording_is_the_short_one():
 # ---- R31 --------------------------------------------------------------------------------------------------------------------
 
 def test_the_eta_is_a_range_from_history_or_a_default_and_follows_the_run():
-    first = eta.Eta(60, False, False, [], 0.0)
+    first = eta.Eta(60, False, [], 0.0)
     assert first.total == eta.effort.estimate_minutes(60, False) * 60 and first.text(0.0).startswith("about ")
-    history = [{"board": 60, "deep": False, "video": False, "seconds": 600, "stage_start": {"downloading": 180, "classifying": 350, "writing": 560}}] * 3
-    e = eta.Eta(60, False, False, history, 100.0)
+    history = [{"board": 60, "deep": False, "seconds": 600, "stage_start": {"downloading": 180, "classifying": 350, "writing": 560}}] * 3
+    e = eta.Eta(60, False, history, 100.0)
     assert e.total == 600 and e.text(100.0) == "about 8–12 min left"  # 480-750 s
     e.message("searching (20 queries)", 100.0)
     e.message("downloading 80 images", 100.0 + 360)  # twice as late as usual: the rest takes twice as long
     low, high = e.remaining(100.0 + 360)
     assert low > 600 and eta.range_text(30, 40) == "less than a minute left" and eta.range_text(170, 190) == "about 3 min left"
-    assert eta.similar(history, 300, True, False) == [] and eta.keep([{"x": i} for i in range(20)], {"x": 99})[-1] == {"x": 99} and len(eta.keep([{}] * 20, {})) == eta.HISTORY_MAX
+    assert eta.similar(history, 300, True) == [] and eta.keep([{"x": i} for i in range(20)], {"x": 99})[-1] == {"x": 99} and len(eta.keep([{}] * 20, {})) == eta.HISTORY_MAX
     assert e.record(100.0 + 700)["seconds"] == 700
 
 
@@ -735,10 +735,10 @@ def test_the_percentage_and_the_time_left_are_a_label_right_of_the_bar(app, tmp_
 
     from wrf import eta
 
-    w._eta = eta.Eta(60, False, False, [], time.monotonic())
+    w._eta = eta.Eta(60, False, [], time.monotonic())
     w.bar.setValue(5)
     assert w.bar_text.text().startswith("5%  about ") and w.bar_text.text().endswith("min left")
-    w._eta = eta.Eta(60, False, False, [{"board": 60, "deep": False, "video": False, "seconds": 9999999, "stage_start": {}}], time.monotonic())
+    w._eta = eta.Eta(60, False, [{"board": 60, "deep": False, "seconds": 9999999, "stage_start": {}}], time.monotonic())
     w.bar.setValue(6)
     assert w.bar_text.fontMetrics().horizontalAdvance(w.bar_text.text()) <= w.bar_text.width() and w.bar.width() > 150  # a long text is cut, the bar keeps its room
     w._eta = None

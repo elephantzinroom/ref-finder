@@ -74,3 +74,43 @@ it = ["medaglia", "medaglie", "distintivo", "spada", "sciabola", "pugnale", "col
       "bandiera", "moneta", "tenda", "cintura", "borraccia", "maschera antigas", "binocolo"]
 es = ["medalla", "medallas", "insignia", "espada", "sable", "daga", "cuchillo", "granada", "casco", "gorra", "uniforme", "chaqueta", "botas", "bandera",
       "moneda", "tienda de campaña", "cinturón", "cantimplora", "máscara antigás", "prismáticos"]
+
+# 0.20.6: bayonets, knives and holsters named in the title are accessories whatever CLIP says (the picture IS the bayonet / holster; "rifle with bayonet" is a rifle: the
+# "with ..." part is cut away first). A holster is never a "Disassembled" picture; a bayonet never a Side view.
+[forced]
+en = ["bayonet", "bayonets", "knife", "knives", "holster", "holsters", "sling", "slings", "rifle sling", "gun sling"]
+de = ["bajonett", "bajonette", "messer", "holster", "gewehrriemen", "tragriemen"]
+ru = ["штык", "штыки", "штык-нож", "штык нож", "штыка", "нож", "ножи", "кобура", "кобуры", "ремень для", "ремни для", "оружейный ремень"]
+cs = ["bodák", "bodáky", "nůž", "nože", "pouzdro na pistoli"]
+pl = ["bagnet", "bagnety", "nóż", "noże", "kabura", "kabury"]
+fr = ["baïonnette", "baionnette", "couteau", "étui de pistolet"]
+it = ["baionetta", "baionette", "coltello", "fondina", "fondine"]
+es = ["bayoneta", "bayonetas", "cuchillo", "pistolera"]
+pt = ["baioneta", "baionetas", "faca", "coldre"]
+hr = ["bajoneta", "bajonete", "nož", "futrola"]
+
+# Parts and accessories named in the title (handguard, drum, case, sling, mag ...): the picture shows the part, so it is never a Side view, a front / rear / top view or an
+# "Other angles" picture - it goes to Close-ups (or to Magazines, a magazine being a part of the gun that has its own section).
+[parts]
+en = ["handguard", "hand guard", "forend", "fore-end", "drum", "drums", "case", "cases", "sling", "slings", "mag", "mags", "magazine", "magazines"]
+de = ["handschutz", "vorderschaft", "trommelmagazin", "trommel", "koffer", "tragriemen", "magazin", "magazine"]
+ru = ["цевье", "накладка", "магазин", "магазины", "диск", "дисковый", "барабан", "барабанный", "кейс", "ремень", "рожок"]
+cs = ["předpažbí", "zásobník", "zásobníky", "bubnový", "kufr", "řemen"]
+pl = ["łoże", "magazynek", "magazynki", "bęben", "walizka"]
+fr = ["garde-main", "chargeur", "chargeurs", "tambour", "mallette", "bretelle"]
+it = ["astina", "caricatore", "caricatori", "tamburo", "valigetta", "tracolla"]
+es = ["guardamanos", "cargador", "cargadores", "tambor", "maletín", "correa"]
+
+# Stickers, covers and wraps are accessories even when the title names the attachment they sit on ("EOTech EXPS3 Ranger Wrap"): forced on every board (0.20.6).
+[forced_always]
+en = ["sticker", "stickers", "decal", "decals", "ranger wrap", "lens cover", "sight cover", "flip cap", "flip-up cover", "battery cover", "protective cover", "silicone cover"]
+ru = ["наклейка", "наклейки", "чехол для прицела", "крышка для прицела"]
+de = ["aufkleber", "schutzhülle", "abdeckung für visier"]
+
+# A mount named in the title is a "Mounts and interfaces" picture on an attachment board, whatever optic sits on it (0.20.6).
+[mount]
+en = ["mount", "mounts", "mounting", "riser", "quick detach", "qd mount", "cantilever", "bracket", "mounting plate", "hybrid mount", "picatinny base"]
+ru = ["кронштейн", "кронштейны", "крепление", "основание"]
+de = ["halterung", "montage", "schiene", "aufnahme"]
+pl = ["montaż", "uchwyt", "mocowanie"]
+cs = ["montáž", "držák", "upevnění"]

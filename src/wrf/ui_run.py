@@ -41,7 +41,7 @@ class RunMixin:
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()  # the version is in the window title and in run_summary.txt; the funnel table appears when the run is done
         self._control = runctl.arm(runctl.LONG_BUDGET if (self.prefs.deep or not self.prefs.board_size) else runctl.NORMAL_BUDGET)
-        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug, list(self.video_files), patents=self.prefs.patents))
+        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug, patents=self.prefs.patents))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
@@ -49,7 +49,7 @@ class RunMixin:
         self._worker.blocked.connect(self._on_blocked)
         self._worker.no_patents.connect(self._on_no_patents)
         self._worker.finished.connect(self._cleanup)
-        self._eta = eta.Eta(self.prefs.board_size, self.prefs.deep, bool(self.video_files) or "video" in self.prefs.allow, self.prefs.history, time.monotonic())
+        self._eta = eta.Eta(self.prefs.board_size, self.prefs.deep, self.prefs.history, time.monotonic())
         self._show_eta()
         self._eta_timer.start()
         self._worker.start()

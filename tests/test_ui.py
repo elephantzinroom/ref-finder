@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from wrf import pipeline, ui  # noqa: E402
-from wrf import runfiles  # noqa: E402
+from wrf import notices, runfiles  # noqa: E402
 from wrf.config import SiteList  # noqa: E402
 from wrf.providers.fixtures import FixturesProvider, fixture_scorer  # noqa: E402
 
@@ -43,12 +43,12 @@ def test_stage_percent_is_monotonic_and_known():
 def test_summary_sentences(tmp_path):
     ok = pipeline.RunReport(gun="Glock 17", out_dir=tmp_path, sections={"side": 2, "wear": 1})
     ok.pur_path = tmp_path / "x.pur"
-    assert ui.summary(ok) == "3 images sorted for Glock 17."
+    assert ui.summary(ok) == "3 images sorted for Glock 17. " + notices.PUREREF_TIP
     no_board = pipeline.RunReport(gun="Glock 17", out_dir=tmp_path, sections={"side": 1})
     assert "Board not written" in ui.summary(no_board)
     assert "No usable images" in ui.summary(pipeline.RunReport(gun="X", out_dir=tmp_path))
     ok.unsafe = 2
-    assert ui.summary(ok) == "3 images sorted for Glock 17. 2 removed by the content filter."
+    assert ui.summary(ok) == "3 images sorted for Glock 17. 2 removed by the content filter. " + notices.PUREREF_TIP
 
 
 def test_window_main_screen_is_box_slider_go_and_progress(app, tmp_path):
@@ -75,7 +75,7 @@ def test_run_completes_and_opens_board(app, tmp_path):
     assert wait_until(app, lambda: bool(opened))
     assert wait_until(app, lambda: w.go.text() == "Search")
     assert w.bar.value() == 100
-    assert w.status.text() == "7 images sorted for Glock 17. 1 removed by the content filter."
+    assert w.status.text() == "7 images sorted for Glock 17. 1 removed by the content filter. " + notices.PUREREF_TIP
     assert opened == [runfiles.find(tmp_path / "o" / "glock-17", "board")]
 
 
@@ -149,8 +149,8 @@ def test_filters_are_collapsed_on_by_default_and_remembered(app, tmp_path):
 
     w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert not w.filters_box.isVisible() and not w.filters_button.isChecked()  # collapsed
-    assert set(w.filter_checks) == {"graphic", "stock", "blurry", "small", "accessories", "video", "attachments", "clean"}
-    assert all(c.isChecked() for n, c in w.filter_checks.items() if n not in ("video", "attachments")) and not any(w.filter_checks[n].isChecked() for n in ("video", "attachments"))  # every filter ON; the opt-in options OFF
+    assert set(w.filter_checks) == {"graphic", "stock", "blurry", "small", "accessories", "attachments", "clean"}
+    assert all(c.isChecked() for n, c in w.filter_checks.items() if n not in ("attachments",)) and not any(w.filter_checks[n].isChecked() for n in ("attachments",))  # every filter ON; the opt-in options OFF
     w.filter_checks["blurry"].setChecked(False)  # allow blurry images
     assert settings.load(path).allow == ["blurry"]  # remembered at once
     w.box.setText("Glock 17")

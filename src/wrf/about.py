@@ -23,11 +23,14 @@ SAFETY = (
 )
 
 
-def licenses_dir() -> Path:
-    """The folder with the open-source licence texts: licenses/ next to the installed program, packaging/licenses in a source checkout."""
+NOTICES_NAME = "THIRD_PARTY_NOTICES.txt"
+
+
+def notices_file() -> Path:
+    """The one file with every bundled library's licence (tools/build_licenses.py): next to the installed program; in a source checkout the build folder."""
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent / "licenses"
-    return Path(__file__).resolve().parents[2] / "packaging" / "licenses"
+        return Path(sys.executable).resolve().parent / NOTICES_NAME
+    return Path(__file__).resolve().parents[2] / "build" / "licenses" / NOTICES_NAME
 
 
 def about_html() -> str:
@@ -35,7 +38,7 @@ def about_html() -> str:
     links = " &middot; ".join(f'<a href="{e(url)}">{e(name)}</a>' for name, url in LINKS.items())
     parts = [
         f"<h2 style='margin:0'>{e(version.NAME)}</h2>",
-        f"<p style='margin:2px 0'>Version {e(version.version())} (built {e(version.built())})</p>",
+        f"<p style='margin:2px 0'>Version {e(version.version())}</p>",
         f"<p style='margin:2px 0'>{e(COPYRIGHT)}</p>",
         f"<p style='margin:2px 0'>{e(UPDATES)}</p>",
     ]

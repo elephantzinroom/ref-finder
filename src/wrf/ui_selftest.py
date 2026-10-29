@@ -31,7 +31,7 @@ def attach(app, window, gun: str, out: Path | None) -> None:
         if report is not None:
             result.update(placed=report.placed, extra=report.board_cut, sections=report.sections, timings={k: round(v) for k, v in report.timings.items()},
                           failed_downloads=len(report.failed), pur_mb=round(report.pur_path.stat().st_size / 1e6, 1) if report.pur_path else None,
-                          output_folder=str(report.out_dir), cache_mb=round(report.cache_mb, 1), video_note=report.video_note, patent_note=report.patent_note, video_frames=video_rows(report.out_dir))
+                          output_folder=str(report.out_dir), cache_mb=round(report.cache_mb, 1), patent_note=report.patent_note)
         text = json.dumps(result, ensure_ascii=False, indent=1)
         if out is not None:
             Path(out).write_text(text, encoding="utf-8")
@@ -39,30 +39,11 @@ def attach(app, window, gun: str, out: Path | None) -> None:
             print(text)
         app.quit()
 
-    window.filter_checks["video"].setChecked("--selftest-video" in sys.argv)
     window.filter_checks["attachments"].setChecked("--selftest-attachments" in sys.argv)  # an opt-in too: ticked only when asked
     window.patents_box.setCurrentIndex(0 if "--selftest-patents" in sys.argv else 1)  # Photos + patents only when asked, else Photos only (the mode is remembered between runs)
-    if "--selftest-video-file" in sys.argv:  # what "Add video file..." does once a file is chosen
-        window.video_files.append(sys.argv[sys.argv.index("--selftest-video-file") + 1])
-        window._show_video_files()
     window.on_finished = finished
     window.box.setText(gun)
     window.go.click()  # exactly what a click on "Go" does
-
-
-def video_rows(out_dir: Path) -> dict:
-    """Where the video frames of a board landed: {section: count} from sources.csv ("extra:..." = the extra folder)."""
-    import csv
-
-    counts: dict[str, int] = {}
-    try:
-        with open(runfiles.find(Path(out_dir), "sources") or Path(out_dir) / "sources.csv", newline="", encoding="utf-8") as fh:
-            for row in csv.DictReader(fh):
-                if row.get("video_url"):
-                    counts[row["section"]] = counts.get(row["section"], 0) + 1
-    except OSError:
-        pass
-    return counts
 
 
 def parse(argv: list[str]) -> tuple[str | None, Path | None]:

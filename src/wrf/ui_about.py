@@ -56,6 +56,6 @@ class AboutMixin:
 
     def _about_link(self, target: str) -> None:
         if target == "licenses":
-            launch.open_folder(about.licenses_dir())
+            launch.open_file(about.notices_file())
         else:
             launch.open_url(target)

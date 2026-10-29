@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wrf"
-version = "0.20.5"
+version = "0.20.6"
 description = "Weapon Reference Finder: best reference photos of an exact gun, sorted into a PureRef board"
 requires-python = ">=3.12"
 dependencies = [
@@ -27,10 +27,6 @@ dev = ["pytest>=8.0"]
 torch = ["torch>=2.2", "open_clip_torch>=2.24"]
 # Optional window. PySide6 is LGPL, so it is kept out of the core dependencies.
 ui = ["PySide6-Essentials>=6.6"]
-# Video frames (the "Include video frames" filter, video_step.py): PySceneDetect is BSD-3, OpenCV is already a core dependency; also needs ffmpeg (shipped LGPL build) or OpenCV.
-video = ["scenedetect>=0.6.4"]
-# DEVELOPER-ONLY, never in the installer: the YouTube source (`--video-source youtube`, video_youtube.py). yt-dlp is Unlicense; YouTube's terms restrict downloading (DECISIONS V1).
-video-youtube = ["yt-dlp>=2024.1"]
 # Reads the text in render-like pictures (ocr_games.py): RapidOCR is Apache-2.0 (models from PaddleOCR, Apache-2.0), shapely BSD-3, pyclipper MIT. Without it that check is
 # skipped. For the installer: pip install --no-deps rapidocr-onnxruntime pyclipper shapely pyyaml six into the build venv (its own opencv-python pin is not wanted).
 ocr = ["rapidocr-onnxruntime>=1.3"]

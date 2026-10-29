@@ -16,7 +16,6 @@ class RunReport:
     origin_note: str = ""  # "from maker Canik (TR)" when the maker, not the gun, decided the origin
     queries_by_region: dict[str, int] = field(default_factory=dict)
     found: int = 0  # unique candidates the search returned (including extras)
-    extra: int = 0  # candidates supplied by an optional module (video frames)
     skipped_small: int = 0  # reported too small, never downloaded
     candidates: int = 0  # sent to download
     downloaded: int = 0
@@ -96,7 +95,6 @@ class RunReport:
     peek_small: int = 0  # pictures stopped after their first bytes because the header said they were under the size floor (download.py size peek)
     early_skipped: int = 0  # pictures not fetched because enough good ones had arrived (early stop)
     patent_note: str = ""  # the patent-drawings step in one line (patents.drawing_records); empty when the option is off
-    video_note: str = ""  # the video-frames step in one line (video_step.StepResult.note); empty when it did not run
     small_kept: int = 0  # pictures of 800-1199 px on the board (small-pictures filter off), ranked below the full-size ones
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)
     collages: int = 0  # dropped: collages, infographics, multi-gun comparisons, text-heavy

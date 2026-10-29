@@ -51,6 +51,36 @@ def text_hit(cand: Candidate) -> bool:
     return any(p.search(text) for p in _patterns())
 
 
+@lru_cache(maxsize=1)
+def _section_patterns(name: str) -> tuple[re.Pattern, ...]:
+    with open(DATA, "rb") as fh:
+        terms = tomllib.load(fh).get(name, {})
+    return tuple(_term_pattern(w) for w in dict.fromkeys(w.casefold() for lang in terms.values() for w in lang))
+
+
+def forced_hit(cand: Candidate) -> bool:
+    """A bayonet, knife or holster is the subject of the title (not "rifle with bayonet"): an accessory, whatever the scores say (0.20.6)."""
+    text = _WITH.sub(" ", _text(cand))
+    return any(p.search(text) for p in _section_patterns("forced"))
+
+
+def forced_always_hit(cand: Candidate) -> bool:
+    """A sticker, cover or wrap is the subject of the title: an accessory even when the title names the attachment it sits on."""
+    text = _WITH.sub(" ", _text(cand))
+    return any(p.search(text) for p in _section_patterns("forced_always"))
+
+
+def mount_hit(cand: Candidate) -> bool:
+    """A mount is named in the title (a "Mounts and interfaces" picture on an attachment board)."""
+    return any(p.search(_text(cand)) for p in _section_patterns("mount"))
+
+
+def part_hit(cand: Candidate) -> bool:
+    """A part or accessory is named in the title (handguard, drum, case, sling, mag ...) and it is not just attached to a gun ("rifle with drum")."""
+    text = _WITH.sub(" ", _text(cand))
+    return any(p.search(text) for p in _section_patterns("parts"))
+
+
 def whole_gun(s) -> bool:
     """CLIP sees a gun (the searched one) in the picture and is not very sure that an accessory is the subject: a complete gun with a sling,
     bayonet or light attached is a normal view picture, not an accessory."""
@@ -96,7 +126,7 @@ def apply_text(records: list[ImageRecord]) -> int:
 
 
 def is_accessory(rec: ImageRecord) -> bool:
-    if rec.scores.attach:  # an attachment named by its text (optic, suppressor, light, bipod ...) is not a pouch or a sling (D4)
+    if rec.scores.attach and not rec.scores.accessory_forced:  # an attachment named by its text (optic, suppressor, light, bipod ...) is not a pouch or a sling (D4)
         return False
     return rec.scores.accessory_forced or (rec.scores.accessory >= config.ACCESSORY_MIN and not whole_gun(rec.scores))
 
@@ -105,6 +135,11 @@ def split(records: list[ImageRecord]) -> tuple[list[ImageRecord], list[ImageReco
     """(not accessories, accessories). Text hits first raise the score of pictures CLIP already leans towards (apply_text)."""
     apply_text(records)
     for r in records:
+        if forced_always_hit(r.candidate) or (forced_hit(r.candidate) and not r.scores.attach):
+            r.scores.accessory = max(r.scores.accessory, config.ACCESSORY_MIN)
+            r.scores.accessory_forced = True  # a bayonet / knife / holster is an accessory (0.20.6)
+        r.scores.part_named = part_hit(r.candidate)
+        r.scores.mount_named = mount_hit(r.candidate)
         if rifle_grenade(r.candidate):
             r.scores.accessory = max(r.scores.accessory, config.ACCESSORY_MIN)
             r.scores.accessory_forced = True  # a rifle grenade is shown with its gun: it is the subject anyway

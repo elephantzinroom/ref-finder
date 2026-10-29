@@ -222,6 +222,8 @@ def assign_section(s) -> tuple[str, str]:
     """(section, rule) of a picture on an ATTACHMENT board."""
     if s.drawing >= config.DRAWING_MIN:
         return "diagrams", f"drawing {s.drawing:.2f} >= {config.DRAWING_MIN}"
+    if s.mount_named:
+        return "mounts", "a mount is named in the title"  # (0.20.6) mounts go only to Mounts
     if s.attach_mounted >= config.ATTACH_MOUNTED_MIN:
         return "mounted", f"a gun in the picture {s.attach_mounted:.2f} >= {config.ATTACH_MOUNTED_MIN}"
     if s.disassembled >= config.DISASSEMBLED_MIN:

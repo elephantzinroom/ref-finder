@@ -56,7 +56,7 @@ def test_moving_a_folder_keeps_existing_names_in_the_new_place(tmp_path):
 
 def test_settings_remember_the_new_choices_and_repair_bad_ones(tmp_path):
     p = tmp_path / "s.json"
-    settings.save(settings.Settings(60, [], False, True, [], str(tmp_path / "o"), str(tmp_path / "c"), cache_limit_mb=5000, layout="horizontal", intro_seen=True), p)
+    settings.save(settings.Settings(60, [], False, True, str(tmp_path / "o"), str(tmp_path / "c"), cache_limit_mb=5000, layout="horizontal", intro_seen=True), p)
     got = settings.load(p)
     assert (got.output_dir, got.cache_dir, got.cache_limit_mb, got.layout, got.intro_seen) == (str(tmp_path / "o"), str(tmp_path / "c"), 5000, "horizontal", True)
     p.write_text('{"layout": "sideways", "cache_limit_gb": "lots", "board_size": 60}', encoding="utf-8")
@@ -80,13 +80,12 @@ def test_the_cache_limit_removes_the_oldest_pictures_first_and_never_the_index(t
     assert cache.enforce_limit(tmp_path, 10_000_000) == 0
 
 
-def test_clear_cache_empties_pictures_and_videos_but_keeps_what_was_learned(tmp_path):
+def test_clear_cache_empties_the_pictures_but_keeps_what_was_learned(tmp_path):
     (tmp_path / "images").mkdir()
     (tmp_path / "images" / "a.jpg").write_bytes(b"x" * 2_000_000)
-    (tmp_path / "video").mkdir()
     (tmp_path / "learned_sites.json").write_text("{}")
     assert 1.9 < cache.clear(tmp_path) < 2.1
-    assert not (tmp_path / "images").exists() and not (tmp_path / "video").exists() and (tmp_path / "learned_sites.json").exists()
+    assert not (tmp_path / "images").exists() and (tmp_path / "learned_sites.json").exists()
 
 
 # ---- a run honours the folders ----------------------------------------------------------------------------------------

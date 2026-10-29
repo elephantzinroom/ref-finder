@@ -21,7 +21,7 @@ MAGAZINE = ("a photo of a single detached gun magazine", "a close-up of a drum m
             "a banana-shaped rifle magazine on a plain background", "a rifle magazine lying next to cartridges")
 NOT_MAGAZINE = ("a photo of a pistol", "a photo of a rifle", "a photo of a handgun with a silencer", "a hand holding a pistol", "a pistol and cartridges lying on grass",
                 "a disassembled pistol", "a photo of a gun with its magazine inserted", "a holster", "a printed magazine cover", "a shop front or a store",
-                "a close-up of the stock of a rifle", "a close-up of a muzzle or a barrel", "a close-up of a part of a rifle such as a handguard or a receiver", "a folding stock")
+                "a whole submachine gun with a drum magazine", "a complete machine pistol lying on a table", "a soldier with a submachine gun", "a close-up of the stock of a rifle", "a close-up of a muzzle or a barrel", "a close-up of a part of a rifle such as a handguard or a receiver", "a folding stock")
 SCALE = 100.0
 
 

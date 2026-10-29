@@ -11,7 +11,7 @@ def test_clean_env_removes_our_qt_and_python_variables_and_our_folders_from_path
     env = {
         "QT_PLUGIN_PATH": install + "/_internal/PySide6/plugins", "QT_QPA_PLATFORM_PLUGIN_PATH": install + "/_internal/PySide6/plugins/platforms",
         "PYTHONHOME": install, "PYTHONPATH": install, "PYSIDE_DISABLE_INTERNAL_QT_CONF": "1", "_PYI_APPLICATION_HOME_DIR": install, "_MEIPASS2": install,
-        "PATH": os.pathsep.join([install + "/_internal", install + "/ffmpeg", "C:/Windows/System32", install, "C:/Tools"]),
+        "PATH": os.pathsep.join([install + "/_internal", install + "/tools", "C:/Windows/System32", install, "C:/Tools"]),
         "USERNAME": "someone", "TEMP": "C:/Temp",
     }
     out = launch.clean_env(env, folders=[install])

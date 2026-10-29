@@ -161,12 +161,12 @@ def cap_per_page(records: list, cap: int = config.MAX_PER_PAGE) -> tuple[list, l
 def cap_per_domain(records: list, board_size: int | None, share: float = config.MAX_DOMAIN_SHARE) -> list:
     """Per-site cap for EVERY domain (R7b: icollector.com style single sites): after `share` of the board (at least 12 pictures; Max: 100), the rest of a site's pictures
     is SURPLUS (`scores.site_surplus`): ranked after all others, not removed. Video thumbnails (the user wants them uncapped), manual pages, patent sheets, the Web
-    Archive index and video frames are not counted. Returns the surplus."""
+    The Archive index is not counted. Returns the surplus."""
     cap = 100 if board_size is not None and board_size <= 0 else max(12, round(share * (board_size or 60)))
     by_site: dict[str, list] = {}
     for r in records:
         c = r.candidate
-        if (c.domain and c.source not in ("pdf-diagram", "pdf-photo", "patent", "archive", "hijack-archive") and c.timestamp is None
+        if (c.domain and c.source not in ("pdf-diagram", "pdf-photo", "patent", "archive", "hijack-archive")
                 and not any(c.domain == t or c.domain.endswith("." + t) for t in THUMBNAIL_HOSTS)):
             by_site.setdefault(c.domain.lower().removeprefix("www."), []).append(r)
     drop: set[int] = set()

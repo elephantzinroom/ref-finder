@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from urllib.parse import quote, quote_plus, urljoin, urlparse
 
-from wrf import blocklist, expand, guard, museum_pages
+from wrf import blocklist, expand, guard, museum_pages, search_name
 from wrf.models import Candidate
 from wrf.origin import Origin, normalise
 from wrf.origin import load_regions
@@ -30,7 +30,7 @@ def search_names(gun: str, origin: Origin | None) -> list[str]:
     The bare typed text ("g3") is not asked unless nothing better is known (R18b)."""
     names = [gun]
     if origin:
-        names += list(origin.variants[:2])
+        names += [v for v in origin.variants[:2] if not search_name.is_bare(v)]
         names += [v for k, v in origin.labels.items() if k in ("en", "de", "ru", "cs", "pl") and v]
     names = list(dict.fromkeys(names))
     spaced = [re.sub(r"([A-Za-z])(\d)", r"\1 \2", n) for n in names]

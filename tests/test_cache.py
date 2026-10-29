@@ -67,15 +67,12 @@ def test_the_index_file_itself_and_old_entries(tmp_path):
     assert (images / "rejected.json").exists()
 
 
-def test_downloaded_videos_are_deleted_but_output_folders_are_never_touched(tmp_path):
+def test_the_output_folders_are_never_touched_by_the_cache_clean_up(tmp_path):
     images = tmp_path / "cache" / "images"
     images.mkdir(parents=True)
-    videos = tmp_path / "cache" / "video" / "videos"
-    videos.mkdir(parents=True)
-    (videos / "v.mp4").write_bytes(b"x" * 100)
     output = tmp_path / "output" / "glock-17"
     output.mkdir(parents=True)
     keep = _file(output, "01_a.jpg")
     cache.finish_run(images, {}, {}, {})
-    assert not videos.exists() and keep.exists()
+    assert keep.exists()
     assert cache.size_mb(tmp_path / "cache") >= 0 and cache.size_mb(tmp_path / "missing") == 0

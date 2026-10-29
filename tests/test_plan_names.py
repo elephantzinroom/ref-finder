@@ -30,7 +30,8 @@ def test_the_typed_text_is_not_sent_on_its_own_when_a_full_name_exists(typed):
 def test_the_names_the_planner_finds():
     assert plan("g3")[2] == "HK G3" and plan("mp5")[2] == "HK MP5"
     assert plan("spas-12")[2] == "Franchi SPAS-12" and plan("k2")[2] == "Daewoo K2"
-    assert plan("mosin")[2] == "Mosin Nagant"
+    assert plan("mosin")[2] == "Mosin-Nagant M91/30"  # (0.20.6: the exception list)
+    assert plan("m7")[2] == "SIG Sauer M7" and plan("m60")[2] == "General Dynamics M60" and plan("pl-15")[2] == "Lebedev PL-15"  # maker + model, always
     assert plan("glock 17")[2] == "glock 17" and plan("fn fal")[2] == "fn fal"  # the maker is in the typed text already
     assert plan("uh-1")[2] == "Vortex AMG UH-1"  # R18b: the code of an attachment finds it
     assert search_name.for_origin("acog", origin.lookup("acog")) == "Trijicon ACOG"  # an attachment: its full name
@@ -61,7 +62,7 @@ def test_the_home_minimum_does_not_grow_the_plan():
 
 def test_plan_only_text_lists_the_search_name_and_numbered_queries():
     text = plan_view.text("g3")
-    assert "search name: 'HK G3'" in text and "  1. plain" in text and "HK G3 Ansicht von vorne" in text
+    assert "search name: 'HK G3'" in text and "  1. plain" in text and "HK G3 Waffe Ansicht von vorne" in text  # (0.20.6: a local view query says WHAT is seen)
 
 
 # ---- site queries keep only results whose PAGE is on the site --------------------------------------------------------

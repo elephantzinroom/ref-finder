@@ -26,7 +26,6 @@ class Settings:
     allow: list[str] = field(default_factory=list)  # filters switched OFF (filters.FILTERS); all on by default
     deep: bool = False  # Deeper search (effort.py): about 3x the searching, slower sites allowed; off by default
     debug: bool = True  # also write debug.csv and debug_log.txt next to the board (trace.py); on during testing
-    video_files: list[str] = field(default_factory=list)  # the user's own video files added in this window session (never saved)
     output_dir: str = ""  # Preferences (F1): where boards go ("" = the default, Documents\WeaponReferenceFinder\output)
     cache_dir: str = ""  # ... and the picture cache ("" = the default, in the app's data folder)
     cache_limit_mb: int = 2048  # the cache is trimmed to this size at the end of a run, on top of the usual clean-up (R34: stored in MB)
@@ -88,5 +87,4 @@ def save(settings: Settings, path: Path | None = None) -> None:
     target = path or config.SETTINGS_FILE
     target.parent.mkdir(parents=True, exist_ok=True)
     data = asdict(settings.clamp())
-    data.pop("video_files", None)  # files the user added belong to this session only
     target.write_text(json.dumps(data, indent=1), encoding="utf-8")

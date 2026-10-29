@@ -25,7 +25,6 @@ FILTER_TEXT = {
     "blurry": "Hide blurry images",
     "small": "Hide small pictures",
     "accessories": "Hide accessories",
-    "video": "Include video frames",
     "attachments": "Include attachments",
     "clean": "Re-save pictures as clean copies (recommended)",
 }
@@ -36,7 +35,6 @@ FILTER_HELP = {
     "blurry": "Unticked: blurry pictures are kept and ranked last.",
     "small": "Keeps only pictures of at least 1200 px. Unticked: sharp pictures down to 800 px are allowed, ranked below the full-size ones.",
     "accessories": "Pouches, holsters, bayonets, slings, cases and cleaning kits. Unticked: kept in a last section.",
-    "video": "Adds still frames from free video archives and any video files you add.",
     "clean": "Every picture on the board is opened and saved again by the app, which removes anything hidden in the original file and its metadata (camera data, location). Slightly slower, and boards use a bit more disk space.",
     "attachments": "Also looks for the optics, suppressors and lights typical for the gun and shows up to 10 of them in their own section.",
 }
@@ -79,12 +77,12 @@ def summary(report: RunReport) -> str:
         text += " " + funnel.expansion_line(report)
     if report.filters_off:
         text += " " + filters.off_line(report.filters_off)
-    if report.video_note:
-        text += " " + report.video_note
     if report.patent_note:
         text += " " + report.patent_note
     for note in notices.engine_notices(report.engine_health):  # a search engine limited us this run: say so and what it means
         text += " " + note
     if report.pur_path is None:
         text += f" Board not written; see folder {report.out_dir}."
+    else:
+        text += " " + notices.PUREREF_TIP  # (0.20.6: the last sentence of the finish message)
     return text

@@ -261,6 +261,9 @@ def write_board(board: dict[str, list[ImageRecord]], path: Path, direction: str 
         images, labels, size = layout(board, per_row)
     if not images:
         raise ValueError("no images to put on the board")
+    from wrf import notices
+
+    labels = [_Label(notices.PUREREF_TIP, 0.0, -LABEL_BAND, NOTE_SCALE * 1.6)] + labels  # one line at the top of the board (0.20.6)
     data = _build(images, labels, size)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)

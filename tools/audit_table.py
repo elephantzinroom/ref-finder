@@ -10,6 +10,7 @@ Checks, for every entry typed by its own label (the way a user would type it):
   brand      a bracket of the maker field names another gun in the table (the "Franz Pfannl (Erika)" case)
   samename   two different entries resolve to the same search name
   alias      an alias that several entries carry (HK32 also lists "G3")
+  catalogue  the search name starts with a catalogue maker (a state plant / concern: 'Kalashnikov pl-15') that the label does not start with
   junk       slug-style names from website addresses ("walther p99 eng", "hk g36 eng"): removed by `drop_name_patterns`
   artillery  cannons, howitzers, anti-aircraft and naval guns, tank guns (not small arms): removed by `drop`
   country    no country
@@ -74,6 +75,8 @@ def audit() -> dict[str, list[tuple]]:
         if LEGAL.search(name):
             out["legal"].append((q, label, name))
         tokens = normalise(name).split()
+        if tokens and tokens[0] in search_name.CATALOGUE_MAKERS and normalise(label).split()[:1] != tokens[:1]:
+            out["catalogue"].append((q, label, name))
         if len(tokens) <= 1 or len("".join(tokens)) <= 4:
             out["bare"].append((q, label, name))
         seen[normalise(name)].append(f"{q} {label}")

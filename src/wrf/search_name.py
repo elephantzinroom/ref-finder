@@ -1,5 +1,10 @@
 """The one name a run searches with (R18a): the typed text made complete with the maker when the tables know the gun.
 
+0.20.6: the search name is the MAKER plus the MODEL, every time. A short label ("M7", "M60", "K2") is never searched alone - in no query, the local-language ones included (the
+M7 run searched plain "M7" and got trains, BMWs, the M7 Priest and bayonets). Guards: the brand is never repeated ("Colt M16", not "Colt Colt M16"), a catalogue maker (a state
+plant or concern: Kalashnikov Concern, Izhevsk Mechanical Plant, Tula Arms Plant ...) is never put in front of a model (the "Kalashnikov pl-15" problem), and designations that
+already carry their maker or designer (AK-74, PPSh-41, SVD ...) and the hand-made exceptions (PL-15, Mosin) keep their own names.
+
 "g3" alone finds Gen 3 receivers and a jacket; "HK G3" finds the rifle. The origin lookup already knows the gun, so the planner asks for
 `for_origin(typed, origin)` in every query (plain, site, view, detail, regional). Pure and offline; nothing here is shown in the window.
 """
@@ -19,6 +24,14 @@ SHORT_MAKER = {
     "daewoo precision industries": "Daewoo",
 }
 _LEGAL = re.compile(r"\b(ges\.?\s?m\.?\s?b\.?\s?h\.?|gmbh|inc\.?|ltd\.?|llc|corporation|corp\.?|s\.?p\.?a\.?|a\.?s\.?|ag|co\.?|company|concern|plant|works)\b\.?", re.I)
+# state plants, concerns and design bureaus: the maker field of the table names them, but nobody types or writes them in front of a model
+CATALOGUE_MAKERS = {"kalashnikov", "izhmash", "izhevsk", "tula", "tulamashzavod", "tsniitochmash", "tskib", "kbp", "degtyarev", "molot", "vyatskiye", "kovrov", "zavod", "obukhov",
+                    "arsenal", "royal", "fegyver", "zastava", "swiss", "sig", "mauser", "birmingham", "manufacture"}
+# a short typed label (letters, a number, a variant letter): "m7", "mp7", "k2", "g3", "pm"
+BARE = re.compile(r"^[a-z]{1,3}\d{0,4}[a-z]{0,2}$")
+# designations that carry their own maker / designer, and names that need a hand-made form: searched as they are (typed text normalised -> the name)
+OWN_DESIGNATION = {"ak", "aks", "akm", "akms", "aku", "rpk", "rpg", "svd", "sks", "ppsh", "pps", "dp", "pkm", "pk", "vss", "val", "sv", "gp", "bk"}
+EXCEPTIONS = {"mosin": "Mosin-Nagant M91/30", "mosin nagant": "Mosin-Nagant M91/30", "pl 15": "Lebedev PL-15", "pl15": "Lebedev PL-15"}
 _GENERIC = {"rifle", "pistol", "gun", "carbine", "revolver", "shotgun", "smg", "firearm", "machine", "submachine", "model", "the", "of"}
 
 
@@ -71,6 +84,8 @@ def for_origin(typed: str, origin: Origin | None) -> str:
     tokens = normalise(typed).split()
     if not tokens:
         return typed
+    if " ".join(tokens) in EXCEPTIONS:
+        return origin_rules.with_variant(EXCEPTIONS[" ".join(tokens)], getattr(origin, "variant", ""), "en")
     if origin.search:  # the entry says which name finds it ("search" in origins_extra.json: PL-15 -> "Lebedev PL-15"; a typed variant letter is kept: PL-15K)
         return origin_rules.with_variant(origin.search, origin.variant, "en")
     if origin.attachment and origin.attachment.get("search"):
@@ -96,4 +111,23 @@ def for_origin(typed: str, origin: Origin | None) -> str:
         toks = normalise(n).split()
         if len(toks) > len(tokens) and toks[: len(tokens)] == tokens and len(toks) <= 3 and not set(toks) & _GENERIC:
             return n
-    return typed  # (no "<maker> <model>" guess: "Kalashnikov pl-15" found every Kalashnikov product; the table's own names or a `search` name decide)
+    return with_maker(typed, tokens, origin, words)  # (a catalogue maker is never guessed: "Kalashnikov pl-15" found every Kalashnikov product; the table's own names or a `search` name decide)
+
+
+def is_bare(name: str) -> bool:
+    """A short label that is searched alone finds other things (0.20.6): \"PPSh\", \"M7\", \"K2\". Several words, or a longer name, are not bare."""
+    tokens = normalise(name).split()
+    return bool(tokens) and len(tokens) <= 2 and bool(BARE.match("".join(tokens)))
+
+
+def with_maker(typed: str, tokens: list[str], origin: Origin, maker_words: set[str]) -> str:
+    """A short typed label gets its maker in front (0.20.6): "m7" -> "SIG Sauer m7". Longer names, designations that carry their maker and catalogue makers stay as typed."""
+    compact = "".join(tokens)
+    if not BARE.match(compact) or tokens[0] in OWN_DESIGNATION or compact in OWN_DESIGNATION or tokens[0] in maker_words:
+        return typed
+    maker = short_maker(origin.manufacturer)
+    mt = normalise(maker).split()
+    if not mt or mt[0] in CATALOGUE_MAKERS and mt[0] != "sig" or set(mt) & set(tokens):
+        return typed
+    model = typed if any(c.isupper() for c in typed) else typed.upper()  # "m7" -> "M7"
+    return f"{maker} {model}"

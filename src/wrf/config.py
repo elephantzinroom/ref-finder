@@ -24,13 +24,6 @@ CACHE_DIR = DATA_DIR / "cache"
 OUTPUT_DIR = (Path.home() / "Documents" / "WeaponReferenceFinder" / "output") if FROZEN else PROJECT_ROOT / "output"
 
 
-def add_bundled_tools_to_path() -> None:
-    """Installed app: put the ffmpeg folder that ships next to the exe on PATH (yt-dlp and video.py find it there)."""
-    ffmpeg = APP_DIR / "ffmpeg"
-    if FROZEN and ffmpeg.is_dir() and str(ffmpeg) not in os.environ.get("PATH", ""):
-        os.environ["PATH"] = str(ffmpeg) + os.pathsep + os.environ.get("PATH", "")
-
-
 # Quality and download limits (tune on fixtures / real runs).
 MIN_LONG_SIDE = 1200  # px, long side of the image
 SMALL_MIN_LONG_SIDE = 800  # px: the floor when the "Small pictures" filter is switched off (E1); such pictures must be sharp and rank below full-size ones
@@ -42,12 +35,6 @@ DETAIL_TERMS = ("close up", "field strip", "receiver markings", "disassembled", 
 LONG_SITE_SECONDS = 150.0  # polite waiting one site with a long Crawl-delay may use in a normal run: it gets that many pictures / pages, not none
 LONG_CRAWL_DELAY = 10.0  # seconds: sites asking for more are skipped in a normal run (allowed by the Deeper search)
 MAX_UPGRADES = 25  # source pages followed per run to find full-size originals
-# Optional video module (`--video`)
-VIDEO_MAX_VIDEOS = 3  # videos downloaded per run
-VIDEO_MAX_SECONDS = 1200  # skip videos longer than this
-VIDEO_MAX_BYTES = 400 * 1024 * 1024  # skip downloads larger than this
-VIDEO_MAX_SCENES = 40  # scenes sampled per video
-VIDEO_FILL_MIN = 0.5  # CLIP "gun fills the frame" probability needed to keep a frame
 SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 
 # Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).
@@ -133,16 +120,14 @@ FAKE_MAX = 0.85
 # real-gun images: 0.9 caught 72 of 143; the 11 real-set images it flagged were renders as well.
 GAME_MAX = 0.9
 GAME_THUMB_MAX = 0.55  # R7: the render limit for YouTube thumbnails and for pages whose text mentions a game (real studio photos from rps.net / Athlon / RIA scored 0.94-0.97, so the general limit stays 0.9)
-# Trusted photo sites (auction houses, museums, known gun sites): their pictures skip the image render check (R7). A domain matches itself and its subdomains.
-TRUSTED_PHOTO_DOMAINS = ("rockislandauction.com", "icollector.com", "rpsauctions.com", "rps.net", "athlonoutdoors.com", "rifleshootermag.com", "gunsamerica.com", "americanrifleman.org",
-                         "nramuseum.org", "royalarmouries.org", "metmuseum.org", "si.edu", "europeana.eu", "hermann-historica.de", "cowans.com", "morphyauctions.com", "bonhams.com",
-                         "ria.com", "poulinauctions.com", "jamesdjulia.com", "modernfirearms.net", "forgottenweapons.com", "wikimedia.org", "commons.wikimedia.org", "imfdb.org")
+FAKE_SURE = 0.97  # 0.20.6: the toy / replica LOOK drops a picture on its own only at this score (and never on a trusted photo site, trusted.py); below it, a picture is dropped only when its page text agrees (toy, airsoft, replica words), else it is kept and ranked lower
+GAME_SURE = 0.97  # the same for the render look (a YouTube thumbnail and a page that mentions a game keep GAME_THUMB_MAX)
+LOOK_PENALTY = 0.3  # rank-down of a picture whose toy / render look was over the limit but not sure and not agreed by its text
 MAX_BYTES = 25 * 1024 * 1024  # download size cap
 REQUEST_TIMEOUT = 20.0  # seconds
 CONNECT_TIMEOUT = 8.0  # seconds to reach a site before giving up on that try
 FILE_DEADLINE = 90.0  # hard limit for one picture, however slowly it trickles in
 PAGE_DEADLINE = 60.0  # hard limit for one web page (including its delays)
-VIDEO_DEADLINE = 300.0  # hard limit for downloading one video
 DEAD_AFTER = 3  # a site that does not answer this many times in a row is given up for the run
 DOMAIN_DELAY = 1.0  # seconds between requests to the same domain
 CDN_DELAY = 0.25  # seconds between requests to a known image CDN (regions.toml [download] cdn_hosts) ...
@@ -151,7 +136,10 @@ EARLY_MARGIN = 1.0  # early stop: enough once board size x (1 + this) pictures p
 MAX_DOMAIN_SHARE = 0.3  # gather.cap_per_domain: the share of the board one site may fill before the rest of its pictures ranks last
 MAX_PER_PAGE = 8  # most pictures kept from ONE page (a gunszip.org listing filled 48 G3 close-ups): the best-scored ones stay (pipeline.cap_per_page)
 MAX_PER_HOST = 25  # most pictures downloaded from one image host per batch for a 60-picture board (a host is read one file per DOMAIN_DELAY)
-USER_AGENT = "WeaponRefFinder/0.1 (reference-photo tool for 3D artists)"
+from wrf import version as _version  # noqa: E402
+
+# Wikimedia (and other sites) refuse the old "WeaponRefFinder/0.1": a name with the real version and a contact placeholder (a project address, never an email or a person)
+USER_AGENT = f"WeaponReferenceFinder/{_version.version()} (+https://example.invalid/weapon-reference-finder; reference-photo tool for 3D artists)"
 
 PRIORITIES = ("high", "medium", "low")
 

@@ -174,7 +174,7 @@ class PageFetcher:
         return True if parser is None else parser.can_fetch(config.USER_AGENT, url)
 
     def allowed(self, url: str) -> bool:
-        """robots.txt says this address may be fetched (public: the video downloads use it too)."""
+        """robots.txt says this address may be fetched."""
         return self._allowed(url)
 
     def wait(self, host: str) -> bool:

@@ -143,8 +143,10 @@ def test_fake_image_layer_threshold_and_split():
 
     recs = [r(0.1), r(config.FAKE_MAX), r(config.FAKE_MAX - 0.001), r(0.99)]
     real, fake = fakes.split_fakes(recs)
-    assert [x.scores.fake for x in real] == [0.1, config.FAKE_MAX - 0.001]
-    assert [x.scores.fake for x in fake] == [config.FAKE_MAX, 0.99]
+    # 0.20.6: how a picture LOOKS never drops it on its own below FAKE_SURE; over the limit it is kept, marked and ranked lower
+    assert [x.scores.fake for x in real] == [0.1, config.FAKE_MAX, config.FAKE_MAX - 0.001]
+    assert [x.scores.fake for x in fake] == [0.99]
+    assert real[1].scores.look_soft == config.FAKE_MAX and real[0].scores.look_soft == 0.0
     assert fakes.split_fakes([]) == ([], [])
 
 

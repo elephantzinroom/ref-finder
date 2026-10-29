@@ -9,10 +9,9 @@ from __future__ import annotations
 from wrf import effort
 
 GRAPHIC_NOTE = "⚠ Results may include graphic content."
+PUREREF_TIP = "Tip: in PureRef, select any picture and press Ctrl+Shift+O to open the page it came from."  # (checked by the user on a 0.10.0 board; every picture stores its page address, pur.source_of)
 DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it often can get you temporarily limited by search engines."
 LARGE_WARNING = "⚠ Large boards take longer and can use several hundred MB of disk space."
-VIDEO_WARNING = "⚠ Makes each search considerably slower (often 10-15 extra minutes)."
-VIDEO_ON = "Video frames are on, so this search will take longer than usual."
 LARGE_BOARD = 120  # a board size above this (or Max) gets the large-board warning
 ENGINE_NAMES = {"yandex": "Yandex", "bing": "Bing", "startpage": "Startpage", "brave": "Brave"}
 ENGINE_LIMITING = "{engine} {verb} limiting searches from your connection. Results may be thinner for a while, so try again later."
@@ -21,19 +20,17 @@ PACING_WAIT = ("You've searched a lot in a short time. To avoid being temporaril
 
 
 def slow_option(name: str, minutes: int) -> str:
-    """The warning of an option that slows the search (Video frames, Patents, Small pictures): what it does and the extra time to expect."""
+    """The warning of an option that slows the search (Patents, Small pictures): what it does and the extra time to expect."""
     return f"⚠ {name} makes the search slower: expect about {minutes} more minutes."
 
 
-def warnings(deep: bool = False, board_size: int = 0, video: bool = False) -> list[str]:
+def warnings(deep: bool = False, board_size: int = 0) -> list[str]:
     """The warnings for the options chosen (board_size 0 = Max), in the order the window shows them."""
     out = []
     if deep:
         out.append(DEEP_WARNING)
     if board_size == 0 or board_size > LARGE_BOARD:
         out.append(LARGE_WARNING)
-    if video:
-        out.append(VIDEO_WARNING)
     return out
 
 

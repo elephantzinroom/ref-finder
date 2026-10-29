@@ -135,7 +135,7 @@ def running(reporter: Callable[[str], None], budget: float):
     """pipeline.run wraps itself in this: it takes the armed control (or makes one), connects the status line and makes it current."""
     global _CURRENT, _ARMED
     with _LOCK:
-        if _ARMED is None and _CURRENT is not None:  # nested (the command line wraps the video step and the run in one control)
+        if _ARMED is None and _CURRENT is not None:  # nested (the command line wraps the run in a control of its own)
             nested = _CURRENT
         else:
             nested = None

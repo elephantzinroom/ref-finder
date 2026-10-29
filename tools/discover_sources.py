@@ -36,7 +36,7 @@ from wrf.models import Candidate  # noqa: E402
 
 OUT = ROOT / "cache" / "discovery"
 SEARX = "http://localhost:8888/search"
-UA = "WeaponRefFinder/0.1 (reference-photo tool for 3D artists; source survey)"
+UA = "WeaponReferenceFinder-survey/0.20 (+https://example.invalid/weapon-reference-finder; source survey)"
 
 TERMS = {
     "ru": ["охолощенное оружие купить", "ММГ купить", "СХП оружие", "учебное оружие магазин",

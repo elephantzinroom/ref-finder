@@ -2,7 +2,7 @@
 
     build\venv\Scripts\python tools\build_installer.py
 
-PyInstaller onedir -> add the float16 CLIP files and licence texts (no separate ffmpeg: OpenCV reads the video files) -> Inno Setup (ISCC) -> dist/installer/.
+PyInstaller onedir -> add the float16 CLIP files and notices file -> Inno Setup (ISCC) -> dist/installer/.
 Needs: models/clip/{visual,text}_fp16.onnx + meta.json (tools/export_clip_onnx.py --fp16), Inno Setup 6 installed.
 """
 
@@ -32,12 +32,12 @@ def main() -> int:
         print("A seed is hijacked: remove it from regions.toml (and add it to [blocked.hijacked]), then build again.")
         return 1
     shutil.rmtree(ROOT / "dist", ignore_errors=True)
-    # V0: the version number lives in pyproject.toml only; the installed app has no pyproject.toml, so the number and the build date go into a data file
+    # V0: the version number lives in pyproject.toml only; the installed app has no pyproject.toml, so the number goes into a data file
     import json
     import re
 
     ver = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.MULTILINE).group(1)
-    (ROOT / "src" / "wrf" / "data" / "version.json").write_text(json.dumps({"version": ver, "built": time.strftime("%Y-%m-%d")}) + "\n", encoding="utf-8")
+    (ROOT / "src" / "wrf" / "data" / "version.json").write_text(json.dumps({"version": ver}) + "\n", encoding="utf-8")
     run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", ROOT / "dist", "--workpath", ROOT / "build" / "pyi",
          ROOT / "packaging" / "wrf.spec"], cwd=ROOT / "packaging")
     # the site list the user may edit sits next to the exe
@@ -52,15 +52,11 @@ def main() -> int:
     for junk in ("opengl32sw.dll", "translations"):
         target = DIST / "_internal" / "PySide6" / junk
         shutil.rmtree(target, ignore_errors=True) if target.is_dir() else target.unlink(missing_ok=True)
-    lic = DIST / "licenses"
-    lic.mkdir()
-    # third-party licences: the combined file (every bundled library, the CLIP weights, notices for Qt for Python and FFmpeg) and the LGPL / GPL texts
+    # third-party notices: ONE file in the install folder, one heading per bundled library, the Qt LGPL text and the way to get its source
     sys.path.insert(0, str(ROOT / "tools"))
     import build_licenses
 
-    print(build_licenses.build(lic))
-    for name in ("LGPL-3.0.txt", "GPL-3.0.txt"):
-        shutil.copy(ROOT / "packaging" / "licenses" / name, lic / name)
+    print(build_licenses.build(DIST))
     iscc = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe"
     run([iscc, f"/DAppVersion={ver}", ROOT / "packaging" / "wrf.iss"])
     print(f"built in {time.time() - t0:.0f} s")

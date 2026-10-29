@@ -23,7 +23,6 @@ from wrf import (
     attach_clip,
     notices,
     pacing,
-    video_step,
     seedcheck,
     attachments,
     config,
@@ -90,8 +89,6 @@ def _run(
     score_fn: Callable[[list[ImageRecord], str], list[ImageRecord]] | None = None,
     download_kwargs: dict | None = None,
     upgrade_originals: bool | None = None,  # None = on, except for the offline fixtures
-    extra_candidates: list[Candidate] | None = None,  # e.g. video frames (optional module)
-    video_files: Iterable[str] = (),  # the user's own video files (frames are taken like from the free archives)
     learned_path: Path | None = None,  # None: cache/learned_sites.json (not for offline fixtures)
     board_size: int | None = None,  # None/0: no limit; extra images go to <out>/extra/
     expand_pages: bool | None = None,  # None = on, except for the offline fixtures
@@ -191,18 +188,6 @@ def _run(
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
             progress(note)
     pipeline_pre.own_pages(per_query, searched, where, provider, bl, report, seed_pages, regions_data, page_fetch, progress)
-    if "video" in off or video_files:
-        lap("search")  # the search so far; the video step is timed on its own  # V1: its own step and its own time in the summary
-        if "video" in off:
-            progress(notices.VIDEO_ON)
-        step = video_step.run(gun, use_archives="video" in off and getattr(provider, "name", "") != "fixtures", files=video_files,
-                              work_dir=paths.cache_dir() / "video", progress=progress, fetcher=page_fetch)
-        report.video_note = step.note()
-        extra_candidates = list(extra_candidates or []) + step.candidates
-        lap("video")
-    if extra_candidates:  # joins as one more "query" so the cap stays evenly split
-        per_query.append(list(extra_candidates))
-        report.extra = len(extra_candidates)
     saved_pdfs = pipeline_pre.saved_and_archived(per_query, gun, where, provider, saved_pages, report)
     report.found = sum(len(lst) for lst in per_query) + report.site_other + report.site_unnamed
     for lst in per_query:
@@ -254,7 +239,7 @@ def _run(
     part("clip: picture scores")
 
     own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and not att_board and (not asked or parsed.gun)) else None
-    scored = stages.image_filters(scored, report, off, own_type, gun)
+    scored = stages.image_filters(scored, report, off, own_type, gun, gun_keys, att_board.get("type") if att_board else None)
     part("clip: filters")
     scored = stages.consensus(scored, report, gun, gun_keys)
     _, over_page = cap_per_page(scored)  # R7: about 8 pictures of one page; the rest is ranked last, not removed
@@ -286,6 +271,7 @@ def _run(
         scored = stages.expand_pass(
             scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
             score_fn=score_fn, fetch=fetch_pages,
+            keys=gun_keys, att_type=att_board.get("type") if att_board else None,
             effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
         )
         scored = stages.consensus(scored, report, gun, gun_keys)

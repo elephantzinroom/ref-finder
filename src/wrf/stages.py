@@ -17,7 +17,8 @@ from wrf.models import ImageRecord
 from wrf.sites import candidate_is_mainstream
 
 
-def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_type: str | None = None, gun: str = "") -> list[ImageRecord]:
+def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_type: str | None = None, gun: str = "", keys: set[str] | None = None,
+                  att_type: str | None = None) -> list[ImageRecord]:
     """Graphic content, collages, game/render look, airsoft look. Counters add up across calls."""
     scored, flagged = safety.split_unsafe(scored)
     trace.current().drop(flagged, "safety", "graphic content (injury / gore / nudity / blood)")
@@ -28,10 +29,10 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         safety.discard_files(flagged)  # never keep flagged images on disk
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
-    relevance.pair_scores(scored, gun, small_arms=own_type is not None)
+    relevance.pair_scores(scored, gun, small_arms=own_type is not None, att_type=att_type)
     game_ui.ui_scores(scored, gun)  # (before the debug report takes its snapshot of the scores)
     trace.current().scores(scored)  # the debug report gets the gate scores of every picture, including the ones dropped below
-    scored, unrelated_ = relevance.split(scored)  # electronics, appliances, clothing, medals ...: never on a board
+    scored, unrelated_ = relevance.split(scored, keys)  # electronics, appliances, clothing, medals ...: never on a board
     trace.current().drop_each([(r, f"unrelated {r.scores.unrelated:.2f} (mean) / {r.scores.unrelated_max:.2f} (single prompt)") for r in unrelated_], "gate")
     report.unrelated += len(unrelated_)
     _log(report, "unrelated", unrelated_)
@@ -157,6 +158,8 @@ def expand_pass(
     extra_pdfs: list[str] | None = None,
     download_kwargs: dict | None = None,
     progress: Callable[[str], None] = lambda msg: None,
+    keys: set[str] | None = None,
+    att_type: str | None = None,
 ) -> list[ImageRecord]:
     """Dig into the source pages of the best images; return `scored` plus what they added.
 
@@ -236,6 +239,6 @@ def expand_pass(
     trace.current().scores(scored_new)
     disassembled.apply_text(scored_new)
     magazines.score(scored_new)  # R39
-    new = image_filters(scored_new, report, off, rivals.gun_type(gun) if gun != "gun" else None, gun)
+    new = image_filters(scored_new, report, off, rivals.gun_type(gun) if gun != "gun" else None, gun, keys, att_type)
     detail("expansion: CLIP")
     return older + new + diagrams

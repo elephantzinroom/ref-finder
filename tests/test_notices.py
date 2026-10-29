@@ -32,7 +32,7 @@ def test_warnings_for_deeper_search_and_big_boards_are_the_agreed_sentences():
     assert notices.warnings(True, 60) == ["⚠ Takes much longer and sends many more searches. Using it often can get you temporarily limited by search engines."]
     assert notices.warnings(False, 121) == ["⚠ Large boards take longer and can use several hundred MB of disk space."] == notices.warnings(False, 0)  # above 120, and Max
     assert notices.warnings(False, 120) == []
-    assert len(notices.warnings(True, 0, video=True)) == 3 and notices.warnings(False, 60, video=True) == ["⚠ Makes each search considerably slower (often 10-15 extra minutes)."]
+    assert len(notices.warnings(True, 0)) == 2
     assert notices.slow_option("Patents", 8).startswith("⚠ Patents") and "8 more minutes" in notices.slow_option("Patents", 8)
 
 

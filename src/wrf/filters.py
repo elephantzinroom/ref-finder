@@ -1,4 +1,4 @@
-"""The filters the user may switch off, and one option to switch ON (video frames). Everything else is always on.
+"""The filters the user may switch off, and a few options to switch ON. Everything else is always on.
 
 graphic: blood, injury, dead bodies, nudity (CLIP content filter). Allowed images stay on the board.
 stock:   stock-photo sites and watermarked preview URLs. Allowed ones are no longer blocked.
@@ -10,21 +10,18 @@ patents: an opt-in too (E3): drawing sheets of patents of the gun's maker, from 
 clean:   R27: every picture is opened and saved again by the app (on by default; in the list = switched OFF, the originals stay as downloaded).
 pdf_link: R27 opt-in token: PDF manuals are linked, not saved (the window's "PDF manuals" dropdown).
 attachments: an opt-in too (R8): the attachments typical for the gun (PSO-1 for the SVD) are searched and put in an "Attachments" section of at most config.ATTACH_CAP pictures; off by default.
-video:   NOT a filter but an opt-in: in the list means "Include video frames" (free archives that allow downloading, plus the user's own files); off by default.
-Always on, no switch: airsoft/replicas, games/renders, collages, below 800 px, broken, duplicates.
 """
 
 from __future__ import annotations
 
-FILTERS = ("graphic", "stock", "blurry", "small", "accessories", "video", "patents", "attachments", "clean", "pdf_link")
-OPT_IN = ("video", "patents", "attachments", "pdf_link")  # in `allow` = switched ON (the others: in `allow` = filter switched OFF)
+FILTERS = ("graphic", "stock", "blurry", "small", "accessories", "patents", "attachments", "clean", "pdf_link")
+OPT_IN = ("patents", "attachments", "pdf_link")  # in `allow` = switched ON (the others: in `allow` = filter switched OFF)
 LABELS = {
     "graphic": "sensitive content filter",
     "stock": "stock photo filter",
     "blurry": "blurry image filter (blurry ones ranked last)",
     "small": "small picture filter (sharp pictures down to 800 px allowed, ranked below the full-size ones)",
     "accessories": "accessories filter (kept in their own last section)",
-    "video": "video frames",
     "patents": "patent drawings",
     "attachments": "attachments on gun boards",
     "clean": "re-saving pictures as clean copies",
@@ -44,7 +41,7 @@ def parse(text: str) -> frozenset[str]:
 
 
 def off_names(allowed) -> list[str]:
-    """The filters switched OFF, in FILTERS order (the opt-in video option is not a filter)."""
+    """The filters switched OFF, in FILTERS order (an opt-in option is not a filter)."""
     return [f for f in FILTERS if f in set(allowed or ()) and f not in OPT_IN]
 
 

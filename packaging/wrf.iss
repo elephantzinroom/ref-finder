@@ -1,7 +1,7 @@
 ; Inno Setup script: per-user install (no admin rights), unsigned first release. Built by tools/build_installer.py.
 #define AppName "Weapon Reference Finder"
 #ifndef AppVersion
-  #define AppVersion "0.20.5"  ; (tools/build_installer.py passes the number from pyproject.toml)
+  #define AppVersion "0.20.6"  ; (tools/build_installer.py passes the number from pyproject.toml)
 #endif
 [Setup]
 AppId={{6F3C2F0E-5C0B-4C1D-9A55-WRF000000001}
@@ -23,8 +23,8 @@ CloseApplications=force
 RestartApplications=no
 [InstallDelete]
 ; what 0.13.0 no longer ships, removed when upgrading an older install (the installer only adds and replaces files)
-Type: filesandordirs; Name: "{app}\ffmpeg"
-Type: files; Name: "{app}\licenses\ffmpeg-*.txt"
+Type: files; Name: "{app}\_internal\cv2\opencv_videoio_*.dll"
+Type: files; Name: "{app}\licenses\*.txt"
 Type: files; Name: "{app}\_internal\PySide6\opengl32sw.dll"
 Type: filesandordirs; Name: "{app}\_internal\PySide6\translations"
 [Files]

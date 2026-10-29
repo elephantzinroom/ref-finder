@@ -44,7 +44,7 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
     report.peek_small = sum(1 for r in results if r.small)
     report.early_skipped = sum(1 for r in results if r.enough)
     report.download_failed = len(results) - len(records) - report.peek_small - report.early_skipped
-    thumbnails += [r.candidate for r in results if r.small and r.candidate.timestamp is None]  # the page may have the original
+    thumbnails += [r.candidate for r in results if r.small]  # the page may have the original
     stages.remember(report, [(ImageRecord(r.candidate), "small") for r in results if r.small])
     report.failed = failures.from_results(results)  # listed in failed_downloads.txt unless a copy is found below
     tr.drop_each([(r.candidate, r.error or "failed") for r in results if not r.ok], "download")
@@ -79,10 +79,9 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
 
     # Thumbnails (reported small, or small once downloaded): follow the source page for
     # the full-size original, then judge the originals like any other image.
-    # (video frames have no "original": their source page is a watch page, not a photo page)
     thumbnails += [
         d.record.candidate for d in dropped
-        if d.reason == "small" and d.record.candidate.timestamp is None
+        if d.reason == "small"
     ]
     if upgrade_originals is None:  # offline fixtures have made-up page URLs: never fetch them
         upgrade_originals = getattr(provider, "name", "") != "fixtures"

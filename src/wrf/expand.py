@@ -75,7 +75,7 @@ def choose_pages(board: dict[str, list[ImageRecord]], sites: SiteList, bl: block
         c = rec.candidate
         page = c.page_url or ""
         host = blocklist.host_of(page)
-        if (urlparse(page).scheme not in ("http", "https") or page in seen_pages or c.timestamp is not None
+        if (urlparse(page).scheme not in ("http", "https") or page in seen_pages
                 or is_image_url(page) or page == c.image_url or (config.GUN_RULES and is_feed_page(page))):
             continue
         if is_mainstream(normalise(host), sites) or any(blocklist.domain_matches(host, d) for d in learned.NOT_SOURCES):

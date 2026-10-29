@@ -50,11 +50,9 @@ def test_only_expanded_pictures_with_unnamed_pages_are_judged_and_unlike_ones_ar
     close = _rec("a shotgun", [1, 0.05, 0], source="expand")
     far = _rec("an ar rifle", [0.2, 1, 0.5], source="expand")
     far_from_search = _rec("an ar rifle", [0.2, 1, 0.5], source="builtin:yandex")  # found by a search query: never judged here
-    video = _rec("some video", [0.2, 1, 0.5], source="video")
-    video.candidate.timestamp = 3.0
     report = RunReport(gun="SPAS-12", out_dir=Path("."))
-    kept = stages.consensus(named + [close, far, far_from_search, video], report, "SPAS-12", keys)
-    assert far not in kept and close in kept and far_from_search in kept and video in kept and all(n in kept for n in named)
+    kept = stages.consensus(named + [close, far, far_from_search], report, "SPAS-12", keys)
+    assert far not in kept and close in kept and far_from_search in kept and all(n in kept for n in named)
     assert report.cluster_lost == 1 and report.rival_lost == 0 and report.drop_log[0][0] == "cluster"
 
 

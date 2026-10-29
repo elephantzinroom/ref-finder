@@ -92,7 +92,7 @@ def test_user_agent_sent(tmp_path):
         return httpx.Response(200, content=b"d", headers={"content-type": "image/png"})
 
     download.fetch_all([cand("http://img.test/a.png")], tmp_path, delay=0, transport=mock(handler))
-    assert "WeaponRefFinder" in seen["ua"]
+    assert seen["ua"].startswith("WeaponReferenceFinder/") and "@" not in seen["ua"]
 
 
 def test_per_domain_delay_enforced():

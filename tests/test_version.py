@@ -22,17 +22,17 @@ def test_the_version_comes_from_pyproject_toml_and_is_0_8_0_now():
 
 def test_title_and_details_line_show_the_version():
     assert version.title() == f"Weapon Reference Finder {version.version()}"
-    assert version.line().startswith(version.title()) and "built" in version.line()
+    assert version.line() == version.title() and "built" not in version.line()
 
 
 def test_the_installed_app_reads_the_version_the_build_wrote(tmp_path, monkeypatch):
     monkeypatch.setattr(version, "PYPROJECT", tmp_path / "missing.toml")  # an installed app has no pyproject.toml
     data = tmp_path / "version.json"
-    data.write_text(json.dumps({"version": "9.9.9", "built": "2030-01-02"}), encoding="utf-8")
+    data.write_text(json.dumps({"version": "9.9.9"}), encoding="utf-8")
     monkeypatch.setattr(version, "DATA_FILE", data)
     version.version.cache_clear()
     try:
-        assert version.version() == "9.9.9" and version.built() == "2030-01-02" and version.line() == "Weapon Reference Finder 9.9.9 (built 2030-01-02)"
+        assert version.version() == "9.9.9" and version.line() == "Weapon Reference Finder 9.9.9"
     finally:
         version.version.cache_clear()
 

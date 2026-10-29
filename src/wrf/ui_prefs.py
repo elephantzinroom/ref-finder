@@ -141,7 +141,13 @@ class PreferencesDialog(QDialog):
         lay.addLayout(tiles)
         done = QPushButton("Done")
         done.clicked.connect(self.accept)
-        lay.addWidget(done, 0, Qt.AlignRight)
+        self.about_link = QLabel('<a href="about">About</a>')  # plain text link, bottom-left: opens the About window (R17)
+        self.about_link.linkActivated.connect(self._open_about)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.about_link, 0, Qt.AlignLeft)
+        bottom.addStretch(1)
+        bottom.addWidget(done)
+        lay.addLayout(bottom)
         self.output_browse.clicked.connect(lambda: self._browse("output"))
         self.cache_browse.clicked.connect(lambda: self._browse("cache"))
         self.output_open.clicked.connect(lambda: launch.open_folder(paths.output_dir()))
@@ -150,6 +156,11 @@ class PreferencesDialog(QDialog):
         self.unit.currentTextChanged.connect(self.set_unit)
         self.row_spin.valueChanged.connect(self.set_per_row)
         self.refresh()
+
+    def _open_about(self, *_) -> None:
+        opener = getattr(self.parent(), "_open_about", None)
+        if opener is not None:
+            opener()
 
     @staticmethod
     def _row(*widgets) -> QHBoxLayout:

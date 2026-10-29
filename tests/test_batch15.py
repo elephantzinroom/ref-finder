@@ -92,9 +92,26 @@ def test_engine_warnings_are_one_line(app):
     assert got == ["Brave and Bing are limiting searches from your connection. Results may be thinner for a while, so try again later."]
 
 
-def test_the_gear_is_a_menu_with_preferences_and_about_and_a_tip_sits_under_the_box(app, tmp_path):
+def test_the_gear_opens_preferences_directly_and_about_is_a_link_in_preferences(app, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QPushButton
+
+    from wrf import ui_prefs
+
     w = window(tmp_path)
-    assert [a.text() for a in w.gear_menu.actions()] == ["Preferences...", "About..."] and w.tip_label.text() == "Tip: the more specific the name, the better the results."
+    assert isinstance(w.prefs_button, QPushButton) and w.prefs_button.text() == "⚙" and w.prefs_button.toolTip() == "Preferences" and w.prefs_button.width() == 34 or w.prefs_button.maximumWidth() == 34
+    assert w.prefs_button.menu() is None and not hasattr(w, "gear_menu") and w.tip_label.text() == "Tip: the more specific the name, the better the results."
+    opened = []
+    monkeypatch.setattr(w, "_open_prefs", lambda: opened.append("prefs"))
+    w.prefs_button.clicked.disconnect()
+    w.prefs_button.clicked.connect(w._open_prefs)
+    w.prefs_button.click()
+    assert opened == ["prefs"]
+    seen = []
+    w._open_about = lambda: seen.append("about")
+    d = ui_prefs.PreferencesDialog(w.prefs, lambda *a: None, w)
+    assert d.about_link.text() == '<a href="about">About</a>'
+    d.about_link.linkActivated.emit("about")
+    assert seen == ["about"]
 
 
 # ---- R1 ---------------------------------------------------------------------------------------------------------------------

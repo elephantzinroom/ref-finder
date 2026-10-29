@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMenu,
     QMessageBox,
     QTextEdit,
     QPushButton,
@@ -129,17 +128,10 @@ class MainWindow(RunMixin, SuggestMixin, AboutMixin, LogsMixin, StopMixin, SizeM
         self.logs_button.setToolTip("Open the newest run's documents, patents and list of failed sites")
         self.logs_button.clicked.connect(self._open_logs)
         row.addWidget(self.logs_button)
-        self.prefs_button = QToolButton()  # the gear: a small menu with Preferences (F1) and About (R17)
-        self.prefs_button.setText("⚙")
-        self.prefs_button.setToolTip("Preferences and About")
+        self.prefs_button = QPushButton("⚙")  # Preferences (F1): one click opens Preferences directly; About is a link at the bottom of that window (R17)
+        self.prefs_button.setToolTip("Preferences")
         self.prefs_button.setFixedWidth(34)
-        self.prefs_button.setPopupMode(QToolButton.InstantPopup)
-        gear = QMenu(self.prefs_button)
-        gear.addAction("Preferences...", self._open_prefs)
-        gear.addAction("About...", self._open_about)
-        self.gear_menu = gear
-        self.prefs_button.setMenu(gear)
-        self.prefs_button.setStyleSheet("QToolButton::menu-indicator { image: none; }")
+        self.prefs_button.clicked.connect(self._open_prefs)
         row.addWidget(self.prefs_button)
         self.tip_label = QLabel(about.TIP)  # always there: a short grey hint under the search box
         self.tip_label.setStyleSheet("color: #888; font-size: 11px;")

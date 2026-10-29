@@ -51,6 +51,15 @@ def model() -> tuple[np.ndarray | None, float]:
         return None, 0.0
 
 
+@lru_cache(maxsize=1)
+def section_minimums() -> dict[str, float]:
+    """A stricter minimum |score| for a kind of picture ("section_min" of data/side_model.json: close-ups, where only part of the barrel shows)."""
+    try:
+        return {k: float(v) for k, v in json.loads(MODEL.read_text(encoding="utf-8")).get("section_min", {}).items()}
+    except (OSError, ValueError):
+        return {}
+
+
 def asked_left_hand(gun_query: str) -> bool:
     return bool(LEFT_HAND.search(gun_query or ""))
 
@@ -129,8 +138,9 @@ def scores_for(paths: list[Path]) -> list[float]:
     return [0.0 if h is None else float((h[0] - h[1]) @ w) for h in half_embeddings(paths)]
 
 
-def result_for(score: float) -> Result:
+def result_for(score: float, section: str | None = None) -> Result:
     _, minimum = model()
+    minimum = max(minimum, section_minimums().get(section or "", 0.0))
     if abs(score) < minimum:
         return Result("other", score, 0.0, 0.0, f"no clear muzzle direction (score {score:+.2f}, needs {minimum:.2f})")
     label = "left" if score > 0 else "right"
@@ -150,7 +160,7 @@ def label_records(recs: list, asked_left: bool = False) -> list[Result]:
         else:
             todo.append(n)
     for n, sc in zip(todo, scores_for([Path(recs[n].path) for n in todo])):
-        out[n] = result_for(sc)
+        out[n] = result_for(sc, recs[n].placement.section if recs[n].placement is not None else None)
     return out  # type: ignore[return-value]
 
 

@@ -21,12 +21,13 @@ def test_the_convention_is_muzzle_right_equals_the_right_side():
     assert orientation.TEXT["right"] == "Right side (muzzle right)" and orientation.TEXT["left"] == "Left side (muzzle left)" and orientation.TEXT["other"] == "No side"
     assert orientation.LABELS == ("right", "left", "other", "left_hand")  # the rows come in this order
     assert orientation.result_for(0.9).label == "left" and "muzzle left" in orientation.result_for(0.9).why  # score > 0: the muzzle points left
-    assert orientation.result_for(-0.9).label == "right" and orientation.result_for(0.1).label == "other" and orientation.result_for(-0.29).label == "other"
+    minimum = orientation.model()[1]
+    assert orientation.result_for(-0.9).label == "right" and orientation.result_for(0.01).label == "other" and orientation.result_for(-(minimum - 0.01)).label == "other"
 
 
 def test_the_shipped_model_is_there_and_a_mirrored_picture_gets_the_opposite_score(monkeypatch, tmp_path):
     w, minimum = orientation.model()
-    assert w is not None and w.shape == (512,) and minimum == 0.3
+    assert w is not None and w.shape == (512,) and minimum == json.loads(orientation.MODEL.read_text(encoding="utf-8"))["min_score"]
     data = json.loads(orientation.MODEL.read_text(encoding="utf-8"))
     assert data["trained_on"] >= 100
     rng = np.random.default_rng(0)
@@ -82,3 +83,10 @@ def test_wear_keeps_its_condition_rows_in_a_condition_search(monkeypatch, tmp_pa
     board = {"wear": wear, "side": []}
     assert pipeline_end.orient_board(board, ("rust",), False) == 0 and wear[0].placement.label == "rust" and wear[0].scores.orient == ""
     assert pipeline_end.orient_board({"wear": [rec(tmp_path, "w2", section="wear")]}, (), False) == 1  # without a condition search the Wear section gets side rows too
+
+
+def test_close_ups_may_need_a_stricter_score_than_whole_guns(monkeypatch):
+    monkeypatch.setattr(orientation, "section_minimums", lambda: {"closeups": 0.55})
+    monkeypatch.setattr(orientation, "model", lambda: (None, 0.25))
+    assert orientation.result_for(0.4, "side").label == "left" and orientation.result_for(0.4, "closeups").label == "other"  # the same score: a side for a whole gun, "No side" for a close-up
+    assert orientation.result_for(0.6, "closeups").label == "left" and orientation.result_for(-0.6).label == "right"

@@ -71,11 +71,43 @@ def test_the_stripe_slides_only_while_running(app):
     bar = MovingBar()
     assert not bar.running()
     bar.set_running(True)
-    first = bar._at
-    bar._tick()
-    assert bar.running() and bar._at != first
+    assert bar.running() and 0.0 <= bar.phase() < 1.0
     bar.set_running(False)
-    assert not bar.running() and bar._at == 0.0
+    assert not bar.running()
+
+
+def test_the_stripe_is_30_percent_of_the_fill_a_few_pixels_at_least_and_always_clipped_to_the_fill():
+    from PySide6.QtCore import QRectF
+
+    from wrf import ui_bar
+
+    fill = QRectF(2, 2, 200, 16)
+    assert ui_bar.stripe_rect(fill, 0.5).width() == 60
+    start, end = ui_bar.stripe_rect(fill, 0.0), ui_bar.stripe_rect(fill, 1.0)
+    assert start.right() == fill.left() and end.left() == fill.right()  # enters at the left end of the fill, leaves at the right end
+    tiny = ui_bar.stripe_rect(QRectF(2, 2, 12, 16), 0.5)
+    assert tiny.width() == ui_bar.MIN_STRIPE and ui_bar.stripe_rect(QRectF(2, 2, 3, 16), 0.5).width() == 3  # never wider than the fill
+    assert ui_bar.stripe_rect(QRectF(2, 2, 0, 16), 0.5) is None
+    assert ui_bar.fill_rect(QRectF(2, 2, 200, 16), 25, 0, 100).width() == 50 and ui_bar.PERIOD == 1.4
+
+
+def test_nothing_is_painted_outside_the_fill(app):
+    from wrf.ui_bar import MovingBar
+
+    bar = MovingBar()
+    bar.resize(300, 22)
+    bar.setValue(10)
+    idle = bar.grab().toImage()
+    bar.set_running(True)
+    try:
+        for offset in (0.0, 0.25, 0.5, 0.75, 0.95):
+            bar._started = time.monotonic() - offset * 1.4
+            moving = bar.grab().toImage()
+            for x in range(60, 300):  # the empty track (the fill ends near x = 32)
+                for y in range(0, 22, 3):
+                    assert moving.pixel(x, y) == idle.pixel(x, y), (offset, x, y)
+    finally:
+        bar.set_running(False)
 
 
 def test_the_funnel_is_a_table_with_the_agreed_columns_and_the_version_line_is_gone(app, tmp_path):

@@ -2,7 +2,7 @@
 
 import re
 
-from wrf import funnel
+from wrf import funnel, runfiles
 from wrf.funnel import Step
 
 STEPS = [Step("found by the searches", 352), Step("blurry", 300, 52), Step("added: full-size originals", 340, -40), Step("duplicates", 340, 0), Step("on the board", 60, 280)]
@@ -29,8 +29,13 @@ def test_ansi_paints_for_a_console():
 
 
 def test_a_label_with_html_characters_is_escaped_in_the_details_block():
-    html = funnel.details_html(["Weapon Reference Finder 0.16.0", ""], [Step("a & b <c>", 5, 1)], ["", "Biggest losses: a & b (1)."])
-    assert "a &amp; b &lt;c&gt;" in html and "<pre" in html and "Biggest losses: a &amp; b (1)." in html and "Consolas" in html
+    html = funnel.details_html([], [Step("a & b <c>", 5, 1)], ["", "Biggest losses: a & b (1)."])
+    assert "A &amp; b &lt;c&gt;" in html and "<table" in html and "Biggest losses: a &amp; b (1)." in html
+
+
+def test_the_details_table_has_a_header_colours_and_a_last_row():
+    html = funnel.details_html([], STEPS, [])
+    assert "Step</th>" in html and "Change</th>" in html and "Left</th>" in html and funnel.RED in html and funnel.GREEN in html
 
 
 def test_the_details_box_shows_the_colours_after_a_run_and_the_summary_file_stays_plain(tmp_path):
@@ -44,6 +49,6 @@ def test_the_details_box_shows_the_colours_after_a_run_and_the_summary_file_stay
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer())
     w._on_done(report)
     html = w.details.toHtml().lower()
-    assert funnel.RED in html and "found by the searches" in w.details.toPlainText() and w.details.toPlainText().startswith("Weapon Reference Finder")
-    plain = (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+    assert funnel.RED in html and "found by the searches" in w.details.toPlainText().lower() and "Weapon Reference Finder" not in w.details.toPlainText()
+    plain = (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
     assert "<span" not in plain and "\x1b[" not in plain and "found by the searches" in plain

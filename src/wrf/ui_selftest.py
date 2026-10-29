@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from wrf import launch
+from wrf import launch, runfiles
 
 
 def attach(app, window, gun: str, out: Path | None) -> None:
@@ -24,7 +24,7 @@ def attach(app, window, gun: str, out: Path | None) -> None:
 
     def finished(report, error: str | None) -> None:
         result = {"gun": gun, "ok": error is None, "seconds": round(time.monotonic() - started), "error": error,
-                  "window_text": window.status.text(), "details_first_lines": window.details.toPlainText().splitlines()[:6]}
+                  "window_text": window.status.text(), "window_title": window.windowTitle(), "details_first_lines": window.details.toPlainText().splitlines()[:6]}
         result["env_inherited"] = sorted(k for k in os.environ if k.upper().startswith(launch._PREFIXES))  # what the program itself runs with
         result["env_for_other_programs"] = sorted(k for k in launch.clean_env() if k.upper().startswith(launch._PREFIXES))  # what PureRef gets: none
         result["path_entries_removed"] = len(os.environ.get("PATH", "").split(os.pathsep)) - len(launch.clean_env().get("PATH", "").split(os.pathsep))
@@ -41,7 +41,7 @@ def attach(app, window, gun: str, out: Path | None) -> None:
 
     window.filter_checks["video"].setChecked("--selftest-video" in sys.argv)
     window.filter_checks["attachments"].setChecked("--selftest-attachments" in sys.argv)  # an opt-in too: ticked only when asked
-    window.filter_checks["patents"].setChecked("--selftest-patents" in sys.argv)  # the option is remembered between runs: ticked only when asked  # "Include video frames" is ticked only when asked: the option is remembered between runs
+    window.patents_box.setCurrentIndex(0 if "--selftest-patents" in sys.argv else 1)  # Photos + patents only when asked, else Photos only (the mode is remembered between runs)
     if "--selftest-video-file" in sys.argv:  # what "Add video file..." does once a file is chosen
         window.video_files.append(sys.argv[sys.argv.index("--selftest-video-file") + 1])
         window._show_video_files()
@@ -56,7 +56,7 @@ def video_rows(out_dir: Path) -> dict:
 
     counts: dict[str, int] = {}
     try:
-        with open(Path(out_dir) / "sources.csv", newline="", encoding="utf-8") as fh:
+        with open(runfiles.find(Path(out_dir), "sources") or Path(out_dir) / "sources.csv", newline="", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
                 if row.get("video_url"):
                     counts[row["section"]] = counts.get(row["section"], 0) + 1

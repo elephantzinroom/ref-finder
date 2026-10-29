@@ -103,7 +103,7 @@ def decide(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -> tuple[
     side, ortho = side_prob(s), ortho_prob(s)
     three_q = s.angle.get("three_quarter", 0.0)
     ortho_min = config.ORTHO_TUBE_MIN if tube else config.ORTHO_MIN  # (R6: a long round tube reads as a front view)
-    if ortho >= ortho_min and ortho > side and ortho >= three_q:
+    if ortho >= ortho_min and ortho > side and ortho >= three_q and s.main_person < config.ORTHO_PERSON_MAX:  # (a soldier firing the gun is not a front view of it)
         return "orthos", f"front/rear/top {ortho:.2f} >= {ortho_min} and above side {side:.2f}"  # confident front/rear/top only
     if s.oblique >= config.OBLIQUE_MIN:
         return "angles", f"oblique {s.oblique:.2f} >= {config.OBLIQUE_MIN}"  # clearly oblique or three-quarter: texturing / form reference

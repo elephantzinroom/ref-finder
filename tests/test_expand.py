@@ -7,7 +7,7 @@ import httpx
 import numpy as np
 from PIL import Image
 
-from wrf import blocklist, config, download, expand, guard, pipeline
+from wrf import blocklist, config, download, expand, guard, pipeline, runfiles
 from wrf.config import Site, SiteList
 from wrf.models import Candidate, ImageRecord, Placement, Scores
 
@@ -220,9 +220,9 @@ def test_expansion_end_to_end(tmp_path):
     assert report.expanded_kept == 3 and report.placed == 4
     assert report.funnel[-1].left == report.placed == 4
     assert any(s.label == "added: other images from expanded pages" and s.dropped == -3 for s in report.funnel)
-    text = (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+    text = (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
     assert "Expanded 1 pages, +3 kept." in text
-    rows = list(csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open(runfiles.find(report.out_dir, "sources"), encoding="utf-8")))
     assert len(rows) == 4 and {r["domain"] for r in rows} == {"forum.example"}
 
 

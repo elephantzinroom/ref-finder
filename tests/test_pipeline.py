@@ -2,7 +2,7 @@ import csv
 
 import pytest
 
-from wrf import __main__ as cli
+from wrf import __main__ as cli, runfiles
 from wrf import config, download, pipeline
 from wrf.config import Site, SiteList
 from wrf.models import Candidate
@@ -109,7 +109,7 @@ def test_fixtures_run_end_to_end(tmp_path):
     assert report.out_dir == out
     for section, n in report.sections.items():
         assert len(list((out / section).glob("*.jpg"))) == n
-    with open(out / "sources.csv", newline="", encoding="utf-8") as fh:
+    with open(runfiles.find(out, "sources"), newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     assert len(rows) == report.placed == 7
     # the flagged image is never saved anywhere: not in cache, folders, csv or board
@@ -123,7 +123,7 @@ def test_fixtures_run_end_to_end(tmp_path):
     assert all(r["image_url"] != flagged_uri for r in rows)
     assert not any(p.stat().st_size == (FixturesProvider().dir / "flagged.jpg").stat().st_size
                    for p in (tmp_path / "output").rglob("*.jpg"))
-    assert report.pur_path == out / "glock-17.pur" and report.pur_path.stat().st_size > 10_000
+    assert report.pur_path == runfiles.find(out, "board") and report.pur_path.name.startswith("glock-17_20") and report.pur_path.suffix == ".pur" and report.pur_path.stat().st_size > 10_000
     assert report.pur_error is None
     # offline fixtures never follow (made-up) source pages
     assert report.upgrade_tried == 0 and report.upgraded == 0
@@ -237,8 +237,8 @@ def test_cli_fixtures_prints_report_and_writes_output(tmp_path, monkeypatch, cap
     assert "7 images placed" in text and "sections: side 2, orthos 2" in text
     assert "removed by content filter: 1" in text and "collages/text: 1" in text
     assert "stock/watermark 1 | airsoft/replica by text 1, by image 1" in text
-    assert (tmp_path / "output" / "glock-17" / "sources.csv").is_file()
-    assert opened == [tmp_path / "output" / "glock-17" / "glock-17.pur"]
+    assert (runfiles.find(tmp_path / "output" / "glock-17", "sources")).is_file()
+    assert opened == [runfiles.find(tmp_path / "output" / "glock-17", "board")]
 
 
 def test_board_failure_keeps_folders(tmp_path, monkeypatch):
@@ -251,7 +251,7 @@ def test_board_failure_keeps_folders(tmp_path, monkeypatch):
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(),
     )
     assert report.pur_path is None and "disk full" in report.pur_error
-    assert (tmp_path / "o" / "glock-17" / "sources.csv").is_file()
+    assert (runfiles.find(tmp_path / "o" / "glock-17", "sources")).is_file()
 
 
 def test_cli_reports_errors_plainly(monkeypatch, capsys):
@@ -347,7 +347,7 @@ def test_pinterest_copy_loses_to_the_other_sites_copy_end_to_end(tmp_path):
         sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=_score,
     )
     assert report.duplicates == 1 and report.placed == 1
-    rows = list(csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open(runfiles.find(report.out_dir, "sources"), encoding="utf-8")))
     assert [r["domain"] for r in rows] == ["shop.example"]
 
 
@@ -367,7 +367,7 @@ def test_mainstream_group_is_not_capped_end_to_end(tmp_path):
         cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=_score,
     )
     assert report.placed == 24 and report.wrong_gun == 0
-    rows = list(csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open(runfiles.find(report.out_dir, "sources"), encoding="utf-8")))
     assert [r["domain"] for r in rows[-4:]] == [r["domain"] for r in rows if r["domain"] in mains]
     assert {r["domain"] for r in rows[-4:]} == set(mains)
 
@@ -383,7 +383,7 @@ def test_board_size_limits_the_board_and_saves_the_rest_in_extra(tmp_path):
     out = tmp_path / "o" / "glock-17"
     assert len(list(out.glob("extra/*/*.jpg"))) == 3
     assert sum(len(list((out / s).glob("*.jpg"))) for s in ("side", "orthos", "angles", "closeups", "wear")) == 4
-    rows = list(csv.DictReader(open(out / "sources.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open(runfiles.find(out, "sources"), encoding="utf-8")))
     assert sum(r["section"].startswith("extra:") for r in rows) == 3 and len(rows) == 7
     # the board (PureRef) holds only the 4: check the labels count via the file size shrinking
     full = pipeline.run(
@@ -408,7 +408,7 @@ def test_funnel_ends_on_the_board_count_and_is_written_next_to_it(tmp_path, monk
         assert step.left == left >= 0
     cut = next(s for s in steps if s.label.startswith("over the board size"))
     assert cut.dropped == report.board_cut == 2
-    text = (tmp_path / "o" / "glock-17" / "run_summary.txt").read_text(encoding="utf-8")
+    text = (runfiles.find(tmp_path / "o" / "glock-17", "summary")).read_text(encoding="utf-8")
     assert "on the board" in text and "Biggest losses:" in text
 
 
@@ -461,8 +461,8 @@ def test_graphic_filter_off_keeps_the_flagged_image_and_says_so(tmp_path):
     report = _fixture_run(tmp_path, allow=["graphic"])
     assert report.unsafe == 0 and report.graphic_kept == 1 and report.placed == 8
     assert report.filters_off == ["graphic"]
-    text = (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
-    assert "Filters switched off: sensitive content filter" in text and "Viewer discretion is advised" in text
+    text = (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
+    assert "Filters switched off: sensitive content filter" in text and "Results may include graphic content." in text
 
 
 def test_stock_filter_off_lets_stock_sites_through(tmp_path):
@@ -474,14 +474,14 @@ def test_blurry_filter_off_keeps_blurry_images_ranked_last(tmp_path):
     report = _fixture_run(tmp_path, allow=["blurry"])
     assert "blurry" not in report.dropped and report.blurry_kept >= 1
     assert report.placed > 7
-    rows = list(csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open(runfiles.find(report.out_dir, "sources"), encoding="utf-8")))
     assert rows  # board still written
 
 
 def test_all_filters_on_by_default_and_no_note_in_the_summary(tmp_path):
     report = _fixture_run(tmp_path)
     assert report.filters_off == [] and report.placed == 7
-    assert "switched off" not in (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+    assert "switched off" not in (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
 
 
 def test_cli_allow_flag(tmp_path, monkeypatch, capsys):
@@ -491,7 +491,7 @@ def test_cli_allow_flag(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli.launch, "open_board", lambda p: True)
     assert cli.main(["Glock 17", "--provider", "fixtures", "--allow", "graphic,blurry"]) == 0
     out = capsys.readouterr().out
-    assert "Filters switched off: sensitive content filter, blurry image filter" in out and "Viewer discretion is advised" in out
+    assert "Filters switched off: sensitive content filter, blurry image filter" in out and "Results may include graphic content." in out
     with pytest.raises(SystemExit):
         cli.main(["Glock 17", "--provider", "fixtures", "--allow", "airsoft"])
     from wrf import settings

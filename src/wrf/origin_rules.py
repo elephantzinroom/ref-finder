@@ -131,6 +131,18 @@ def maker_ok(table, entry: dict, rest: list[str]) -> bool:
     return all(m in have for m in makers)
 
 
+COMPANY_WORDS = {"arms", "firearms", "weapons", "weapon", "industries", "industry", "works", "company", "manufacturing", "armament", "armory", "defense", "defence", "systems", "group",
+                 "corporation", "international", "nationale", "fabrique", "mannlicher"}  # the plain words of company names: "arms" in "Steyr Arms" names no gun
+
+
+def maker_explains(entry: dict, rest: list[str]) -> bool:
+    """Every distinctive word left over by a generic name ("walther" in "Walther Model 2") is the entry's own maker word, so the generic name is enough."""
+    from wrf.origin import normalise
+
+    have = set(normalise(entry.get("m") or "").split()) - COMPANY_WORDS
+    return all(t in have for t in distinctive(rest))
+
+
 def prefix_match(table, tokens: list[str]) -> dict | None:
     """The one entry whose label starts with the typed words ("ash 12" -> ASh-12.7); two entries = no match."""
     key = " ".join(tokens)

@@ -1,5 +1,5 @@
 """DEVELOPER-ONLY (R29): the fixed real-run test panel, run after every batch. Paced real searches (the app's own pacing: 10 a day-hour, nothing is bypassed),
-one after the other; every run keeps its debug files (debug.csv, debug_log.txt, run_summary.txt) for the planner to look at.
+one after the other; every run keeps its debug files (<gun>_<date>_debug.csv, _debug-log.txt, _summary.txt) for the planner to look at.
 
     python tools/test_panel.py --out C:\\path\\panel_0.18.0            # all 19 runs (about 2-3 hours with the pacing; PL-15 first: the R40 check)
     python tools/test_panel.py --out ... --only "AR-15,Glock 17"       # some of them

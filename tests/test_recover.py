@@ -6,6 +6,8 @@ import httpx
 from wrf import download, export, recover
 from wrf.models import Candidate, ImageRecord, Placement
 
+JPEG = bytes([0xFF, 0xD8, 0xFF, 0xE0])  # the first bytes of a real JPEG: the file type is checked by content (R27)
+
 IMG = "https://roscomland.ru/upload/ak74m_001.jpg"
 
 
@@ -62,7 +64,7 @@ def test_recover_tries_yandex_then_the_archive_and_records_how(tmp_path):
         if host == "yandex.ru":
             return httpx.Response(200, text=yandex_page())
         if host == "avatars.mds.yandex.net" or host == "web.archive.org":
-            return httpx.Response(200, content=b"jpeg-bytes", headers={"content-type": "image/jpeg"})
+            return httpx.Response(200, content=JPEG + b"jpeg-bytes", headers={"content-type": "image/jpeg"})
         return httpx.Response(403)
 
     ok = download.FetchResult(cand("https://fine.example/a.jpg"), path=tmp_path / "a.jpg")

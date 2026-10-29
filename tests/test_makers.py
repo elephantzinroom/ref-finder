@@ -10,11 +10,11 @@ from wrf.ui_text import summary
 
 
 def test_a_model_the_table_does_not_know_is_routed_by_its_maker():
-    for typed, country in [("Taurus GX4", "BR"), ("Canik TP9", "TR"), ("Sarsılmaz SAR9", "TR"), ("Tisaş Zigana", "TR"), ("Glock 43X", "AT"), ("FN 509", "BE"),
+    for typed, country in [("Taurus G2C", "BR"), ("Canik TP9", "TR"), ("Sarsılmaz SAR9", "TR"), ("Tisaş Zigana", "TR"), ("Glock 43X", "AT"), ("FN 509", "BE"),
                            ("Zastava M70", "RS"), ("IWI Tavor X95", "IL"), ("Denel NTW-20", "ZA"), ("POF Wah rifle", "PK"), ("HS Produkt XD", "HR")]:
         got = origin.lookup(typed)
         assert got.country == country, (typed, got.country)
-    got = origin.lookup("Taurus GX4")
+    got = origin.lookup("Taurus G2C")
     assert got.source == "maker" and got.manufacturer == "Taurus"  # not in the gun table: the maker decided
 
 
@@ -44,7 +44,7 @@ def test_replica_only_makers_are_blocked_by_name_and_mixed_makers_only_with_blan
 def test_turkish_models_are_recognised_and_the_origin_is_explained():
     turkish = [e for e in origin.bundled_table().entries if "TR" in (e.get("c") or []) or "TR" in (e.get("mc") or [])]
     assert len(turkish) >= 40  # 27 from Wikidata + 13 added by hand
-    r = RunReport(gun="Taurus GX4", out_dir=__import__("pathlib").Path("."), sections={"side": 3}, origin_source="maker", origin_note="from maker Taurus (BR)", bloc="western")
+    r = RunReport(gun="Taurus G2C", out_dir=__import__("pathlib").Path("."), sections={"side": 3}, origin_source="maker", origin_note="from maker Taurus (BR)", bloc="western")
     assert "Origin from maker Taurus (BR)." in summary(r) and "from maker Taurus" in funnel.origin_line(r)
     assert funnel.origin_line(RunReport(gun="x", out_dir=__import__("pathlib").Path("."))) == ""
 

@@ -14,7 +14,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from wrf import checks, download
+from wrf import checks, download, runfiles
 from wrf.models import Candidate, ImageRecord
 from wrf.origin import normalise
 
@@ -90,7 +90,7 @@ def candidates(gun: str, maker: str = "", *, terms: dict | None = None, families
     return out
 
 
-def write_log(board: dict, out_dir: Path) -> Path | None:
+def write_log(board: dict, out_dir: Path, stem: str | None = None) -> Path | None:
     """patents.html (R4): one entry per patent on the board: number, full title, applicant, year and the link. The board's notes carry only the cleaned title. None when there is none."""
     from html import escape
 
@@ -106,7 +106,7 @@ def write_log(board: dict, out_dir: Path) -> Path | None:
     items = "".join(f'<li><b>{escape(num)}</b> {escape(title)}<br>{escape(who)}<br><a href="{escape(url)}">{escape(url)}</a></li>' for url, (num, title, who) in seen.items())
     html = ('<!doctype html><html><head><meta charset="utf-8"><title>Patents</title><style>body{font-family:Segoe UI,Arial,sans-serif;max-width:60em;margin:2em auto;line-height:1.5}li{margin:1em 0}</style></head>'
             f"<body><h1>Patents ({len(seen)})</h1><p>Patent drawings from Google Patents; the board shows only the cleaned title under the first sheet of each patent.</p><ul>{items}</ul></body></html>")
-    path = out_dir / "patents.html"
+    path = out_dir / runfiles.name(stem, "patents")
     path.write_text(html, encoding="utf-8")
     return path
 

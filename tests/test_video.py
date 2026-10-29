@@ -7,7 +7,7 @@ import httpx
 import numpy as np
 import pytest
 
-from wrf import config, video, video_youtube
+from wrf import config, video, video_youtube, runfiles
 from wrf.models import Candidate
 from wrf.providers.searxng import SearXNGProvider, VideoHit
 
@@ -263,7 +263,7 @@ def test_frames_flow_through_the_pipeline_with_video_url_and_timestamp(clip, tmp
         score_fn=score, extra_candidates=cands,
     )
     assert report.extra == len(cands) == 3 and report.placed >= 1
-    with open(tmp_path / "o" / "glock-17" / "sources.csv", newline="", encoding="utf-8") as fh:
+    with open(runfiles.find(tmp_path / "o" / "glock-17", "sources"), newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     assert rows and all(r["video_url"] == URL and float(r["timestamp"]) >= 0 for r in rows)
     assert all(r["domain"] == "youtube.com" for r in rows)

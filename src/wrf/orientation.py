@@ -93,16 +93,13 @@ def silhouette(path: Path) -> tuple[np.ndarray | None, str]:
     return mask, ""
 
 
-def scores_for(paths: list[Path]) -> list[float]:
-    """The model's score of each picture (+ = the muzzle points left), from the CLIP embeddings of its two halves. 0.0 for a file that cannot be read."""
+def half_embeddings(paths: list[Path]) -> list[tuple[np.ndarray, np.ndarray] | None]:
+    """CLIP embeddings of the left and right half of each picture (None for a file that cannot be read); one CLIP pass for all."""
     from PIL import Image
 
-    w, _ = model()
-    if w is None or not paths:
-        return [0.0] * len(paths)
     from wrf import classify
 
-    out = [0.0] * len(paths)
+    out: list[tuple[np.ndarray, np.ndarray] | None] = [None] * len(paths)
     with tempfile.TemporaryDirectory() as tmp:
         crops, owners = [], []
         for n, path in enumerate(paths):
@@ -120,8 +117,16 @@ def scores_for(paths: list[Path]) -> list[float]:
         if crops:
             emb = classify.encode_images(crops)
             for k, n in enumerate(owners):
-                out[n] = float((emb[2 * k] - emb[2 * k + 1]) @ w)
+                out[n] = (emb[2 * k], emb[2 * k + 1])
     return out
+
+
+def scores_for(paths: list[Path]) -> list[float]:
+    """The model's score of each picture (+ = the muzzle points left), from the CLIP embeddings of its two halves. 0.0 for a file that cannot be read."""
+    w, _ = model()
+    if w is None or not paths:
+        return [0.0] * len(paths)
+    return [0.0 if h is None else float((h[0] - h[1]) @ w) for h in half_embeddings(paths)]
 
 
 def result_for(score: float) -> Result:

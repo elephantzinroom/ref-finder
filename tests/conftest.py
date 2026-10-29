@@ -2,6 +2,7 @@ import os
 
 import pytest
 
+os.environ.setdefault("WRF_IN_PROCESS", "1")  # pictures are checked in the test process, not in worker processes (imagesafe.py has its own tests of the pool)
 os.environ.setdefault("WRF_NO_PACING", "1")  # no test ever waits for, or writes, the real search counter (pacing.py has its own tests)
 
 

@@ -8,6 +8,9 @@ from wrf.models import Candidate
 from wrf.providers.fixtures import FixturesProvider
 
 
+JPEG = bytes([0xFF, 0xD8, 0xFF, 0xE0])  # the first bytes of a real JPEG: the file type is checked by content (R27)
+
+
 def cand(url: str, domain: str = "example.test") -> Candidate:
     return Candidate(url, None, domain, None, None, "test")
 
@@ -40,12 +43,12 @@ def test_second_run_uses_cache(tmp_path):
 
     def handler(req):
         calls.append(req.url)
-        return httpx.Response(200, content=b"data", headers={"content-type": "image/jpeg"})
+        return httpx.Response(200, content=JPEG + b"data", headers={"content-type": "image/jpeg"})
 
     t = mock(handler)
     r1 = download.fetch_all(cands, tmp_path, delay=0, transport=t)
     r2 = download.fetch_all(cands, tmp_path, delay=0, transport=t)
-    assert r1[0].path == r2[0].path and r1[0].path.read_bytes() == b"data"
+    assert r1[0].path == r2[0].path and r1[0].path.read_bytes() == JPEG + b"data"
     assert len(calls) == 1
 
 

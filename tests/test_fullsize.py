@@ -4,6 +4,8 @@ import pytest
 from wrf import download, expand, fullsize, funnel
 from wrf.models import Candidate
 
+JPEG = bytes([0xFF, 0xD8, 0xFF, 0xE0])  # the first bytes of a real JPEG: the file type is checked by content (R27)
+
 
 def cand(url, **kw):
     return Candidate(url, "https://www.swisswaffen.com/?L=DE&W=SG57", "swisswaffen.com", 1024, 635, "t", **kw)
@@ -37,7 +39,7 @@ def test_download_falls_back_to_the_small_url_when_the_big_one_fails(tmp_path):
         seen.append(request.url.path)
         if "/full/" in request.url.path:
             return httpx.Response(404)
-        return httpx.Response(200, content=b"small-jpeg", headers={"content-type": "image/jpeg"})
+        return httpx.Response(200, content=JPEG + b"small-jpeg", headers={"content-type": "image/jpeg"})
 
     big = fullsize.upgrade([cand("https://www.swisswaffen.com/bilder/x/a.jpg")])[0]
     res = download.fetch_all([big], tmp_path, delay=0, transport=httpx.MockTransport(handler))

@@ -9,6 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from wrf import pipeline, ui  # noqa: E402
+from wrf import runfiles  # noqa: E402
 from wrf.config import SiteList  # noqa: E402
 from wrf.providers.fixtures import FixturesProvider, fixture_scorer  # noqa: E402
 
@@ -52,7 +53,7 @@ def test_summary_sentences(tmp_path):
 
 def test_window_main_screen_is_box_slider_go_and_progress(app, tmp_path):
     w = ui.MainWindow(runner=lambda g, p, s: None, settings_path=tmp_path / 'settings.json')
-    assert w.box.text() == "" and w.go.text() == "Go" and w.bar.value() == 0
+    assert w.box.text() == "" and w.go.text() == "Search" and w.bar.value() == 0
     w.start()  # empty box: nothing happens
     assert w._worker is None and w.go.isEnabled()
 
@@ -70,12 +71,12 @@ def test_run_completes_and_opens_board(app, tmp_path):
                      settings_path=tmp_path / 'settings.json')
     w.box.setText("Glock 17")
     w.go.click()
-    assert not w.go.isEnabled()  # busy while running
+    assert w.go.text() == "Cancel" and w.go.isEnabled()  # one button: Cancel while running
     assert wait_until(app, lambda: bool(opened))
-    assert wait_until(app, lambda: w.go.isEnabled())
+    assert wait_until(app, lambda: w.go.text() == "Search")
     assert w.bar.value() == 100
     assert w.status.text() == "7 images sorted for Glock 17. 1 removed by the content filter."
-    assert opened == [tmp_path / "o" / "glock-17" / "glock-17.pur"]
+    assert opened == [runfiles.find(tmp_path / "o" / "glock-17", "board")]
 
 
 def test_failure_is_shown_plainly(app, tmp_path):
@@ -87,7 +88,7 @@ def test_failure_is_shown_plainly(app, tmp_path):
     w.go.click()
     assert wait_until(app, lambda: "went wrong" in w.status.text())
     assert "cannot reach SearXNG" in w.status.text()
-    assert wait_until(app, lambda: w.go.isEnabled())
+    assert wait_until(app, lambda: w.go.text() == "Search")
     assert w.bar.value() == 0
 
 
@@ -113,7 +114,7 @@ def test_slider_starts_from_saved_setting_and_saves_when_go_is_pressed(app, tmp_
     w.box.setText("Glock 17")
     w.go.click()
     assert not w.slider.isEnabled()  # locked while a search runs
-    assert wait_until(app, lambda: bool(seen) and w.go.isEnabled())
+    assert wait_until(app, lambda: bool(seen) and w.go.text() == "Search")
     assert seen == [30] and settings.load(path).board_size == 30  # used and remembered
 
 
@@ -130,7 +131,7 @@ def test_details_show_the_funnel_after_a_run(app, tmp_path):
     w.go.click()
     assert wait_until(app, lambda: "extra folder" in w.status.text())
     text = w.details.toPlainText()
-    assert "found by the searches" in text and "on the board" in text and "Biggest losses" in text
+    assert "Found by the searches" in text and "On the board" in text and "Biggest losses" in text and "Step" in text and "Weapon Reference Finder" not in text
 
 
 def test_filters_are_collapsed_on_by_default_and_remembered(app, tmp_path):
@@ -148,14 +149,14 @@ def test_filters_are_collapsed_on_by_default_and_remembered(app, tmp_path):
 
     w = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert not w.filters_box.isVisible() and not w.filters_button.isChecked()  # collapsed
-    assert set(w.filter_checks) == {"graphic", "stock", "blurry", "small", "accessories", "video", "patents", "attachments"}
-    assert all(c.isChecked() for n, c in w.filter_checks.items() if n not in ("video", "patents", "attachments")) and not any(w.filter_checks[n].isChecked() for n in ("video", "patents", "attachments"))  # every filter ON; the opt-in options OFF
+    assert set(w.filter_checks) == {"graphic", "stock", "blurry", "small", "accessories", "video", "attachments", "clean"}
+    assert all(c.isChecked() for n, c in w.filter_checks.items() if n not in ("video", "attachments")) and not any(w.filter_checks[n].isChecked() for n in ("video", "attachments"))  # every filter ON; the opt-in options OFF
     w.filter_checks["blurry"].setChecked(False)  # allow blurry images
     assert settings.load(path).allow == ["blurry"]  # remembered at once
     w.box.setText("Glock 17")
     w.go.click()
     assert not w.filter_checks["blurry"].isEnabled()  # locked while a search runs
-    assert wait_until(app, lambda: bool(seen) and w.go.isEnabled())
+    assert wait_until(app, lambda: bool(seen) and w.go.text() == "Search")
     assert seen == [["blurry"]] and "blurry image filter (blurry ones ranked last)" in w.status.text()
     again = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert not again.filter_checks["blurry"].isChecked() and again.filter_checks["graphic"].isChecked()
@@ -204,7 +205,7 @@ def test_deeper_search_checkbox_is_off_by_default_remembered_and_passed_to_the_r
     w.box.setText("Glock 17")
     w.go.click()
     assert not w.deep_box.isEnabled()  # locked while a search runs
-    assert wait_until(app, lambda: bool(seen) and w.go.isEnabled())
+    assert wait_until(app, lambda: bool(seen) and w.go.text() == "Search")
     assert seen == [True]
     again = ui.MainWindow(runner=runner, open_board=lambda p: True, settings_path=path)
     assert again.deep_box.isChecked()
@@ -282,7 +283,7 @@ def test_closing_during_a_search_asks_then_stops_it_cleanly_and_closes(app, tmp_
     w.go.click()
     assert wait_until(app, lambda: w._worker is not None and w._worker.isRunning(), 10)
     holder["control"] = w._control
-    assert w.stop.isVisibleTo(w) and w.stop.isEnabled() and not w.go.isEnabled()
+    assert w.go.text() == "Cancel" and w.go.isEnabled()
     asked = []
     w._ask_stop_and_close = lambda: asked.append(1) or False
     event = QCloseEvent()
@@ -297,7 +298,7 @@ def test_closing_during_a_search_asks_then_stops_it_cleanly_and_closes(app, tmp_
     done = QCloseEvent()
     w.closeEvent(done)
     assert done.isAccepted()
-    assert not w.stop.isVisibleTo(w)
+    assert w.go.text() == "Search"
 
 
 def test_the_stop_button_cancels_and_the_summary_says_stopped_early(app, tmp_path):
@@ -315,8 +316,8 @@ def test_the_stop_button_cancels_and_the_summary_says_stopped_early(app, tmp_pat
     w.go.click()
     assert wait_until(app, lambda: w._worker is not None and w._worker.isRunning(), 10)
     holder["control"] = w._control
-    w.stop.click()
-    assert w._control.cancelled and not w.stop.isEnabled()
+    w.go.click()  # the same button: Cancel
+    assert w._control.cancelled and not w.go.isEnabled()
     assert wait_until(app, lambda: w._worker is None, 20)
     assert w.status.text().startswith("Stopped early (stopped by the user)")
     assert w.go.isEnabled()

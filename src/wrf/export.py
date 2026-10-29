@@ -11,7 +11,7 @@ import re
 import shutil
 from pathlib import Path
 
-from wrf import museums
+from wrf import museums, runfiles
 from wrf.models import ImageRecord
 from wrf.sorter import SECTIONS
 
@@ -114,14 +114,15 @@ def export_all(
     board: dict[str, list[ImageRecord]],
     out_dir: Path,
     extras: dict[str, list[ImageRecord]] | None = None,
+    stem: str | None = None,
 ) -> list[dict]:
     rows = export_folders(board, out_dir, extras)
-    write_csv(rows, out_dir / "sources.csv")
+    write_csv(rows, out_dir / runfiles.name(stem, "sources"))
     return rows
 
 
-def write_summary(lines: list[str], out_dir: Path) -> Path:
+def write_summary(lines: list[str], out_dir: Path, stem: str | None = None) -> Path:
     """The run's funnel and counts as a plain text file next to the board."""
-    path = out_dir / "run_summary.txt"
+    path = out_dir / runfiles.name(stem, "summary")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return path

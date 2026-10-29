@@ -18,7 +18,7 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
 
-from wrf import origin_rules
+from wrf import origin_pop, origin_rules
 
 DATA_DIR = Path(__file__).parent / "data"
 TABLE_FILE = DATA_DIR / "origins.json"
@@ -163,7 +163,7 @@ class Table:
         # the entry whose OWN label is exactly the typed name wins (Glock 36 for "Glock 36"); then the one whose label ends with it, only the maker
         # in front ("Heckler & Koch G36" for "G36"): letter-digit joins make "g36" an alias of several guns, the typed name decides
         exact = 2 if gram and label == gram else 1 if gram and label.endswith(" " + gram) else 0
-        return (exact, -rank, 1 if entry.get("preferred") else 0, round(close, 3), 1 if entry.get("c") else 0, len(names))  # "preferred": the better-known gun of an ambiguous short name (Daewoo K2)
+        return (exact, -rank, 1 if entry.get("preferred") else 0, round(close, 1), entry.get("p", 0), round(close, 3), 1 if entry.get("c") else 0, len(names))  # "preferred": the better-known gun of an ambiguous short name (Daewoo K2)
 
     def find(self, query: str) -> dict | None:
         return self.find_corrected(query)[0]
@@ -192,13 +192,12 @@ class Table:
                 if size == 1 and ((len(gram[0]) < 3 and len(tokens) > 1) or gram[0] in GENERIC or gram[0].isdigit()):  # (a lone two-letter name like PM is allowed)
                     continue
                 rest = origin_rules.leftover(tokens, gram)
-                if origin_rules.is_generic_gram(gram) and origin_rules.distinctive(rest):
-                    continue  # "model 2" explains nothing about "kolibro": not a match
+                generic = origin_rules.is_generic_gram(gram) and bool(origin_rules.distinctive(rest))  # "model 2" explains nothing about "kolibro": only a maker named in the query may stand in for the rest
                 if origin_rules.maker_only_gram(self, gram, rest):
                     continue  # "glock 44x": the maker alone must not borrow the names of Glock 18C; the maker route takes it
                 key = " ".join(gram)
                 hits += [(i, r, key) for i, r in self.by_name.get(key, []) + self.by_suffix.get(key, [])
-                         if origin_rules.maker_ok(self, self.entries[i], rest)]
+                         if origin_rules.maker_ok(self, self.entries[i], rest) and (not generic or origin_rules.maker_explains(self.entries[i], rest))]
             if hits:
                 return hits
         return []
@@ -217,31 +216,19 @@ class Table:
         for k, tok in enumerate(tokens):
             m = re.fullmatch(r"(\d+)[a-z]+", tok)
             if m and k >= 1:
-                got = self.hits(tokens[:k] + [m.group(1)])
+                phrase = tokens[:k] + [m.group(1)]
+                got = [h for h in self.hits(phrase) if h[2] == " ".join(phrase)]  # the WHOLE phrase must be a known name (SR-3 + M, Mossberg 590 + A1); "taurus g 2" is only the end of "taurus ct g2": the G2C is not the G2 (R28: no guessing)
                 if got:
                     idx, _, _ = max(got, key=lambda h: self._quality(self.entries[h[0]], h[1], h[2]))
                     return self.entries[idx]
-        # 2) approximate: only entries sharing a meaningful word with the query
-        pool: set[int] = set()
-        for tok in tokens:
-            pool |= self.by_token.get(tok, set())
-        pool = {i for i in pool if origin_rules.maker_ok(self, self.entries[i], tokens) and origin_rules.digits_explained(tokens, self.entries[i])}
-        if not pool:
-            return None
-        q = " ".join(tokens)
-        best, best_score = None, FUZZY_MIN
-        for i in pool:
-            for name in self.entries[i].get("n", []):
-                score = SequenceMatcher(None, q, normalise(name)).ratio()
-                if score > best_score:
-                    best, best_score = self.entries[i], score
-        return best
+        # (no closest-name guess any more, R28: an unknown name goes to the picker or is not found; a typo is repaired in find_corrected)
+        return None
 
 
 @lru_cache(maxsize=1)
 def bundled_table() -> Table:
     try:
-        return Table(origin_rules.merge_years(origin_rules.merge_extra(json.loads(TABLE_FILE.read_text(encoding="utf-8")))))
+        return Table(origin_pop.settle_shared_aliases(origin_pop.merge_popularity(origin_rules.merge_years(origin_rules.merge_extra(json.loads(TABLE_FILE.read_text(encoding="utf-8")))))))
     except (OSError, ValueError):
         return Table({})  # no table shipped: aliases, Cyrillic and "both" still work
 

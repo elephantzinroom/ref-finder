@@ -14,16 +14,17 @@ from pathlib import Path
 
 from wrf import config
 
-DEFAULT_LIMIT_GB = 2.0
+DEFAULT_LIMIT_MB = 2000
 MB_PER_PICTURE = 2.9  # a 60-picture board is about 170 MB (copies in the section folders, the extra folder and the .pur file)
-_chosen = {"output": "", "cache": "", "limit_gb": DEFAULT_LIMIT_GB, "layout": "vertical", "per_row": 8}
+_chosen = {"output": "", "cache": "", "limit_mb": DEFAULT_LIMIT_MB, "unit": "GB", "layout": "vertical", "per_row": 8}
 _override = {"output": "", "cache": "", "layout": "", "per_row": 0}
 
 
 def configure(prefs) -> None:
     """Use the folders and the cache limit of the user's settings (settings.Settings)."""
     _chosen["output"], _chosen["cache"] = str(getattr(prefs, "output_dir", "") or ""), str(getattr(prefs, "cache_dir", "") or "")
-    _chosen["limit_gb"] = float(getattr(prefs, "cache_limit_gb", DEFAULT_LIMIT_GB) or DEFAULT_LIMIT_GB)
+    _chosen["limit_mb"] = float(getattr(prefs, "cache_limit_mb", DEFAULT_LIMIT_MB) or DEFAULT_LIMIT_MB)
+    _chosen["unit"] = getattr(prefs, "cache_unit", "GB") if getattr(prefs, "cache_unit", "GB") in ("MB", "GB") else "GB"
     _chosen["layout"] = getattr(prefs, "layout", "vertical") or "vertical"
     _chosen["per_row"] = int(getattr(prefs, "per_row", 8) or 8)
 
@@ -59,7 +60,25 @@ def per_row() -> int:
 
 
 def cache_limit_bytes() -> int:
-    return int(_chosen["limit_gb"] * 1e9)
+    return int(_chosen["limit_mb"] * 1e6)
+
+
+def unit() -> str:
+    """The unit the user chose for sizes (R34): "MB" or "GB"."""
+    return _chosen["unit"]
+
+
+def size_text(mb: float, in_unit: str | None = None) -> str:
+    """"1.5 GB" or "1500 MB": every size the app shows uses the unit chosen in Preferences."""
+    return f"{mb / 1000:.1f} GB" if (in_unit or unit()) == "GB" else f"{mb:.0f} MB"
+
+
+def board_count(folder: Path) -> int:
+    """How many boards (one folder per gun) the output folder holds."""
+    try:
+        return sum(1 for f in Path(folder).iterdir() if f.is_dir() and any(f.iterdir()))
+    except OSError:
+        return 0
 
 
 def writable(folder: Path) -> bool:

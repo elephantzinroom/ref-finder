@@ -15,6 +15,8 @@ from contextlib import contextmanager
 from dataclasses import fields
 from pathlib import Path
 
+from wrf import runfiles
+
 CSV_NAME = "debug.csv"
 LOG_NAME = "debug_log.txt"
 # the order a picture meets the checks in; a picture dropped at one stage is "ok" for every stage before it and empty after it
@@ -125,7 +127,7 @@ class Trace:
             return f"{stage}: {v[stage]}"
         return "not reached (the run ended before this picture was judged)"
 
-    def write(self, out_dir: Path) -> None:
+    def write(self, out_dir: Path, stem: str | None = None) -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
         score_cols: list[str] = []
         for row in self.rows.values():
@@ -134,7 +136,7 @@ class Trace:
                     score_cols.append(k)
         head = ["query", "provider", "page_url", "image_url", "title", "domain", *[f"v_{c}" for c in VERDICT_COLUMNS],
                 *[f"s_{c}" for c in score_cols], "final_section", "kept", "deciding_rule"]
-        with open(out_dir / CSV_NAME, "w", encoding="utf-8-sig", newline="") as fh:
+        with open(out_dir / runfiles.name(stem, "debug_csv"), "w", encoding="utf-8-sig", newline="") as fh:
             w = csv.writer(fh)
             w.writerow(head)
             for row in self.rows.values():
@@ -144,7 +146,7 @@ class Trace:
                 w.writerow([_short(c.query), c.source, c.page_url or "", c.image_url, _short(c.title), c.domain,
                             *[verdicts[x] for x in VERDICT_COLUMNS],
                             *[("" if row["scores"].get(k) is None else f"{row['scores'][k]:.4g}") for k in score_cols], section, kept, rule])
-        (out_dir / LOG_NAME).write_text("\n".join(self.lines) + "\n", encoding="utf-8-sig")
+        (out_dir / runfiles.name(stem, "debug_log")).write_text("\n".join(self.lines) + "\n", encoding="utf-8-sig")
 
 
 class _Null:

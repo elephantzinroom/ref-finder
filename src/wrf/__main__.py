@@ -57,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--output", default=None, metavar="DIR", help="put the board in this folder for this run (the folder chosen in Preferences stays as it is)")
     parser.add_argument("--cache", default=None, metavar="DIR", help="use this picture cache folder for this run")
+    parser.add_argument("--patents-only", action="store_true", help="no web search: only the drawing sheets of the gun's patents from the app's list (the window's \"Patents only\")")
     parser.add_argument("--per-row", type=int, default=None, metavar="N", help="pictures per row in every section of the board (3-20; default: the saved Preferences choice, 8)")
     parser.add_argument("--layout", choices=("vertical", "horizontal"), default=None, help="board layout: sections top to bottom (vertical) or left to right (horizontal). Default: the saved Preferences choice.")
     parser.add_argument("--video-source", choices=("archives", "youtube"), default="archives", help=argparse.SUPPRESS)  # developer-only: never in the installer
@@ -222,9 +223,11 @@ def _run_cli(args) -> int:
         paths.override(args.output, args.cache, args.layout, args.per_row)  # ... unless this run says otherwise
         low = paths.low_space(paths.output_dir(), board_size_for_space(args, prefs))
         if low:
-            print(f"Warning: only {low[0]:.0f} MB free on the drive of {paths.output_dir()}; this board needs about {low[1]:.0f} MB. Use --output to pick another folder.", flush=True)
+            print(f"Warning: only {paths.size_text(low[0])} free on the drive of {paths.output_dir()}; this board needs about {paths.size_text(low[1])}. Use --output to pick another folder.", flush=True)
         board_size = args.board if args.board is not None else prefs.board_size
         allow = list(args.allow if args.allow is not None else prefs.allow)
+        if args.patents_only and "patents" not in allow:
+            allow.append("patents")
         if args.video and "video" not in allow:
             allow.append("video")
         youtube = args.video_source == "youtube"  # developer-only source: its frames come in as extra candidates, the archive step is skipped
@@ -257,11 +260,17 @@ def _run_cli(args) -> int:
                     score_fn=score_fn,
                     extra_candidates=frames,
                     video_files=args.video_file or (),
+                    patents_only=args.patents_only,
                     progress=progress,
                 )
             finally:
                 if previous is not None:
                     signal.signal(signal.SIGINT, previous)
+    except precheck.NoPatents as exc:  # "Patents only" and the app has none for this gun
+        from wrf import pipeline_patents
+
+        print("wrf: " + pipeline_patents.NO_PATENTS.format(gun=exc.name), file=sys.stderr)
+        return 4
     except precheck.NotAGun as exc:  # not a gun: say so and offer the close names
         print(f"wrf: {exc}", file=sys.stderr)
         return 3

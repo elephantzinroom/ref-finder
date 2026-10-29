@@ -14,3 +14,5 @@ dist/
 instance.lock
 precheck.json
 src/wrf/data/version.json
+tools/side_labels/pictures/
+tools/side_labels/user_halves.npz

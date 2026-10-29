@@ -12,7 +12,8 @@ class StopMixin:
         """The Stop button: the search finishes or drops what it is doing, keeps what it found and writes the board from it."""
         if self._control is not None and self._worker is not None:
             self._control.cancel("stopped by the user")
-            self.stop.setEnabled(False)
+            self.go.setEnabled(False)
+            self.go.setText("Cancelling")
             self.status.setText("Stopping: finishing what was already found...")
 
     def _ask_stop_and_close(self) -> bool:

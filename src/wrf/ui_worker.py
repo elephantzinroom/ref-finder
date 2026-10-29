@@ -15,8 +15,8 @@ def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Se
     from wrf.__main__ import make_provider
 
     provider, score_fn = make_provider("builtin")
-    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=prefs.allow, deep=prefs.deep, debug=prefs.debug,
-               video_files=prefs.video_files, progress=progress)
+    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=list(prefs.allow) + (['patents'] if prefs.patents in ('both', 'only') else []) + (['pdf_link'] if prefs.pdf == 'link' else []), deep=prefs.deep, debug=prefs.debug,
+               video_files=prefs.video_files, patents_only=prefs.patents == "only", progress=progress)
 
 _RUNNING: set = set()  # a search thread is kept referenced until it has finished: Qt aborts the whole program if a running QThread is destroyed
 
@@ -26,6 +26,7 @@ class Worker(QThread):
     finished_ok = Signal(object)  # RunReport
     failed = Signal(str)
     not_a_gun = Signal(str, list)  # (the typed name, up to 3 close gun names)
+    no_patents = Signal(str)  # (the typed name) "Patents only" and the app has no patents for the gun
     blocked = Signal(str)  # (the typed name) a search that is never made (homemade / illegal-trade weapons and parts)
 
     def __init__(self, runner: Runner, gun: str, prefs: settings.Settings):
@@ -40,6 +41,8 @@ class Worker(QThread):
     def run(self) -> None:  # runs in the worker thread
         try:
             self.finished_ok.emit(self._runner(self._gun, self.progress.emit, self._prefs))
+        except precheck.NoPatents as exc:
+            self.no_patents.emit(exc.name)
         except precheck.BlockedName as exc:
             self.blocked.emit(exc.name)
         except precheck.NotAGun as exc:

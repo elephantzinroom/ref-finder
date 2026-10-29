@@ -7,6 +7,8 @@ small:   pictures under 1200 px on the long side. Allowed (filter off): sharp pi
 accessories: pouches, holsters, bayonets, slings, cleaning kits, tools, caps / covers, cases (magazines are NOT accessories). Allowed ones are
          kept in the last board section "Accessories".
 patents: an opt-in too (E3): drawing sheets of patents of the gun's maker, from the index that ships with the app, in their own board section.
+clean:   R27: every picture is opened and saved again by the app (on by default; in the list = switched OFF, the originals stay as downloaded).
+pdf_link: R27 opt-in token: PDF manuals are linked, not saved (the window's "PDF manuals" dropdown).
 attachments: an opt-in too (R8): the attachments typical for the gun (PSO-1 for the SVD) are searched and put in an "Attachments" section of at most config.ATTACH_CAP pictures; off by default.
 video:   NOT a filter but an opt-in: in the list means "Include video frames" (free archives that allow downloading, plus the user's own files); off by default.
 Always on, no switch: airsoft/replicas, games/renders, collages, below 800 px, broken, duplicates.
@@ -14,8 +16,8 @@ Always on, no switch: airsoft/replicas, games/renders, collages, below 800 px, b
 
 from __future__ import annotations
 
-FILTERS = ("graphic", "stock", "blurry", "small", "accessories", "video", "patents", "attachments")
-OPT_IN = ("video", "patents", "attachments")  # in `allow` = switched ON (the others: in `allow` = filter switched OFF)
+FILTERS = ("graphic", "stock", "blurry", "small", "accessories", "video", "patents", "attachments", "clean", "pdf_link")
+OPT_IN = ("video", "patents", "attachments", "pdf_link")  # in `allow` = switched ON (the others: in `allow` = filter switched OFF)
 LABELS = {
     "graphic": "sensitive content filter",
     "stock": "stock photo filter",
@@ -25,6 +27,8 @@ LABELS = {
     "video": "video frames",
     "patents": "patent drawings",
     "attachments": "attachments on gun boards",
+    "clean": "re-saving pictures as clean copies",
+    "pdf_link": "PDF manuals as links only",
 }
 
 

@@ -21,7 +21,7 @@ from urllib.parse import unquote, urlparse
 
 import httpx
 
-from wrf import config, runctl
+from wrf import config, runctl, runfiles
 from wrf.models import Candidate
 
 MAX_PDFS = 3  # per run
@@ -295,7 +295,7 @@ def save_manuals(manuals: list[Manual], folder: Path, placed: set[str] | None = 
     return saved
 
 
-def write_manuals_html(manuals: list[Manual], out_dir: Path, folder_name: str) -> Path | None:
+def write_manuals_html(manuals: list[Manual], out_dir: Path, folder_name: str, stem: str | None = None) -> Path | None:
     """<out_dir>/manuals.html: one clickable entry per manual (the PDF's own address, the page it was found on, the saved copy). None when there are none."""
     from html import escape
     from urllib.parse import quote
@@ -304,13 +304,13 @@ def write_manuals_html(manuals: list[Manual], out_dir: Path, folder_name: str) -
         return None
     rows = []
     for m in manuals:
-        saved = f'<a href="{quote(folder_name)}/{quote(m.saved_name)}">{escape(m.saved_name)}</a>' if m.saved_name else "(not saved)"
+        saved = f'<a href="{quote(folder_name)}/{quote(m.saved_name)}">{escape(m.saved_name)}</a>' if m.saved_name else "(link only, not saved)"
         found = f'<a href="{escape(m.page_url)}">{escape(m.page_url)}</a>' if m.page_url else "(not recorded)"
         rows.append(f'<li><b>{escape(m.title)}</b><br>PDF: <a href="{escape(m.pdf_url)}">{escape(m.pdf_url)}</a><br>Found on: {found}<br>'
                     f"Saved copy: {saved} &middot; {m.pages_kept} drawing pages on the board, {m.pages_skipped} pages skipped (covers, text, blank)</li>")
     html = ('<!doctype html><html><head><meta charset="utf-8"><title>Manuals and documents</title>'
             "<style>body{font-family:Segoe UI,Arial,sans-serif;max-width:60em;margin:2em auto;line-height:1.5}li{margin:1em 0}</style></head><body>"
             f"<h1>Manuals and documents ({len(manuals)})</h1><ul>{''.join(rows)}</ul></body></html>")
-    path = out_dir / "manuals.html"
+    path = out_dir / runfiles.name(stem, "documents")
     path.write_text(html, encoding="utf-8")
     return path

@@ -30,6 +30,8 @@ class PickMixin:
         """The gun text to search for: what was typed, or the picked gun's name. None = the user cancelled."""
         from wrf import origin_pick
 
+        if getattr(self, "_picked", None) == gun:  # chosen from the dropdown: that exact gun, no question
+            return gun
         choices = origin_pick.choices(gun)
         if not choices:
             return gun
@@ -45,6 +47,15 @@ class PickMixin:
         self.status.setText(precheck.MESSAGE)
         if self.on_finished:
             self.on_finished(None, f"not supported: {name}")
+
+    def _on_no_patents(self, name: str) -> None:  # "Patents only" and the app's list has none for this gun: said at once, nothing was searched
+        from wrf import pipeline_patents
+
+        self.bar.setValue(0)
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setText(pipeline_patents.NO_PATENTS.format(gun=name))
+        if self.on_finished:
+            self.on_finished(None, f"no patents: {name}")
 
     def _on_not_a_gun(self, name: str, close: list) -> None:
         """The pre-check found no gun: the message, and the close names as links that fill the box and start the search."""

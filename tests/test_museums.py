@@ -5,6 +5,8 @@ import httpx
 from wrf import export, guard, museums
 from wrf.models import Candidate, ImageRecord, Placement
 
+JPEG = bytes([0xFF, 0xD8, 0xFF, 0xE0])  # the first bytes of a real JPEG: the file type is checked by content (R27)
+
 
 def cand(url, page="https://digitaltmuseum.se/011024452768/luger-p08", domain="digitaltmuseum.se",
          title="Luger P08 -Armémuseum / DigitaltMuseum"):
@@ -109,7 +111,7 @@ def test_downloader_waits_and_retries_once_on_429(tmp_path):
         hits.append(1)
         if len(hits) == 1:
             return httpx.Response(429, headers={"retry-after": "1"})
-        return httpx.Response(200, content=b"fake-jpeg-bytes", headers={"content-type": "image/jpeg"})
+        return httpx.Response(200, content=JPEG + b"fake-jpeg-bytes", headers={"content-type": "image/jpeg"})
 
     c = Candidate("https://met.example/a.jpg", None, "met.example", None, None, "t")
     res = download.fetch_all([c], tmp_path, delay=0, transport=httpx.MockTransport(handler))
@@ -141,7 +143,7 @@ def test_downloads_from_slow_sites_are_skipped_unless_deep(tmp_path):
     from wrf import download
 
     c = Candidate("https://forum.guns.ru/a.jpg", None, "forum.guns.ru", None, None, "t")
-    t = httpx.MockTransport(lambda r: httpx.Response(200, content=b"x", headers={"content-type": "image/jpeg"}))
+    t = httpx.MockTransport(lambda r: httpx.Response(200, content=JPEG + b"x", headers={"content-type": "image/jpeg"}))
     skipped = download.fetch_all([c], tmp_path / "a", delay=1.0, transport=t, skip_over=10.0)
     assert skipped[0].ok  # a long Crawl-delay limits a site (a few pictures in a normal run), it does not exclude it
     assert download.DomainThrottle(1.0, 10.0).too_slow("forum.guns.ru") and not download.DomainThrottle(1.0).too_slow("forum.guns.ru")

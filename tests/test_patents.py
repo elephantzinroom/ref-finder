@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from wrf import config, filters, notices, patents, patents_page as pp, pipeline, pur, sorter, ui_text
+from wrf import config, filters, notices, patents, patents_page as pp, pipeline, pur, sorter, ui_text, runfiles
 from wrf.models import Candidate, ImageRecord, Placement
 from wrf.providers.fixtures import FixturesProvider, fixture_scorer
 
@@ -134,7 +134,7 @@ def test_patent_sheets_have_their_own_section_in_index_order_with_a_note(tmp_pat
 
 def test_the_option_is_an_opt_in_with_its_own_texts():
     assert "patents" in filters.FILTERS and "patents" in filters.OPT_IN and filters.off_names(["patents", "small"]) == ["small"]
-    assert ui_text.FILTER_TEXT["patents"] == "Include patent drawings" and "maker" in ui_text.FILTER_HELP["patents"]
+    assert ui_text.PATENT_TEXT == ("Photos + patents", "Photos only", "Patents only") and "patents" not in ui_text.FILTER_TEXT  # R21: the dropdown replaced the tick box
 
 
 def test_a_run_with_the_option_on_puts_the_drawing_sheets_in_the_patents_section(tmp_path, monkeypatch):
@@ -146,7 +146,7 @@ def test_a_run_with_the_option_on_puts_the_drawing_sheets_in_the_patents_section
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(), allow=["patents"])
     assert report.sections.get("patents") == 2 and "patents" not in report.filters_off and "diagrams" not in {k for k, v in report.sections.items() if v and k == "diagrams" and v > 2}
     assert report.patent_note == "Patent drawings: 2 sheets of 1 patents (Google Patents, from the app's index)."
-    rows = [r for r in csv.DictReader(open(report.out_dir / "sources.csv", encoding="utf-8")) if r["section"] == "patents"]
+    rows = [r for r in csv.DictReader(open(runfiles.find(report.out_dir, "sources"), encoding="utf-8")) if r["section"] == "patents"]
     assert len(rows) == 2 and all(r["page_url"] == "https://patents.google.com/patent/US7A/en" and "US patent drawing" in r["license"] and r["file"].startswith("Patents/") for r in rows)
     assert "patents.google.com" not in json.dumps(report.learned_blocked)
     off = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c2", output_root=tmp_path / "o2", score_fn=fixture_scorer())

@@ -6,6 +6,8 @@ from wrf import archive_index, download
 from wrf.models import Candidate
 from wrf.origin import Origin
 
+JPEG = bytes([0xFF, 0xD8, 0xFF, 0xE0])  # the first bytes of a real JPEG: the file type is checked by content (R27)
+
 ROWS = [
     ["20240101000000", "pictures/assault-rifle-57/a111111111aa.jpg"],
     ["20240101000001", "full/pictures/assault-rifle-57/a111111111aa.jpg"],
@@ -59,7 +61,7 @@ def test_a_live_file_that_is_gone_falls_back_to_the_archive_copy_and_says_so(tmp
     def handler(request):
         seen.append(request.url.host)
         if request.url.host == "web.archive.org":
-            return httpx.Response(200, content=b"archived-bytes", headers={"content-type": "image/jpeg"})
+            return httpx.Response(200, content=JPEG + b"archived-bytes", headers={"content-type": "image/jpeg"})
         return httpx.Response(404)
 
     c = Candidate("https://www.swisswaffen.com/full/pictures/x/a.jpg", None, "swisswaffen.com", None, None, "archive-index",

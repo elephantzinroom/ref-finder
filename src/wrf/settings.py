@@ -14,6 +14,9 @@ from wrf import config, filters
 
 DEFAULT_BOARD_SIZE = 60
 MIN_BOARD_SIZE = 10
+PATENT_MODES = ("both", "photos", "only")
+MIN_CACHE_MB = 100
+MAX_CACHE_MB = 100_000
 MAX_BOARD_SIZE = 1000  # 0 = Max (everything that passes the filters)
 
 
@@ -26,10 +29,14 @@ class Settings:
     video_files: list[str] = field(default_factory=list)  # the user's own video files added in this window session (never saved)
     output_dir: str = ""  # Preferences (F1): where boards go ("" = the default, Documents\WeaponReferenceFinder\output)
     cache_dir: str = ""  # ... and the picture cache ("" = the default, in the app's data folder)
-    cache_limit_gb: float = 2.0  # the cache is trimmed to this size at the end of a run, on top of the usual clean-up
+    cache_limit_mb: int = 2000  # the cache is trimmed to this size at the end of a run, on top of the usual clean-up (R34: stored in MB)
+    cache_unit: str = "GB"  # the unit the user chose for the limit and every size shown (MB or GB)
     layout: str = "vertical"  # board layout direction (F3): vertical = sections top to bottom, horizontal = left to right
     intro_seen: bool = False  # the one-time first-launch note (where boards go, how big they get) has been shown
     per_row: int = 8  # board layout (R38): pictures per row in every section, both directions
+    history: list = field(default_factory=list)  # R31: the time of the last finished runs (eta.py), for "about 8-12 min left"
+    pdf: str = "save"  # R27 "PDF manuals": "save" = save PDFs and link them, "link" = link only, do not save
+    patents: str = "both"  # R21 search mode: "both" = Photos + patents, "photos" = Photos only, "only" = Patents only
 
     def clamp(self) -> "Settings":
         size = int(self.board_size)
@@ -38,17 +45,29 @@ class Settings:
         self.debug = bool(self.debug)
         self.output_dir, self.cache_dir = str(self.output_dir or ""), str(self.cache_dir or "")
         try:
-            self.cache_limit_gb = max(0.5, min(100.0, float(self.cache_limit_gb)))
+            self.cache_limit_mb = max(MIN_CACHE_MB, min(MAX_CACHE_MB, int(round(float(self.cache_limit_mb)))))
         except (TypeError, ValueError):
-            self.cache_limit_gb = 2.0
+            self.cache_limit_mb = 2000
+        self.cache_unit = self.cache_unit if self.cache_unit in ("MB", "GB") else "GB"
         self.layout = self.layout if self.layout in ("vertical", "horizontal") else "vertical"
         try:
             self.per_row = max(3, min(20, int(self.per_row)))
         except (TypeError, ValueError):
             self.per_row = 8
         self.intro_seen = bool(self.intro_seen)
+        self.history = [h for h in (self.history if isinstance(self.history, list) else []) if isinstance(h, dict)][-12:]
+        self.pdf = self.pdf if self.pdf in ("save", "link") else "save"
+        self.patents = self.patents if self.patents in PATENT_MODES else "both"
         self.allow = [f for f in filters.FILTERS if f in set(self.allow or ())]
         return self
+
+
+def _limit_mb(data: dict):
+    """The cache limit in MB; settings of 0.19 and older keep it in GB (`cache_limit_gb`). Anything unreadable gives the default (clamp does the range)."""
+    try:
+        return data["cache_limit_mb"] if "cache_limit_mb" in data else float(data.get("cache_limit_gb", 2.0)) * 1000
+    except (TypeError, ValueError):
+        return 2000
 
 
 def load(path: Path | None = None) -> Settings:
@@ -59,7 +78,8 @@ def load(path: Path | None = None) -> Settings:
         allow = [str(a) for a in allow] if isinstance(allow, list) else []
         return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE)), allow=allow, deep=bool(data.get("deep", False)),
                         debug=bool(data.get("debug", True)), output_dir=str(data.get("output_dir", "")), cache_dir=str(data.get("cache_dir", "")),
-                        cache_limit_gb=data.get("cache_limit_gb", 2.0), layout=str(data.get("layout", "vertical")), per_row=data.get("per_row", 8), intro_seen=bool(data.get("intro_seen", False))).clamp()
+                        cache_limit_mb=_limit_mb(data),
+                        cache_unit=str(data.get("cache_unit", "GB")), layout=str(data.get("layout", "vertical")), per_row=data.get("per_row", 8), intro_seen=bool(data.get("intro_seen", False)), patents=str(data.get("patents", "both")), history=data.get("history", []), pdf=str(data.get("pdf", "save"))).clamp()
     except (OSError, ValueError, TypeError, AttributeError):
         return Settings()
 

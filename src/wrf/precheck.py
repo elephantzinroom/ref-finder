@@ -80,6 +80,14 @@ class NotAGun(Exception):
         super().__init__(text + (" Did you mean: " + ", ".join(suggestions) + "?" if suggestions else ""))
 
 
+class NoPatents(Exception):
+    """"Patents only" and the app has no patents for this gun: nothing is searched, the window says so."""
+
+    def __init__(self, name: str):
+        super().__init__(f"No patents for {name}")
+        self.name = name
+
+
 MESSAGE = "This search isn't supported."  # the window and the command line say exactly this: calm, no spelling hint, no suggestions
 
 

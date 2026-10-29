@@ -11,16 +11,17 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QComboBox,
     QSpinBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMenu,
     QMessageBox,
-    QProgressBar,
     QTextEdit,
     QPushButton,
     QSlider,
@@ -29,19 +30,24 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import effort, filters, funnel, launch, notices, paths, precheck, runctl, settings, single, ui_selftest, ui_single, version
+from wrf import about, effort, filters, launch, paths, settings, single, ui_selftest, ui_single, version
 from wrf.pipeline import RunReport, run
+from wrf.ui_about import AboutMixin
+from wrf.ui_bar import MovingBar
+from wrf.ui_logs import LogsMixin
 from wrf.ui_pick import PickMixin
+from wrf.ui_run import RunMixin
 from wrf.ui_prefs import PrefsMixin
 from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
 from wrf.ui_stop import StopMixin
+from wrf.ui_suggest import SuggestMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
-from wrf.ui_text import FILTER_HELP, FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
+from wrf.ui_text import PATENT_TEXT, PATENT_TIP, FILTER_HELP, FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 
 
 
 
-class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
+class MainWindow(RunMixin, SuggestMixin, AboutMixin, LogsMixin, StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
     def __init__(
         self,
         runner: Runner = default_runner,
@@ -60,16 +66,21 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
 
         self.box = QLineEdit()
         self.box.setPlaceholderText("Type a gun name, e.g. Glock 17 Gen 4")
-        self.go = QPushButton("Go")
+        self.patents_box = QComboBox()  # search mode (R21), instead of the "Include patent drawings" tick
+        for mode, text in zip(settings.PATENT_MODES, PATENT_TEXT):
+            self.patents_box.addItem(text, mode)
+        self.patents_box.setCurrentIndex(settings.PATENT_MODES.index(self.prefs.patents))
+        self.patents_box.setToolTip(PATENT_TIP)
+        self.patents_box.currentIndexChanged.connect(self._save_prefs)
+        self.go = QPushButton("Search")  # ONE button (R11): "Search" when idle, "Cancel" while a search runs
         self.go.setDefault(True)
-        self.stop = QPushButton("Stop")  # shown only while a search runs
-        self.stop.setVisible(False)
+        self.go.setFixedWidth(84)
         self._control = None  # the runctl.RunControl of the search in progress
         self._closing = False  # the user chose "Stop the search and close": the window closes when the board is written
         self.deep_box = QCheckBox("Deeper search")  # third deliberate option (DECISIONS): slower, about 3x the searching
         self.deep_box.setChecked(self.prefs.deep)
         self.deep_box.toggled.connect(self._deep_toggled)
-        self.bar = QProgressBar()
+        self.bar = MovingBar()
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
         self.slider = QSlider(Qt.Horizontal)
@@ -114,12 +125,24 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
         row.addWidget(self.box, 1)
         row.addWidget(self.deep_box)
         row.addWidget(self.go)
-        row.addWidget(self.stop)
-        self.prefs_button = QPushButton("⚙")  # Preferences (F1)
-        self.prefs_button.setToolTip("Preferences")
+        self.logs_button = QPushButton("Logs")  # the newest run's documents, patents and failed sites (R11)
+        self.logs_button.setToolTip("Open the newest run's documents, patents and list of failed sites")
+        self.logs_button.clicked.connect(self._open_logs)
+        row.addWidget(self.logs_button)
+        self.prefs_button = QToolButton()  # the gear: a small menu with Preferences (F1) and About (R17)
+        self.prefs_button.setText("⚙")
+        self.prefs_button.setToolTip("Preferences and About")
         self.prefs_button.setFixedWidth(34)
-        self.prefs_button.clicked.connect(self._open_prefs)
+        self.prefs_button.setPopupMode(QToolButton.InstantPopup)
+        gear = QMenu(self.prefs_button)
+        gear.addAction("Preferences...", self._open_prefs)
+        gear.addAction("About...", self._open_about)
+        self.gear_menu = gear
+        self.prefs_button.setMenu(gear)
+        self.prefs_button.setStyleSheet("QToolButton::menu-indicator { image: none; }")
         row.addWidget(self.prefs_button)
+        self.tip_label = QLabel(about.TIP)  # always there: a short grey hint under the search box
+        self.tip_label.setStyleSheet("color: #888; font-size: 11px;")
         self.intro_label = QLabel(self._intro_text())  # first launch only
         self.intro_label.setWordWrap(True)
         self.intro_label.setTextFormat(Qt.RichText)
@@ -127,9 +150,11 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
         self.intro_label.linkActivated.connect(lambda _: self._open_prefs())
         layout = QVBoxLayout(self)
         layout.addLayout(row)
+        layout.addWidget(self.tip_label)
         layout.addWidget(self.intro_label)
         self._show_intro()
         size_row = QHBoxLayout()
+        size_row.addWidget(self.patents_box)
         size_row.addWidget(self.slider_label)
         size_row.addWidget(self.slider, 1)
         size_row.addWidget(self.spin)
@@ -151,9 +176,14 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
         self.filters_button.toggled.connect(lambda on: self._toggle_section(self.filters_box, on))
         self.details_button.toggled.connect(lambda on: self._toggle_section(self.details, on, self.debug_box))
 
-        self.go.clicked.connect(self.start)
-        self.stop.clicked.connect(self.stop_search)
+        self.go.clicked.connect(self._go_clicked)
+        self._eta = None
+        self._last_ok = False
+        self._eta_timer = QTimer(self)  # 'about 8-12 min left' next to the percentage, refreshed every few seconds (R31)
+        self._eta_timer.setInterval(3000)
+        self._eta_timer.timeout.connect(self._show_eta)
         self.box.returnPressed.connect(self.start)
+        self._init_suggest()
 
     # -- actions -------------------------------------------------------------------
     def _toggle_section(self, widget: QWidget, on: bool, *more: QWidget) -> None:
@@ -167,101 +197,23 @@ class MainWindow(StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
             return
         wanted = self.sizeHint().height()
         self.resize(self.width(), max(self.height(), wanted) if on else wanted)
-    def start(self) -> None:
-        gun = self.box.text().strip()
-        if not gun or self._worker is not None:
-            return
-        gun = self._resolve_name(gun)  # "Did you mean?" when the name is several guns
-        if gun is None:
-            return
-        self.prefs.board_size = self._count()
-        if not self._space_ok():
-            return
-        self.prefs.intro_seen = True  # the first-launch note has done its job once a search starts
-        self._save_prefs()
-        self._show_intro()
-        self._set_busy(True)
-        self.bar.setValue(0)
-        self.status.setTextFormat(Qt.PlainText)
-        self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
-        self.details.setPlainText(version.line())  # every run starts with the version and build date; the report lines follow when it is done
-        self._control = runctl.arm(runctl.LONG_BUDGET if (self.prefs.deep or not self.prefs.board_size) else runctl.NORMAL_BUDGET)
-        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug, list(self.video_files)))
-        self._worker.progress.connect(self._on_progress)
-        self._worker.finished_ok.connect(self._on_done)
-        self._worker.failed.connect(self._on_failed)
-        self._worker.not_a_gun.connect(self._on_not_a_gun)
-        self._worker.blocked.connect(self._on_blocked)
-        self._worker.finished.connect(self._cleanup)
-        self._worker.start()
-
     def _save_prefs(self, *_) -> None:
         self.prefs.board_size = self._count()
         self.prefs.deep = self.deep_box.isChecked()
         self.prefs.debug = self.debug_box.isChecked()
+        self.prefs.patents = self.patents_box.currentData()
+        self.prefs.pdf = "link" if self.pdf_box.currentIndex() == 1 else "save"
         self.prefs.allow = [n for n, c in self.filter_checks.items() if c.isChecked() == (n in filters.OPT_IN)]  # a filter: unticked = off; the video option: ticked = on
         try:
             settings.save(self.prefs, self._settings_path)
         except OSError:
             pass  # a read-only folder must never stop a search
 
-    def _on_progress(self, message: str) -> None:
-        percent = stage_percent(message)
-        if percent is not None:
-            self.bar.setValue(percent)
-        self.status.setText(message[:1].upper() + message[1:] + ("" if message.startswith(("waiting", "stopping")) else "..."))
-
-    def _on_done(self, report: RunReport) -> None:
-        self.bar.setValue(100)
-        self.status.setText(summary(report))
-        if report.funnel:
-            self.details.setHtml(funnel.details_html([version.line(), ""], report.funnel, ["", funnel.explain(report.funnel), "", funnel.cache_line(report)]))
-        if self._closing:  # the user is leaving: no board opening, no questions
-            pass
-        elif report.pur_path is not None and not self._open_board(report.pur_path):
-            self.status.setText(self.status.text() + f" Open it yourself: {report.pur_path}")
-        if not self._closing:
-            self._offer_failed_list(report)
-            self._offer_manuals(report)
-        if self.on_finished:
-            self.on_finished(report, None)
-
     def _pick_suggestion(self, name: str) -> None:
         self.status.setTextFormat(Qt.PlainText)
         self.box.setText(name)
         if self._worker is None:
             self.start()
-
-    def _on_failed(self, message: str) -> None:
-        self.bar.setValue(0)
-        self.status.setTextFormat(Qt.PlainText)
-        self.status.setText(f"Something went wrong: {message}")
-        if self.on_finished:
-            self.on_finished(None, message)
-
-    def _cleanup(self) -> None:
-        if self._worker is not None:
-            self._worker.deleteLater()
-            self._worker = None
-        self._control = None
-        runctl.disarm()
-        self._set_busy(False)
-        if self._closing:
-            self._closing = False
-            self.close()
-
-    def _set_busy(self, busy: bool) -> None:
-        self.go.setEnabled(not busy)
-        self.stop.setVisible(busy)
-        self.stop.setEnabled(busy)
-        self.box.setEnabled(not busy)
-        self.slider.setEnabled(not busy and not self.max_box.isChecked())
-        self.spin.setEnabled(not busy and not self.max_box.isChecked())
-        self.max_box.setEnabled(not busy)
-        self.deep_box.setEnabled(not busy)
-        for check in self.filter_checks.values():
-            check.setEnabled(not busy)
-
 
 def main(argv: list[str] | None = None) -> int:
     from wrf import config

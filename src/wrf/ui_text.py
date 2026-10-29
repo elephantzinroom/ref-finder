@@ -26,20 +26,26 @@ FILTER_TEXT = {
     "small": "Hide small pictures",
     "accessories": "Hide accessories",
     "video": "Include video frames",
-    "patents": "Include patent drawings",
     "attachments": "Include attachments",
+    "clean": "Re-save pictures as clean copies (recommended)",
 }
 # the line under each checkbox (muted); the graphic one is the plain description of what the filter does
 FILTER_HELP = {
-    "graphic": "Hides images that may contain graphic material, such as blood or injuries.",
+    "graphic": "Hides images that may contain graphic material.",
     "stock": "Leaves out stock photo sites and watermarked previews.",
     "blurry": "Unticked: blurry pictures are kept and ranked last.",
     "small": "Keeps only pictures of at least 1200 px. Unticked: sharp pictures down to 800 px are allowed, ranked below the full-size ones.",
     "accessories": "Pouches, holsters, bayonets, slings, cases and cleaning kits. Unticked: kept in a last section.",
     "video": "Adds still frames from free video archives and any video files you add.",
-    "patents": "Adds drawing sheets from patents of the gun's maker, in their own section (only for makers in the app's patent index).",
+    "clean": "Every picture on the board is opened and saved again by the app, which removes anything hidden in the original file and its metadata (camera data, location). Slightly slower, and boards use a bit more disk space.",
     "attachments": "Also looks for the optics, suppressors and lights typical for the gun and shows up to 10 of them in their own section.",
 }
+
+PDF_TEXT = ("Save PDFs and link them", "Link only, don't save")  # the "PDF manuals" dropdown (R27), in settings order (save, link)
+PDF_TIP = "PDFs from unknown sites can be unsafe: open saved ones at your own risk. Link only keeps the links in the documents page and saves no PDF; the board's drawing pages are always clean pictures made by the app."
+PATENT_TEXT = ("Photos + patents", "Photos only", "Patents only")  # the search mode dropdown (R21), in settings.PATENT_MODES order
+PATENT_TIP = "Photos + patents: web photos and, when the app has them, patent drawings. Patents only: no web search, just the drawings of the gun's patents from the app's list."
+
 
 def stage_percent(message: str) -> int | None:
     """Map a pipeline progress message to 0-100, or None if it is not a known stage."""
@@ -58,7 +64,7 @@ def summary(report: RunReport) -> str:
     if report.stopped_early:
         text = f"Stopped early ({report.stopped_early}): " + text[0].lower() + text[1:]
     if report.skipped_sites:
-        text += f" Limited or skipped for this run: {', '.join(sorted(report.skipped_sites))} (listed in failed_downloads.txt)."
+        text += f" Limited or skipped for this run: {', '.join(sorted(report.skipped_sites))} (listed in the failed-sites file)."
     if report.board_cut:
         text += f" {report.board_cut} more good ones are in the extra folder."
     if report.board_size and report.placed < report.board_size:

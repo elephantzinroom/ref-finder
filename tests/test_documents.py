@@ -4,7 +4,7 @@ import httpx
 import numpy as np
 from PIL import Image
 
-from wrf import config, documents, expand, pipeline, sorter
+from wrf import config, documents, expand, pipeline, sorter, runfiles
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord, Scores
 
@@ -130,7 +130,7 @@ def test_pdf_on_an_expanded_page_end_to_end(tmp_path):
     folder = report.out_dir / "Diagrams & manuals"
     assert [p.name for p in folder.glob("*.pdf")] == ["stgw57 manual.pdf"] and list(folder.glob("*.png"))  # the PDF next to its page images, named after the title
     assert not (report.out_dir / "documents").exists() and not (report.out_dir / "diagrams").exists()
-    html = (report.out_dir / "manuals.html").read_text(encoding="utf-8")
+    html = (runfiles.find(report.out_dir, "documents")).read_text(encoding="utf-8")
     assert "https://s.example" not in html and "/docs/stgw57-manual.pdf" in html and "Diagrams%20%26%20manuals/stgw57%20manual.pdf" in html and "1 drawing pages" in html
-    assert report.manuals_html == report.out_dir / "manuals.html" and report.manuals[0].saved_name == "stgw57 manual.pdf"
+    assert report.manuals_html == runfiles.find(report.out_dir, "documents") and report.manuals[0].saved_name == "stgw57 manual.pdf"
     assert report.funnel[-1].left == report.placed

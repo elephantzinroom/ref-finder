@@ -17,7 +17,7 @@ from urllib.request import url2pathname
 
 import httpx
 
-from wrf import config, download_plan, paths, runctl
+from wrf import config, download_plan, imagesafe, paths, runctl
 from wrf.download_throttle import DomainThrottle  # noqa: F401  (re-exported)
 from wrf.models import Candidate, ImageRecord
 
@@ -140,6 +140,9 @@ async def _fetch_http(
         except BaseException:
             part.unlink(missing_ok=True)
             raise
+    if imagesafe.kind_of(part) is None:  # R27: the file's own first bytes must say JPEG, PNG, WebP or GIF (SVG, HTML, ZIP, EXE never pass, whatever the name)
+        part.unlink(missing_ok=True)
+        raise ValueError("not a real picture (file type)")
     dest = cache_dir / (cache_key(url) + guess_ext(url, ctype))
     part.replace(dest)
     return dest

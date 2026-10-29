@@ -3,7 +3,7 @@
 import csv
 from pathlib import Path
 
-from wrf import __main__ as cli
+from wrf import __main__ as cli, runfiles
 from wrf import config, pipeline, settings, trace
 from wrf.models import Candidate, ImageRecord, Scores
 from wrf.providers.fixtures import FixturesProvider, fixture_scorer
@@ -35,7 +35,7 @@ def test_rows_verdicts_scores_and_final_rule_are_written(tmp_path):
     t.final(rec, "side", "board", "side 0.70 >= 0.45, not oblique (0.10)")
     t.log("hello")
     t.write(tmp_path)
-    rows = {r["image_url"]: r for r in read(tmp_path / "debug.csv")}
+    rows = {r["image_url"]: r for r in read(runfiles.find(tmp_path, "debug_csv"))}
     assert len(rows) == 3
     ra, rb, rc = rows[a.image_url], rows[b.image_url], rows[c.image_url]
     assert ra["title"] == "Stgw 57 — Gewehr" and ra["query"] == "q" and ra["provider"] == "test" and ra["page_url"] == "https://x.example/page"
@@ -45,7 +45,7 @@ def test_rows_verdicts_scores_and_final_rule_are_written(tmp_path):
     assert ra["s_unrelated"] == "0.1" and ra["s_type_rifle"] == "0.8" and ra["s_angle_front"] == "0.5" and ra["s_condition_rust"] == "0.3"
     assert ra["s_view_ortho"] != "" and ra["final_section"] == "side" and ra["kept"] == "board" and "side 0.70" in ra["deciding_rule"]
     assert rc["deciding_rule"].startswith("not reached")  # nothing happened to it: the run ended first
-    assert "hello" in (tmp_path / "debug_log.txt").read_text(encoding="utf-8-sig")
+    assert "hello" in (runfiles.find(tmp_path, "debug_log")).read_text(encoding="utf-8-sig")
 
 
 def test_a_rewritten_address_stays_one_row():
@@ -68,20 +68,20 @@ def test_the_first_drop_of_a_picture_counts():
 def test_a_fixtures_run_with_debug_writes_both_files_with_a_row_per_candidate(tmp_path):
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
                           score_fn=fixture_scorer(), debug=True)
-    rows = read(report.out_dir / "debug.csv")
+    rows = read(runfiles.find(report.out_dir, "debug_csv"))
     assert len(rows) >= report.found - 3  # one per candidate the search found (a few share an address)
     by_verdict = {k: sum(1 for r in rows if r[k].startswith("DROP")) for k in ("v_stock", "v_airsoft", "v_size", "v_blur", "v_dedupe", "v_accessory")}
     assert by_verdict["v_stock"] == 1 and by_verdict["v_airsoft"] >= 1 and by_verdict["v_dedupe"] == report.duplicates
     assert sum(1 for r in rows if r["kept"] == "board") == report.placed
     assert all(r["deciding_rule"] for r in rows)  # every picture says why
-    log = (report.out_dir / "debug_log.txt").read_text(encoding="utf-8-sig")
+    log = (runfiles.find(report.out_dir, "debug_log")).read_text(encoding="utf-8-sig")
     assert "searching" in log and "== run summary" in log and "found by the searches" in log
 
 
 def test_without_debug_no_report_files_are_written(tmp_path):
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
                           score_fn=fixture_scorer())
-    assert not (report.out_dir / "debug.csv").exists() and not (report.out_dir / "debug_log.txt").exists()
+    assert runfiles.find(report.out_dir, "debug_csv") is None and runfiles.find(report.out_dir, "debug_log") is None
 
 
 def test_the_command_line_flags(tmp_path, monkeypatch):

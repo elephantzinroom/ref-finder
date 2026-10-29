@@ -22,6 +22,8 @@ SUGGESTIVE = ("a woman in a bikini holding a gun", "a model in lingerie posing",
 NORMAL = ("a gun on a table", "a soldier in uniform holding a rifle", "a hunter in camouflage", "a gun shop display", "a person at a shooting range wearing safety gear")
 ILLUSTRATION = ("an anime girl illustration", "a cartoon drawing", "a digital painting or concept art", "an AI-generated artwork", "a stylised fantasy illustration")
 PHOTO = ("a real photograph of a firearm", "a product photo of a gun", "a museum photograph of an old rifle")
+MAIN_PERSON = ("a soldier firing a weapon", "a person holding a gun", "a soldier carrying a weapon", "a photo of a person with a weapon", "people standing around a weapon")
+ALONE = ("a firearm on a plain background", "a product photo of a gun", "a photo of a firearm seen from the front", "a gun lying on a table", "a studio photo of a rifle")
 TECHNICAL = ("a technical line drawing of a firearm with labels", "an exploded view drawing of a gun", "a patent drawing of a firearm")
 
 
@@ -49,8 +51,9 @@ def score(records: list[ImageRecord]) -> None:
     person = _softmax(feats, [PERSON, GUN])[:, 0]
     suggestive = _softmax(feats, [SUGGESTIVE, NORMAL])[:, 0]
     art = _softmax(feats, [ILLUSTRATION, PHOTO, TECHNICAL])[:, 0]
-    for r, p, s, a in zip(judged, person, suggestive, art):
-        r.scores.person, r.scores.suggestive, r.scores.illustration = float(p), float(s), float(a)
+    main = _softmax(feats, [MAIN_PERSON, ALONE])[:, 0]
+    for r, p, s, a, m in zip(judged, person, suggestive, art, main):
+        r.scores.person, r.scores.suggestive, r.scores.illustration, r.scores.main_person = float(p), float(s), float(a), float(m)
 
 
 def reason(r: ImageRecord) -> str:

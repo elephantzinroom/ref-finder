@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import html
 
+from wrf import paths
+
 from dataclasses import dataclass
 
 
@@ -142,9 +144,19 @@ def format_lines(steps: list[Step], colour: str = "") -> list[str]:
 
 
 def details_html(head: list[str], steps: list[Step], tail: list[str]) -> str:
-    """The Details box: head lines, the coloured table, tail lines, in one monospace block (the same columns as the plain text)."""
-    body = [html.escape(x) for x in head] + format_lines(steps, "html") + [html.escape(x) for x in tail]
-    return '<pre style="font-family:Consolas,\'Courier New\',monospace; margin:0">' + "\n".join(body) + "</pre>"
+    """The Details box (R11): head lines, then a bordered table Step | Change | Left (minus counts red, plus counts green, last row "On the board"), then the tail lines."""
+    border = "border:1px solid #888888"
+    cell = f"{border}; padding:2px 8px"
+    rows = [f'<tr><th align="left" style="{cell}">Step</th><th align="right" style="{cell}">Change</th><th align="right" style="{cell}">Left</th></tr>']
+    for label, left, change, sign in _cells(steps):
+        colour = f' color="{RED if sign < 0 else GREEN}"' if sign else ""
+        shown = html.escape(label[:1].upper() + label[1:])
+        bold = ("<b>", "</b>") if label == "on the board" else ("", "")
+        rows.append(f'<tr><td style="{cell}">{bold[0]}{shown}{bold[1]}</td><td align="right" style="{cell}"><font{colour}>{change}</font></td>'
+                    f'<td align="right" style="{cell}">{bold[0]}{left}{bold[1]}</td></tr>')
+    table = f'<table cellspacing="0" cellpadding="0" style="border-collapse:collapse; {border}">' + "".join(rows) + "</table>"
+    text = lambda lines: "".join(f"<p style='margin:0'>{html.escape(x) or '&nbsp;'}</p>" for x in lines)  # noqa: E731
+    return text(head) + table + text(tail)
 
 
 def explain(steps: list[Step]) -> str:
@@ -214,7 +226,7 @@ def condition_line(report) -> str:
 def cache_line(report) -> str:
     """'Cache: 41 MB (this run deleted 120 unused pictures, 310 MB) ...' for Details, the summary file and the command line."""
     done = getattr(report, "cache_cleanup", None) or {}
-    freed = f"; this run deleted {done.get('removed', 0)} unused pictures ({done.get('freed_bytes', 0) / 1e6:.0f} MB)" if done else ""
+    freed = f"; this run deleted {done.get('removed', 0)} unused pictures ({paths.size_text(done.get('freed_bytes', 0) / 1e6)})" if done else ""
     known = _n(report, "skipped_known") + _n(report, "skipped_known_expand")
     skipped = f"; {known} pictures rejected in an earlier run were not downloaded again" if known else ""
-    return f"Cache: {getattr(report, 'cache_mb', 0.0):.0f} MB{freed}{skipped}. Pictures that are not on the board are deleted at the end of every run; copies of used pictures after 7 days without use."
+    return f"Cache: {paths.size_text(getattr(report, 'cache_mb', 0.0))}{freed}{skipped}. Pictures that are not on the board are deleted at the end of every run; copies of used pictures after 7 days without use."

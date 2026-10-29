@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from wrf import cache, config, paths, pur, pur_columns, settings
+from wrf import cache, config, paths, pur, pur_columns, settings, runfiles
 from wrf.models import Placement
 from tests.test_pur import board as pur_board, parse
 
@@ -15,7 +15,7 @@ from tests.test_pur import board as pur_board, parse
 
 def test_defaults_then_preferences_then_the_command_line_win_in_that_order(tmp_path):
     assert paths.output_dir() == Path(config.OUTPUT_DIR) and paths.cache_dir() == Path(config.CACHE_DIR) and paths.layout_direction() == "vertical"
-    paths.configure(settings.Settings(output_dir=str(tmp_path / "o"), cache_dir=str(tmp_path / "c"), layout="horizontal", cache_limit_gb=3.0))
+    paths.configure(settings.Settings(output_dir=str(tmp_path / "o"), cache_dir=str(tmp_path / "c"), layout="horizontal", cache_limit_mb=3000))
     assert paths.output_dir() == tmp_path / "o" and paths.cache_dir() == tmp_path / "c" and paths.layout_direction() == "horizontal" and paths.cache_limit_bytes() == 3_000_000_000
     paths.override(output=str(tmp_path / "x"), layout="vertical")
     assert paths.output_dir() == tmp_path / "x" and paths.cache_dir() == tmp_path / "c" and paths.layout_direction() == "vertical"
@@ -56,12 +56,12 @@ def test_moving_a_folder_keeps_existing_names_in_the_new_place(tmp_path):
 
 def test_settings_remember_the_new_choices_and_repair_bad_ones(tmp_path):
     p = tmp_path / "s.json"
-    settings.save(settings.Settings(60, [], False, True, [], str(tmp_path / "o"), str(tmp_path / "c"), 5.0, "horizontal", True), p)
+    settings.save(settings.Settings(60, [], False, True, [], str(tmp_path / "o"), str(tmp_path / "c"), cache_limit_mb=5000, layout="horizontal", intro_seen=True), p)
     got = settings.load(p)
-    assert (got.output_dir, got.cache_dir, got.cache_limit_gb, got.layout, got.intro_seen) == (str(tmp_path / "o"), str(tmp_path / "c"), 5.0, "horizontal", True)
+    assert (got.output_dir, got.cache_dir, got.cache_limit_mb, got.layout, got.intro_seen) == (str(tmp_path / "o"), str(tmp_path / "c"), 5000, "horizontal", True)
     p.write_text('{"layout": "sideways", "cache_limit_gb": "lots", "board_size": 60}', encoding="utf-8")
     got = settings.load(p)
-    assert got.layout == "vertical" and got.cache_limit_gb == 2.0 and got.output_dir == "" and not got.intro_seen
+    assert got.layout == "vertical" and got.cache_limit_mb == 2000 and got.output_dir == "" and not got.intro_seen
 
 
 def test_the_cache_limit_removes_the_oldest_pictures_first_and_never_the_index(tmp_path):
@@ -100,9 +100,9 @@ def test_a_run_writes_to_the_chosen_output_folder_and_the_cli_flags_win(tmp_path
     monkeypatch.setattr(cli.launch, "open_board", lambda p: True)
     settings.save(settings.Settings(output_dir=str(tmp_path / "chosen")), tmp_path / "settings.json")
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
-    assert (tmp_path / "chosen" / "glock-17" / "glock-17.pur").is_file() and not (tmp_path / "default_out").exists()
+    assert runfiles.find(tmp_path / "chosen" / "glock-17", "board") and not (tmp_path / "default_out").exists()
     assert cli.main(["Glock 17", "--provider", "fixtures", "--output", str(tmp_path / "once"), "--cache", str(tmp_path / "ccc")]) == 0
-    assert (tmp_path / "once" / "glock-17" / "glock-17.pur").is_file() and (tmp_path / "ccc").is_dir()
+    assert runfiles.find(tmp_path / "once" / "glock-17", "board") and (tmp_path / "ccc").is_dir()
     assert settings.load(tmp_path / "settings.json").output_dir == str(tmp_path / "chosen")  # the flag is for one run only
 
 
@@ -116,7 +116,7 @@ def test_the_cli_warns_when_the_drive_is_nearly_full(tmp_path, monkeypatch, caps
     monkeypatch.setattr(paths, "low_space", lambda folder, count: (50.0, 210.0))
     assert cli.main(["Glock 17", "--provider", "fixtures"]) == 0
     out = capsys.readouterr().out
-    assert "only 50 MB free" in out and "needs about 210 MB" in out and "--output" in out
+    assert "only 0.1 GB free" in out and "needs about 0.2 GB" in out and "--output" in out  # (sizes follow the unit of Preferences: GB by default)
 
 
 # ---- the dialog and the window ----------------------------------------------------------------------------------------
@@ -178,11 +178,24 @@ def test_the_dialog_clears_the_cache_sets_the_limit_and_picks_the_layout(app, tm
     (tmp_path / "cache" / "images").mkdir(parents=True)
     (tmp_path / "cache" / "images" / "a.jpg").write_bytes(b"x" * 3_000_000)
     d, prefs, saved, asked = _dialog(tmp_path)
+    prefs.cache_unit = "MB"
+    paths.configure(prefs)
     d.refresh()
-    assert d.cache_label.text() == "Cache now: 3 MB"
-    assert 2.9 < d.clear_cache() < 3.1 and d.cache_label.text() == "Cache now: 0 MB"
+    assert d.cache_label.text() == "Calculating..."  # counted in a background thread (R35)
+    d._sizes.wait()
+    app.processEvents()
+    assert d.cache_label.text() == "Uses 3 MB"
+    assert 2.9 < d.clear_cache() < 3.1
+    d._sizes.wait()
+    app.processEvents()
+    assert d.cache_label.text() == "Uses 0 MB"
+    d.unit.setCurrentText("GB")
     d.limit.setValue(4.5)
-    assert prefs.cache_limit_gb == 4.5 and paths.cache_limit_bytes() == 4_500_000_000
+    assert prefs.cache_limit_mb == 4500 and paths.cache_limit_bytes() == 4_500_000_000 and paths.unit() == "GB"
+    d.unit.setCurrentText("MB")
+    assert prefs.cache_limit_mb == 4500 and d.limit.value() == 4500  # the same size in the other unit
+    d.limit.setValue(50)
+    assert prefs.cache_limit_mb == 100  # the box stops at 100 MB
     assert d.tiles["vertical"].selected and not d.tiles["horizontal"].selected
     d.tiles["horizontal"].clicked.emit("horizontal")
     assert prefs.layout == "horizontal" and paths.layout_direction() == "horizontal" and d.tiles["horizontal"].selected and not d.tiles["vertical"].selected

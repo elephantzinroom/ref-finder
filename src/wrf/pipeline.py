@@ -43,9 +43,11 @@ from wrf import (
     originals,
     pur,
     recover,
+    runfiles,
     patents,
     pipeline_end,
     pipeline_get,
+    pipeline_patents,
     pipeline_pre,
     paths,
     ar_style,
@@ -97,6 +99,7 @@ def _run(
     saved_pages: list | None = None,  # files saved from the user's browser (--page); saved_pages/ is read too
     allow: Iterable[str] = (),  # filters switched off (filters.FILTERS): graphic, stock, blurry, small, accessories
     page_fetch=None,  # guard.Fetch for vetting learned domains (None: a polite real fetcher)
+    patents_only: bool = False,  # R21 "Patents only": no web search, only the drawings of the gun's tagged patents
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
     sites = sites if sites is not None else config.load_sites()
@@ -116,6 +119,7 @@ def _run(
             score_fn = partial(classify.score, extra=wear_clip.condition_scores)
     out_dir = (output_root or paths.output_dir()) / export.slugify(typed)
     report = RunReport(gun=typed, out_dir=out_dir)
+    report.stem = runfiles.new_stem(out_dir, export.slugify(typed))  # R16: <gun>_<date> names the run's files
     report.conditions = asked
     report.real_scorer = real_scorer
     last = [time.monotonic()]
@@ -142,11 +146,15 @@ def _run(
     store = learned.load(store_path) if store_path else learned.Store()
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
     seeds = learned.all_seeds(regions_data)
+    if patents_only and not att_board and gun != "gun":
+        return pipeline_patents.only(report, gun=gun, typed=typed, searched=searched, where=where, sites=sites, out_dir=out_dir, cache_dir=cache_dir, download_kwargs=download_kwargs,
+                                     board_size=board_size, progress=progress, lap=lap, seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch)
     bl = blocklist.load().with_blocked(d for d, why in store.blocked.items() if not learned.is_seed(d, seeds) and not str(why).startswith("hijacked"))
     bl = bl.with_hijacked(d for d, why in store.blocked.items() if str(why).startswith("hijacked"))  # a hijacked domain is blocked even when it is a seed
     off = frozenset(allow or ())  # filters the user switched off
     floor = checks.floor_for(off)  # 1200 px, or 800 px with the small-pictures filter off
     report.filters_off = filters.off_names(off)
+    report.pdf_link_only = "pdf_link" in off
     if "stock" in off:
         bl = bl.without_stock()
     misses_path = None if getattr(provider, "name", "") == "fixtures" else (cache_dir or paths.cache_dir()) / "site_misses.json"
@@ -304,7 +312,7 @@ def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunRe
             kwargs["progress"] = lambda msg: (tr.log(msg), progress(msg))
         pacing_path = kwargs.pop("pacing_path", None)
         with runctl.running(kwargs.get("progress") or progress, budget):
-            if getattr(provider, "name", "") in ("builtin", "searxng"):  # a real search: more than 10 an hour makes the next one wait (the budget does not count the wait)
+            if getattr(provider, "name", "") in ("builtin", "searxng") and not kwargs.get("patents_only"):  # a real search: more than 10 an hour makes the next one wait (the budget does not count the wait)
                 runctl.current().budget += pacing.pace(bool(kwargs.get("deep")), kwargs.get("progress") or progress, pacing_path)
             report = _run(gun, provider, **kwargs)
         if tr is not None:

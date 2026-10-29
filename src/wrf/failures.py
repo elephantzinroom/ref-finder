@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
+from wrf import runfiles
 from wrf.models import Candidate
 
 NAME = "failed_downloads.txt"
@@ -98,8 +99,8 @@ def render(failed: list[Failure], skipped: dict[str, str] | None = None) -> str:
     return "\n".join(lines)
 
 
-def write(failed: list[Failure], out_dir: Path, skipped: dict[str, str] | None = None) -> Path:
+def write(failed: list[Failure], out_dir: Path, skipped: dict[str, str] | None = None, stem: str | None = None) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / NAME
+    path = out_dir / (runfiles.name(stem, "failed") if stem else NAME)
     path.write_text(render(failed, skipped), encoding="utf-8-sig", newline="\r\n")
     return path

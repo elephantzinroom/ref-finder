@@ -14,16 +14,16 @@ def _report(**kw):
 
 def test_the_graphic_filter_has_the_agreed_label_description_and_note():
     assert ui_text.FILTER_TEXT["graphic"] == "Filter sensitive content (recommended)"
-    assert ui_text.FILTER_HELP["graphic"] == "Hides images that may contain graphic material, such as blood or injuries."
-    assert notices.GRAPHIC_NOTE == "⚠ Results may include graphic content. Viewer discretion is advised."
-    assert set(ui_text.FILTER_HELP) == set(ui_text.FILTER_TEXT) == set(filters.FILTERS)
-    for text in list(ui_text.FILTER_TEXT.values()) + list(ui_text.FILTER_HELP.values()):
+    assert ui_text.FILTER_HELP["graphic"] == "Hides images that may contain graphic material."
+    assert notices.GRAPHIC_NOTE == "⚠ Results may include graphic content."
+    assert set(ui_text.FILTER_HELP) == set(ui_text.FILTER_TEXT) == set(filters.FILTERS) - {"patents", "pdf_link"}  # (the search mode and the PDF dropdown are not tick boxes)
+    for text in list(ui_text.FILTER_TEXT.values()) + [t for k, t in ui_text.FILTER_HELP.items() if k != "clean"]:  # (the clean-copies text is the agreed R27 wording: "removes anything hidden in the original file")
         assert not any(w in text.lower() for w in ("remove", "kill", "gore", "bloody", "nasty")), text  # the same calm, professional tone everywhere
 
 
 def test_the_note_is_in_the_run_summary_when_the_filter_is_off_and_only_then():
-    assert "Viewer discretion is advised" in ui_text.summary(_report(filters_off=["graphic"]))
-    assert "Viewer discretion" in filters.off_line(["graphic"])
+    assert "Results may include graphic content." in ui_text.summary(_report(filters_off=["graphic"]))
+    assert "Results may include graphic content." in filters.off_line(["graphic"]) and "discretion" not in filters.off_line(["graphic"])
     assert "Viewer discretion" not in ui_text.summary(_report(filters_off=["blurry"]))
 
 
@@ -101,8 +101,9 @@ def test_a_limiting_search_engine_is_named_in_the_status_the_summary_and_the_com
     health = {"yandex": "ok (22 requests, 654 results)", "brave": "skipped for this run: captcha or block (HTTP 429)",
               "bing": "skipped for this run: answered with results unrelated to the search (quiet block)", "startpage": "skipped for this run: unreachable (ConnectError)"}
     got = notices.engine_notices(health)
-    assert got == [notices.ENGINE_LIMITING.format(engine="Brave"), notices.ENGINE_LIMITING.format(engine="Bing")]  # an unreachable engine is not a limit
-    assert got[0] == "Brave is temporarily limiting searches from your connection. Results may be thinner for a while, so try again later."
+    assert got == ["Brave and Bing are limiting searches from your connection. Results may be thinner for a while, so try again later."]  # one line; an unreachable engine is not a limit
+    assert notices.engine_notices({"brave": "skipped: HTTP 429"}) == ["Brave is limiting searches from your connection. Results may be thinner for a while, so try again later."]
+    assert notices.engine_notices({"a": "ok"}) == [] and "Brave, Bing and Yandex are" in notices.engine_notices({"brave": "skipped: captcha", "bing": "skipped: captcha", "yandex": "skipped: captcha"})[0]
     report = _report(engine_health=health)
     assert got[0] in ui_text.summary(report)
     from wrf import __main__ as cli

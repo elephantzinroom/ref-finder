@@ -6,8 +6,10 @@ import time
 
 import httpx
 
-from wrf import config, download, failures, funnel, guard, runctl
+from wrf import config, download, failures, funnel, guard, runctl, runfiles
 from wrf.models import Candidate
+
+JPEG = bytes([0xFF, 0xD8, 0xFF, 0xE0])  # the first bytes of a real JPEG: the file type is checked by content (R27)
 
 
 def cand(url, domain="slow.example"):
@@ -85,7 +87,7 @@ def test_dead_host_is_given_up_after_a_few_misses(tmp_path):
 
 def test_a_site_whose_delays_exceed_its_time_share_is_skipped(tmp_path, monkeypatch):
     def handler(request):
-        return httpx.Response(200, content=b"x", headers={"content-type": "image/jpeg"})
+        return httpx.Response(200, content=JPEG + b"x", headers={"content-type": "image/jpeg"})
 
     async def no_wait(self, seconds, what=""):
         return True
@@ -106,7 +108,7 @@ def test_a_site_whose_delays_exceed_its_time_share_is_skipped(tmp_path, monkeypa
 
 def test_stop_makes_the_remaining_downloads_fail_fast(tmp_path):
     def handler(request):
-        return httpx.Response(200, content=b"x", headers={"content-type": "image/jpeg"})
+        return httpx.Response(200, content=JPEG + b"x", headers={"content-type": "image/jpeg"})
 
     ctl = runctl.arm(600)
     ctl.cancel()
@@ -122,7 +124,7 @@ def test_a_wait_for_a_site_can_be_stopped_mid_way(tmp_path):
     threading.Timer(0.5, ctl.cancel).start()
 
     def handler(request):
-        return httpx.Response(200, content=b"x", headers={"content-type": "image/jpeg"})
+        return httpx.Response(200, content=JPEG + b"x", headers={"content-type": "image/jpeg"})
 
     t = time.monotonic()
     with runctl.running(lambda m: None, 600):
@@ -174,9 +176,9 @@ def test_a_stopped_run_still_writes_the_board_and_says_so(tmp_path):
     report = pipeline.run("Glock 17", FixturesProvider(), cache_dir=tmp_path / "c", output_root=tmp_path / "o",
                           score_fn=fixture_scorer(), board_size=20)
     assert report.stopped_early == "stopped by the user"
-    summary = (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+    summary = (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
     assert "Stopped early (stopped by the user)" in summary
-    assert (report.out_dir / "failed_downloads.txt").is_file()
+    assert (runfiles.find(report.out_dir, "failed")).is_file()
     assert runctl.current().cancelled is False  # the control ended with the run
 
 

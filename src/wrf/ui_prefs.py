@@ -9,10 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtCore import QRectF, Qt, QThread, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
-    QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
+    QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from wrf import cache, config, launch, paths, settings
@@ -39,6 +39,16 @@ class LayoutTile(QWidget):
     def mousePressEvent(self, event) -> None:
         self.clicked.emit(self.direction)
 
+    def block_rects(self) -> list[QRectF]:
+        """The three blocks: one square picture; "left to right" is the same picture turned 90 degrees. Centred above the caption."""
+        size, thick = 56.0, 15.0
+        gap = (size - 3 * thick) / 2
+        x0, y0 = (self.width() - size) / 2, (self.height() - 34 - size) / 2 + 2
+        step = thick + gap
+        if self.direction == "vertical":
+            return [QRectF(x0, y0 + i * step, size, thick) for i in range(3)]
+        return [QRectF(x0 + i * step, y0, thick, size) for i in range(3)]
+
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
@@ -48,14 +58,29 @@ class LayoutTile(QWidget):
         p.drawRoundedRect(QRectF(2, 2, self.width() - 4, self.height() - 4), 6, 6)
         p.setPen(Qt.NoPen)
         p.setBrush(accent if self.selected else QColor(120, 120, 120))
-        x0, y0, w, h = 22, 14, self.width() - 44, 56
-        for i in range(3):
-            if self.direction == "vertical":
-                p.drawRoundedRect(QRectF(x0, y0 + i * 19, w, 15), 2, 2)
-            else:
-                p.drawRoundedRect(QRectF(x0 + i * (w / 3), y0, w / 3 - 5, h), 2, 2)
+        for rect in self.block_rects():
+            p.drawRoundedRect(rect, 2, 2)
         p.setPen(self.palette().text().color())
         p.drawText(QRectF(0, self.height() - 34, self.width(), 28), Qt.AlignCenter, self.caption)
+
+
+_JOBS: set = set()
+
+
+class SizeJob(QThread):
+    """Measures the boards folder and the cache folder away from the window's thread (R35)."""
+
+    done = Signal(float, int, float)
+
+    def __init__(self, output: Path, cache: Path, parent=None):
+        super().__init__(parent)
+        self._output, self._cache = output, cache
+
+    def run(self) -> None:
+        out = paths.folder_size_mb(self._output)
+        boards = paths.board_count(self._output)
+        cache_mb = paths.folder_size_mb(self._cache / "images") + paths.folder_size_mb(self._cache / "video")
+        self.done.emit(out, boards, cache_mb)
 
 
 def ask_move_default(parent, kind: str, old: Path, new: Path) -> str | None:
@@ -82,19 +107,21 @@ class PreferencesDialog(QDialog):
             edit.setReadOnly(True)
         self.output_browse, self.output_open = QPushButton("Browse..."), QPushButton("Open folder")
         self.cache_browse, self.cache_clear = QPushButton("Browse..."), QPushButton("Clear cache")
-        self.cache_label = QLabel()
+        self.cache_label = QLabel()  # "Uses 75 MB" (R35)
+        self.output_label = QLabel()  # "Uses 9.3 GB (28 boards)"
         lay.addWidget(QLabel("Boards are saved in:"))
         lay.addLayout(self._row(self.output_edit, self.output_browse, self.output_open))
+        lay.addWidget(self.output_label)
         lay.addWidget(QLabel("Picture cache folder:"))
         lay.addLayout(self._row(self.cache_edit, self.cache_browse, self.cache_clear))
         lay.addWidget(self.cache_label)
-        self.limit = QDoubleSpinBox()
-        self.limit.setRange(0.5, 100.0)
-        self.limit.setSingleStep(0.5)
-        self.limit.setSuffix(" GB")
+        self.limit = QDoubleSpinBox()  # in the unit chosen next to it (R34); stored in MB
+        self.unit = QComboBox()
+        self.unit.addItems(["MB", "GB"])
         lim = QHBoxLayout()
         lim.addWidget(QLabel("Cache size limit:"))
         lim.addWidget(self.limit)
+        lim.addWidget(self.unit)
         lim.addStretch(1)
         lay.addLayout(lim)
         self.row_spin = QSpinBox()
@@ -120,6 +147,7 @@ class PreferencesDialog(QDialog):
         self.output_open.clicked.connect(lambda: launch.open_folder(paths.output_dir()))
         self.cache_clear.clicked.connect(self.clear_cache)
         self.limit.valueChanged.connect(self.set_limit)
+        self.unit.currentTextChanged.connect(self.set_unit)
         self.row_spin.valueChanged.connect(self.set_per_row)
         self.refresh()
 
@@ -133,10 +161,11 @@ class PreferencesDialog(QDialog):
     def refresh(self) -> None:
         self.output_edit.setText(str(paths.output_dir()))
         self.cache_edit.setText(str(paths.cache_dir()))
-        self.cache_label.setText(f"Cache now: {paths.folder_size_mb(paths.cache_dir() / 'images') + paths.folder_size_mb(paths.cache_dir() / 'video'):.0f} MB")
-        self.limit.blockSignals(True)
-        self.limit.setValue(self.prefs.cache_limit_gb)
-        self.limit.blockSignals(False)
+        self._show_sizes()
+        self.unit.blockSignals(True)
+        self.unit.setCurrentText(self.prefs.cache_unit)
+        self.unit.blockSignals(False)
+        self._fit_limit()
         self.row_spin.blockSignals(True)
         self.row_spin.setValue(self.prefs.per_row)
         self.row_spin.blockSignals(False)
@@ -172,9 +201,39 @@ class PreferencesDialog(QDialog):
         self.refresh()
         return freed
 
-    def set_limit(self, gb: float) -> None:
-        self.prefs.cache_limit_gb = gb
+    def _fit_limit(self) -> None:
+        """The limit box shows the stored MB in the chosen unit: whole MB (100 and up) or GB in tenths."""
+        gb = self.prefs.cache_unit == "GB"
+        self.limit.blockSignals(True)
+        self.limit.setDecimals(1 if gb else 0)
+        self.limit.setRange(settings.MIN_CACHE_MB / (1000 if gb else 1), settings.MAX_CACHE_MB / (1000 if gb else 1))
+        self.limit.setSingleStep(0.5 if gb else 100)
+        self.limit.setValue(self.prefs.cache_limit_mb / (1000 if gb else 1))
+        self.limit.blockSignals(False)
+
+    def set_limit(self, value: float) -> None:
+        self.prefs.cache_limit_mb = int(round(value * (1000 if self.prefs.cache_unit == "GB" else 1)))
         self._changed()
+
+    def set_unit(self, unit: str) -> None:
+        """MB or GB: the limit keeps its size, every size the app shows follows the unit."""
+        self.prefs.cache_unit = unit
+        self._changed()
+
+    def _show_sizes(self) -> None:
+        """"Uses 9.3 GB (28 boards)" and "Uses 75 MB", counted in a background thread: "Calculating..." until it is done, the dialog never waits."""
+        self.output_label.setText("Calculating...")
+        self.cache_label.setText("Calculating...")
+        job = SizeJob(paths.output_dir(), paths.cache_dir())
+        self._sizes = job
+        job.done.connect(self._sizes_ready)
+        _JOBS.add(job)  # kept referenced until it has finished: Qt aborts the program if a running QThread is destroyed
+        job.finished.connect(lambda: _JOBS.discard(job))
+        job.start()
+
+    def _sizes_ready(self, output_mb: float, boards: int, cache_mb: float) -> None:
+        self.output_label.setText(f"Uses {paths.size_text(output_mb)} ({boards} board{'' if boards == 1 else 's'})")
+        self.cache_label.setText(f"Uses {paths.size_text(cache_mb)}")
 
     def set_per_row(self, n: int) -> None:
         self.prefs.per_row = n
@@ -219,7 +278,7 @@ class PrefsMixin:
         """Tests replace this. True = go on anyway; False = stop (the user may then pick another folder in Preferences)."""
         box = QMessageBox(self)
         box.setWindowTitle("Not much free space")
-        box.setText(f"Only {free_mb:.0f} MB are free where boards are saved; this board needs about {need_mb:.0f} MB.")
+        box.setText(f"Only {paths.size_text(free_mb)} are free where boards are saved; this board needs about {paths.size_text(need_mb)}.")
         other = box.addButton("Pick another folder", QMessageBox.AcceptRole)
         box.addButton("Go on anyway", QMessageBox.DestructiveRole)
         box.exec()

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QCheckBox, QFileDialog, QHBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QPushButton
 
 from wrf import effort, filters, notices
-from wrf.ui_text import FILTER_HELP, FILTER_TEXT
+from wrf.ui_text import FILTER_HELP, FILTER_TEXT, PDF_TEXT, PDF_TIP
 
 SLIDER_MAX = 300  # the slider's end; the number box goes further (up to settings.MAX_BOARD_SIZE)
 
@@ -88,6 +88,18 @@ class SizeMixin:
             if name == "video":  # opt-in: its cost under it (always shown), and the user's own video files
                 box_layout.addWidget(self._muted(notices.VIDEO_WARNING, amber=True))
                 self._add_video_files(box_layout)
+        row = QHBoxLayout()  # R27: what happens to the PDF manuals found on the way
+        row.addWidget(QLabel("PDF manuals:"))
+        self.pdf_box = QComboBox()
+        for text in PDF_TEXT:
+            self.pdf_box.addItem(text)
+        self.pdf_box.setCurrentIndex(1 if self.prefs.pdf == "link" else 0)
+        self.pdf_box.setToolTip(PDF_TIP)
+        self.pdf_box.currentIndexChanged.connect(self._save_prefs)
+        row.addWidget(self.pdf_box)
+        row.addStretch(1)
+        box_layout.addLayout(row)
+        box_layout.addWidget(self._muted(PDF_TIP))
         self.warn_label = self._muted("", amber=True)
         self._show_warnings()
 

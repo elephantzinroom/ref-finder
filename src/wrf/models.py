@@ -62,6 +62,7 @@ class Scores:
     site_surplus: bool = False  # beyond the per-domain share of the board (gather.cap_per_domain): ranked after the others
     page_surplus: bool = False  # beyond MAX_PER_PAGE pictures of one page: ranked after all others (gather.cap_per_page)
     magazine: float = 0.0  # a magazine (box / drum) is the subject of the picture (magazines.py)
+    main_person: float = 0.0  # a person is the main subject even though a gun is visible (a soldier firing it): never in Orthos (subject_clip.py)
     person: float = 0.0  # a person is the subject, no gun visible (subject_clip.py)
     suggestive: float = 0.0  # glamour / swimwear / lingerie look (subject_clip.py)
     illustration: float = 0.0  # anime / cartoon / painting / AI-art look against a photo and a technical drawing (subject_clip.py)

@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("scenedetect")
 
-from wrf import config, filters, notices, pipeline, ui_text, video, video_archive, video_step  # noqa: E402
+from wrf import config, filters, notices, pipeline, ui_text, video, video_archive, video_step, runfiles  # noqa: E402
 from wrf.config import SiteList  # noqa: E402
 from wrf.models import Scores  # noqa: E402
 from tests.test_video import make_video  # noqa: E402
@@ -167,7 +167,7 @@ def test_the_licence_and_video_page_reach_sources_csv_and_the_video_has_its_own_
 
     cands = video.frames_from_video(clip, "https://archive.org/details/mosin-clip", tmp_path / "fr", fill_fn=_fill, title="Glock 17 range video", licence="CC BY 4.0 (Internet Archive)")
     report = pipeline.run("Glock 17", Nothing(), sites=SiteList(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=score, extra_candidates=cands)
-    rows = list(csv.DictReader(open(tmp_path / "o" / "glock-17" / "sources.csv", newline="", encoding="utf-8")))
+    rows = list(csv.DictReader(open(runfiles.find(tmp_path / "o" / "glock-17", "sources"), newline="", encoding="utf-8")))
     assert rows and all(r["license"] == "CC BY 4.0 (Internet Archive)" and r["video_url"] == "https://archive.org/details/mosin-clip" for r in rows)
     assert "Glock 17 range video" in rows[0]["credit"]
 
@@ -187,8 +187,8 @@ def test_a_run_with_the_option_on_says_so_and_times_the_video_step_separately(cl
     assert notices.VIDEO_ON in said and "video" in report.timings
     assert report.video_note.startswith("Video frames:") and "1 of your video files" in report.video_note
     assert "video" not in report.filters_off  # an opt-in, not a filter that is off
-    assert "Video frames:" in (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
-    assert "Video frames:" in ui_text.summary(report) and "Time:" in (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+    assert "Video frames:" in (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
+    assert "Video frames:" in ui_text.summary(report) and "Time:" in (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
 
 
 def _set(r):
@@ -209,7 +209,7 @@ def test_without_the_option_the_step_does_not_run(tmp_path):
 
 
 def test_the_filter_lists_know_the_video_option_is_an_opt_in():
-    assert "video" in filters.FILTERS and filters.OPT_IN == ("video", "patents", "attachments")
+    assert "video" in filters.FILTERS and filters.OPT_IN == ("video", "patents", "attachments", "pdf_link")
     assert filters.off_names(["video", "small"]) == ["small"] and filters.off_line(["video"]) == ""
     assert ui_text.FILTER_TEXT["video"] == "Include video frames"
     assert ui_text.FILTER_HELP["video"] == "Adds still frames from free video archives and any video files you add."

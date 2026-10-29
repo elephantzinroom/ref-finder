@@ -57,6 +57,10 @@ class RunReport:
     failed_path: object = None  # Path of failed_downloads.txt
     drop_log: list = field(default_factory=list)  # (rule, file, title, page, rival margin) of pictures dropped by the wrong-gun rules, for checking by eye
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
+    unsafe_files: int = 0  # R27: files refused by the type / size / pixel checks
+    worker_used: bool = True  # R27: False = no worker process could be started, the pictures were opened in the program itself
+    pdf_link_only: bool = False  # R27: PDF manuals are linked in the documents page, not copied next to the board
+    stem: str | None = None  # file name stem of this run (runfiles.py): <gun>_<date>
     patents_html: Path | None = None  # patents.html: the log page of the patents on the board (R4)
     sides_read: int = 0  # pictures of a gun board that got a side (Right / Left side rows, pipeline_end.orient_board)
     page_capped: int = 0  # pictures beyond config.MAX_PER_PAGE of one page: ranked after all others, NOT removed (gather.cap_per_page)

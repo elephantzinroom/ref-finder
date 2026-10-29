@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, sorter, trace
+from wrf import patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, runfiles, sorter, trace
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -28,8 +28,11 @@ def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) ->
 
     placed = {r.candidate.page_url for sec in board.values() for r in sec if r.candidate.source == "pdf-diagram"} if board is not None else None
     try:
-        saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR, placed)
-        report.manuals_html = documents.write_manuals_html(saved, out_dir, export.MANUALS_DIR)
+        if report.pdf_link_only:  # R27 "Link only, don't save": the page lists the links, no PDF is copied (the board's drawing pages are pictures the app made)
+            saved = [m for m in report.manuals if m.path is not None and m.relevant and (placed is None or m.pdf_url in placed)]
+        else:
+            saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR, placed)
+        report.manuals_html = documents.write_manuals_html(saved, out_dir, export.MANUALS_DIR, report.stem)
     except OSError:
         report.manuals_html = None
     shutil.rmtree(out_dir / "documents", ignore_errors=True)
@@ -55,9 +58,9 @@ def mark_final(board: dict, extras: dict, scored: list, asked: tuple) -> None:
 def write_debug(tr, report) -> None:
     """Debug report files: the picture table and the run's full log (progress, library log lines, summary, counters, drop log)."""
     out = report.out_dir
-    tr.log("== run summary (run_summary.txt) ==")
+    tr.log("== run summary ==")
     try:
-        for line in (out / "run_summary.txt").read_text(encoding="utf-8").splitlines():
+        for line in (out / runfiles.name(report.stem, "summary")).read_text(encoding="utf-8").splitlines():
             tr.log(line)
     except OSError:
         pass
@@ -66,7 +69,7 @@ def write_debug(tr, report) -> None:
     for rule, path, title, page, rival in report.drop_log:
         tr.log(f"drop[{rule}] {title!r} {page} rival={rival}")
     try:
-        tr.write(out)
+        tr.write(out, report.stem)
     except OSError as exc:
         tr.log(f"debug report not written: {exc}")
 
@@ -119,13 +122,13 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
         if board[name]
     }
 
-    export.export_all(board, out_dir, extras)
+    export.export_all(board, out_dir, extras, report.stem)
     mark_final(board, extras, scored, asked)
     save_manuals(report, out_dir, board)
-    report.patents_html = patents.write_log(board, out_dir)
+    report.patents_html = patents.write_log(board, out_dir, report.stem)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
-    report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites)
+    report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites, report.stem)
     all_on_board = [r for sec in board.values() for r in sec]
     report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate))
     report.expanded_kept = sum(
@@ -135,7 +138,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.small_kept = sum(1 for sec in board.values() for r in sec if r.scores.small)
     report.funnel = funnel.build(report)
     notes = [n for n in (version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.video_note, report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
-    export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir)
+    export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir, report.stem)
 
     lap("export")
     if store_path is not None:  # learn from this run: which domains gave good images
@@ -154,7 +157,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
 
     lap("learn")
     progress("writing PureRef board")
-    pur_file = out_dir / f"{export.slugify(gun)}.pur"
+    pur_file = out_dir / (runfiles.name(report.stem, "board") if report.stem else f"{export.slugify(gun)}.pur")
     try:
         pur.write_board(board, pur_file, paths.layout_direction(), paths.per_row())
         report.pur_path = pur_file
@@ -165,7 +168,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
         report.cache_cleanup = cache.finish_run(images_dir, board, extras, report.rejected)
         cache.enforce_limit(images_dir.parent, paths.cache_limit_bytes())  # the size limit of Preferences, on top of the usual clean-up
         report.cache_mb = cache.size_mb(images_dir.parent if images_dir.name == "images" else images_dir)
-        with open(out_dir / "run_summary.txt", "a", encoding="utf-8") as fh:
+        with open(out_dir / runfiles.name(report.stem, "summary"), "a", encoding="utf-8") as fh:
             fh.write(chr(10) + funnel.cache_line(report) + chr(10))
     except OSError:
         pass

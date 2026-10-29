@@ -111,6 +111,7 @@ ORTHO_MIN = 0.6  # front/rear/top probability needed for `orthos` (strict; "fron
 OBLIQUE_MIN = 0.9  # flat-vs-oblique contrast: at or above this a shot is never a side profile (R6: was 0.65)
 THREE_QUARTER_MIN = 0.3  # three-quarter probability that, with the ratio below, means angles (R6: was 0.2)
 THREE_QUARTER_RATIO = 1.0  # ...when it is at least this fraction of the side probability (R6: was 0.7)
+ORTHO_PERSON_MAX = 0.9  # a person as the main subject (CLIP, subject_clip.main_person) keeps a picture out of Orthos: 0.94-0.98 for soldiers firing a Carl Gustaf / RPG-7, at most 0.82 for 37 real front views
 ORTHO_TUBE_MIN = 0.85  # R6: front / rear / top probability a TUBE weapon (RPG-7, Carl Gustaf) needs: the long round tube read as a front view (20 side / firing shots in the RPG-7 Orthos)
 # Content filter, two scores. `blood` (narrow contrast, classify.BLOOD_PROMPTS): the real
 # red-splatter AR-15 photo scored 0.48-0.75 in five crops, every other real image <= 0.10

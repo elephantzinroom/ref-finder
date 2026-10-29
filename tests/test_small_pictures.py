@@ -3,7 +3,7 @@
 import pytest
 from PIL import Image, ImageDraw
 
-from wrf import cache, checks, config, filters, sorter
+from wrf import cache, checks, config, filters, sorter, runfiles
 from wrf.config import Site, SiteList
 from wrf.models import Candidate, ImageRecord, Scores
 from wrf.providers.fixtures import FixturesProvider, fixture_scorer
@@ -73,7 +73,7 @@ def test_the_filter_is_known_everywhere():
     assert filters.off_line(["small"]).startswith("Filters switched off: small picture filter (sharp pictures down to 800 px")
     from wrf import ui_text
 
-    assert set(ui_text.FILTER_TEXT) == set(ui_text.FILTER_HELP) == set(filters.FILTERS)
+    assert set(ui_text.FILTER_TEXT) == set(ui_text.FILTER_HELP) == set(filters.FILTERS) - {"patents", "pdf_link"}  # (the search mode and the PDF dropdown are not tick boxes)
     assert ui_text.FILTER_TEXT["small"] == "Hide small pictures"
 
 
@@ -89,9 +89,9 @@ def test_fixtures_run_with_the_filter_off_lets_the_800_px_picture_in_and_says_so
     assert base.skipped_small == 2 and report.skipped_small == 1  # small_a (640 px) is still too small; small_b (800 px) is no longer
     assert report.filters_off == ["small"] and report.placed >= base.placed
     assert report.small_kept >= 1  # the 800 px picture is on the board, and the mark survived the scoring
-    text = (report.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+    text = (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
     assert "small picture filter" in text and "Small pictures:" in text and "ranked below the full-size ones" in text
-    assert "Small pictures:" not in (base.out_dir / "run_summary.txt").read_text(encoding="utf-8")
+    assert "Small pictures:" not in (runfiles.find(base.out_dir, "summary")).read_text(encoding="utf-8")
 
 
 def test_cli_allow_small(tmp_path, monkeypatch, capsys):

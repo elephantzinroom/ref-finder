@@ -113,3 +113,14 @@ def open_in_notepad(path: Path) -> bool:
     except OSError:
         return False
     return False
+
+
+def open_url(url: str) -> bool:
+    """Open a web address in the default browser (the About window's links). Only http(s) addresses; never raises."""
+    if not url.lower().startswith(("https://", "http://")) or sys.platform != "win32":
+        return False
+    try:
+        _popen(["cmd.exe", "/c", "start", "", url.replace("&", "^&")])
+        return True
+    except OSError:
+        return False

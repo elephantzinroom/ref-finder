@@ -11,6 +11,8 @@ from wrf.models import ImageRecord
 
 
 def is_collage(record: ImageRecord, threshold: float = config.COLLAGE_MAX) -> bool:
+    if record.candidate.source == "poster":  # a C&Rsenal gallery poster (3-4 views of ONE gun on a card, site_index.py): a collage by looks, a reference picture by design
+        return False
     return record.scores.collage >= threshold
 
 

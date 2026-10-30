@@ -22,7 +22,8 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "cache" / "discovery" / "archived"
 CDX = "https://web.archive.org/cdx/search/cdx"
-UA = "WeaponRefFinder-archive-report/0.1 (https://example.invalid/weapon-ref-finder; developer script)"
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); import _ua  # noqa: E402
+UA = _ua.ua("WeaponReferenceFinder-archive-report/0.21", "developer script")
 DELAY = 1.2
 PAGE = 5000  # rows per request
 GAMEISH = re.compile(r"skin|texture|tex_|_tex|diffuse|normal|specular|spec_|bump|uv|wip|render|model|mdl|vtf|"

@@ -234,7 +234,17 @@ ru = ["RU", "SU", "BY", "KZ"]
 cz = ["CZ", "CS", "SK"]
 dach = ["DE", "DD", "AT", "CH", "LI"]
 pl = ["PL"]
-us = ["US", "GB", "CA", "AU", "NZ", "IE", "ZA"]
+us = ["US", "GB", "IE"]
+au = ["AU", "NZ"]
+ca = ["CA"]
+za = ["ZA", "NA", "ZW"]
+in = ["IN", "PK", "LK", "BD"]
+ph = ["PH"]
+sea = ["SG", "ID", "MY", "TH", "VN"]
+ar = ["EG", "SA", "AE", "IQ", "JO", "DZ", "MA", "TN", "LY"]
+nl = ["NL"]
+scand = ["NO", "IS"]
+dk = ["DK"]
 zh = ["CN", "TW", "HK"]
 uk = ["UA"]
 sr = ["RS", "YU"]
@@ -245,7 +255,7 @@ hu = ["HU"]
 ro = ["RO", "MD"]
 nordic = ["FI", "SE"]
 it = ["IT"]
-fr = ["FR", "BE"]
+fr = ["FR", "BE", "LU", "MC"]
 es = ["ES", "AR", "MX"]
 pt = ["BR", "PT"]
 tr = ["TR"]
@@ -266,6 +276,80 @@ seeds = [
   { domain = "muzej.mod.gov.rs", verified = true, note = "user pick 2026-10-16 (part 5): Military Museum Belgrade, index median 4160 px" },
   { domain = "zastava-arms.rs", verified = true, note = "user pick 2026-10-16 (part 5): Zastava Arms, the maker; index median 1920 px" },
 ]
+
+# ---- Batches 16 / 17 (R26): more countries. The English-speaking ones share the US engines and words; they are regions of their own so that a gun of that country gets its
+# share of the budget and its sites (extra_sites.toml `countries`), and so the US block is not used instead.
+[regions.scand]
+langs = ["no", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "no" },
+  { provider = "searxng", engines = "google images,startpage images", language = "en" },
+]
+seeds = []
+
+[regions.dk]
+langs = ["da", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "da" },
+]
+seeds = []
+
+[regions.nl]
+langs = ["nl", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "nl" },
+]
+seeds = []
+
+[regions.za]
+langs = ["en", "af"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "en" },
+  { provider = "searxng", engines = "google images,startpage images", language = "af" },
+]
+seeds = []
+
+[regions.au]
+langs = ["en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "en" },
+]
+seeds = []
+
+[regions.ca]
+langs = ["en", "fr"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "en" },
+]
+seeds = []
+
+[regions.in]
+langs = ["en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "en" },
+]
+seeds = []
+
+[regions.ph]
+langs = ["en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "en" },
+]
+seeds = []
+
+[regions.sea]
+langs = ["en", "id"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "id" },
+]
+seeds = []
+
+[regions.ar]
+langs = ["ar", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images,bing images", language = "ar" },
+]
+seeds = []
 
 [regions.cau]
 langs = ["ka", "hy", "az", "ru", "en"]
@@ -520,6 +604,15 @@ terms = [
   "lencería", "sexi", "erotik", "dessous", "lingerie sexy", "sexy girl", "ragazze con armi", "filles avec des armes", "mädchen mit waffen", "dziewczyny z bronią",
 ]
 
+[blocked.marketplace]
+# Big shops that sell everything (0.21.0): on these a "model" / "toy" word in the title is a toy or a mock-up (ozon.kz "Модель автомата ППШ 41", ozon.by "ППШ в пакете").
+# Never rescued by an allow word (a real deactivated gun is not sold as a "модель" there). Trusted photo sites are never in this list.
+domains = ["ozon.ru", "ozon.by", "ozon.kz", "wildberries.ru", "wildberries.by", "wildberries.kz", "aliexpress.com", "aliexpress.ru", "avito.ru", "market.yandex.ru", "kaspi.kz", "temu.com", "shein.com", "joom.com"]
+terms = [
+  "модель", "модели", "моделька", "игрушка", "игрушечный", "игрушечная", "игрушечное", "в пакете", "для детей", "детский", "детская", "сувенир", "сувенирный", "брелок",
+  "model", "toy", "souvenir", "for kids", "keychain", "gift",
+]
+
 [blocked.air]
 # Air-gun makers whose names ALSO sit on real firearms (Umarex owns Walther, Gletcher copies the Makarov and the Nagant): the brand alone never
 # blocks a picture, the brand together with one of these air-gun words does ("Umarex Walther PPK" stays, "Umarex Walther PPK/S CO2 blowback" goes).
@@ -582,6 +675,12 @@ es = [
 pt = ["desativada", "desativado", "desativadas", "inutilizada", "de instrução"]
 tr = ["etkisiz hale getirilmiş", "eğitim silahı", "devre dışı bırakılmış"]
 he = ["מנוטרל", "מושבת", "נשק אימונים"]
+nl = ["gedeactiveerd", "gedeactiveerde", "buiten werking gesteld", "oefenwapen"]
+no = ["deaktivert", "uskadeliggjort", "øvelsesvåpen"]
+da = ["deaktiveret", "uskadeliggjort", "øvelsesvåben"]
+af = ["gedeaktiveer", "onklaar gemaak", "oefengeweer"]
+id = ["dinonaktifkan", "senjata latihan"]
+ar = ["معطل", "سلاح تدريب"]
 
 
 # ---------------------------------------------------------------------------------------
@@ -675,6 +774,22 @@ es = ["vista frontal", "vista desde arriba"]
 uk = ["вигляд спереду", "вигляд зверху"]
 hr = ["pogled sprijeda", "pogled odozgo"]
 zh = ["正面图", "俯视图"]
+pt = ["vista frontal", "vista de cima", "vista traseira"]
+tr = ["önden görünüm", "üstten görünüm", "arkadan görünüm"]
+hu = ["elölnézet", "felülnézet", "hátulnézet"]
+ro = ["vedere din față", "vedere de sus", "vedere din spate"]
+bg = ["изглед отпред", "изглед отгоре"]
+sv = ["framifrån", "uppifrån", "bakifrån"]
+fi = ["edestä", "ylhäältä", "takaa"]
+nl = ["vooraanzicht", "bovenaanzicht", "achteraanzicht"]
+no = ["sett forfra", "sett ovenfra", "sett bakfra"]
+da = ["set forfra", "set ovenfra", "set bagfra"]
+af = ["vooraansig", "bo-aansig", "agteraansig"]
+id = ["tampak depan", "tampak atas", "tampak belakang"]
+ja = ["正面", "上面", "背面"]
+ko = ["정면", "상면", "후면"]
+he = ["מבט מקדימה", "מבט מלמעלה"]
+ar = ["منظر أمامي", "منظر علوي"]
 
 # "magazine" in the gun's home language (R39). "{gun}" in a word = the whole query form ("магазин для <gun>": a bare "магазин" also means a shop).
 [magazine_terms]
@@ -698,6 +813,13 @@ bg = "пълнител"
 zh = "弹匣"
 ja = "マガジン"
 ko = "탄창"
+nl = "magazijn"
+no = "magasin"
+da = "magasin"
+af = "magasyn"
+id = "magasin senjata"
+he = "מחסנית"
+ar = "مخزن"
 
 [forum_terms]
 en = ["photo thread", "detail pics", "range report", "field strip", "markings"]
@@ -725,6 +847,12 @@ tr = ["detay fotoğraflar", "demontaj", "markalama", "inceleme fotoğraf"]
 he = ["תמונות פרטים", "פירוק", "סימונים", "סקירה תמונות"]
 ja = ["詳細 写真", "分解", "刻印", "レビュー 写真"]
 ko = ["상세 사진", "분해", "각인", "리뷰 사진"]
+nl = ["detailfoto's", "uit elkaar", "stempels", "review foto's"]
+no = ["detaljbilder", "demontert", "merking", "omtale bilder"]
+da = ["detaljebilleder", "adskilt", "mærkning", "anmeldelse billeder"]
+af = ["detail foto's", "uitmekaar", "merke", "resensie foto's"]
+id = ["foto detail", "bongkar", "tanda", "ulasan foto"]
+ar = ["صور تفصيلية", "تفكيك", "علامات", "مراجعة صور"]
 
 # Museum collections searched in EVERY run (T32), by the English gun name plus the domain, after the
 # detail queries. Verified 2026-10-16: robots.txt allows object pages (Crawl-delay 5 is honoured, /search/
@@ -925,6 +1053,11 @@ pattern = '^(https?://pbs\.twimg\.com/media/[^?:#]+\.(?:jpg|jpeg|png))$'
 replace = '\1?name=orig'
 
 [[fullsize_rules]]
+# Prague Ranger (0.21.0): the page shows a 1200 px WebP copy (…-9959--800.webp), the original beside it is the same name as .jpeg (2362 px)
+pattern = '^(https?://(?:www\.)?pragueranger\.cz/upload/[0-9-]+)--\d+\.webp$'
+replace = '\1.jpeg'
+
+[[fullsize_rules]]
 pattern = '^(https?://(?:www\.)?swisswaffen\.com)/bilder/'
 replace = '\1/full/bilder/'
 
@@ -950,6 +1083,20 @@ ja = ["分解", "ばらし", "分解図", "展開図"]
 ko = ["분해", "분해도"]
 uk = ["розбирання", "розібраний", "розібрана", "неповне розбирання"]
 sr = ["rastavljanje", "rastavljena", "rastavljen", "растављање", "растављена"]
+nl = ["gedemonteerd", "gedemonteerde", "uit elkaar gehaald", "explosietekening", "demontage"]
+no = ["demontert", "tatt fra hverandre", "eksplosjonstegning", "demontering"]
+da = ["adskilt", "skilt ad", "eksplosionstegning", "demontering"]
+af = ["uitmekaar gehaal", "uitmekaar", "ontmantel", "ontmanteling"]
+sv = ["isärtagen", "isärtagning", "demonterad", "sprängskiss"]
+fi = ["purettu", "purku", "räjäytyskuva"]
+tr = ["sökülmüş", "demonte", "parçalarına ayrılmış"]
+hu = ["szétszerelt", "szétszerelve", "robbantott ábra"]
+ro = ["dezasamblat", "dezasamblată", "vedere explodată"]
+bg = ["разглобен", "разглобена", "разглобено"]
+hr = ["rastavljeno", "rastavljen", "rastavljena"]
+id = ["dibongkar", "bongkar pasang"]
+he = ["מפורק", "פירוק"]
+ar = ["مفكك", "تفكيك"]
 
 # SAFETY RULE (NEXT_TASKS_2 section 17): never use sources that sell or trade weapons outside the law, or that
 # show improvised / homemade guns. Whole-word terms (CJK/Hebrew letters match as words), checked like the airsoft

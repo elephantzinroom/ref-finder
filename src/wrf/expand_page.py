@@ -142,6 +142,16 @@ class _Page(HTMLParser):
             self.title += data
         self._a_text += data
 
+_WIX = re.compile(r"(?:static\.wixstatic\.com/media/|/quality_auto/)([0-9a-f]{6}_[0-9a-f]{32}(?:~mv2)?(?:_d_\d+_\d+_s_\d+_\d+)?\.(?:jpe?g|png|webp))", re.I)
+
+
+def wix_original(url: str) -> str:
+    """A Wix picture address (a resized /v1/fill/w_288... copy, or the half address "/quality_auto/<id>~mv2.jpg" left by its lazy-loading markup) -> the original file
+    https://static.wixstatic.com/media/<id>~mv2.jpg. spas-12.com: 16 addresses on one page, 13 of them 404 or thumbnails before this."""
+    m = _WIX.search(url.replace("%7E", "~"))
+    return f"https://static.wixstatic.com/media/{m.group(1)}" if m else url
+
+
 def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[list[str], str | None, str]:
     """(absolute image URLs in page order, next-page URL or None, page title). Pictures inside related / similar / recommended /
     sidebar blocks are left out; `stats["skipped"]` counts them when a dict is given."""
@@ -155,7 +165,7 @@ def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[lis
         stats["skipped"] = stats.get("skipped", 0) + parser.skipped
     out: list[str] = []
     for raw in parser.images:
-        url = urljoin(base_url, raw)
+        url = wix_original(urljoin(base_url, raw))
         if urlparse(url).scheme in ("http", "https") and url not in out and not _JUNK.search(url):
             out.append(url)
     nxt = urljoin(base_url, parser.next) if parser.next else None

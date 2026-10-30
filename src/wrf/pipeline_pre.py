@@ -4,7 +4,7 @@ pages, saved pages and the Web Archive index, and the hard text / domain filters
 from __future__ import annotations
 
 from wrf import (
-    archive_index, blocklist, config, hijack_archive, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, runctl, seedcheck, site_misses, trace,
+    archive_index, blocklist, config, hijack_archive, listings, site_index, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, runctl, seedcheck, site_misses, trace,
 )
 from wrf import origin as origin_lookup
 from wrf import saved_pages as saved_pages_mod
@@ -85,11 +85,19 @@ def own_pages(per_query, gun, where, provider, bl, report: RunReport, seed_pages
             gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
         if direct_cands:
             per_query.append(direct_cands)
+    if real_scorer_index(provider):  # offline name indexes (C&Rsenal Arms Gallery, Prague Ranger gun pages): matched by name, no search page
+        index_cands, report.index_sites = site_index.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
+        if index_cands:
+            per_query.append(index_cands)
     if seed_pages:  # batch 4 picks (Europeana, Hermann Historica, Cody ...): the sites' own search pages, robots.txt and delays honoured
         progress("reading museum and forum search pages")
         seed_cands, report.direct_seeds = direct.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl, sites=seed_pages, limits=regions.direct_limits(regions_data))
         if seed_cands:
             per_query.append(seed_cands)
+
+
+def real_scorer_index(provider) -> bool:
+    return getattr(provider, "name", "") != "fixtures"
 
 
 def saved_and_archived(per_query, gun, where, provider, saved_pages, report: RunReport) -> list:
@@ -126,4 +134,6 @@ def hard_filters(per_query, gun, bl, report: RunReport):
         report.not_gun += counts.get(blocklist.NOT_GUN, 0)
         per_query[n], other = rivals.drop_other_gun(per_query[n], gun, on_drop=lambda c, o: tr.drop([c], "name_rival", f"title / address names another gun: {o}"))  # not ours
         report.other_gun += other
+        per_query[n], listed = listings.drop_listing_pages(per_query[n], gun, on_drop=lambda c, why: tr.drop([c], "name_rival", why))
+        report.listing_pages += listed
     return per_query

@@ -21,7 +21,8 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "src" / "wrf" / "data" / "archive_index.json"
-UA = "WeaponRefFinder-archive-index/0.1 (https://example.invalid/weapon-ref-finder; developer script)"
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); import _ua  # noqa: E402
+UA = _ua.ua("WeaponReferenceFinder-archive-index/0.21", "developer script")
 SKIP_FOLDERS = ("thumbs", "qrcodes", "icons", "css", "js")
 
 

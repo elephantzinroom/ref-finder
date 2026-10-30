@@ -52,6 +52,8 @@ class Blocklist:
     ocr_words: tuple[str, ...] = ()  # words that count only when read out of the picture (ocr_games.py)
     not_gun: tuple[re.Pattern, ...] = ()  # electronics / appliance words and part-number patterns
     hijacked_domains: tuple[str, ...] = ()  # domains that now serve spam (static list + found at run time)
+    market_domains: tuple[str, ...] = ()  # big general shops: a model / toy / souvenir word in the title there is a toy ([blocked.marketplace])
+    market_terms: tuple[re.Pattern, ...] = ()
 
     def without_stock(self) -> "Blocklist":
         """A copy that lets stock-photo sites and watermark URLs through (user switched the filter off)."""
@@ -136,6 +138,8 @@ def build(data: dict) -> Blocklist:
         air_hints=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("hints", [])),
         clone_brands=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("brands", [])),
         clone_hints=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("hints", [])),
+        market_domains=tuple(d.lower() for d in blocked.get("marketplace", {}).get("domains", [])),
+        market_terms=tuple(_term_pattern(t) for t in blocked.get("marketplace", {}).get("terms", [])),
         not_gun=tuple(_term_pattern(t) for t in blocked.get("not_gun", {}).get("terms", []))
         + tuple(re.compile(r, re.IGNORECASE) for r in blocked.get("not_gun", {}).get("regex", [])),
     )
@@ -186,6 +190,8 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     text = tidy(" ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])).casefold()
     if DENIX_ARTICLE.search(text0):
         return AIRSOFT_TEXT  # a Denix replica, whatever the title says (ММГ models of Denix are replicas)
+    if bl.market_terms and any(domain_matches(h, d) for h in hosts for d in bl.market_domains) and any(p.search(tidy(cand.title or "").casefold()) for p in bl.market_terms):
+        return AIRSOFT_TEXT  # a toy / model / souvenir on a general marketplace: the TITLE decides (the address of a big shop says little), no allow word saves it
     if any(p.search(text) for p in bl.always):
         return AIRSOFT_TEXT  # paper / wooden mock-ups, 3D prints, airsoft, suggestive words: no allow-word saves them (R7)
     if any(p.search(text) for p in bl.terms):

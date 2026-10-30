@@ -14,6 +14,7 @@ DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it oft
 LARGE_WARNING = "⚠ Large boards take longer and can use several hundred MB of disk space."
 LARGE_BOARD = 120  # a board size above this (or Max) gets the large-board warning
 ENGINE_NAMES = {"yandex": "Yandex", "bing": "Bing", "startpage": "Startpage", "brave": "Brave"}
+ENGINE_EMPTY = "{engine} returned nothing for the first searches and was left out of this one."
 ENGINE_LIMITING = "{engine} {verb} limiting searches from your connection. Results may be thinner for a while, so try again later."
 PACING_WAIT = ("You've searched a lot in a short time. To avoid being temporarily blocked by search engines, the next search will start in {minutes} "
                "{unit}.")
@@ -34,18 +35,26 @@ def warnings(deep: bool = False, board_size: int = 0) -> list[str]:
     return out
 
 
+def _who(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def engine_notices(health: dict | None) -> list[str]:
     """ONE sentence for all the search engines that were skipped this run because they limited us (captcha, HTTP 429, answers unrelated to the search):
-    "Brave and Bing are limiting searches ...". An empty list when none did."""
-    names = []
+    "Brave and Bing are limiting searches ...", and ONE for those left out because they returned nothing (R24). An empty list when none did."""
+    limiting, empty = [], []
     for engine, status in (health or {}).items():
         s = str(status).lower()
         if s.startswith("skipped") and any(w in s for w in ("captcha", "block", "429", "unrelated")):
-            names.append(ENGINE_NAMES.get(engine, engine.title()))
-    if not names:
-        return []
-    who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
-    return [ENGINE_LIMITING.format(engine=who, verb="is" if len(names) == 1 else "are")]
+            limiting.append(ENGINE_NAMES.get(engine, engine.title()))
+        elif s.startswith("skipped") and "no results" in s:
+            empty.append(ENGINE_NAMES.get(engine, engine.title()))
+    out = []
+    if limiting:
+        out.append(ENGINE_LIMITING.format(engine=_who(limiting), verb="is" if len(limiting) == 1 else "are"))
+    if empty:
+        out.append(ENGINE_EMPTY.format(engine=_who(empty)))
+    return out
 
 
 def pacing_message(seconds: float) -> str:

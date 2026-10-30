@@ -24,7 +24,8 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "cache" / "discovery" / "modernfirearms.json"
 ORIGINS = ROOT / "src" / "wrf" / "data" / "origins.json"
-UA = "WeaponRefFinder-names-builder/0.1 (https://example.invalid/weapon-ref-finder; developer script)"
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); import _ua  # noqa: E402
+UA = _ua.ua("WeaponReferenceFinder-names-builder/0.21", "developer script")
 BASE = "https://modernfirearms.net"
 DELAY = 20.0
 

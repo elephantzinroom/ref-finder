@@ -36,7 +36,8 @@ from wrf.models import Candidate  # noqa: E402
 
 OUT = ROOT / "cache" / "discovery"
 SEARX = "http://localhost:8888/search"
-UA = "WeaponReferenceFinder-survey/0.20 (+https://example.invalid/weapon-reference-finder; source survey)"
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); import _ua  # noqa: E402
+UA = _ua.ua("WeaponReferenceFinder-survey/0.21", "source survey")
 
 TERMS = {
     "ru": ["охолощенное оружие купить", "ММГ купить", "СХП оружие", "учебное оружие магазин",

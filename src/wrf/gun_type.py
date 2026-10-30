@@ -58,7 +58,8 @@ def split(records: list[ImageRecord], own: str | None, gun: str) -> tuple[list[I
     for r, p in zip(judged, probs):
         s = r.scores
         exempt = (s.magazine >= config.MAGAZINE_MIN or s.closeup >= config.CLOSEUP_MIN or s.disassembled >= config.DISASSEMBLED_MIN or s.drawing >= config.DRAWING_MIN
-                  or s.accessory >= config.ACCESSORY_MIN or s.attach)  # (s.attach: an attachment named by its text)
+                  or s.accessory >= config.ACCESSORY_MIN or s.attach  # (s.attach: an attachment named by its text)
+                  or r.candidate.source == "poster")  # (a gallery poster shows several views of one gun: the type check is confused by the card)
         if exempt:
             continue
         for k, name in enumerate(KINDS):

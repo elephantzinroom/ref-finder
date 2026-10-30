@@ -18,7 +18,7 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
-from wrf import blocklist, config, learned, runctl, spam
+from wrf import blocklist, config, cooldown, learned, runctl, spam
 from wrf.config import SiteList
 from wrf.models import Candidate
 from wrf.origin import load_regions
@@ -116,7 +116,7 @@ class PageFetcher:
         self._last: dict[str, float] = {}
         self._robots: dict[str, RobotFileParser | None] = {}
         self._slowed: set[str] = set()  # hosts that answered 429 once (we waited and retried)
-        self._cooling: set[str] = set()  # hosts that answered 429 twice: no more requests this run
+        self._cooling: set[str] = set(cooldown.active())  # hosts that answered 429 / 503 twice (this run, or in the last 24 hours): no requests
         self._crawl: dict[str, float] = {}  # host -> Crawl-delay from its robots.txt (seconds)
         self._quota: dict[str, int] = {}  # host -> pages it may still be asked for (a long Crawl-delay limits a site, it does not exclude it)
         self._misses: dict[str, int] = {}  # consecutive "did not answer" per host
@@ -199,11 +199,13 @@ class PageFetcher:
             if not self._wait(host):
                 return None
             with self._client.stream("GET", url) as r:
-                if r.status_code == 429:  # asked to slow down: wait (Retry-After, max 30 s), retry once, then stop
+                if r.status_code in cooldown.SLOW_DOWN:  # asked to slow down (429 / 503): wait (Retry-After, max 30 s), retry once, then stop for 24 hours (R25)
                     wait = min(MAX_CRAWL_DELAY, float(r.headers.get("retry-after", "") or 0) or 10.0)
                     r.close()
                     if host in self._slowed or not self.delay:
                         self._cooling.add(host)
+                        cooldown.remember(host)
+                        runctl.current().skip_site(host, cooldown.WHY)
                         return None
                     self._slowed.add(host)
                     if not runctl.current().sleep(wait, f"site {host} (rate limit)"):

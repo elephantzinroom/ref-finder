@@ -41,7 +41,7 @@ _GUN_WORDS = {"rifle", "pistol", "gun", "carbine", "revolver", "shotgun", "smg",
               "fucile", "pistola", "escopeta", "puska", "pušk", "puška", "zbraň", "broń", "karabin"}
 _NOT_NAMES = {"gen", "mk", "mod", "model", "type", "no", "mkii", "mkiii", "version", "ver"}
 HOME_GUN_WORD = {"de": "Gewehr", "ru": "оружие", "cs": "zbraň", "pl": "broń", "fr": "arme", "it": "arma", "es": "arma", "pt": "arma", "sv": "gevär",
-                 "hu": "fegyver", "uk": "зброя", "hr": "oružje"}
+                 "hu": "fegyver", "uk": "зброя", "hr": "oružje", "nl": "wapen", "no": "våpen", "da": "våben", "af": "geweer", "fi": "ase", "tr": "silah", "id": "senjata", "ro": "armă"}
 
 
 def is_ambiguous(gun: str) -> bool:
@@ -55,7 +55,10 @@ def is_ambiguous(gun: str) -> bool:
 
 # a local view query ("pohled zepředu", "widok z przodu") finds buildings, churches and locomotives from Wikimedia unless it also says WHAT is seen (0.20.6, PPSh-41 run)
 GUN_WORD = {"cs": ("samopal", "zbraň"), "pl": ("pistolet maszynowy", "broń"), "de": ("Waffe", "Waffe"), "fr": ("arme", "arme"), "it": ("arma", "arma"), "es": ("arma", "arma"), "hr": ("oružje", "oružje"),
-            "uk": ("зброя", "зброя"), "ru": ("оружие", "оружие"), "zh": ("枪", "枪")}
+            "uk": ("зброя", "зброя"), "ru": ("оружие", "оружие"), "zh": ("枪", "枪"),
+            "pt": ("submetralhadora", "arma"), "nl": ("machinepistool", "wapen"), "no": ("maskinpistol", "våpen"), "da": ("maskinpistol", "våben"), "af": ("masjienpistool", "geweer"),
+            "sv": ("kulsprutepistol", "vapen"), "fi": ("konepistooli", "ase"), "tr": ("hafif makineli tüfek", "silah"), "hu": ("géppisztoly", "fegyver"), "ro": ("pistol mitralieră", "armă"),
+            "bg": ("оръжие", "оръжие"), "id": ("senapan", "senjata"), "ko": ("기관단총", "총"), "ja": ("短機関銃", "銃"), "he": ("נשק", "נשק"), "ar": ("سلاح", "سلاح")}
 
 
 def with_gun_word(name: str, lang: str, gun: str) -> str:

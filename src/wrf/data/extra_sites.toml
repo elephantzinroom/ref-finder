@@ -1,0 +1,57 @@
+# Sites of Batches 16 / 17 (R23, R26), read on their own search page (extra_sites.py). Every block with added_without_review = true was added by the developer after
+# the checks of docs/SOURCE_CANDIDATES.md (robots.txt allows, real gun photos, hijack check, usually 1200 px or more, no login or script wall) WITHOUT the user's review:
+# delete one block to remove one site.
+
+[[site]]
+domain = "tikka.fi"
+kind = "maker"
+direct = "https://www.tikka.fi/?s={q}"
+makers = ["tikka"]
+items = 4
+added_without_review = true
+note = "Tikka (Finland), maker site: own search finds product pages; 30 pictures, median 1500 px, all >= 1200 (survey 2026-10-29); robots.txt allows"
+
+[[site]]
+domain = "savagearms.com"
+kind = "maker"
+direct = "https://www.savagearms.com/search/{q}"
+makers = ["savage"]
+items = 4
+added_without_review = true
+note = "Savage Arms (US), maker site: 15-26 pictures per search, median 1400 px, 83 % >= 1200 (2 guns tried); robots.txt allows"
+
+[[site]]
+domain = "springfield-armory.com"
+kind = "maker"
+direct = "https://www.springfield-armory.com/?s={q}"
+makers = ["springfield"]
+items = 4
+added_without_review = true
+note = "Springfield Armory (US), maker site: median 1200 px, 75-100 % >= 1200 for the handguns, 17 % for the M1A (3 guns tried): the mixed one; robots.txt allows"
+
+[[site]]
+domain = "fnherstal.com"
+kind = "maker"
+direct = "https://fnherstal.com/?s={q}"
+makers = ["fn", "fn herstal"]
+items = 4
+added_without_review = true
+note = "FN Herstal (Belgium), maker site: 4-18 pictures per search, median 1920-2560 px (3 guns tried); robots.txt allows"
+
+[[site]]
+domain = "colt.com"
+kind = "maker"
+direct = "https://www.colt.com/?s={q}"
+makers = ["colt"]
+items = 4
+added_without_review = true
+note = "Colt (US), maker site: 2-6 pictures per search, median 667-2560 px, 50-75 % >= 1200 (4 guns tried); robots.txt allows"
+
+[[site]]
+domain = "sarusa.com"
+kind = "country"
+direct = "https://www.sarusa.com/?s={q}"
+makers = ["sarsilmaz", "sar"]
+items = 4
+added_without_review = true
+note = "SAR USA, the importer of the Turkish maker Sarsilmaz: product pages with 1600 px pictures (the Turkish makers' own sites have no search page a plain reader can use); robots.txt allows"

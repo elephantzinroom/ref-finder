@@ -72,4 +72,7 @@ def all_seed_domains(regions: dict) -> list[str]:
     """Every verified seed of every region and every global seed (the first address of each)."""
     out = [s["domain"] for r in regions.get("regions", {}).values() for s in r.get("seeds", []) if s.get("verified")]
     out += [g["domain"] for g in regions.get("global_seeds", []) if g.get("verified")]
+    from wrf import extra_sites, site_index  # the sites of Batches 16 / 17 (extra_sites.toml, site_indexes.json) are checked like the others
+
+    out += extra_sites.domains() + site_index.domains()
     return list(dict.fromkeys(out))

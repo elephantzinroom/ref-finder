@@ -33,6 +33,7 @@ class RunReport:
     manuals: list = field(default_factory=list)  # documents.Manual: every source PDF of the run (saved into "Diagrams & manuals", listed in manuals.html)
     corrected_name: str = ""  # the typed name with a typo repaired (origin lookup): what was really searched for
     hijacked: dict = field(default_factory=dict)  # seed / learned domains found hijacked (spam) this release: {domain: reason}; never queried (seedcheck.py)
+    index_sites: list = field(default_factory=list)  # sites whose offline name index gave pictures this run (site_index.py: C&Rsenal, Prague Ranger)
     direct_seeds: list = field(default_factory=list)  # seeds read on their own search page this run (regions.toml `direct`)
     attach_tagged: int = 0  # pictures whose text names an attachment of the board (attachments.py)
     similar_added: int = 0  # rare gun: pictures added because they look like the named ones (reference_match.py)
@@ -55,6 +56,7 @@ class RunReport:
     failed: list = field(default_factory=list)  # failures.Failure: pictures that could not be downloaded (failed_downloads.txt)
     failed_path: object = None  # Path of failed_downloads.txt
     drop_log: list = field(default_factory=list)  # (rule, file, title, page, rival margin) of pictures dropped by the wrong-gun rules, for checking by eye
+    listing_pages: int = 0  # dropped before download: a category / listing page whose title names no gun (listings.py)
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
     unsafe_files: int = 0  # R27: files refused by the type / size / pixel checks
     worker_used: bool = True  # R27: False = no worker process could be started, the pictures were opened in the program itself

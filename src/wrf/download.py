@@ -17,7 +17,7 @@ from urllib.request import url2pathname
 
 import httpx
 
-from wrf import config, download_plan, imagesafe, paths, runctl
+from wrf import config, cooldown, download_plan, imagesafe, paths, runctl
 from wrf.download_throttle import DomainThrottle  # noqa: F401  (re-exported)
 from wrf.models import Candidate, ImageRecord
 
@@ -149,16 +149,24 @@ async def _fetch_http(
 
 
 async def _get_polite(client, url, cache_dir, max_bytes, throttle, floor=None) -> Path:
-    """One download; on HTTP 429 wait as long as the site says (max 30 s) and try once more."""
+    """One download; on HTTP 429 / 503 wait as long as the site says (max 30 s) and try once more; a second "slow down" leaves the site alone for 24 hours (R25)."""
     try:
         return await _fetch_http(client, url, cache_dir, max_bytes, floor)
     except httpx.HTTPStatusError as exc:
-        if exc.response.status_code != 429:
+        if exc.response.status_code not in cooldown.SLOW_DOWN:
             raise
         wait = min(30.0, float(exc.response.headers.get("retry-after", "") or 0) or 5.0)
         if throttle.delay and not await runctl.current().asleep(wait, "the site's rate limit"):
             raise asyncio.CancelledError("stopped")
-        return await _fetch_http(client, url, cache_dir, max_bytes, floor)
+        try:
+            return await _fetch_http(client, url, cache_dir, max_bytes, floor)
+        except httpx.HTTPStatusError as again:
+            if again.response.status_code in cooldown.SLOW_DOWN and throttle.delay:
+                host = urlparse(url).hostname or ""
+                throttle.dead.add(host)
+                cooldown.remember(host)
+                runctl.current().skip_site(host, cooldown.WHY)
+            raise
 
 
 class Gate:
@@ -203,7 +211,7 @@ async def _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, fl
         if url in throttle.dropped:
             raise ValueError("skipped: long wait - only the best pictures of this site fit the run's time")
         if host in throttle.dead:
-            why = runctl.current().skipped_sites.get(host, "did not answer")
+            why = runctl.current().skipped_sites.get(host) or (cooldown.WHY if host in cooldown.active() else "did not answer")
             raise ValueError(f"skipped: {why} - nothing more was asked from this site in this run")
         if scheme == "file":
             return FetchResult(cand, path=_copy_local(url, cache_dir, max_bytes))

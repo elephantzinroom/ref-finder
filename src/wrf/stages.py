@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (magazines, subject_clip, documents_clip, accessories, blocklist, game_ui, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (listings, magazines, subject_clip, documents_clip, accessories, blocklist, game_ui, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -192,6 +192,8 @@ def expand_pass(
     cands, report.skipped_known_expand = cache_.skip_known(cands, images_dir, off)
     cands, other = rivals.drop_other_gun(cands, gun)  # a page titled "Franchi Spas 15" is not a SPAS-12 page
     report.other_gun += other
+    cands, listed = listings.drop_listing_pages(cands, gun)  # a category page found by expansion names no gun either
+    report.listing_pages += listed
     kwargs = download_kwargs or {}
     polite = {k: v for k, v in kwargs.items() if k in ("delay", "transport")}
     kept: list[ImageRecord] = []

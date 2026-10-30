@@ -21,7 +21,8 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "src" / "wrf" / "data"
-UA = "WeaponReferenceFinder-dev/0.8 (developer script; project URL placeholder: https://example.invalid/wrf)"
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); import _ua  # noqa: E402
+UA = _ua.ua("WeaponReferenceFinder-dev/0.21", "developer script")
 CHUNK = 150
 
 

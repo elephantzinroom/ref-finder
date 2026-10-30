@@ -32,7 +32,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from wrf import spam  # noqa: E402
 
 OUT = ROOT / "src" / "wrf" / "data" / "hijack_archive.json"
-UA = "WeaponRefFinder-archive-index/0.1 (https://example.invalid/weapon-ref-finder; developer script)"
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); import _ua  # noqa: E402
+UA = _ua.ua("WeaponReferenceFinder-archive-index/0.21", "developer script")
 DELAY = 1.2
 CDX = "https://web.archive.org/cdx/search/cdx"
 IMAGE_MIME = ("image/jpeg", "image/png", "image/jpg")

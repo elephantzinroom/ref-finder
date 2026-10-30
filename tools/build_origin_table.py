@@ -28,8 +28,8 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "src" / "wrf" / "data" / "origins.json"
-UA = ("WeaponRefFinder-origin-table-builder/0.1 "
-      "(https://example.invalid/weapon-ref-finder; developer build script)")
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); import _ua  # noqa: E402
+UA = _ua.ua("WeaponReferenceFinder-origin-table-builder/0.21", "developer build script")
 SPARQL = "https://query.wikidata.org/sparql"
 API = "https://www.wikidata.org/w/api.php"
 LANGS = ("en", "ru", "cs", "de", "pl", "zh", "uk", "sr", "hr", "bg", "hu", "ro", "fi", "sv", "it", "fr", "es",

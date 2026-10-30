@@ -19,17 +19,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GUNS = ["PL-15", "AR-15", "AK-74", "Glock 17", "MP5", "HK G3", "FN FAL", "Mosin", "Kar98k", "SPAS-12", "Kolibri", "M60E4", "RPG-7", "SVD", "CZ 75", "Ak 5", "Walther P99",
-        "Vortex UH-1", "PSO-1", "Carl Gustaf", "F2000", "m7", "SIG Sauer SIG516", "m16", "EOTech EXPS3", "ppsh-41"]  # the last two are attachments
+        "Vortex UH-1", "PSO-1", "Carl Gustaf", "F2000", "m7", "SIG Sauer SIG516", "m16", "EOTech EXPS3", "ppsh-41",
+        "Taurus PT92", "INSAS", "Daewoo K2", "Howa Type 89", "Lithgow F88", "FEG PA-63", "Pindad SS2", "Canik TP9", "IWI Tavor", "Zastava M70", "Beretta 92", "Sako TRG", "Vektor R4", "Colt 1911", "Tikka T3x", "FN SCAR", "Savage 110"]  # (the Batch 16 / 17 country guns at the end)
 
 
 def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def run_one(name: str, out: Path, python: str, minutes: float) -> dict:
+def run_one(name: str, out: Path, python: str, minutes: float, extra: list[str] | None = None) -> dict:
     folder = out / slug(name)
     folder.mkdir(parents=True, exist_ok=True)
-    cmd = [python, "-m", "wrf", name, "--pick", "1", "--debug", "--output", str(folder), "--cache", str(out / "cache")]
+    cmd = [python, "-m", "wrf", name, "--pick", "1", "--debug", "--output", str(folder), "--cache", str(out / "cache"), *(extra or [])]
     start = time.monotonic()
     try:
         done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=minutes * 60)
@@ -51,6 +52,7 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default="")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--minutes", type=float, default=25.0, help="time limit of one run")
+    ap.add_argument("--run-args", default="", help='extra options for every run, e.g. "--board 0 --allow graphic,small,accessories,clean" (the Max board of the usual window setting)')
     args = ap.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -58,7 +60,7 @@ def main(argv=None) -> int:
     rows = []
     for name in chosen:
         print(f"== {name}", flush=True)
-        row = run_one(name, out, args.python, args.minutes)
+        row = run_one(name, out, args.python, args.minutes, args.run_args.split())
         rows.append(row)
         print(f"   placed {row['placed']} in {row['seconds']} s {row['error']}", flush=True)
         lines = ["# Test panel", "", "| run | placed | seconds | sections | biggest losses |", "|---|---|---|---|---|"]

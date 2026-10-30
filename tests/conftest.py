@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import os
 
 import pytest
@@ -71,3 +73,30 @@ def _default_folders():
     paths.reset()
     yield
     paths.reset()
+
+
+@pytest.fixture(autouse=True)
+def _no_extra_sites(tmp_path_factory, monkeypatch):
+    """Runs in tests do not read the shipped extra sites (extra_sites.toml) or the site name indexes (site_indexes.json): tests of those opt in with the `real_sources` fixture."""
+    from wrf import extra_sites, site_index
+
+    empty = tmp_path_factory.mktemp("no_extra")
+    extra_sites.load.cache_clear()
+    site_index.load.cache_clear()
+    monkeypatch.setattr(extra_sites, "DATA", empty / "none.toml")
+    monkeypatch.setattr(site_index, "INDEX", empty / "none.json")
+    yield
+    monkeypatch.undo()
+    extra_sites.load.cache_clear()
+    site_index.load.cache_clear()
+
+
+@pytest.fixture
+def real_sources(monkeypatch):
+    """The shipped extra sites and name indexes, for the tests that check them."""
+    from wrf import extra_sites, site_index
+
+    monkeypatch.setattr(extra_sites, "DATA", Path(extra_sites.__file__).parent / "data" / "extra_sites.toml")
+    monkeypatch.setattr(site_index, "INDEX", Path(site_index.__file__).parent / "data" / "site_indexes.json")
+    extra_sites.load.cache_clear()
+    site_index.load.cache_clear()

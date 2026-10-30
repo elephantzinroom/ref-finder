@@ -44,6 +44,8 @@ TYPES = {
 }
 # One-word gun names that are never part of another gun's title: a title naming one of them is that gun (an AR-15 board must not get a CETME sporter).
 SINGLE_NAMES = {"cetme", "famas", "galil", "garand", "carcano", "arisaka", "mosin", "tavor", "minimi", "fnc", "vector", "scorpion"} - {"vector", "scorpion"}
+# submachine guns that turn up on pages about the PPSh-41 and are not in the table under their short names (0.21.0; "sten" alone is Danish for "stone": only with a gun word)
+SINGLE_NAMES |= {"thompson", "tommy gun", "uzi", "sten gun", "sten mk", "sten mk2", "sten mk3", "sten mk5", "sten smg", "pps 50", "pps50", "томпсон", "стен смг"}
 MAX_RIVALS = 28
 
 
@@ -174,8 +176,18 @@ def is_m16(gun: str) -> bool:
     return "m" in toks and "16" in toks or "m16" in toks
 
 
-def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> str | None:
-    """The name of another gun if `text` (title + URL words) names one and does NOT name ours; else None."""
+def _glued(toks: list[str]) -> list[str]:
+    """A file name often glues the model onto a word ("PraugePPS-43-rs": 'praugepps 43'): the ends of a letters-only word followed by a number
+    ("pps 43", "ps 43") are tried as names too."""
+    out = []
+    for a, b in zip(toks, toks[1:]):
+        if a.isalpha() and len(a) > 3 and any(ch.isdigit() for ch in b):
+            out += [f"{a[i:]} {b}" for i in range(1, len(a) - 2)]
+    return out
+
+
+def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, glued: bool = False) -> str | None:
+    """The name of another gun if `text` (title + URL words) names one and does NOT name ours; else None. `glued`: a picture's file name (see _glued)."""
     table = table or origin.bundled_table()
     toks = normalise(text).split()
     if not toks:
@@ -183,6 +195,8 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None) -> s
     entry = table.find(gun)
     own = _own_keys(entry, gun)
     grams = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)}
+    if glued:
+        grams |= set(_glued(toks))
     if entry is None:
         return None  # a name we do not know (an alias such as Stgw 57): cannot tell what is "another" gun, so nothing is dropped
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
@@ -245,8 +259,16 @@ def _ppsh_rules(gun: str, keys: set[str]) -> set[str]:
 _PPS_BARE = re.compile(r"(?i)(?<![a-zšž])pps(?=[\s\-]?\d)")
 
 
+# Names that are the start of ANOTHER name (R26b item 10): "Rock Island Armory" (Armscor, Philippines) is not "Rock Island Auction" (the auction house whose pages carry the
+# words on every page). The clashing phrase is taken out of the text before our names are looked for.
+NAME_CLASH = (("rock island", re.compile(r"rock[\s_-]*island[\s_-]*auctions?|rockislandauction", re.I)),)
+
+
 def names_ours(text: str, keys: set[str]) -> bool:
     """True when `text` (title, page URL, image file name) contains one of our names as whole words."""
+    for start, clash in NAME_CLASH:
+        if any(k.startswith(start) for k in keys):
+            text = clash.sub(" ", text)
     if "ppsh 41" in keys:  # the PPSh-41 board: \"PPS-41\" / \"PPS 35\" written with a plain S and no h / z / ch is not our gun (PPŠ with its caron is)
         text = _PPS_BARE.sub("ppsx", text)
     padded = f" {normalise(text)} "
@@ -318,7 +340,7 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
     for c in candidates:
         other = names_other_gun(candidate_text(c), gun)
         if other is None:  # the PAGE names ours too (a review of two guns): the picture's own file name decides (0.20.6)
-            other = names_other_gun(file_text(c), gun)
+            other = names_other_gun(file_text(c), gun, glued=True)
         if other is None:
             kept.append(c)
         elif on_drop is not None:

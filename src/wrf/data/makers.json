@@ -15,7 +15,8 @@
 "country": "IT",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.ubertireplicas.com/"
 },
 {
 "name": "AAI Corporation",
@@ -24,7 +25,8 @@
 "aai"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.textronsystems.com/"
 },
 {
 "name": "Accuracy International",
@@ -33,7 +35,8 @@
 "accuracy"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.accuracyinternational.com/"
 },
 {
 "name": "Adcor Defense",
@@ -42,7 +45,8 @@
 "adcor"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.adcordefense.com"
 },
 {
 "name": "Akdal",
@@ -77,7 +81,8 @@
 "amadeo"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.rossi.com.br/"
 },
 {
 "name": "American Machine and Foundry",
@@ -113,7 +118,8 @@
 "anzio"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.anzioironworks.com/"
 },
 {
 "name": "Arcadia Machine & Tool",
@@ -145,7 +151,8 @@
 "country": "SI",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.arex.si"
 },
 {
 "name": "Arisaka",
@@ -163,7 +170,8 @@
 "armalite"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.armalite.com"
 },
 {
 "name": "Armia Krajowa",
@@ -190,7 +198,8 @@
 "armscor"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.armscor.co.za/"
 },
 {
 "name": "Armstrong Whitworth",
@@ -216,7 +225,8 @@
 "country": "BG",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://arsenal-bg.com"
 },
 {
 "name": "Astra-Unceta y Cia SA",
@@ -278,7 +288,8 @@
 "axon"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://global.axon.com/"
 },
 {
 "name": "Azerbaijan",
@@ -294,7 +305,8 @@
 "country": "GB",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.baesystems.com"
 },
 {
 "name": "Baldwin Locomotive Works",
@@ -313,7 +325,8 @@
 "barrett"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.barrett.net/"
 },
 {
 "name": "Barrikady Production Association",
@@ -340,7 +353,8 @@
 "benelli"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://benelli.it/"
 },
 {
 "name": "Beretta",
@@ -349,7 +363,8 @@
 "beretta"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.beretta.com/en/"
 },
 {
 "name": "Bersa",
@@ -413,7 +428,8 @@
 "bluescope"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.lysaght.com/"
 },
 {
 "name": "Bofors",
@@ -440,7 +456,8 @@
 "bond"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.bondarms.com"
 },
 {
 "name": "Breda",
@@ -458,7 +475,8 @@
 "brenneke"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.brenneke-munition.de/cms/homepage.html?&L=1"
 },
 {
 "name": "Brescia",
@@ -512,7 +530,8 @@
 "bul"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.bularmory.com"
 },
 {
 "name": "Bushmaster",
@@ -531,14 +550,16 @@
 "bushmaster international"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://bushmaster.com"
 },
 {
 "name": "C. G. Haenel",
 "country": "DE",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.cg-haenel.de/"
 },
 {
 "name": "Calico Light Weapons Systems",
@@ -548,7 +569,8 @@
 "calico light systems"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://calicolightweaponsystems.com/"
 },
 {
 "name": "Canik",
@@ -568,7 +590,8 @@
 "caracal"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.caracal.ae"
 },
 {
 "name": "Carl Gustafs stads gevärsfaktori",
@@ -584,7 +607,8 @@
 "carl walther"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://carl-walther.com/"
 },
 {
 "name": "CBC",
@@ -609,7 +633,8 @@
 "ceska"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.czas.cz/"
 },
 {
 "name": "Česká zbrojovka firearms",
@@ -627,7 +652,8 @@
 "ceska strakonice"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.czas.cz/"
 },
 {
 "name": "Česká zbrojovka Uherský Brod",
@@ -656,7 +682,8 @@
 "charter"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.charterfirearms.com"
 },
 {
 "name": "CheyTac USA",
@@ -674,7 +701,8 @@
 "chiappa"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.chiappafirearms.com/"
 },
 {
 "name": "China North Industries Group Corporation Limited",
@@ -710,7 +738,8 @@
 "country": "CA",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.coltcanada.com/"
 },
 {
 "name": "Colt's Manufacturing Company",
@@ -719,7 +748,8 @@
 "colt s"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.colt.com/"
 },
 {
 "name": "Compagnie des forges et aciéries de la marine et d’Homécourt",
@@ -737,7 +767,8 @@
 "coonan"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.coonaninc.com/"
 },
 {
 "name": "Cosmopolitan Arms",
@@ -755,7 +786,8 @@
 "crosman"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.crosman.com/"
 },
 {
 "name": "Cugir Arms Factory",
@@ -764,7 +796,8 @@
 "cugir"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://umcugir.ro/"
 },
 {
 "name": "Czechoslovakia",
@@ -839,7 +872,8 @@
 "Vektor"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately)"
+"v": "well-known maker (country not searched separately)",
+"site": "https://www.denel.co.za/"
 },
 {
 "name": "Denel Land Systems",
@@ -866,7 +900,8 @@
 "desert"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://deserttech.com"
 },
 {
 "name": "DIANA Mayer & Grammelspacher",
@@ -884,7 +919,8 @@
 "dillon"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.dillonaero.com/"
 },
 {
 "name": "Dirección General de Fabricaciones Militares",
@@ -912,7 +948,8 @@
 "disenos casanave"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.discasanave.com"
 },
 {
 "name": "Dreyse",
@@ -930,7 +967,8 @@
 "dynamit"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.dynamit-nobel.de"
 },
 {
 "name": "E-Arsenal",
@@ -975,7 +1013,8 @@
 "emtan"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.emtan.co.il/"
 },
 {
 "name": "Erma Werke",
@@ -1023,7 +1062,8 @@
 "famae"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.famae.cl"
 },
 {
 "name": "Fegyver- és Gépgyár",
@@ -1057,7 +1097,8 @@
 "fiat"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.fiatspa.com/"
 },
 {
 "name": "Finspångs bruk",
@@ -1085,7 +1126,8 @@
 "FN Herstal"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately)"
+"v": "well-known maker (country not searched separately)",
+"site": "https://fnherstal.com/"
 },
 {
 "name": "Fonderie de Ruelle",
@@ -1103,7 +1145,8 @@
 "franchi"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.franchi.com/"
 },
 {
 "name": "Francotte",
@@ -1131,7 +1174,8 @@
 "general"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.gd.com/"
 },
 {
 "name": "General Electric",
@@ -1203,7 +1247,8 @@
 "glock"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://eu.glock.com/en"
 },
 {
 "name": "Gorenje",
@@ -1239,7 +1284,8 @@
 "r"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.hr1871.com"
 },
 {
 "name": "Haganah",
@@ -1288,7 +1334,8 @@
 "Heckler Koch"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately)"
+"v": "well-known maker (country not searched separately)",
+"site": "https://www.heckler-koch.com/"
 },
 {
 "name": "Hellenic Arms Industry",
@@ -1333,7 +1380,8 @@
 "hi point"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.hi-pointfirearms.com/"
 },
 {
 "name": "High Standard Manufacturing Company",
@@ -1370,7 +1418,8 @@
 "hornady"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.hornady.com"
 },
 {
 "name": "Hotchkiss et Cie",
@@ -1399,7 +1448,8 @@
 "IM Metal"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately); maker of the HS2000 / Springfield XD"
+"v": "well-known maker (country not searched separately); maker of the HS2000 / Springfield XD",
+"site": "http://www.hs-produkt.hr/en"
 },
 {
 "name": "Hüglu",
@@ -1448,7 +1498,8 @@
 "Indústria de Material Bélico do Brasil"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately)"
+"v": "well-known maker (country not searched separately)",
+"site": "http://www.imbel.gov.br/"
 },
 {
 "name": "IMI",
@@ -1465,7 +1516,8 @@
 "country": "IL",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.imisystems.com/"
 },
 {
 "name": "INDEP",
@@ -1520,7 +1572,8 @@
 "isotta"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.isottafraschini.it/"
 },
 {
 "name": "Israel Weapon Industries",
@@ -1529,7 +1582,8 @@
 "israel"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://iwi.net"
 },
 {
 "name": "Issy-les-Moulineaux Construction Workshops",
@@ -1548,7 +1602,8 @@
 "ithaca gun"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.ithacagun.com/"
 },
 {
 "name": "IWI",
@@ -1569,7 +1624,8 @@
 "izhevsk mechanical"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://baikalinc.ru/"
 },
 {
 "name": "Izhorskiye Zavody",
@@ -1620,7 +1676,8 @@
 "kahr"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.kahr.com/"
 },
 {
 "name": "Kalashnikov Concern",
@@ -1631,7 +1688,8 @@
 "Kalashnikov"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately)"
+"v": "well-known maker (country not searched separately)",
+"site": "https://kalashnikovgroup.ru/"
 },
 {
 "name": "Kalashnikov USA",
@@ -1664,14 +1722,16 @@
 "country": "RU",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.kbptula.ru/"
 },
 {
 "name": "Kel-Tec",
 "country": "US",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.kel-tec-cnc.com"
 },
 {
 "name": "Kijirō Nambu",
@@ -1696,7 +1756,8 @@
 "kimber"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.kimberamerica.com/"
 },
 {
 "name": "Kirov Plant",
@@ -1715,7 +1776,8 @@
 "klimovsk specialized ammunition"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://eng.kspz.ru/"
 },
 {
 "name": "KNDS France",
@@ -1724,7 +1786,8 @@
 "knds"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://knds.com/fr/filiales/knds-france"
 },
 {
 "name": "Knight's Armament Company",
@@ -1734,7 +1797,8 @@
 "knight s armament"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.knightarmco.com/pdw.html"
 },
 {
 "name": "Koishikawa Arsenal",
@@ -1752,7 +1816,8 @@
 "kongsberg"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://kongsberg.com"
 },
 {
 "name": "Korth",
@@ -1836,7 +1901,8 @@
 "kynoch"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.kynochammunition.co.uk/"
 },
 {
 "name": "Lapua Cartridge Factory",
@@ -1872,7 +1938,8 @@
 "lewis machine tool"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://lmtdefense.com/"
 },
 {
 "name": "Lithgow Arms",
@@ -1881,7 +1948,8 @@
 "lithgow"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.lithgowarms.com/"
 },
 {
 "name": "Llama firearms",
@@ -1944,7 +2012,8 @@
 "lwrc"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.lwrci.com/"
 },
 {
 "name": "Magnum Research",
@@ -2023,7 +2092,8 @@
 "marlin"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.marlinfirearms.com/"
 },
 {
 "name": "Massachusetts Arms Company",
@@ -2050,7 +2120,8 @@
 "mauser"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.mauser.com/"
 },
 {
 "name": "Maxim Nordenfelt Guns and Ammunition Company",
@@ -2207,7 +2278,8 @@
 "motovilikha"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.mz.perm.ru"
 },
 {
 "name": "Mulhouse",
@@ -2356,7 +2428,8 @@
 "ordnance board ofb"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://ofb.gov.in/"
 },
 {
 "name": "Ordnance Factory Tiruchirappalli",
@@ -2491,7 +2564,8 @@
 "productos"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.productosmendoza.com/web/index.php?lang=1&changeLang=1&producto=&c="
 },
 {
 "name": "Puteaux",
@@ -2509,7 +2583,8 @@
 "remington"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.remington.com/"
 },
 {
 "name": "Retay",
@@ -2528,7 +2603,8 @@
 "rheinmetall"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.rheinmetall.com/de"
 },
 {
 "name": "RIV",
@@ -2563,7 +2639,8 @@
 "rock"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.ria.army.mil/"
 },
 {
 "name": "Röhm GmbH",
@@ -2581,7 +2658,8 @@
 "romarm"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://romarm.ro/"
 },
 {
 "name": "Royal Arsenal",
@@ -2680,7 +2758,8 @@
 "savage"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://savagearms.com/"
 },
 {
 "name": "Schneider Electric",
@@ -2725,7 +2804,8 @@
 "serbu"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.serbu.com/"
 },
 {
 "name": "Sharps Rifle Manufacturing Company",
@@ -2771,7 +2851,8 @@
 "skoda"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.skoda.cz"
 },
 {
 "name": "Smith Enterprise Inc.",
@@ -2792,14 +2873,16 @@
 "Smith and Wesson"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately)"
+"v": "well-known maker (country not searched separately)",
+"site": "http://www.smith-wesson.com/"
 },
 {
 "name": "SNT Motiv",
 "country": "KR",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.sntmotiv.com/eng/main/main.html"
 },
 {
 "name": "Société Alsacienne de Constructions Mécaniques",
@@ -2917,7 +3000,8 @@
 "stevens"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.savagearms.com"
 },
 {
 "name": "Steyr",
@@ -2935,7 +3019,8 @@
 "steyr"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://www.steyr-arms.com/de/"
 },
 {
 "name": "Steyr-Daimler-Puch",
@@ -2954,14 +3039,16 @@
 "steyr sportwaffen"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.steyr-sportwaffen.com"
 },
 {
 "name": "STI International",
 "country": "US",
 "aliases": [],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.stiguns.com"
 },
 {
 "name": "Sturm, Ruger & Co.",
@@ -2971,7 +3058,8 @@
 "Sturm Ruger"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately)"
+"v": "well-known maker (country not searched separately)",
+"site": "https://www.ruger.com/"
 },
 {
 "name": "Sumitomo Heavy Industries",
@@ -3000,7 +3088,8 @@
 "swiss"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.swissarms.ch/"
 },
 {
 "name": "Taller Casa de Bach",
@@ -3018,7 +3107,8 @@
 "tanfoglio"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.tanfoglio.it"
 },
 {
 "name": "Taurus",
@@ -3137,7 +3227,8 @@
 "truvelo"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.truvelo.co.za/armoury/index.php"
 },
 {
 "name": "TRW Inc.",
@@ -3155,7 +3246,8 @@
 "tskib"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.tulatskib.ru/"
 },
 {
 "name": "TsNIITochMash",
@@ -3173,7 +3265,8 @@
 "tula"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.tulatoz.ru"
 },
 {
 "name": "Tulamashzavod",
@@ -3182,7 +3275,8 @@
 "tulamashzavod"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.tulamash.ru/dochki.htm"
 },
 {
 "name": "U.S. Fire Arms Manufacturing Company",
@@ -3219,7 +3313,8 @@
 "umarex"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.umarex.de/"
 },
 {
 "name": "Union de Industrias Militares",
@@ -3331,7 +3426,8 @@
 "voere"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.voere.at"
 },
 {
 "name": "Vyatskiye Polyany Machine-Building Plant",
@@ -3377,7 +3473,8 @@
 "weatherby"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://weatherby.com/"
 },
 {
 "name": "Webley & Scott",
@@ -3386,7 +3483,8 @@
 "webley"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.webley.co.uk/"
 },
 {
 "name": "Weihrauch",
@@ -3395,7 +3493,8 @@
 "weihrauch"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.weihrauch-sport.de"
 },
 {
 "name": "Werkzeugmaschinenfabrik Oerlikon, Bührle & Co.",
@@ -3413,7 +3512,8 @@
 "winchester"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.winchesterguns.com"
 },
 {
 "name": "XADO",
@@ -3478,7 +3578,8 @@
 "zakłady"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "http://www.zmt.tarnow.pl"
 },
 {
 "name": "Zastava Arms",
@@ -3489,7 +3590,8 @@
 "Zastava Oruzje"
 ],
 "kind": "firearms",
-"v": "well-known maker (country not searched separately)"
+"v": "well-known maker (country not searched separately)",
+"site": "http://www.zastava-arms.co.rs/"
 },
 {
 "name": "Zavod No. 9",
@@ -3533,7 +3635,8 @@
 "łucznik"
 ],
 "kind": "firearms",
-"v": "origins.json 'm' field (Wikidata)"
+"v": "origins.json 'm' field (Wikidata)",
+"site": "https://fabrykabroni.pl/en/"
 }
 ]
 }

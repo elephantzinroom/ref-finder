@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 import time
 
-from wrf import config, runctl
+from wrf import config, cooldown, runctl
 
 
 class DomainThrottle:
@@ -21,7 +21,7 @@ class DomainThrottle:
         self._inflight: dict[str, asyncio.Semaphore] = {}  # CDN hosts: how many requests may be open at once
         self._last: dict[str, float] = {}
         self.failures: dict[str, int] = {}  # consecutive "did not answer" per host
-        self.dead: set[str] = set()  # hosts that stopped answering in this run: nothing more is asked from them
+        self.dead: set[str] = set(cooldown.active()) if delay else set()  # hosts that stopped answering in this run or asked us to slow down twice in the last 24 hours: nothing more is asked from them
         self.dropped: set[str] = set()  # picture addresses left out because their site's polite delays would not fit the run (best_first keeps the rest)
 
     def answered(self, host: str) -> None:

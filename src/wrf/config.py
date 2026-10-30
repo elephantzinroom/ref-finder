@@ -138,8 +138,10 @@ MAX_PER_PAGE = 8  # most pictures kept from ONE page (a gunszip.org listing fill
 MAX_PER_HOST = 25  # most pictures downloaded from one image host per batch for a 60-picture board (a host is read one file per DOMAIN_DELAY)
 from wrf import version as _version  # noqa: E402
 
-# Wikimedia (and other sites) refuse the old "WeaponRefFinder/0.1": a name with the real version and a contact placeholder (a project address, never an email or a person)
-USER_AGENT = f"WeaponReferenceFinder/{_version.version()} (+https://example.invalid/weapon-reference-finder; reference-photo tool for 3D artists)"
+# THE one place to change before the release: the project address every request tells the sites it comes from (a project page, never an email or a person).
+CONTACT_URL = "https://example.invalid/weapon-reference-finder"
+# Wikimedia (and other sites) refuse the old "WeaponRefFinder/0.1": a name with the real version and the contact address
+USER_AGENT = f"WeaponReferenceFinder/{_version.version()} (+{CONTACT_URL}; reference-photo tool for 3D artists)"
 
 PRIORITIES = ("high", "medium", "low")
 

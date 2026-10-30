@@ -29,6 +29,7 @@ log = logging.getLogger(__name__)
 ENGINE_DELAY = 2.0  # seconds between two requests to the same engine
 RETRY_PAUSE = 20.0  # seconds before the one retry of a dropped connection
 MIN_RELEVANT = 0.1  # share of the first results that must mention a query word, else the answer counts as unrelated
+EMPTY_AFTER = 4  # an engine that returned nothing at all for its first queries of a run is left out for the rest of it (R24: Startpage gave 0 results in ~30 requests)
 UNRELATED_LIMIT = 2  # unrelated answers IN A ROW before an engine is called blocked (one odd answer, e.g. to a condition query, is not)
 _BING_ITEM = re.compile(r'class="iusc"[^>]*\sm="([^"]+)"')
 _BING_SIZE = re.compile(r'class="img_info[^"]*"><span class="nowrap">(\d+)(?:&#215;|x|×)(\d+)</span>')
@@ -171,7 +172,7 @@ class BuiltinProvider:
         self._client = httpx.Client(headers={"User-Agent": config.USER_AGENT, "Accept-Language": "en,ru;q=0.8"},
                                     timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT), follow_redirects=True, transport=transport)
         self._last: dict[str, float] = {}
-        self._health: dict[str, dict] = {k: {"status": "ok", "requests": 0, "results": 0} for k in engines}
+        self._health: dict[str, dict] = {k: {"status": "ok", "requests": 0, "results": 0, "asked": 0} for k in engines}
         self.bigger_left = recover.MAX_BIGGER  # VK pictures of this run that may still get a bigger copy (recover.use_bigger_copies)
         self.bigger_used = 0
 
@@ -256,6 +257,11 @@ class BuiltinProvider:
                 health["status"] = f"skipped for this run: {exc}"
                 log.warning("builtin engine %s %s", engine, health["status"])
             health["results"] += len(got)
+            if judge:  # (a site: query that finds nothing only means the site has nothing on the gun)
+                health["asked"] = health.get("asked", 0) + 1
+            if health["status"] == "ok" and health["results"] == 0 and health["asked"] >= EMPTY_AFTER:
+                health["status"] = f"skipped for this run: no results for its first {EMPTY_AFTER} queries"  # its slots go to the engines that work
+                log.warning("builtin engine %s %s", engine, health["status"])
             per_engine.append(got)
         out: list[Candidate] = []
         seen: set[str] = set()

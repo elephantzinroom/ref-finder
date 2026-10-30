@@ -240,7 +240,7 @@ def test_builder_helpers():
 
 def test_builder_identifies_itself_without_personal_info():
     b = load_builder()
-    assert "WeaponRefFinder" in b.UA and "http" in b.UA and "@" not in b.UA
+    assert "WeaponReferenceFinder" in b.UA and "http" in b.UA and "@" not in b.UA
     assert b.OUT == origin.TABLE_FILE
 
 

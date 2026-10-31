@@ -84,7 +84,9 @@ def part_hit(cand: Candidate) -> bool:
 def whole_gun(s) -> bool:
     """CLIP sees a gun (the searched one) in the picture and is not very sure that an accessory is the subject: a complete gun with a sling,
     bayonet or light attached is a normal view picture, not an accessory."""
-    return not s.accessory_forced and s.right_gun >= config.RIGHT_GUN_MIN and s.accessory - s.right_gun < config.ACCESSORY_MARGIN
+    if s.accessory_forced:
+        return False
+    return s.whole_gun >= config.WHOLE_GUN_MIN or (s.right_gun >= config.RIGHT_GUN_MIN and s.accessory - s.right_gun < config.ACCESSORY_MARGIN)  # (0.21.1: the whole gun in the frame is not an accessory picture)
 
 
 @lru_cache(maxsize=1)

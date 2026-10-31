@@ -120,7 +120,7 @@ def test_patent_sheets_have_their_own_section_in_index_order_with_a_note(tmp_pat
 
     board = sorter.sort_records([rec(3), rec(1), rec(2)], config.SiteList(sites=[]))
     assert [r.candidate.image_url for r in board["patents"]] == ["u/3", "u/1", "u/2"] and not board["diagrams"]
-    assert sorter.SECTIONS.index("patents") == sorter.SECTIONS.index("diagrams") + 1 and pur.SECTION_LABELS["patents"] == "Patents (drawings)"
+    assert sorter.SECTIONS.index("patents") == sorter.SECTIONS.index("diagrams") + 1 and pur.SECTION_LABELS["patents"] == "Patents"
     for recs in board.values():
         for r in recs:
             r.placement = r.placement or Placement("patents", 1, 0.5)

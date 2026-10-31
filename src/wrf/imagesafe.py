@@ -79,6 +79,8 @@ def check_job(src: str, clean: bool) -> Verdict:
             width, height = im.size
             if width * height > MAX_PIXELS:
                 return Verdict(False, reason="too many pixels")
+            if min(width, height) < 8:
+                return Verdict(False, reason="broken picture (under 8 px thick)")
             im.load()
             if not clean:
                 return Verdict(True, str(path), width, height)

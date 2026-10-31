@@ -270,7 +270,7 @@ def test_the_pureref_tip_is_in_the_finish_message_the_summary_and_at_the_top_of_
     out = tmp_path / "b.pur"
     pur.write_board({"side": [r]}, out)
     data = out.read_bytes()
-    assert notices.PUREREF_TIP.encode("utf-16-be") in data
+    assert notices.BOARD_TIP.encode("utf-16-be") in data and "in PureRef" not in notices.BOARD_TIP  # (on the board itself: already inside PureRef)
     assert pur.source_of(r) == "https://p.example/page"  # the picture stores the page it came from: what Ctrl+Shift+O opens
 
 

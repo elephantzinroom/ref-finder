@@ -75,7 +75,7 @@ def write_debug(tr, report) -> None:
 
 
 def orient_board(board: dict, asked: tuple, left_hand: bool, progress: Callable[[str], None] = lambda m: None) -> int:
-    """R6: the side rows (Right side (muzzle right) / Left side (muzzle left) / No side) of the Side views, Other angles, Close-ups, Disassembled and Wear sections of a GUN board.
+    """R6: the side rows (Right side / Left side / No side) of the Side views, Other angles, Close-ups, Disassembled and Wear sections of a GUN board.
     Only the pictures that stay on the board are read (one CLIP pass); a section in which no side is decided gets no rows (the pictures stay as they were); Wear in a
     condition search keeps its condition rows. Within a section the rows come in the order right, left, no side, left-hand models; the rank order stays inside a row.
     Returns how many pictures got a side."""
@@ -113,6 +113,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.board_cut = sum(len(v) for v in extras.values())
     if not att_board and read_sides:  # (a test double of the scorer has no real pictures to read)
         report.sides_read = orient_board(board, asked, left_hand, progress)
+        trace.current().scores([r for sec in board.values() for r in sec])  # (the debug report shows the side scores too)
     report.sections = {name: len(board[name]) for name in SECTIONS if board[name] or name in GUN_SECTIONS}  # the attachment sections (D4) show only when a picture is in them
     if asked:
         report.wear_labels = dict(Counter(r.placement.label for r in board["wear"] if r.placement))

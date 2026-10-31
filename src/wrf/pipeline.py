@@ -78,6 +78,13 @@ from wrf.sorter import right_gun_min_for, sort_records
 from wrf.pipeline_pre import BLOCK_STAGE  # noqa: F401  (re-exported)
 
 
+PLAIN_FAILURE = "Some pictures could not be processed. Please try the search again."
+
+
+class RunFailed(RuntimeError):
+    """A stage failed in a way the run could not work around; the message is a plain sentence for the window."""
+
+
 def _run(
     gun: str,
     provider: Provider,
@@ -300,7 +307,15 @@ def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunRe
         with runctl.running(kwargs.get("progress") or progress, budget):
             if getattr(provider, "name", "") in ("builtin", "searxng") and not kwargs.get("patents_only"):  # a real search: more than 10 an hour makes the next one wait (the budget does not count the wait)
                 runctl.current().budget += pacing.pace(bool(kwargs.get("deep")), kwargs.get("progress") or progress, pacing_path)
-            report = _run(gun, provider, **kwargs)
+            try:
+                report = _run(gun, provider, **kwargs)
+            except (precheck.NotAGun, precheck.NoPatents, KeyboardInterrupt):
+                raise
+            except Exception as exc:  # the whole-run safety net: the traceback goes to the debug log, the window gets one plain sentence (never a library error)
+                import traceback
+
+                trace.current().log("run failed: " + traceback.format_exc())
+                raise RunFailed(PLAIN_FAILURE) from exc
         if tr is not None:
             pipeline_end.write_debug(tr, report)
     return report

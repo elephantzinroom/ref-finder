@@ -3,7 +3,7 @@
 Top to bottom (rows): the pictures wrap into rows of `per_row` (Preferences: "Pictures per row"), every picture of a row has the same height so the rows line up.
 Left to right (columns): inside a section the pictures fill DOWNWARDS first, `per_row` of them (in this layout: per column), then wrap into a new column to the right;
 every picture of a column has the same width. The sections stay side by side (pur_columns.py).
-Sub-headings: only the Side profiles section has them for the sides - "Left side (muzzle left)" first, then "Right side (muzzle right)"; pictures with no clear side come
+Sub-headings: only the Side profiles section has them for the sides - "Left side" first, then "Right side"; pictures with no clear side come
 last, without a heading. In every other section the side only decides the ORDER (left, right, no clear side), in one block, with no heading. Other sub-headings (wear
 conditions, attachment groups) stay. A sub-heading starts a fresh row (a fresh column)."""
 
@@ -15,6 +15,13 @@ DEFAULT_PER_ROW = 8
 MIN_PER_ROW, MAX_PER_ROW = 2, 30
 COLUMN_WIDTH_RATIO = 1.5  # the width of a column of the left-to-right layout, in row heights
 MAX_PICTURE_HEIGHT_RATIO = 1.5  # a tall picture is scaled down to this many row heights
+
+
+def heading_width(text: str) -> float:
+    """The width a heading takes on the canvas (an estimate: pur_notes.CHAR_UNITS per character per unit of text scale)."""
+    from wrf import pur, pur_notes
+
+    return len(text) * pur_notes.CHAR_UNITS * pur.LABEL_SCALE
 
 
 def sub_tag(name: str, rec: ImageRecord) -> tuple[str, bool]:
@@ -85,6 +92,9 @@ def section_block(name: str, recs: list[ImageRecord], pngs: dict, per_row: int, 
             x += w + pur.GAP
             widest = max(widest, x - pur.GAP)
         in_line += 1
+    for lb in labels:  # a block is at least as wide as its headings (0.21.1): a section with one narrow picture must not run its heading into the next section
+        if not lb.scale:
+            widest = max(widest, lb.x - x0 + heading_width(lb.text))
     if columns:
         return images, labels, widest, tallest
     return images, labels, widest, y + pur.ROW_HEIGHT + note - y0

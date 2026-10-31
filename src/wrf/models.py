@@ -24,6 +24,7 @@ class Candidate:
     query: str = ""  # the search query (and site) that found it; page expansion / archive pictures keep their source instead
     credit: str = ""  # priority photographer found on the file page (credits.py), e.g. "Vitaly V. Kuzmin"
     licence: str = ""  # the item's own licence read from its page (museum_pages.py, Europeana); beats the site-wide text of regions.toml [licenses]
+    alt: str = ""  # the picture's own alt / title text and caption on its page (expand_page.py): says which gun it shows when the page names two
 
 
 @dataclass
@@ -57,6 +58,8 @@ class Scores:
     orient_grip: float = 0.0  # + : grip / magazine in the right half
     orient_conf: float = 0.0
     orient_why: str = ""  # the reason, for the debug report
+    side_score: float = 0.0  # the side model's score (+ = muzzle left), read for pictures the view check would put in Other angles (sorter.read_sides)
+    side_read: bool = False
     title_card: float = 0.0  # YouTube thumbnail: share covered by big coloured overlay letters (title_card.py)
     site_surplus: bool = False  # beyond the per-domain share of the board (gather.cap_per_domain): ranked after the others
     page_surplus: bool = False  # beyond MAX_PER_PAGE pictures of one page: ranked after all others (gather.cap_per_page)

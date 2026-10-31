@@ -204,7 +204,7 @@ def test_a_real_run_writes_the_new_names(tmp_path):
 def test_the_about_window_says_who_owns_it_and_warns(app, tmp_path):
     text = about.about_html()
     assert "Copyright © 2026 Janko Milic. All rights reserved." in text and "Updates: check your Gumroad library." in text
-    assert "always check references before you use them" in text and "Mosin-Nagant M91/30" in text and "Guide" in text and "Safety" in text and "Open-source licences" in text
+    assert "always check references before you use them" in text and "Mosin-Nagant M91/30" in text and "Guide" not in text and "⚠" not in text and "Safety" in text and "Open-source licences" in text
     assert "@" not in about.COPYRIGHT and about.notices_file().name == "THIRD_PARTY_NOTICES.txt"
     w = window(tmp_path)
     w._testing_no_exec = True
@@ -720,7 +720,7 @@ def test_the_left_to_right_side_profiles_have_one_column_each(tmp_path):
     recs = [rec(1, "side:left"), rec(2, "side:left"), rec(3, "side:right"), rec(4, "side:other")]
     images, labels, _ = pur_columns.layout({"side": recs}, 2)
     xs = sorted({round(i.x) for i in images})
-    assert len(xs) == 3 and [l.text for l in labels][1:] == ["Left side (muzzle left) (2)", "Right side (muzzle right) (1)"]
+    assert len(xs) == 3 and [l.text for l in labels][1:] == ["Left side (2)", "Right side (1)"]
 
 
 def test_the_percentage_and_the_time_left_are_a_label_right_of_the_bar(app, tmp_path):

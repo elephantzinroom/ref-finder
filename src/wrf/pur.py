@@ -25,19 +25,19 @@ SECTION_LABELS = {
     "side": "Side profiles",
     "orthos": "Front, rear, top",
     "angles": "Other angles",
-    "disassembled": "Disassembled (field strip, parts laid out)",
-    "magazines": "Magazines (box and drum)",
+    "disassembled": "Disassembled",
+    "magazines": "Magazines",
     "closeups": "Close-ups",
     "wear": "Wear and finish",
     "diagrams": "Diagrams and manuals",
-    "patents": "Patents (drawings)",
-    "accessories": "Accessories (pouches, holsters, bayonets, slings, cases ...)",
+    "patents": "Patents",
+    "accessories": "Accessories",
     "top": "Top views",
-    "ends": "Ends (lens, bore, emitter)",
+    "ends": "Ends",
     "mounts": "Mounts and interfaces",
     "markings": "Markings",
     "mounted": "Mounted on a gun",
-    "attachments": "Attachments (optics, suppressors, lights, grips ...)",
+    "attachments": "Attachments",
 }
 
 PUR_MAX_SIDE = None  # px; None = embed every picture at its full original resolution (set a number to downscale to that long side)
@@ -78,7 +78,7 @@ def to_png(path: Path, max_side: int | None = PUR_MAX_SIDE) -> tuple[bytes, int,
         im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
         if max_side and max(im.size) > max_side:
             scale = max_side / max(im.size)
-            im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+            im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
         buf = io.BytesIO()
         im.save(buf, "PNG", compress_level=3)
         return buf.getvalue(), im.width, im.height
@@ -98,7 +98,7 @@ def heading(section: str, tag: str) -> str:
     from wrf import condition, orientation
 
     if tag.startswith("side:"):
-        return orientation.TEXT.get(tag[5:], tag[5:])  # the side rows (R6): Right side (muzzle right) / Left side (muzzle left) / No side
+        return orientation.TEXT.get(tag[5:], tag[5:])  # the side rows (R6): Right side / Left side / No side
     if section == "attachments":
         return tag  # Optics / Suppressors & muzzle devices / Lights & lasers / Grips, bipods & stocks
     return condition.label(tag)
@@ -263,7 +263,7 @@ def write_board(board: dict[str, list[ImageRecord]], path: Path, direction: str 
         raise ValueError("no images to put on the board")
     from wrf import notices
 
-    labels = [_Label(notices.PUREREF_TIP, 0.0, -LABEL_BAND, NOTE_SCALE * 1.6)] + labels  # one line at the top of the board (0.20.6)
+    labels = [_Label(notices.BOARD_TIP, 0.0, -LABEL_BAND, NOTE_SCALE * 1.6)] + labels  # one line at the top of the board (0.20.6)
     data = _build(images, labels, size)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)

@@ -12,6 +12,7 @@ already carry their maker or designer (AK-74, PPSh-41, SVD ...) and the hand-mad
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from wrf import makers, origin_rules
 from wrf.origin import Origin, normalise
@@ -76,9 +77,49 @@ def _wider(typed_words: list[str], name: str) -> bool:
     return all(t in it for t in typed_words) and not (set(words) - set(typed_words)) & _GENERIC
 
 
+_TRAIL_BRACKET = re.compile(r"\s*\([^()]*\)\s*$")
+_TRAIL_TYPE = re.compile(r"\s+(?:assault rifles?|battle rifles?|sniper rifles?|rifles?|pistols?|submachine guns?|light machine guns?|machine guns?|carbines?|shotguns?|revolvers?|guns?|pump[- ]action|semi[- ]automatic|automatic)\s*$", re.I)
+
+
+_COUNTRY_WORDS = (
+    "usa|us|uk|united states|united kingdom|england|scotland|germany|west germany|east germany|gdr|france|italy|spain|portugal|belgium|netherlands|luxembourg|switzerland|austria|"
+    "sweden|norway|denmark|finland|iceland|ireland|poland|czechoslovakia|czech republic|czechia|slovakia|hungary|romania|bulgaria|serbia|yugoslavia|croatia|slovenia|bosnia and herzegovina|"
+    "bosnia|macedonia|north macedonia|montenegro|albania|greece|turkey|cyprus|russia|ussr|soviet union|ukraine|belarus|lithuania|latvia|estonia|georgia|armenia|azerbaijan|kazakhstan|"
+    "uzbekistan|israel|iran|iraq|egypt|syria|jordan|lebanon|saudi arabia|uae|libya|algeria|morocco|tunisia|sudan|ethiopia|south africa|rhodesia|nigeria|kenya|china|pr china|prc|taiwan|"
+    "japan|south korea|north korea|korea|vietnam|north vietnam|thailand|philippines|indonesia|malaysia|singapore|india|pakistan|bangladesh|sri lanka|myanmar|australia|new zealand|canada|"
+    "mexico|brazil|argentina|chile|colombia|peru|venezuela|cuba|nazi germany|third reich|austria-hungary|german empire|ottoman empire|russian empire|multinational|international")
+_COUNTRIES = frozenset(_COUNTRY_WORDS.split("|"))
+
+
+def _countries() -> frozenset[str]:
+    """The words in brackets that end display labels of the table ("(Japan)", "(PR China)", "(USA)"): a country is cut off, "(3-K)" is part of a name."""
+    return _COUNTRIES
+
+
+def clean_label(name: str) -> str:
+    """A display label of the table ("Howa Type 20 assault rifle (Japan)", "Remington 870DM pump action shotgun (USA)") is never searched as it stands: the
+    country in brackets and the trailing kind of gun go ("Howa Type 20", "Remington 870DM"). Short names and names that would be left with one word are kept."""
+    out = " ".join(name.split())
+    m = _TRAIL_BRACKET.search(out)
+    if not m or m.group(0).strip(" ()").casefold() not in _countries():
+        return out  # no country in brackets: the name is the gun's real name ("Zastava M70 rifle" and "Zastava M70 pistol" are two guns)
+    return strip_display(out)
+
+
+def strip_display(name: str) -> str:
+    """The name without its trailing bracket and kind of gun ("Howa Type 20 assault rifle (Japan)" -> "Howa Type 20"); the name itself when that would leave too little."""
+    cut = _TRAIL_TYPE.sub("", _TRAIL_BRACKET.sub("", name))
+    return cut if len(cut.split()) >= 2 and any(c.isdigit() for c in cut) else name
+
+
+def lost_model(variant: str, gun: str) -> bool:
+    """A variant name without any number while the gun's name has one is a maker + series only ("howa type" for "Howa Type 20"): it finds other products."""
+    return any(c.isdigit() for c in gun) and not any(c.isdigit() for c in variant)
+
+
 def for_origin(typed: str, origin: Origin | None) -> str:
     """The name to search with. The typed text when nothing better is known (unknown names, attachments, makers typed already)."""
-    typed = " ".join(typed.split())
+    typed = clean_label(typed)
     if not typed or origin is None or origin.source not in ("table", "attachment"):
         return typed
     tokens = normalise(typed).split()
@@ -130,4 +171,6 @@ def with_maker(typed: str, tokens: list[str], origin: Origin, maker_words: set[s
     if not mt or mt[0] in CATALOGUE_MAKERS and mt[0] != "sig" or set(mt) & set(tokens):
         return typed
     model = typed if any(c.isupper() for c in typed) else typed.upper()  # "m7" -> "M7"
+    if len(tokens) == 2 and tokens[0].isalpha() and len(tokens[0]) <= 2 and tokens[1][:1].isdigit():
+        model = "".join(model.split())  # "M 1911" -> "M1911" (the usual written form)
     return f"{maker} {model}"

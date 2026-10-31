@@ -41,6 +41,7 @@ from wrf.ui_prefs import PrefsMixin
 from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
 from wrf.ui_stop import StopMixin
 from wrf.ui_suggest import SuggestMixin
+from wrf.ui_update import UpdateMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 from wrf.ui_text import PATENT_TEXT, PATENT_TIP, FILTER_HELP, FILTER_TEXT, _STAGES, stage_percent, summary  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
 
@@ -50,7 +51,7 @@ from wrf.ui_text import PATENT_TEXT, PATENT_TIP, FILTER_HELP, FILTER_TEXT, _STAG
 BAR_TEXT_WIDTH = 210  # the label right of the progress bar has this width: a long time-left text is cut (...), the bar never shrinks to nothing
 
 
-class MainWindow(RunMixin, SuggestMixin, AboutMixin, LogsMixin, StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
+class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
     def __init__(
         self,
         runner: Runner = default_runner,
@@ -240,6 +241,8 @@ def main(argv: list[str] | None = None) -> int:
     listener = ui_single.Listener(window)  # noqa: F841  (kept alive until main() ends)
     window.show()
     gun, out = ui_selftest.parse(argv)
+    if not gun:
+        window._check_updates()  # (not in the self-test: it must not depend on the network)
     if gun:
         ui_selftest.attach(app, window, gun, out)
     code = app.exec()

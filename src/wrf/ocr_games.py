@@ -48,7 +48,7 @@ def read_text(path: Path) -> str:
                 h, w = img.shape[:2]
                 if max(h, w) > 1000:
                     k = 1000 / max(h, w)
-                    img = cv2.resize(img, (int(w * k), int(h * k)))
+                    img = cv2.resize(img, (max(1, int(w * k)), max(1, int(h * k))))
                 result, _ = engine(img)
                 text = " ".join(str(r[1]) for r in (result or []))
         except Exception:

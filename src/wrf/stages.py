@@ -29,6 +29,7 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         safety.discard_files(flagged)  # never keep flagged images on disk
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
+    subject_clip.score(scored)  # (early: the whole-gun score is read by the type and accessory filters below, and the debug report snapshot shows it)
     relevance.pair_scores(scored, gun, small_arms=own_type is not None, att_type=att_type)
     game_ui.ui_scores(scored, gun)  # (before the debug report takes its snapshot of the scores)
     trace.current().scores(scored)  # the debug report gets the gate scores of every picture, including the ones dropped below
@@ -42,7 +43,7 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     trace.current().drop(militaria_, "accessory", "general militaria (not a gun accessory)")
     _log(report, "militaria", militaria_)
     remember(report, [(r, "unrelated") for r in militaria_])
-    scored, other_type_ = gun_type.split(scored, own_type, gun)  # a clearly different TYPE (rifle on a pistol board); never by model
+    scored, other_type_ = gun_type.split(scored, own_type, gun, named=(lambda r: rivals.names_ours(rivals.candidate_text(r.candidate), keys)) if keys else None)  # a clearly different TYPE (rifle on a pistol board); never by model
     trace.current().drop(other_type_, "type", f"clearly another gun type than {own_type}")
     report.other_type += len(other_type_)
     _log(report, "other_type", other_type_)
@@ -82,7 +83,6 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     report.fake_image += len(fakes_)
     remember(report, [(r, "fake") for r in fakes_])
     _log(report, "fake", fakes_)
-    subject_clip.score(scored)  # R7: a person without a gun, a glamour shot, an anime / AI-art look: always dropped (no option switches them off)
     scored, gone = subject_clip.split(scored)
     for why, recs in gone.items():
         trace.current().drop(recs, "gate", f"{why} (subject_clip)")

@@ -261,9 +261,9 @@ def test_the_sub_headings_and_manual_notes_follow_the_column(tmp_path):
         r.placement = Placement("side", r.placement.rank, 0.5, tag)
     _, labels, _ = pur_columns.layout(b)
     texts = [l.text for l in labels]
-    assert "Left side (muzzle left) (1)" in texts and "Right side (muzzle right) (1)" in texts
+    assert "Left side (1)" in texts and "Right side (1)" in texts
     x_side = next(l.x for l in labels if l.text.startswith("Side"))
-    left, right = (next(l for l in labels if l.text == t) for t in ("Left side (muzzle left) (1)", "Right side (muzzle right) (1)"))
+    left, right = (next(l for l in labels if l.text == t) for t in ("Left side (1)", "Right side (1)"))
     assert left.x == x_side and right.x > left.x  # one column each, the left one first, both under the section heading
 
 

@@ -18,7 +18,7 @@ def rec(tmp_path, n, title="AR-15", section="side"):
 
 
 def test_the_convention_is_muzzle_right_equals_the_right_side():
-    assert orientation.TEXT["right"] == "Right side (muzzle right)" and orientation.TEXT["left"] == "Left side (muzzle left)" and orientation.TEXT["other"] == "No side"
+    assert orientation.TEXT["right"] == "Right side" and orientation.TEXT["left"] == "Left side" and orientation.TEXT["other"] == "No side"
     assert orientation.LABELS == ("left", "right", "other", "left_hand")  # the order: muzzle left first, then muzzle right, then no clear side
     assert orientation.result_for(0.9).label == "left" and "muzzle left" in orientation.result_for(0.9).why  # score > 0: the muzzle points left
     minimum = orientation.model()[1]
@@ -73,7 +73,7 @@ def test_the_board_gets_rows_in_the_sections_that_have_a_side_and_none_where_not
     assert board["orthos"][0].scores.orient == ""  # Front, rear, top are not split
     images, labels, _ = pur.layout(board)
     heads = [lb.text for lb in labels if "side" in lb.text.lower()]
-    assert heads == ["Side profiles (4)", "Left side (muzzle left) (2)", "Right side (muzzle right) (2)"]  # the only side sub-headings; Other angles has none, and there is no "No side" heading anywhere
+    assert heads == ["Side profiles (4)", "Left side (2)", "Right side (2)"]  # the only side sub-headings; Other angles has none, and there is no "No side" heading anywhere
 
 
 def test_wear_keeps_its_condition_rows_in_a_condition_search(monkeypatch, tmp_path):

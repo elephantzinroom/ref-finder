@@ -10,6 +10,7 @@ from wrf import effort
 
 GRAPHIC_NOTE = "⚠ Results may include graphic content."
 PUREREF_TIP = "Tip: in PureRef, select any picture and press Ctrl+Shift+O to open the page it came from."  # (checked by the user on a 0.10.0 board; every picture stores its page address, pur.source_of)
+BOARD_TIP = "Tip: select any picture and press Ctrl+Shift+O to open the page it came from."  # the line ON the board (already inside PureRef: no "in PureRef")
 DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it often can get you temporarily limited by search engines."
 LARGE_WARNING = "⚠ Large boards take longer and can use several hundred MB of disk space."
 LARGE_BOARD = 120  # a board size above this (or Max) gets the large-board warning

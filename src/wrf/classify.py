@@ -265,12 +265,31 @@ def encode_images(paths: list[Path], batch_size: int = BATCH_SIZE) -> np.ndarray
     return np.concatenate(out) if out else np.zeros((0, 512), dtype=np.float32)
 
 
+def _encode_each(records: list[ImageRecord], batch_size: int) -> tuple[list[ImageRecord], np.ndarray]:
+    """The records that can be encoded one by one (the others are logged and dropped), with their embeddings."""
+    from wrf import trace
+
+    good, parts = [], []
+    for r in records:
+        try:
+            parts.append(encode_images([Path(r.path)], batch_size))
+            good.append(r)
+        except Exception as exc:
+            trace.current().log(f"picture dropped (could not be processed: {type(exc).__name__}): {r.candidate.image_url}")
+    return good, (np.concatenate(parts) if parts else np.zeros((0, 512), dtype=np.float32))
+
+
 def score(records: list[ImageRecord], gun: str, batch_size: int = BATCH_SIZE, extra=None) -> list[ImageRecord]:
     """Fill CLIP scores on each record in place (blur and the blurry mark are kept) and return the list.
     `extra(features)` (wear conditions) may return one {name: probability} dict per image, stored in `scores.condition`."""
     if not records:
         return records
-    feats = encode_images([Path(r.path) for r in records], batch_size)
+    try:
+        feats = encode_images([Path(r.path) for r in records], batch_size)
+    except Exception:  # one bad picture must not stop the run: find it, drop it, log its address
+        records, feats = _encode_each(records, batch_size)
+        if not records:
+            return records
     more = extra(feats) if extra else [{} for _ in records]
     for rec, sc, cond, feat in zip(records, score_features(feats, text_bank(gun)), more, feats):
         sc.blur, sc.blurry, sc.small = rec.scores.blur, rec.scores.blurry, rec.scores.small

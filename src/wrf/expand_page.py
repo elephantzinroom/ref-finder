@@ -18,7 +18,8 @@ _LAZY = ("data-src", "data-original", "data-lazy-src", "data-url", "data-full", 
 
 _JUNK = re.compile(
     r"avatar|emoji|emoticon|smilie|icon|logo|sprite|banner|badge|favicon|spacer|blank\.|loader|"
-    r"placeholder|gravatar|captcha|/ads?/|advert|/flags?/|/rank|/badges?/|pixel|tracking|1x1",
+    r"placeholder|gravatar|captcha|/ads?/|advert|/flags?/|/rank|/badges?/|pixel|tracking|1x1|"
+    r"facebook\.com/tr(?:[/?]|$)|doubleclick|google-analytics|googletagmanager|dropdown|chevron|caret|hamburger|spinner|(?<![a-z])arrow[-_]?(?:down|up|left|right)",
     re.IGNORECASE,
 )
 
@@ -80,13 +81,18 @@ class _Page(HTMLParser):
         self._in_body = 0
         self._skip = 0  # how many skipped blocks we are inside
         self.skipped = 0  # pictures left out because they sat inside such a block
+        self.alts: dict[str, str] = {}  # picture address as found -> its alt / title attribute and its <figcaption>
+        self._cap = False
+        self._cap_text = ""
 
-    def _add(self, url: str, meta: bool = False) -> None:
+    def _add(self, url: str, meta: bool = False, alt: str = "") -> None:
         if url and not url.startswith("data:"):
             if self._skip or (self.body_only and not meta and not self._in_body):
                 self.skipped += 1
             else:
                 self.images.append(url.strip())
+                if alt.strip():
+                    self.alts[url.strip()] = " ".join(alt.split())
 
     def handle_starttag(self, tag, attrs):
         a = {k.lower(): (v or "") for k, v in attrs}
@@ -96,6 +102,8 @@ class _Page(HTMLParser):
             self._stack.append((tag, bad, body))
             self._skip += bad
             self._in_body += body
+        if tag == "figcaption":
+            self._cap, self._cap_text = True, ""
         if tag == "title":
             self._in_title = True
         elif tag == "meta" and (a.get("property") or a.get("name") or "").lower() in ("og:image", "og:image:url"):
@@ -116,7 +124,7 @@ class _Page(HTMLParser):
             if self._a_href:  # a link to the full-size file is already taken; the <img> is its thumbnail
                 return
             big = largest_srcset(a.get("srcset", "") or a.get("data-srcset", ""))
-            self._add(big or next((a[k] for k in _LAZY if a.get(k)), "") or a.get("src", ""))
+            self._add(big or next((a[k] for k in _LAZY if a.get(k)), "") or a.get("src", ""), alt=(a.get("alt", "") + " " + a.get("title", "")))
         elif tag in ("source",):
             self._add(largest_srcset(a.get("srcset", "")))
 
@@ -127,6 +135,11 @@ class _Page(HTMLParser):
                 self._in_body -= sum(1 for _, _, body in self._stack[i:] if body)
                 del self._stack[i:]
                 break
+        if tag == "figcaption":
+            self._cap = False
+            if self.images and self._cap_text.strip():  # the caption belongs to the picture just before it
+                last = self.images[-1]
+                self.alts[last] = " ".join((self.alts.get(last, "") + " " + self._cap_text).split())
         if tag == "title":
             self._in_title = False
         elif tag == "a":
@@ -140,6 +153,8 @@ class _Page(HTMLParser):
     def handle_data(self, data):
         if self._in_title:
             self.title += data
+        if self._cap:
+            self._cap_text += data
         self._a_text += data
 
 _WIX = re.compile(r"(?:static\.wixstatic\.com/media/|/quality_auto/)([0-9a-f]{6}_[0-9a-f]{32}(?:~mv2)?(?:_d_\d+_\d+_s_\d+_\d+)?\.(?:jpe?g|png|webp))", re.I)
@@ -168,5 +183,7 @@ def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[lis
         url = wix_original(urljoin(base_url, raw))
         if urlparse(url).scheme in ("http", "https") and url not in out and not _JUNK.search(url):
             out.append(url)
+            if stats is not None and parser.alts.get(raw.strip()):
+                stats.setdefault("alts", {})[url] = parser.alts[raw.strip()]
     nxt = urljoin(base_url, parser.next) if parser.next else None
     return out[:PER_PAGE], nxt, parser.title.strip()

@@ -35,6 +35,8 @@ class Settings:
     per_row: int = 8  # board layout (R38): pictures per row in every section, both directions
     history: list = field(default_factory=list)  # R31: the time of the last finished runs (eta.py), for "about 8-12 min left"
     pdf: str = "save"  # R27 "PDF manuals": "save" = save PDFs and link them, "link" = link only, do not save
+    check_updates: bool = True  # ask for a newer version at start (updates.py); the checkbox in Preferences
+    skipped_version: str = ""  # "Skip this version": the version the user does not want to hear about again
     patents: str = "both"  # R21 search mode: "both" = Photos + patents, "photos" = Photos only, "only" = Patents only
 
     def clamp(self) -> "Settings":
@@ -54,6 +56,8 @@ class Settings:
         except (TypeError, ValueError):
             self.per_row = 8
         self.intro_seen = bool(self.intro_seen)
+        self.check_updates = bool(self.check_updates)
+        self.skipped_version = str(self.skipped_version or "")
         self.history = [h for h in (self.history if isinstance(self.history, list) else []) if isinstance(h, dict)][-12:]
         self.pdf = self.pdf if self.pdf in ("save", "link") else "save"
         self.patents = self.patents if self.patents in PATENT_MODES else "both"
@@ -78,7 +82,7 @@ def load(path: Path | None = None) -> Settings:
         return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE)), allow=allow, deep=bool(data.get("deep", False)),
                         debug=bool(data.get("debug", True)), output_dir=str(data.get("output_dir", "")), cache_dir=str(data.get("cache_dir", "")),
                         cache_limit_mb=_limit_mb(data),
-                        cache_unit=str(data.get("cache_unit", "GB")), layout=str(data.get("layout", "vertical")), per_row=data.get("per_row", 8), intro_seen=bool(data.get("intro_seen", False)), patents=str(data.get("patents", "both")), history=data.get("history", []), pdf=str(data.get("pdf", "save"))).clamp()
+                        cache_unit=str(data.get("cache_unit", "GB")), layout=str(data.get("layout", "vertical")), per_row=data.get("per_row", 8), intro_seen=bool(data.get("intro_seen", False)), patents=str(data.get("patents", "both")), check_updates=bool(data.get("check_updates", True)), skipped_version=str(data.get("skipped_version", "")), history=data.get("history", []), pdf=str(data.get("pdf", "save"))).clamp()
     except (OSError, ValueError, TypeError, AttributeError):
         return Settings()
 

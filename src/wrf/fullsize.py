@@ -34,8 +34,25 @@ def _rules() -> tuple[tuple[re.Pattern, str], ...]:
     return tuple(out)
 
 
+# Wikimedia answers "400 Use thumbnail sizes listed" for a thumbnail width it does not list (1200px): the ORIGINAL file is asked for instead (0.21.1)
+_WIKI_THUMB = re.compile(r"^(https?://upload\.wikimedia\.org/wikipedia/[a-z]+)/thumb/([0-9a-f]/[0-9a-f]{2}/([^/]+))/\d+px-[^/]+$", re.IGNORECASE)
+WIKI_WIDTHS = (20, 40, 60, 120, 250, 330, 500, 960, 1280, 1920, 3840)
+
+
+def wikimedia_original(url: str) -> str:
+    """upload.wikimedia.org/.../thumb/a/ab/File.jpg/1200px-File.jpg -> .../a/ab/File.jpg (never for an SVG, whose thumbnail is a rendering)."""
+    m = _WIKI_THUMB.match(url)
+    if not m or m.group(3).lower().endswith(".svg"):
+        return url
+    width = re.search(r"/(\d+)px-[^/]+$", url)
+    if width and int(width.group(1)) in WIKI_WIDTHS:
+        return url  # a width Wikimedia lists: fine as it is
+    return f"{m.group(1)}/{m.group(2)}"
+
+
 def upgrade_url(url: str) -> str:
     """The bigger version of an image URL by the first matching rule, else the URL unchanged."""
+    url = wikimedia_original(url)
     for pattern, repl in _rules():
         new, n = pattern.subn(repl, url, count=1)
         if n and new != url:

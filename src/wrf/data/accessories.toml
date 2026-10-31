@@ -19,7 +19,8 @@ es = ["granada de fusil"]
 en = ["pouch", "pouches", "holster", "holsters", "bayonet", "bayonets", "scabbard", "scabbards", "sling", "slings", "rifle sling", "cleaning kit",
       "cleaning rod", "cleaning kits", "tool kit", "toolkit", "muzzle cover", "muzzle cap", "muzzle plug", "lens cap", "scope cover", "gun case", "rifle case",
       "pistol case", "carry case", "carrying case", "hard case", "soft case", "gun bag", "rifle bag", "range bag", "carry bag", "cartridge pouch", "ammo pouch",
-      "magazine pouch", "bandolier", "belt loop", "oil bottle", "cleaning brush", "combination tool"]
+      "magazine pouch", "bandolier", "belt loop", "oil bottle", "cleaning brush", "combination tool",
+      "presentation case", "display case", "factory box", "original box", "gun box", "box label", "label card", "spare grips", "extra grips", "replacement grips"]
 de = ["tasche", "taschen", "etui", "futteral", "holster", "bajonett", "bajonette", "riemen", "gewehrriemen", "tragriemen", "tragegurt", "reinigungsset",
       "putzzeug", "putzstock", "reinigungsstock", "werkzeug", "mündungskappe", "mündungsschoner", "patronentasche", "magazintasche", "gewehrtasche",
       "waffenkoffer", "gewehrfutteral", "scheide", "bajonettscheide", "ölflasche"]

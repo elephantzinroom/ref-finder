@@ -137,6 +137,7 @@ def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist,
     Pages of different sites are read at the same time (up to `workers`); every site still gets one request at a time with its
     delay, so the load on a site is the same as before. The result is put back in the order of `pages`."""
     deadline = clock() + budget
+    stats = stats if stats is not None else {}  # (also carries the pictures' alt texts: stats["alts"])
     by_host: dict[str, list[tuple[int, Candidate]]] = {}
     for i, cand in enumerate(pages):
         by_host.setdefault(blocklist.host_of(cand.page_url), []).append((i, cand))
@@ -161,7 +162,7 @@ def collect(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist,
         for image in images:
             if image not in known:
                 known.add(image)
-                found.append(Candidate(image, url, pages[index].domain, None, None, "expand", title=title, licence=licence))
+                found.append(Candidate(image, url, pages[index].domain, None, None, "expand", title=title, licence=licence, alt=stats.get("alts", {}).get(image, "")))
     return read, found[:max_new]
 
 

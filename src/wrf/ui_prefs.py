@@ -12,7 +12,7 @@ from pathlib import Path
 from PySide6.QtCore import QRectF, Qt, QThread, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from wrf.ui_spin import DecimalBox, IntBox
@@ -129,6 +129,10 @@ class PreferencesDialog(QDialog):
         self.limit_warn.setStyleSheet("color: #b7791f; font-size: 11px;")
         self.limit_warn.setVisible(False)
         lay.addWidget(self.limit_warn)
+        self.update_box = QCheckBox("Check for updates when the app starts")
+        self.update_box.setChecked(self.prefs.check_updates)
+        self.update_box.toggled.connect(self.set_check_updates)
+        lay.addWidget(self.update_box)
         self.row_spin = IntBox(2, 30)
         per = QHBoxLayout()
         per.addWidget(QLabel("Pictures per row:"))
@@ -253,6 +257,10 @@ class PreferencesDialog(QDialog):
     def _sizes_ready(self, output_mb: float, boards: int, cache_mb: float) -> None:
         self.output_label.setText(f"Uses {paths.size_text(output_mb)} ({boards} board{'' if boards == 1 else 's'})")
         self.cache_label.setText(f"Uses {paths.size_text(cache_mb)}")
+
+    def set_check_updates(self, on: bool) -> None:
+        self.prefs.check_updates = bool(on)
+        self._changed()
 
     def set_per_row(self, n: int) -> None:
         self.prefs.per_row = n

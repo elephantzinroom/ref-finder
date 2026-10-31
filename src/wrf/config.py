@@ -8,14 +8,13 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from dotenv import dotenv_values
 
 # Repo root when running from a source checkout (src/wrf/config.py -> repo).
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # Installed (PyInstaller) app: read-only files sit next to the exe, everything the app writes goes to the user's folders.
 FROZEN = bool(getattr(sys, "frozen", False))
 APP_DIR = Path(sys.executable).parent if FROZEN else PROJECT_ROOT
-DATA_DIR = (Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "WeaponReferenceFinder") if FROZEN else PROJECT_ROOT
+DATA_DIR = Path(os.environ["WRF_DATA_DIR"]) if os.environ.get("WRF_DATA_DIR") else (Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "WeaponReferenceFinder") if FROZEN else PROJECT_ROOT  # (WRF_DATA_DIR: developer panel runs in a fresh folder, tools/panel.py)
 SITES_FILE = APP_DIR / "config" / "sites.toml"
 ENV_FILE = DATA_DIR / ".env"
 SAVED_PAGES_DIR = DATA_DIR / "saved_pages"  # developer test aid (saved_pages.py), gitignored, never shipped
@@ -96,6 +95,7 @@ STRAIGHT_MIN = 0.35  # side-profile probability needed for `side` (R6: 0.45 left
 ORTHO_MIN = 0.6  # front/rear/top probability needed for `orthos` (strict; "front" fires on
 # any foreshortened or diagonal shot, so below this the image is an other-angle)
 OBLIQUE_MIN = 0.9  # flat-vs-oblique contrast: at or above this a shot is never a side profile (R6: was 0.65)
+SIDE_MODEL_SURE = 1.0  # 0.21.1: the side model (orientation.py) decides Side against Other angles: a picture it reads with |score| of at least this (and no strong oblique look) is a Side picture; checked on 207 Colt 1911 pictures: almost every Other-angles picture at 1.2 or more was a plain profile
 THREE_QUARTER_MIN = 0.3  # three-quarter probability that, with the ratio below, means angles (R6: was 0.2)
 THREE_QUARTER_RATIO = 1.0  # ...when it is at least this fraction of the side probability (R6: was 0.7)
 TAKEN_APART_MIN = 0.8  # subject_clip.taken_apart: the gun is taken apart or only a frame / receiver (held-out at 0.8: 13 of 22 found, 2 of 161 whole guns wrongly called taken apart; at 0.5 it moved 77 of 723 board pictures, many of them hands, shooters and whole Kolibri pistols)
@@ -140,6 +140,8 @@ from wrf import version as _version  # noqa: E402
 
 # THE one place to change before the release: the project address every request tells the sites it comes from (a project page, never an email or a person).
 CONTACT_URL = "https://example.invalid/weapon-reference-finder"
+# ... and where the update notifier looks for version.json (updates.py; a small public file: latest version, date, one line "what's new", the download page). Hosting is not decided: set it before the release.
+VERSION_URL = "https://example.invalid/weapon-reference-finder/version.json"
 # Wikimedia (and other sites) refuse the old "WeaponRefFinder/0.1": a name with the real version and the contact address
 USER_AGENT = f"WeaponReferenceFinder/{_version.version()} (+{CONTACT_URL}; reference-photo tool for 3D artists)"
 
@@ -164,8 +166,22 @@ def load_env(path: Path | None = None) -> dict[str, str]:
 
     Missing file or empty values are simply absent from the result.
     """
-    values = dotenv_values(path or ENV_FILE)
-    return {k: v for k, v in values.items() if v}
+    values: dict[str, str] = {}
+    try:
+        text = (path or ENV_FILE).read_text(encoding="utf-8-sig")
+    except OSError:
+        return values
+    for line in text.splitlines():  # KEY=value lines; "#" comments and blank lines are skipped, matching quotes are removed (developer SearXNG option only: no keys, no accounts)
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if key.strip().removeprefix("export ").strip() and value:
+            values[key.strip().removeprefix("export ").strip()] = value
+    return values
 
 
 def load_sites(path: Path | None = None) -> SiteList:

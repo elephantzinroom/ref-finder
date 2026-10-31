@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 LABELS = ("left", "right", "other", "left_hand")  # the order of the rows: muzzle left first, then muzzle right, then no clear side
-TEXT = {"right": "Right side (muzzle right)", "left": "Left side (muzzle left)", "other": "No side", "left_hand": "Other: left-hand models"}
+TEXT = {"right": "Right side", "left": "Left side", "other": "No side", "left_hand": "Other: left-hand models"}
 SECTIONS = ("side", "angles", "closeups", "disassembled", "wear")  # sections whose pictures are read for the side rows (wear: not in a condition search)
 MODEL = Path(__file__).parent / "data" / "side_model.json"
 LEFT_HAND = re.compile(
@@ -78,7 +78,7 @@ def silhouette(path: Path) -> tuple[np.ndarray | None, str]:
     h, w = img.shape[:2]
     k = MAX_SIDE / max(h, w)
     if k < 1:
-        img = cv2.resize(img, (int(w * k), int(h * k)), interpolation=cv2.INTER_AREA)
+        img = cv2.resize(img, (max(1, int(w * k)), max(1, int(h * k))), interpolation=cv2.INTER_AREA)
         h, w = img.shape[:2]
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
     b = max(2, min(h, w) // 40)
@@ -159,7 +159,13 @@ def label_records(recs: list, asked_left: bool = False) -> list[Result]:
             out[n] = Result("other", why="no picture file")
         else:
             todo.append(n)
-    for n, sc in zip(todo, scores_for([Path(recs[n].path) for n in todo])):
+    fresh = [n for n in todo if not recs[n].scores.side_read]
+    got = dict(zip(fresh, scores_for([Path(recs[n].path) for n in fresh])))
+    for n, sc in got.items():
+        recs[n].scores.side_score, recs[n].scores.side_read = sc, True
+    for n in todo:  # (a picture already read by the sorter keeps its score: no second CLIP pass)
+        got.setdefault(n, recs[n].scores.side_score)
+    for n, sc in ((n, got[n]) for n in todo):
         out[n] = result_for(sc, recs[n].placement.section if recs[n].placement is not None else None)
     return out  # type: ignore[return-value]
 

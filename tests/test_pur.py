@@ -92,7 +92,7 @@ def test_labels_follow_section_order_and_skip_empty(tmp_path):
     out = tmp_path / "b.pur"
     pur.write_board(board(tmp_path), out)
     labels = [i[2] for i in parse(out.read_bytes())["items"] if i[0] == "GraphicsTextItem"]
-    assert labels[0].startswith("Tip: in PureRef") and labels[1:] == ["Side profiles (2)", "Other angles (1)", "Wear and finish (1)"]
+    assert labels[0].startswith("Tip: select any picture") and labels[1:] == ["Side profiles (2)", "Other angles (1)", "Wear and finish (1)"]
     # wear label and the other-angles label come after the side band, in SPEC order
 
 

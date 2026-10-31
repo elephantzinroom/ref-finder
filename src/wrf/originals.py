@@ -9,6 +9,7 @@ download them through the normal downloader, and let the usual checks judge real
 from __future__ import annotations
 
 import asyncio
+import time
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
@@ -18,6 +19,8 @@ import httpx
 from wrf import blocklist, config, download, learned
 from wrf.models import Candidate, ImageRecord
 
+HOST_SECONDS = 120.0  # the waiting one site may cost this step (its Crawl-delay x pages): forum.guns.ru asks 30 s a page, so only 4 of its pages are followed
+TOTAL_SECONDS = 300.0  # the whole step stops asking for pages after this long
 PAGE_BYTES = 512 * 1024  # enough to reach <head>, small enough to be polite
 _META_KEYS = {"og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"}
 
@@ -57,13 +60,16 @@ async def _page_urls(
     cand: Candidate,
     throttle: download.DomainThrottle,
     sem: asyncio.Semaphore,
+    deadline: float = float("inf"),
 ) -> list[str]:
     page = cand.page_url or ""
-    if urlparse(page).scheme not in ("http", "https"):
+    if urlparse(page).scheme not in ("http", "https") or time.monotonic() > deadline:
         return []
     try:
         async with sem:
             await throttle.wait(urlparse(page).hostname or "")
+            if time.monotonic() > deadline:
+                return []
             async with client.stream("GET", page) as resp:
                 resp.raise_for_status()
                 if "html" not in resp.headers.get("content-type", "html").lower():
@@ -83,13 +89,14 @@ async def _collect(
 ) -> list[list[str]]:
     throttle = download.DomainThrottle(delay)
     sem = asyncio.Semaphore(4)
+    deadline = time.monotonic() + TOTAL_SECONDS
     async with httpx.AsyncClient(
         headers={"User-Agent": config.USER_AGENT},
         timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT),
         follow_redirects=True,
         transport=transport,
     ) as client:
-        return await asyncio.gather(*(_page_urls(client, c, throttle, sem) for c in cands))
+        return await asyncio.gather(*(_page_urls(client, c, throttle, sem, deadline) for c in cands))
 
 
 def upgrade(
@@ -107,12 +114,18 @@ def upgrade(
     """
     seen: set[str] = set()
     pages: list[Candidate] = []
+    per_host: dict[str, int] = {}
+    pace = download.DomainThrottle(delay)
     for cand in thumbnails:
         host = blocklist.host_of(cand.page_url)
+        allowed = max(1, int(HOST_SECONDS // max(pace._delay_for(host), 0.001))) if host else 1000
+        if per_host.get(host, 0) >= allowed:
+            continue  # a slow site (long Crawl-delay) gets only the pages that fit its share of the time
         if any(blocklist.domain_matches(host, d) for d in learned.NOT_SOURCES):
             continue  # platforms (VK, Facebook, YouTube ...) need a login to show the real picture: never fetched
         if cand.page_url and cand.page_url not in seen:
             seen.add(cand.page_url)
+            per_host[host] = per_host.get(host, 0) + 1
             pages.append(cand)
         if len(pages) >= limit:
             break

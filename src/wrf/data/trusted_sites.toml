@@ -28,7 +28,7 @@ domains = [
 ]
 
 [museums_and_references]
-domains = ["nramuseum.org", "royalarmouries.org", "metmuseum.org", "si.edu", "europeana.eu", "wikimedia.org", "commons.wikimedia.org", "imfdb.org", "iwm.org.uk"]
+domains = ["nramuseum.org", "royalarmouries.org", "metmuseum.org", "si.edu", "europeana.eu", "wikimedia.org", "commons.wikimedia.org", "imfdb.org", "iwm.org.uk", "candrsenal.com", "pragueranger.cz"]
 
 [deactivated_and_blank_gun_dealers]
 domains = ["zib-militaria.de", "ima-usa.com", "chasemilitaria.com", "dwsuk.org", "apparmsco.com", "deactivatedguns.co.uk", "oboronashop.ru", "ww2guns.eu"]

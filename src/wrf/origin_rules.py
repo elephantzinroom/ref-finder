@@ -49,7 +49,35 @@ def merge_extra(data: dict, path: Path | None = None) -> dict:
                 if key not in ("names", "label", "remove_names"):  # m, c, mc, and the picker fields family / pick / run_as
                     e[key] = value
     entries += extra.get("entries", [])
-    return {**data, "entries": entries}
+    return {**data, "entries": fold_label_twins(entries)}
+
+
+def fold_label_twins(entries: list[dict]) -> list[dict]:
+    """A modernfirearms.net entry whose label is a display text ("Howa Type 20 assault rifle (Japan)") that is only ANOTHER entry's name with the kind of gun and the country
+    added ("Howa Type 20", with its maker): it goes, (0.21.1: the autocomplete offered the display label, the run searched it
+    and had no maker)."""
+    from wrf.search_name import strip_display as clean_label
+
+    def normalise(text: str) -> str:
+        return " ".join(re.sub(r"[\W_]+", " ", text.casefold()).split())
+
+    first: dict[str, list[dict]] = {}
+    for e in entries:
+        if not str(e.get("q", "")).startswith("MF:") and e.get("n"):
+            for n in e["n"][:8]:
+                lst = first.setdefault(normalise(n), [])
+                if e not in lst:
+                    lst.append(e)
+    out = []
+    for e in entries:
+        names = e.get("n") or []
+        found = first.get(normalise(clean_label(names[0])), []) if names and str(e.get("q", "")).startswith("MF:") and clean_label(names[0]) != names[0] else []
+        twin = found[0] if len(found) == 1 else None  # only when exactly one entry has that name ("Zastava M70" is both a rifle and a pistol: no merge)
+        if twin is None or twin is e:
+            out.append(e)
+            continue
+        # (the folded entry's other names are NOT added to the real entry: its list carries junk aliases such as "howa type" that would make every Howa "ours")
+    return out
 
 
 def merge_years(data: dict, path: Path | None = None) -> dict:

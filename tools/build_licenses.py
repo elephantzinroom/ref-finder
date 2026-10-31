@@ -37,7 +37,7 @@ CLIP model (ViT-B/32, OpenAI weights, stored as ONNX files in the 'models\\clip'
   Copyright (c) 2021 OpenAI. The text is below. The model is run with onnxruntime (MIT); the tokenizer vocabulary (wrf\\data\\clip_bpe_vocab.txt.gz)
   is OpenAI CLIP's, also MIT.
 
-Python - PSF-2.0 (https://docs.python.org/3/license.html). PyInstaller (the tool that built this folder) is GPL-2.0 with an exception that allows
+Python - PSF-2.0 (https://docs.python.org/3/license.html; the full text is below). PyInstaller (the tool that built this folder) is GPL-2.0 with an exception that allows
   the program it builds to be distributed under any licence; its bootloader is part of WeaponReferenceFinder.exe and wrf.exe.
 
 """
@@ -67,41 +67,102 @@ def _home(meta) -> str:
 def _licence_files(dist: md.Distribution) -> list[tuple[str, str]]:
     """(file name, text) of the package's own top-level licence files."""
     out = []
+    key = (dist.metadata["Name"] or "").lower().replace("_", "-")
+    extra = {n.lower() for n in EXTRA_NAMES.get(key, ())}
     for f in dist.files or []:
         parts = f.parts
         name = f.name.lower()
         top_level = len(parts) <= 3 and (len(parts) < 3 or parts[1] == "licenses" or parts[0].endswith(".dist-info"))
-        if top_level and any(k in name for k in LICENCE_FILES) and "qt-commercial" not in name and "3rd-party" not in name and "thirdparty" not in name:
+        wanted = name in extra or (len(parts) == 4 and parts[1] == "licenses" and parts[2] == "LICENSES" and key == "pypdfium2")
+        if (top_level or wanted) and (wanted or (any(k in name for k in LICENCE_FILES) and "qt-commercial" not in name and "3rd-party" not in name and "thirdparty" not in name)):
             try:
-                data = Path(dist.locate_file(f)).read_bytes()[:MAX_TEXT].decode("utf-8", errors="replace")
+                data = Path(dist.locate_file(f)).read_bytes()[:EXTRA_CAP.get(key, MAX_TEXT)].decode("utf-8", errors="replace")
             except OSError:
                 continue
             out.append((f.name, data))
     return out
 
 
+# What the package's own metadata gets wrong or leaves out (0.21.1). The licence line is written by hand for these; "Apache-2.0" and "LGPL-3.0" point to the one full text printed below.
+LICENCE_OVERRIDE = {
+    "opencv-python-headless": "Apache-2.0 (OpenCV itself; the full text is in its third-party file below). The wrapper's build scripts, by Olli-Pekka Heinisuo, are MIT.",
+    "flatbuffers": "Apache-2.0 (full text below)",
+    "rapidocr-onnxruntime": "Apache-2.0 (full text below). The text-recognition models it loads are PaddleOCR models, also Apache-2.0.",
+    "pypdfium2": "Apache-2.0 OR BSD-3-Clause (pypdfium2); it contains PDFium (BSD-3-Clause-style licence of the PDFium Authors) and the libraries PDFium is built with: see below",
+    "pyside6-essentials": "LGPL-3.0 (Qt for Python; see the notice at the top and the full text below)",
+    "shiboken6": "LGPL-3.0 (Qt for Python; see the notice at the top and the full text below)",
+    "scipy": "BSD-3-Clause",
+}
+# Files of a package that are its licence although their names are filtered out above (OpenCV's third-party notices), and pieces we add (packaging/licenses/)
+EXTRA_NAMES = {"opencv-python-headless": ("LICENSE-3RD-PARTY.txt",)}
+EXTRA_CAP = {"opencv-python-headless": 400_000}
+EXTRA_TEXT_FILES = {"pypdfium2": ("PDFium.txt",)}  # PDFium's own licence and the licences of the libraries it is built with (packaging/licenses/PDFium.txt)
+
+
 def licence_of(m) -> str:
+    name = (m["Name"] or "").lower().replace("_", "-")
+    if name in LICENCE_OVERRIDE:
+        return LICENCE_OVERRIDE[name]
     return (m.get("License-Expression") or m.get("License") or "").split(chr(10))[0][:80] or next(
         (c.split("::")[-1].strip() for c in (m.get_all("Classifier") or []) if c.startswith("License ::")), "see the licence text below")
 
 
-def bundled() -> list:
-    return sorted((d for d in md.distributions() if d.metadata["Name"] and d.metadata["Name"].lower() not in BUILD_ONLY), key=lambda d: d.metadata["Name"].lower())
+def _top_names(d) -> set[str]:
+    try:
+        text = d.read_text("top_level.txt") or ""
+    except OSError:
+        text = ""
+    names = {t.strip().lower() for t in text.split() if t.strip()}
+    return names or {(d.metadata["Name"] or "").lower().replace("-", "_")}
+
+
+def shipped_modules(app_dir: Path | None) -> set[str] | None:
+    """The top-level module / folder names of what the installer really contains: the files and folders of its _internal folder and the Python modules PyInstaller
+    packed (build/pyi/wrf/PYZ-00.toc). None when there is no build to look at (every installed library is then listed)."""
+    import re
+
+    names: set[str] = set()
+    internal = (app_dir / "_internal") if app_dir else None
+    if internal is not None and internal.is_dir():
+        names |= {p.name.lower().split(".")[0] for p in internal.iterdir()}
+    for toc in (ROOT / "build" / "pyi" / "wrf").glob("PYZ-*.toc"):
+        names |= {m.split(".")[0].lower() for m in re.findall(r"'([A-Za-z0-9_.]+)',", toc.read_text(encoding="utf-8", errors="replace"))}
+    return names or None
+
+
+def bundled(app_dir: Path | None = None) -> list:
+    """Every installed library the build contains (not the build tools, and not a library that is installed in the build venv but never imported by the app)."""
+    shipped = shipped_modules(app_dir)
+    out = []
+    for d in md.distributions():
+        name = d.metadata["Name"]
+        if not name or name.lower() in BUILD_ONLY:
+            continue
+        if shipped is not None and not (_top_names(d) & shipped):
+            continue
+        out.append(d)
+    return sorted(out, key=lambda d: d.metadata["Name"].lower())
 
 
 def build(out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
-    dists = bundled()
+    dists = bundled(out_dir)
     lines = [HEADER, "=== LIBRARIES (one heading each: name, version, licence, link, then its licence text) ===\n"]
     for d in dists:
         m = d.metadata
         lines += ["=" * 78, f"{m['Name']} {m['Version']}", f"Licence: {licence_of(m)}", f"Link: {_home(m)}", "=" * 78]
-        texts = _licence_files(d)
+        key = (m["Name"] or "").lower().replace("_", "-")
+        texts = _licence_files(d) + [(n, (ROOT / "packaging" / "licenses" / n).read_text(encoding="utf-8")) for n in EXTRA_TEXT_FILES.get(key, ())]
         for fname, text in texts:
             lines += [f"[{fname}]", text.strip(), ""]
         if not texts:
-            lines += ["(no separate licence file in the package; the licence named above applies)", ""]
+            if key in LICENCE_OVERRIDE:
+                lines += ["(the package carries no licence file; the licence named above applies and its full text is printed once below)", ""]
+            else:
+                lines += ["(no separate licence file in the package; the licence named above applies)", ""]
     lines += ["=" * 78, "CLIP model (OpenAI ViT-B/32 weights) - MIT", "=" * 78, CLIP_MIT,
+              "=" * 78, "Apache License 2.0 (OpenCV, flatbuffers, RapidOCR and the PaddleOCR models, and every library above that names it)", "=" * 78, (ROOT / "packaging" / "licenses" / "Apache-2.0.txt").read_text(encoding="utf-8"),
+              "=" * 78, "Python Software Foundation License (the Python runtime inside this program)", "=" * 78, (ROOT / "packaging" / "licenses" / "Python-PSF-2.0.txt").read_text(encoding="utf-8"),
               "=" * 78, "GNU LESSER GENERAL PUBLIC LICENSE 3.0 (Qt for Python / PySide6)", "=" * 78, (ROOT / "packaging" / "licenses" / "LGPL-3.0.txt").read_text(encoding="utf-8"),
               "=" * 78, "GNU GENERAL PUBLIC LICENSE 3.0 (incorporated by the LGPL-3.0)", "=" * 78, (ROOT / "packaging" / "licenses" / "GPL-3.0.txt").read_text(encoding="utf-8")]
     path = out_dir / "THIRD_PARTY_NOTICES.txt"

@@ -578,10 +578,13 @@ terms = [
   "pin header", "pin headers", "разъем", "разъём", "разъемы", "переключатель кнопочный", "кнопочный переключатель",
   # PPS name clashes (0.20.6, PPSh-41 run): plasma cutters, hydraulic pumps, saws, drying cabinets, polymer posts that share the letters "PPS"
   "plasma cutter", "плазморез", "плазменный резак", "гидравлический насос", "hydraulic pump", "pedrollo", "parkside", "proma", "esotbor", "ленточнопильный", "ленточнопильный станок", "шкафы для сушки", "шкаф для сушки", "drying cabinet", "pps041", "pps 041", "pps-041", "pps-220", "pps 220", "pps 40 b3", "pps 35",
+  # 0.21.1: hobby-shop figures and 1:12 kits (Little Armory), anime figures
+  "little armory", "littlearmory", "リトルアーモリー", "action figure", "action figures", "figma", "nendoroid", "フィギュア", "フィギア", "ミニチュア", "minichamps",
   "giocattolo", "giocattoli", "brinquedo", "játék", "oyuncak", "leksak", "lelu", "おもちゃ", "プラモデル", "玩具", "模型", "积木", "장난감",
 ]
 regex = [
   "(?<![a-z0-9])stgw\\d{2}[a-z]",
+  "(?<![a-z0-9])1/12(?![a-z0-9])",  # 1/12 scale kits (a rifling twist is written 1:12)
   # scale-model ratios (never rifling twists: 1:7, 1:9, 1:12 are not here)
   "(?<![a-z0-9])1[:/]\\s?(?:35|48|72|76|87|144)(?![a-z0-9])",
   "(?<![a-z0-9])(?:irf|irg|ixy|fgh|fgl|stp|stw|stb|sth)\\d{2,3}[a-z]",
@@ -597,8 +600,10 @@ terms = [
   # .22 lookalikes and their magazines (0.20.6): Walther / Umarex Colt M16 .22 LR, Pietta PPS41/22, the EMF PPS/50 drum
   "colt/walther", "walther/colt", ".22lr m16", "22lr m16", "m16 .22lr", "m16 22lr", "m16 spr",
   "pps41/22", "pps 41/22", "pps-41/22", "pps/50", "pps50", "pps 50", "50rd drum for pps", "umarex colt m16", "walther colt m16", "colt m16 .22", "m16 .22", "m16 spr .22", "colt .22lr m16", "ppsh .22", "ppsh-41 .22",
-  "из бумаги", "repros i like", "шпагина-2", "шпагин-2", "пп дегтярева", "орбиз", "орбизы", "орбизов", "orbeez", "gel blaster", "gel blasters", "гидрогель", "гелебой", "гелебои", "гелевый бластер", "denix", "деникс", "из картона", "макет из дерева", "papercraft", "paper craft", "cardboard", "своими руками", "рукоделие", "рукодельный", "3d-печать", "3d печать", "3d print", "3d printing",
+  "orbizy", "orbizami", "orbizov", "orbiz", "из бумаги", "repros i like", "шпагина-2", "шпагин-2", "пп дегтярева", "орбиз", "орбизы", "орбизов", "orbeez", "gel blaster", "gel blasters", "гидрогель", "гелебой", "гелебои", "гелевый бластер", "denix", "деникс", "из картона", "макет из дерева", "papercraft", "paper craft", "cardboard", "своими руками", "рукоделие", "рукодельный", "3d-печать", "3d печать", "3d print", "3d printing",
   "страйкбол",
+  # 0.21.1: blank-firing / signal copies of real guns by other makers (the gold "Kuzey 1911"): never rescued; real СХП / deactivated conversions have none of these words
+  "kuzey", "signal pistol", "signal pistols", "signalpistole", "schreckschuss", "schreckschusspistole", "schreckschusswaffe", "сигнальный пистолет", "сигнальный револьвер", "сигнальный", "сигнальная", "сигнальное", "blow arms", "kurusıkı", "kurusiki",
   "bikini", "lingerie", "sexy", "hot girl", "hot girls", "pin-up", "pinup", "glamour", "glamor", "girls with guns", "nsfw", "18+", "topless", "erotic", "boudoir",
   "бикини", "нижнее бельё", "нижнее белье", "эротика", "эротический", "сексуальная", "сексуальные", "девушки с оружием", "горячие девушки",
   "lencería", "sexi", "erotik", "dessous", "lingerie sexy", "sexy girl", "ragazze con armi", "filles avec des armes", "mädchen mit waffen", "dziewczyny z bronią",
@@ -700,7 +705,7 @@ domains = [
   "myminifactory.com", "cadnav.com",
   # game / wiki / esports sites and AI-art generators (R7): never photos of the real gun
   "gta5-mods.com", "enlisted.net", "liquipedia.net",
-  "3dmodels.org", "mgs5.ru",
+  "3dmodels.org", "mgs5.ru", "deviantart.com", "deviantart.net",
   "pixai.art", "shedevrum.ai", "civitai.com", "midjourney.com", "nightcafe.studio", "lexica.art", "openart.ai", "tensor.art", "seaart.ai", "playgroundai.com", "playground.com",
 ]
 partial = ["imfdb.org"]
@@ -713,6 +718,7 @@ terms = [
 ]
 # regex, applied like the terms (decoded, lower-cased text; "_" and "-" are separators)
 regex = [
+  "_by_[a-z0-9_]+-d[0-9a-z]{6,8}\\.(?:png|jpe?g|gif|webp)",  # a DeviantArt file name: howa_type_89_assault_rifle_by_fisherchanx86-d9abc12.png
   # "mod"/"mods" (game mods) but NOT model names like "Mod. 91", "Mod 70", "mod.38"
   "(?<![^\\W_])mods?(?![^\\W_])(?!\\.?\\s*\\d)(?!\\.[^\\W\\d_])",  # not "Mod. 91", not a host name like mod.gov.rs
 ]

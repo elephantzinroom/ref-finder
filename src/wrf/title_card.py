@@ -53,7 +53,7 @@ def read_share(path: Path) -> float:
         if img is None:
             return 0.0
         k = min(1.0, 1000 / max(img.shape[:2]))
-        img = cv2.resize(img, (int(img.shape[1] * k), int(img.shape[0] * k))) if k < 1 else img
+        img = cv2.resize(img, (max(1, int(img.shape[1] * k)), max(1, int(img.shape[0] * k)))) if k < 1 else img
         h, w = img.shape[:2]
         hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
         result, _ = engine(img)

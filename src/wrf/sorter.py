@@ -115,7 +115,9 @@ def _decide(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -> tuple
     if ortho >= ortho_min and ortho > side and ortho >= three_q and s.main_person < config.ORTHO_PERSON_MAX:  # (a soldier firing the gun is not a front view of it)
         return "orthos", f"front/rear/top {ortho:.2f} >= {ortho_min} and above side {side:.2f}"  # confident front/rear/top only
     if s.oblique >= config.OBLIQUE_MIN:
-        return "angles", f"oblique {s.oblique:.2f} >= {config.OBLIQUE_MIN}"  # clearly oblique or three-quarter: texturing / form reference
+        return "angles", f"oblique {s.oblique:.2f} >= {config.OBLIQUE_MIN}"
+    if s.side_read and abs(s.side_score) >= config.SIDE_MODEL_SURE:  # (0.21.1) the retrained side model, not the old three-quarter prompts, decides Side against Other angles
+        return "side", f"side model reads a profile ({s.side_score:+.2f}, needs {config.SIDE_MODEL_SURE:.2f}), not oblique ({s.oblique:.2f})"  # clearly oblique or three-quarter: texturing / form reference
     if three_q >= config.THREE_QUARTER_MIN and three_q >= config.THREE_QUARTER_RATIO * side:
         return "angles", f"three-quarter {three_q:.2f} >= {config.THREE_QUARTER_MIN} and {config.THREE_QUARTER_RATIO} x side {side:.2f}"
     if side >= config.STRAIGHT_MIN and side >= ortho and side >= three_q:
@@ -207,6 +209,22 @@ def orient_side(entries: list, left_hand: bool, attachment: bool = False) -> boo
     return decided
 
 
+def read_sides(records: list[ImageRecord], asked: tuple[str, ...], tube: bool, right_gun_min: float) -> int:
+    """The side model's score of every picture that would otherwise go to Other angles (one CLIP pass over the halves of those pictures); returns how many were read.
+    A picture it reads clearly as a profile is placed in Side by `_decide`. Pictures without a file (test doubles, fixtures) are left alone."""
+    from pathlib import Path
+
+    from wrf import orientation
+
+    need = [r for r in records if not r.scores.side_read and r.path is not None and r.candidate.source not in ("pdf-diagram", "patent")
+            and is_right_gun(r.scores, right_gun_min) and assign_section(r.scores, asked, tube) == "angles" and Path(r.path).is_file()]
+    if not need:
+        return 0
+    for rec, score in zip(need, orientation.scores_for([Path(r.path) for r in need])):
+        rec.scores.side_score, rec.scores.side_read = score, True
+    return len(need)
+
+
 def sort_records(
     records: list[ImageRecord],
     sites: SiteList,
@@ -228,6 +246,8 @@ def sort_records(
     images (only present when that filter is off) rank below all sharp ones.
     """
     out: dict[str, list[tuple[bool, bool, float, int, ImageRecord]]] = {name: [] for name in SECTIONS}
+    if not attachments_board:
+        read_sides(records, asked, tube, right_gun_min)
     for i, rec in enumerate(records):
         if rec.candidate.source == "pdf-diagram":  # drawings from manuals: their own section, no gun check
             if attachments_board and not attachments.exempt(rec):  # R2: on an attachment board a manual page needs the attachment's name in its source too

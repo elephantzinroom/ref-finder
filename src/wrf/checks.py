@@ -15,6 +15,7 @@ from wrf.models import Candidate, ImageRecord
 # Sharpness is measured on a copy scaled to this long side, so a big photo and a small
 # photo of equal quality get comparable scores.
 BLUR_MEASURE_SIDE = 800
+MIN_SIDE = 8  # a picture thinner than this (a 1 px image, a 2000 x 1 strip) is not a photo and would give a zero-size resize
 
 
 @dataclass
@@ -37,7 +38,7 @@ def laplacian_variance(gray: np.ndarray, measure_side: int = BLUR_MEASURE_SIDE) 
     h, w = gray.shape
     scale = measure_side / max(h, w)
     if scale < 1:
-        gray = cv2.resize(gray, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
+        gray = cv2.resize(gray, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
     return float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
 
@@ -101,16 +102,19 @@ def basic(
             continue
         try:
             gray, rec.width, rec.height = load_gray(Path(rec.path))
-        except Exception:  # Pillow raises many different errors on bad files
+            if min(rec.width, rec.height) < MIN_SIDE:
+                dropped.append(Dropped(rec, "broken"))
+                continue
+            if not is_big_enough(rec.width, rec.height, min_long_side):
+                dropped.append(Dropped(rec, "small"))
+                continue
+            if checkerboard.has_fake_transparency(gray):  # R9: a cut-out picture with the editor's grey / white chequer baked into its background
+                dropped.append(Dropped(rec, "checkerboard"))
+                continue
+            rec.scores.blur = laplacian_variance(gray)
+        except Exception:  # Pillow / OpenCV raise many different errors on bad files: this picture only (the run goes on)
             dropped.append(Dropped(rec, "broken"))
             continue
-        if not is_big_enough(rec.width, rec.height, min_long_side):
-            dropped.append(Dropped(rec, "small"))
-            continue
-        if checkerboard.has_fake_transparency(gray):  # R9: a cut-out picture with the editor's grey / white chequer baked into its background
-            dropped.append(Dropped(rec, "checkerboard"))
-            continue
-        rec.scores.blur = laplacian_variance(gray)
         rec.scores.small = not is_big_enough(rec.width, rec.height)
         if not is_sharp(rec.scores.blur, blur_threshold):
             if not keep_blurry or rec.scores.small:

@@ -1,0 +1,143 @@
+r"""DEVELOPER-ONLY (0.21.1, item 29): the test panel, run unattended with ONE command.
+
+    python tools\panel.py                      # every gun of the panel, one after another (about 10-13 minutes each), into tests\panel\<version>\<gun>\
+    python tools\panel.py --only "Colt 1911,Zastava M70"
+    python tools\panel.py --compare-only       # only write the comparison from what is there
+
+Every run uses the same settings as the user's own runs (the Max board; graphic, small, accessories and clean allowed) and a FRESH, EMPTY data folder (WRF_DATA_DIR and
+LOCALAPPDATA point to a temporary folder): rejects remembered from earlier runs, the learned sites, the search counter and the slow-down list cannot change the result.
+The search pacing of the program stays on. After the runs tests\panel\compare_<old>_vs_<new>.md is written (tools\panel_compare.py).
+"""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+GUNS = ["Colt 1911", "SIG MCX Spear", "Zastava M70", "Milkor MGL", "Howa Type 20",  # (the four main fixes first)
+        "m7", "SIG Sauer SIG516", "m16", "EOTech EXPS3", "PPSh-41", "SPAS-12", "Glock 17", "AK-74",
+        "Taurus PT92", "INSAS", "Daewoo K2", "Howa Type 89", "Lithgow F88", "FEG PA-63", "Pindad SS2", "Canik TP9", "IWI Tavor", "Beretta 92", "Sako TRG", "Vektor R4",
+        "Mosin", "Tikka T3x", "Savage 110", "FN SCAR"]
+RUN_ARGS = ["--board", "0", "--allow", "graphic,small,accessories,clean"]
+KEEP = ("_summary.txt", "_debug-log.txt", "_debug.csv", "_sources.csv", "_failed-sites.txt")
+TIMEOUT_MINUTES = 90.0
+
+
+def slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def peak_mb(handle) -> float:
+    """The peak working set (MB) of a finished child process, from its handle (Windows); 0 when it cannot be read."""
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", ctypes.c_ulong), ("PageFaultCount", ctypes.c_ulong), ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t), ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t), ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+    try:
+        c = Counters()
+        c.cb = ctypes.sizeof(c)
+        ok = ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(int(handle)), ctypes.byref(c), c.cb)
+        return round(c.PeakWorkingSetSize / 1048576, 1) if ok else 0.0
+    except Exception:
+        return 0.0
+
+
+def tree_mb(pid: int) -> float:
+    """The working set (MB) of a process and all its children together (the run and its picture-check workers), read with PowerShell; 0 when it cannot be read."""
+    cmd = (f"$ids=@({pid}); $all=Get-CimInstance Win32_Process; do {{ $n=$all | Where-Object {{ $ids -contains $_.ParentProcessId -and $ids -notcontains $_.ProcessId }}; $ids+=$n.ProcessId }} while ($n); "
+           "(Get-Process -Id $ids -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum / 1MB")
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True, timeout=25).stdout.strip()
+        return round(float(out), 1)
+    except Exception:
+        return 0.0
+
+
+def run_one(name: str, dest: Path, python: str, minutes: float, keep_board: bool = False) -> dict:
+    """One real run in a fresh data folder; its debug files are copied to `dest`. Returns {"seconds", "code", "peak_mb", "pur_mb", "note"}."""
+    with tempfile.TemporaryDirectory(prefix="wrf_panel_", ignore_cleanup_errors=True) as tmp:
+        tmp = Path(tmp)
+        env = {**__import__("os").environ, "WRF_DATA_DIR": str(tmp / "data"), "LOCALAPPDATA": str(tmp / "local"), "PYTHONIOENCODING": "utf-8"}
+        (tmp / "data").mkdir()
+        out = tmp / "out"
+        cmd = [python, "-m", "wrf", name, "--pick", "1", "--debug", "--output", str(out), "--cache", str(tmp / "cache"), *RUN_ARGS]
+        start = time.monotonic()
+        proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        note = ""
+        peak = 0.0
+        deadline = time.monotonic() + minutes * 60
+        text = ""
+        while True:
+            try:
+                text, _ = proc.communicate(timeout=30)
+                break
+            except subprocess.TimeoutExpired:
+                peak = max(peak, tree_mb(proc.pid))
+                if time.monotonic() > deadline:
+                    proc.kill()
+                    text, _ = proc.communicate()
+                    note = f"stopped after {minutes:.0f} minutes"
+                    break
+        seconds = round(time.monotonic() - start)
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / "console.txt").write_text(text or "", encoding="utf-8")
+        pur = 0.0
+        for f in out.rglob("*"):
+            if f.is_file() and f.name.endswith(KEEP):
+                shutil.copy2(f, dest / f.name)
+            elif f.suffix == ".pur":
+                pur = max(pur, f.stat().st_size / 1048576)
+                if keep_board:
+                    shutil.copy2(f, dest / f.name)  # (--keep-boards: the board itself, to open in PureRef)
+        return {"seconds": seconds, "code": proc.returncode, "peak_mb": peak, "pur_mb": round(pur, 1), "note": note}
+
+
+def main(argv=None) -> int:
+    from wrf import version
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--only", default="")
+    ap.add_argument("--python", default=sys.executable)
+    ap.add_argument("--minutes", type=float, default=TIMEOUT_MINUTES)
+    ap.add_argument("--old", default="0.21.0", help="the version whose files in tests/panel/baseline-<old> are the 'before'")
+    ap.add_argument("--compare-only", action="store_true")
+    ap.add_argument("--keep-boards", default="", help="guns whose finished board (.pur) is also copied into the panel folder, e.g. \"Colt 1911,SIG MCX Spear\"")
+    ap.add_argument("--resume", action="store_true", help="skip the guns that already have a result in run_stats.json")
+    args = ap.parse_args(argv)
+    new = version.version()
+    base = ROOT / "tests" / "panel" / new
+    chosen = [g for g in GUNS if not args.only or g.lower() in {x.strip().lower() for x in args.only.split(",")}]
+    stats = {}
+    if not args.compare_only:
+        import json
+
+        done = json.loads((base / "run_stats.json").read_text()) if (base / "run_stats.json").exists() else {}
+        keep = {x.strip().lower() for x in args.keep_boards.split(",") if x.strip()}
+        for name in chosen:
+            if args.resume and name in done:
+                continue
+            print(f"== {name}", flush=True)
+            stats[name] = run_one(name, base / slug(name), args.python, args.minutes, name.lower() in keep)
+            print("  ", stats[name], flush=True)
+            import json
+
+            (base / "run_stats.json").write_text(json.dumps({**(json.loads((base / "run_stats.json").read_text()) if (base / "run_stats.json").exists() else {}), **stats}, indent=1), encoding="utf-8")
+    import panel_compare
+
+    print(panel_compare.write(ROOT / "tests" / "panel", args.old, new))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

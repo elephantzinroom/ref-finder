@@ -197,7 +197,7 @@ def plan(
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
     queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
     left -= n_global
-    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v)][:2]  # (never a bare "PPSh": it finds pumps, saws and plasma cutters)
+    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v) and not search_name.lost_model(v, gun)][:2]  # (never a bare "PPSh": it finds pumps, saws and plasma cutters)
     n_var = min(len(variants), 0 if left < 5 else 1 if left < 8 else 2)  # other names of the same gun, when there is room
     queries += [Query(v, kind="variant") for v in variants[:n_var]]
     left -= n_var

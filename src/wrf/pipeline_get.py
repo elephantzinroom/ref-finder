@@ -6,7 +6,7 @@ import math
 from collections import Counter
 from pathlib import Path
 
-from wrf import blocklist, cache, checks, config, download, imagesafe, paths, failures, originals, recover, runctl, stages, trace
+from wrf import blocklist, cache, checks, config, download, imagesafe, paths, failures, originals, poster, recover, runctl, stages, trace
 from wrf.models import Candidate, ImageRecord
 
 
@@ -66,6 +66,7 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
     records, refused, used = imagesafe.vet_records(records, clean="clean" not in off)  # R27: type, size and pixel limits in a worker process; the clean re-save
     report.unsafe_files, report.worker_used = len(refused), used
     tr.drop_each([(r, f"file check: {why}") for r, why in refused], "size")
+    records, report.posters_cut = poster.cut_records(records)  # 0.21.1: a C&Rsenal poster becomes its separate views, each judged like any other picture
     kept, dropped = checks.basic(records, floor, keep_blurry="blurry" in off)
     report.dropped = dict(Counter(d.reason for d in dropped))
     if refused:

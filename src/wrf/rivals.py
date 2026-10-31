@@ -58,6 +58,7 @@ def _own_keys(entry: dict | None, gun: str) -> set[str]:
     'AK-74'; not 'Glock 19' for 'Glock 17'), so a family entry cannot make its sibling models "ours"."""
     keys = {normalise(gun)}
     if entry:
+        keys |= {normalise(n) for n in (entry.get("twin") or [])}  # the gun's other official names count whatever their numbers (M7 = MCX Spear)
         mine = _digits(gun)
         for n in entry.get("n", [])[:30]:
             if _digits(n) <= mine and (mine or True):
@@ -186,6 +187,44 @@ def _glued(toks: list[str]) -> list[str]:
     return out
 
 
+CALIBRE_WORDS = {"acp", "auto", "lr", "nato", "mm", "win", "winchester", "rem", "remington", "mag", "magnum", "fury", "parabellum", "luger", "special", "spl", "spec", "x", "r",
+                 "short", "long", "colt", "creedmoor", "blackout", "blk", "wsm", "swiss", "mauser", "para", "cal", "caliber", "calibre", "rimfire", "kurz", "makarov", "tokarev",
+                 "grendel", "gauge", "ga", "cartridge", "round", "rounds", "ammo", "ammunition", "sp", "sig", "sauer", "express", "wby", "weatherby", "norma", "savage", "swedish"}
+_CALIBRE_TOKEN = re.compile(r"\d+(?:mm|x\d*r?|in|cal|gr|grain)?")
+
+
+def is_calibre(name: str) -> bool:
+    """A cartridge name (".45 ACP", "9x19", "7.62x39", "5.56 NATO", ".277 Fury", "6.8x51", ".308 Winchester") is never a gun's name: it has a number and only calibre words."""
+    toks = normalise(name).split()
+    return bool(toks) and any(t[0].isdigit() for t in toks) and all(_CALIBRE_TOKEN.fullmatch(t) or t in CALIBRE_WORDS for t in toks)
+
+
+def _suffixed(toks: list[str]) -> list[str]:
+    """Model numbers with a letter on the end ("type 89f", "89r") also as the bare number's names ("type 89")."""
+    out = []
+    for a, b in zip(toks, toks[1:]):
+        m = re.fullmatch(r"(\d+)[a-z]{1,2}", b)
+        if m:
+            out.append(f"{a} {m.group(1)}")
+    return out
+
+
+def _extends_ours(g: str, toks: list[str], own: set[str], twins: set[str] | None = None) -> bool:
+    """The rival name `g` ('sig sauer mcx') is only the start or end of OUR longer name ('sig sauer mcx spear' for our 'sig mcx spear'): the words of our name that
+    `g` lacks ('spear') stand right next to it in the text. Applies to every family: MCX inside MCX Spear, Glock inside Glock 17 Gen4, AK inside AK-74M."""
+    gt = g.split()
+    for o in own | (twins or set()):
+        ot = o.split()
+        extra = [t for t in ot if t not in gt]
+        if not extra or len(extra) == len(ot) or len(set(ot) & set(gt)) < 1:
+            continue
+        n = len(gt)
+        for i in range(len(toks) - n + 1):
+            if toks[i:i + n] == gt and (toks[i + n:i + n + len(extra)] == extra or toks[max(0, i - len(extra)):i] == extra):
+                return True
+    return False
+
+
 def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, glued: bool = False) -> str | None:
     """The name of another gun if `text` (title + URL words) names one and does NOT name ours; else None. `glued`: a picture's file name (see _glued)."""
     table = table or origin.bundled_table()
@@ -197,6 +236,7 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
     grams = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)}
     if glued:
         grams |= set(_glued(toks))
+    grams |= set(_suffixed(toks))
     if entry is None:
         return None  # a name we do not know (an alias such as Stgw 57): cannot tell what is "another" gun, so nothing is dropped
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
@@ -210,14 +250,20 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
         hit = _M16_FAMILY.search(" ".join(toks))
         if hit:
             return hit.group(0).strip()  # the military M16 / M4 family: its own searches, not the civilian AR-15's
+    twins = {normalise(n) for n in (entry.get("twin") or [])}
+    if twins and any(g in twins or any(t in g for t in twins if len(t) >= 4) for g in grams):
+        return None  # the gun's other official name (M7 / XM7 / NGSW-R for the MCX Spear)
+    for g in sorted(grams, key=len, reverse=True):  # the entry's own list of lookalikes of the same family (MCX Virtus, Rattler ... on the MCX Spear board)
+        if any(g == normalise(r) for r in (entry.get("rivals") or [])):
+            return g
     idx = _index()
     own_index = next((i for i, e in enumerate(table.entries) if e is entry), -1) if entry is not None else -1
     for g in sorted(grams, key=len, reverse=True):
         i = idx.get(g)
-        if i is not None and i != own_index and not _is_ours(g, own):
+        if i is not None and i != own_index and not _is_ours(g, own) and not is_calibre(g) and not _extends_ours(g, toks, own, twins):
             return g
     for g in sorted(grams):  # one-word model names the index leaves out (a bare word is too generic for most guns)
-        if g in SINGLE_NAMES and not any(g in o for o in own):
+        if g in SINGLE_NAMES and not any(g in o for o in own) and not is_calibre(g):
             return g
     for g in sorted(t for t in toks if len(t) >= 5 and t not in SINGLE_NAMES):  # R7: the same names misspelled or transposed (CEMTE for CETME, Mozin, Garrand)
         close = get_close_matches(g, SINGLE_NAMES, n=1, cutoff=0.8)
@@ -339,8 +385,10 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
     kept = []
     for c in candidates:
         other = names_other_gun(candidate_text(c), gun)
-        if other is None:  # the PAGE names ours too (a review of two guns): the picture's own file name decides (0.20.6)
+        if other is None:  # the PAGE names ours too (a review of two guns): the picture's own file name decides (0.20.6), and its alt text / caption (0.21.1)
             other = names_other_gun(file_text(c), gun, glued=True)
+        if other is None and getattr(c, "alt", ""):
+            other = names_other_gun(c.alt, gun)
         if other is None:
             kept.append(c)
         elif on_drop is not None:

@@ -84,7 +84,7 @@ def test_the_user_agent_contact_is_one_constant_and_the_developer_tools_use_it()
     for tool in ROOT.joinpath("tools").glob("*.py"):
         assert "example.invalid" not in tool.read_text(encoding="utf-8") or tool.name == "_ua.py", tool.name  # (the address lives in config.py only)
     src = "".join(p.read_text(encoding="utf-8") for p in ROOT.joinpath("src", "wrf").glob("*.py"))
-    assert src.count("example.invalid") == 1
+    assert src.count("example.invalid") == 2  # the project address and the update file next to it (VERSION_URL)
 
 
 def test_the_pacing_values_cannot_be_set_by_the_user():
@@ -268,7 +268,7 @@ def test_index_names_match_with_one_letter_words_and_model_prefixes_but_never_lo
     assert site_index.match(rows[3:], ["AK-47"])  # two short words that together name the gun are enough
 
 
-def test_a_gallery_poster_is_not_a_collage_and_not_another_gun_type():
+def test_a_gallery_poster_candidate_is_marked_and_has_no_collage_exemption_any_more():
     from wrf import gun_type, layout
     from wrf.models import ImageRecord
 
@@ -278,4 +278,4 @@ def test_a_gallery_poster_is_not_a_collage_and_not_another_gun_type():
     poster.scores.collage = 0.95
     plain = ImageRecord(Candidate("https://x.example/a.jpg", "https://x.example/p", "x.example", None, None, "page"))
     plain.scores.collage = 0.95
-    assert cands[0].source == "poster" and not layout.is_collage(poster) and layout.is_collage(plain)
+    assert cands[0].source == "poster" and layout.is_collage(poster) and layout.is_collage(plain)  # (0.21.1: the poster is cut into its views first, poster.py; what is left is judged like any picture)

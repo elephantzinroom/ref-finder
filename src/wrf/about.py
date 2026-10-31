@@ -9,8 +9,8 @@ from pathlib import Path
 from wrf import version
 
 COPYRIGHT = "Copyright © 2026 Janko Milic. All rights reserved."
-UPDATES = "Updates: check your Gumroad library."
-WARNING = ("⚠ This app searches the public web and sorts pictures automatically. Results can include wrong guns, replicas, game renders or unrelated "
+UPDATES = "Updates: check your Gumroad library. At start the app can ask one small public file whether a newer version exists (nothing about you is sent; it never downloads or installs anything by itself). Switch it off in Preferences."
+WARNING = ("This app searches the public web and sorts pictures automatically. Results can include wrong guns, replicas, game renders or unrelated "
            "pictures, so always check references before you use them. For the best results, search as specifically as you can "
            "(for example \"Mosin-Nagant M91/30\" instead of \"mosin\").")
 TIP = "Tip: the more specific the name, the better the results."
@@ -44,7 +44,6 @@ def about_html() -> str:
     ]
     if links:
         parts.append(f"<p style='margin:2px 0'>{links}</p>")
-    parts += [f"<p style='margin:10px 0 2px 0'>{e(WARNING)}</p>", "<h3 style='margin:12px 0 2px 0'>Guide</h3>", "<p style='margin:2px 0; color:#888'>Coming later.</p>",
-              "<h3 style='margin:12px 0 2px 0'>Safety</h3>", "<ul style='margin:2px 0'>" + "".join(f"<li>{e(line)}</li>" for line in SAFETY) + "</ul>",
+    parts += [f"<p style='margin:10px 0 2px 0'>{e(WARNING)}</p>", "<h3 style='margin:12px 0 2px 0'>Safety</h3>", "<ul style='margin:2px 0'>" + "".join(f"<li>{e(line)}</li>" for line in SAFETY) + "</ul>",
               "<p style='margin:10px 0 0 0'><a href=\"licenses\">Open-source licences</a></p>"]
     return "".join(parts)

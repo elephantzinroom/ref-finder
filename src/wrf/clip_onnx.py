@@ -176,7 +176,7 @@ class ClipOnnx:
             w, h = im.size
             short, long_ = (w, h) if w <= h else (h, w)
             new_short, new_long = size, int(size * long_ / short)
-            new = (new_short, new_long) if w <= h else (new_long, new_short)
+            new = (max(1, new_short), max(1, new_long)) if w <= h else (max(1, new_long), max(1, new_short))
             if new != (w, h):
                 im = im.resize(new, Image.BICUBIC)
             w, h = im.size

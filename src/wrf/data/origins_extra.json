@@ -706,7 +706,6 @@
    ]
   },
   "Q111710863": {
-   "label": "SIG Sauer M7",
    "names": [
     "M7",
     "XM7",
@@ -715,8 +714,41 @@
     "SIG Sauer XM7",
     "M7 Rifle",
     "SIG Sauer NGSW-R M7 assault rifle (USA)",
-    "ngsw r sig mcx spear"
+    "ngsw r sig mcx spear",
+    "SIG MCX Spear",
+    "MCX Spear",
+    "MCX Spear LT"
    ],
+   "twin": [
+    "SIG MCX Spear",
+    "MCX Spear",
+    "MCX Spear LT",
+    "SIG MCX Spear LT"
+   ],
+   "rivals": [
+    "mcx virtus",
+    "virtus",
+    "mcx rattler",
+    "rattler",
+    "canebrake",
+    "mcx canebrake",
+    "mcx regulator",
+    "mcx pistol",
+    "mcx pistols",
+    "716g2",
+    "sig 716g2",
+    "sig sauer 716g2",
+    "716 g2",
+    "sig 716",
+    "sig 522",
+    "sig522",
+    "csass",
+    "mg 6 8",
+    "sig mg 6 8",
+    "project rifle",
+    "hunter project rifle"
+   ],
+   "label": "SIG Sauer M7",
    "c": [
     "US"
    ],
@@ -751,6 +783,49 @@
   "Q1356080": {
    "search": "INSAS rifle",
    "label": "INSAS"
+  },
+  "Q111945323": {
+   "names": [
+    "MCX Spear",
+    "MCX Spear LT",
+    "SIG MCX Spear LT",
+    "SIG Sauer M7",
+    "XM7",
+    "M7",
+    "NGSW-R"
+   ],
+   "twin": [
+    "SIG Sauer M7",
+    "M7",
+    "XM7",
+    "SIG XM7",
+    "SIG Sauer XM7",
+    "NGSW-R",
+    "Next Generation Squad Weapon Rifle"
+   ],
+   "rivals": [
+    "mcx virtus",
+    "virtus",
+    "mcx rattler",
+    "rattler",
+    "canebrake",
+    "mcx canebrake",
+    "mcx regulator",
+    "mcx pistol",
+    "mcx pistols",
+    "716g2",
+    "sig 716g2",
+    "sig sauer 716g2",
+    "716 g2",
+    "sig 716",
+    "sig 522",
+    "sig522",
+    "csass",
+    "mg 6 8",
+    "sig mg 6 8",
+    "project rifle",
+    "hunter project rifle"
+   ]
   }
  },
  "entries": [

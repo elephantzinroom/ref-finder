@@ -61,8 +61,19 @@ def summary_lines(folder: Path) -> dict:
     return {"seconds": int(total.group(1)) if total else None, "limits": limits.group(1) if limits else ""}
 
 
+def same_picture(row: dict) -> str:
+    """One key for a picture: its file name on its page (so a thumbnail turned original, or a moved picture, is the same one)."""
+    from urllib.parse import unquote, urlparse
+
+    name = unquote(urlparse(row["image_url"]).path).rsplit("/", 1)[-1].lower()
+    name = re.sub(r"^\d+px-", "", name)
+    return f"{row['page_url'] or ''}|{name}"
+
+
 def baseline_folder(root: Path, old: str, slug: str) -> Path | None:
     base = root / f"baseline-{old}"
+    if not base.is_dir() and (root / old).is_dir():
+        base = root / old  # (an earlier panel run: tests/panel/0.21.1)
     for name in (slug, slug + "-user"):
         if (base / name).is_dir():
             return base / name
@@ -90,12 +101,17 @@ def block(name: str, old: Path | None, new: Path, stats: dict) -> list[str]:
     out.append("- Drop reasons that changed (dropped before -> after):")
     out += [f"  - {k}: {a} -> {b}" for k, a, b in changed] or ["  - none"]
     ou, nu = {r["image_url"]: r for r in ob}, {r["image_url"]: r for r in nb}
-    new_only = sorted((r for u, r in nu.items() if u not in ou), key=lambda r: (r["section"], int(r["rank"] or 0)))[:10]
-    gone = sorted((r for u, r in ou.items() if u not in nu), key=lambda r: (r["section"], int(r["rank"] or 0)))[:10]
+    okeys, nkeys = {same_picture(r): r for r in ob}, {same_picture(r): r for r in nb}  # (a picture that only changed address or section is the same picture)
+    moved = [k for k in okeys if k in nkeys and okeys[k]["section"] != nkeys[k]["section"]]
+    new_all = [r for k, r in nkeys.items() if k not in okeys]
+    gone_all = [r for k, r in okeys.items() if k not in nkeys]
+    new_only = sorted(new_all, key=lambda r: (r["section"], int(r["rank"] or 0)))[:10]
+    gone = sorted(gone_all, key=lambda r: (r["section"], int(r["rank"] or 0)))[:10]
     dbg = debug_rows(new)
-    out.append(f"- New on the board ({len([u for u in nu if u not in ou])} in all; the first 10):")
+    out.append(f"- Moved to another section (still on the board): {len(moved)}")
+    out.append(f"- New on the board ({len(new_all)} in all; the first 10):")
     out += [f"  - {r['section']} #{r['rank']}: {r['page_url'] or r['image_url']}" for r in new_only] or ["  - none"]
-    out.append(f"- Left the board ({len([u for u in ou if u not in nu])} in all; the first 10), and why:")
+    out.append(f"- Left the board ({len(gone_all)} in all, moves not counted; the first 10), and why:")
     for r in gone:
         d = dbg.get(r["image_url"])
         why = (d.get("deciding_rule") or d.get("final_section") or "not found again in this run") if d else "not found again in this run (the searches vary)"

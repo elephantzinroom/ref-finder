@@ -758,6 +758,10 @@
    "search": "SIG Sauer M7",
    "q_alias": [
     "MF:ngsw-r-sig-mcx-spear-2"
+   ],
+   "also_search": [
+    "SIG MCX Spear",
+    "SIG XM7"
    ]
   },
   "Q1192651": {
@@ -825,6 +829,9 @@
     "sig mg 6 8",
     "project rifle",
     "hunter project rifle"
+   ],
+   "also_search": [
+    "SIG Sauer XM7"
    ]
   }
  },

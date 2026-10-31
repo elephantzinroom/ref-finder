@@ -114,7 +114,7 @@ def strip_display(name: str) -> str:
 
 def lost_model(variant: str, gun: str) -> bool:
     """A variant name without any number while the gun's name has one is a maker + series only ("howa type" for "Howa Type 20"): it finds other products."""
-    return any(c.isdigit() for c in gun) and not any(c.isdigit() for c in variant)
+    return any(c.isdigit() for c in gun) and not any(c.isdigit() for c in variant) and set(normalise(variant).split()) <= set(normalise(gun).split())  # (only the gun's own words cut short: "SIG MCX Spear" for the M7 is another name, not a lost number)
 
 
 def for_origin(typed: str, origin: Origin | None) -> str:

@@ -127,6 +127,8 @@ def test_the_funnel_is_a_table_with_the_agreed_columns_and_the_version_line_is_g
 
 def test_engine_warnings_are_one_line(app):
     got = notices.engine_notices({"brave": "skipped for this run: captcha", "bing": "skipped for this run: HTTP 429"})
+    assert got[1:] == ["Brave and Bing are limiting searches from your connection. Results may be thinner for a while, so try again later."] and got[0] == notices.NO_ENGINE  # (both are out: every engine of this health list)
+    got = notices.engine_notices({"yandex": "ok (3 requests, 80 results)", "brave": "skipped for this run: captcha", "bing": "skipped for this run: HTTP 429"})
     assert got == ["Brave and Bing are limiting searches from your connection. Results may be thinner for a while, so try again later."]
 
 
@@ -566,10 +568,10 @@ def test_the_logs_buttons_are_centred_equal_evenly_spaced_and_the_window_fits_th
     d = w._logs_dialog
     d.show()
     app.processEvents()
-    rows = list(d.rows.values())
+    rows = list(d.rows.values()) + [d.save_button]  # (0.21.2: the fourth button, Save debug files)
     assert len({b.width() for b in rows}) == 1 and len({b.height() for b in rows}) == 1
-    gaps = [rows[i + 1].y() - (rows[i].y() + rows[i].height()) for i in range(2)]
-    assert gaps[0] == gaps[1] == 10
+    gaps = [rows[i + 1].y() - (rows[i].y() + rows[i].height()) for i in range(3)]
+    assert gaps[0] == gaps[1] == gaps[2] == 10
     assert rows[0].x() == d.width() - rows[0].x() - rows[0].width() and rows[0].y() == d.height() - rows[-1].y() - rows[-1].height()  # the same margin on every side: centred, no empty area
     assert d.width() == rows[0].width() + 2 * 18
     d.close()

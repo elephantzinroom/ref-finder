@@ -17,8 +17,13 @@ import time
 from collections.abc import Callable
 from contextlib import contextmanager
 
-NORMAL_BUDGET = 20 * 60  # seconds a normal run may take before the optional rest is dropped
-LONG_BUDGET = 45 * 60  # Max (no board limit) and the Deeper search
+NORMAL_BUDGET = 20 * 60  # seconds a run may take before the optional rest is dropped (0.21.2: Max too: the whole run is limited to about 20 minutes)
+LONG_BUDGET = 45 * 60  # the Deeper search only
+
+
+def budget_for(deep: bool) -> int:
+    """The whole-run time limit: about 20 minutes (a normal board and Max), 45 for the Deeper search. When it is hit the board is built from what is done."""
+    return LONG_BUDGET if deep else NORMAL_BUDGET
 SITE_WAIT_SHARE = 0.4  # one site may use at most this share of the budget in polite waiting
 ANNOUNCE_AFTER = 3.0  # waits shorter than this are not announced
 
@@ -30,6 +35,7 @@ class RunControl:
         self.reporter = reporter
         self._cancel = threading.Event()
         self.reason = ""  # why the run ended early: "stopped by the user" / "time budget used up"
+        self.waited: dict[str, float] = {}  # host -> seconds of polite waiting in this run (the summary names the slowest sites when the time limit is hit)
         self.skipped_sites: dict[str, str] = {}  # host -> why nothing more was asked from it (did not answer / long wait)
         self._lock = threading.Lock()
 
@@ -89,7 +95,17 @@ class RunControl:
             step = min(0.25, left)
             time.sleep(step)
             left -= step
+            self._waited(what, step)
         return True
+
+    def _waited(self, what: str, seconds: float) -> None:
+        if what.startswith("site "):
+            host = what[5:].strip()
+            self.waited[host] = self.waited.get(host, 0.0) + seconds
+
+    def slowest(self, n: int = 4) -> list[tuple[str, int]]:
+        """[(host, seconds waited)] of the sites this run waited for longest (at least 10 s)."""
+        return [(h, round(s)) for h, s in sorted(self.waited.items(), key=lambda kv: -kv[1])[:n] if s >= 10]
 
     async def asleep(self, seconds: float, what: str = "") -> bool:
         left, announced = max(0.0, seconds), 0
@@ -102,6 +118,7 @@ class RunControl:
             step = min(0.25, left)
             await asyncio.sleep(step)
             left -= step
+            self._waited(what, step)
         return True
 
 

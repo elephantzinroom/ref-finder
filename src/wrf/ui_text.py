@@ -79,6 +79,8 @@ def summary(report: RunReport) -> str:
         text += " " + filters.off_line(report.filters_off)
     if report.patent_note:
         text += " " + report.patent_note
+    if getattr(report, "partial", False):
+        text += " " + notices.PARTIAL
     for note in notices.engine_notices(report.engine_health):  # a search engine limited us this run: say so and what it means
         text += " " + note
     if report.pur_path is None:

@@ -8,7 +8,7 @@ from __future__ import annotations
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QDialog, QLayout, QPushButton, QVBoxLayout
 
-from wrf import launch, paths, runfiles
+from wrf import debug_zip, launch, paths, runfiles
 
 ROWS = (("documents", "Documents"), ("patents", "Patents"), ("failed", "Failed sites"))
 WHY = {"documents": "No documents in this run", "patents": "No patents in this run", "failed": "No failed sites in this run"}
@@ -55,9 +55,26 @@ class LogsMixin:
             button.clicked.connect(lambda _=False, k=kind: self._open_log(files[k], k))
             layout.addWidget(button)  # (a layout centres a fixed-width widget in a window that is only as wide as the widget plus the margin)
             dialog.rows[kind] = button
+        save = QPushButton("Save debug files")  # H4: one click, one zip of the five debug files
+        save.setFixedWidth(BUTTON_WIDTH)
+        have = bool(debug_zip.files_of(self._newest_run_dir()))
+        save.setEnabled(have)
+        save.setToolTip("Zips this run's summary, debug log, failed-sites list, debug.csv and sources.csv into Documents\\WeaponReferenceFinder" if have else "No run to save yet")
+        save.clicked.connect(lambda _=False: self._save_debug_files())
+        layout.addWidget(save)
+        dialog.save_button = save
         self._logs_dialog = dialog
         if not getattr(self, "_testing_no_exec", False):
             dialog.exec()
+
+    def _save_debug_files(self) -> None:
+        """Zip the newest run's five debug files; the status line says where the zip is (nothing is opened)."""
+        try:
+            target = debug_zip.make(self._newest_run_dir())
+        except OSError as exc:
+            self.status.setText(f"Could not save the debug files: {exc}")
+            return
+        self.status.setText(f"Saved the debug files: {target}" if target else "No run to save yet.")
 
     def _open_log(self, path, kind: str) -> None:
         if path is None:

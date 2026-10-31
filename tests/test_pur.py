@@ -38,8 +38,11 @@ def parse(data: bytes):
     # images: PNG blobs back to back, then items
     pos, spans = 224, []
     for _ in range(n_images):
-        assert data[pos : pos + 8] == b"\x89PNG\r\n\x1a\n"
-        end = data.index(b"IEND\xaeB`\x82", pos) + 8
+        if data[pos : pos + 3] == b"\xff\xd8\xff":  # a JPEG blob (0.21.2: pictures without transparency): ends at the first FF D9 (a data byte FF is always followed by 00)
+            end = data.index(b"\xff\xd9", pos) + 2
+        else:
+            assert data[pos : pos + 8] == b"\x89PNG\r\n\x1a\n"
+            end = data.index(b"IEND\xaeB`\x82", pos) + 8
         spans.append((pos, end))
         pos = end
     items = []

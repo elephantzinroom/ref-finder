@@ -40,7 +40,7 @@ class RunMixin:
         self.status.setTextFormat(Qt.PlainText)
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()  # the version is in the window title and in run_summary.txt; the funnel table appears when the run is done
-        self._control = runctl.arm(runctl.LONG_BUDGET if (self.prefs.deep or not self.prefs.board_size) else runctl.NORMAL_BUDGET)
+        self._control = runctl.arm(runctl.budget_for(bool(self.prefs.deep)))
         self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug, patents=self.prefs.patents))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)

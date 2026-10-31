@@ -89,10 +89,23 @@ def test_emoji_and_cyrillic_names_and_a_very_long_output_path(torture, tmp_path)
     assert report.out_dir is not None
 
 
-def test_a_failing_stage_gives_one_plain_sentence_and_the_traceback_in_the_debug_log(torture, tmp_path, monkeypatch):
+def test_a_failing_stage_still_gives_a_board_from_what_exists_and_the_traceback_goes_to_the_debug_log(torture, tmp_path):
     def boom(records, gun):
         raise RuntimeError("OpenCV(5.0.0) resize.cpp:4220: error: (-215:Assertion failed) inv_scale_x > 0 in function 'cv::resize'")
 
+    report = pipeline.run("Colt 1911", Files([torture[tf.GOOD]]), sites=SITES, cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=boom, expand_pages=False, upgrade_originals=False, debug=True)
+    from wrf import notices, ui_text
+
+    assert report.partial and report.out_dir.is_dir()
+    assert notices.PARTIAL in ui_text.summary(report) and "OpenCV" not in ui_text.summary(report)
+    assert "a stage failed" in (report.out_dir / f"{report.stem}_debug-log.txt").read_text(encoding="utf-8")
+
+
+def test_a_failure_outside_the_stages_is_one_plain_sentence(torture, tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("OpenCV(5.0.0) boom")
+
+    monkeypatch.setattr(pipeline.pipeline_pre, "search", boom)
     with pytest.raises(pipeline.RunFailed) as err:
-        pipeline.run("Colt 1911", Files([torture[tf.GOOD]]), sites=SITES, cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=lambda r, g: boom(r, g), expand_pages=False, upgrade_originals=False, debug=True)
+        pipeline.run("Colt 1911", Files([torture[tf.GOOD]]), sites=SITES, cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=lambda r, g: r, expand_pages=False, upgrade_originals=False, debug=True)
     assert str(err.value) == pipeline.PLAIN_FAILURE and "OpenCV" not in str(err.value)

@@ -64,17 +64,60 @@ def tree_mb(pid: int) -> float:
         return 0.0
 
 
-def run_one(name: str, dest: Path, python: str, minutes: float, keep_board: bool = False) -> dict:
+def make_snapshot() -> Path:
+    """A copy of the program as it is NOW (src, config, pyproject.toml; the CLIP models by a folder junction), in a temporary folder: the panel runs from it, so the developer can go on
+    editing the working tree for hours without changing the code of the guns that have not run yet."""
+    snap = Path(tempfile.mkdtemp(prefix="wrf_snapshot_"))
+    shutil.copytree(ROOT / "src", snap / "src", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ROOT / "config", snap / "config")
+    shutil.copy2(ROOT / "pyproject.toml", snap / "pyproject.toml")
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(snap / "models"), str(ROOT / "models")], check=True, capture_output=True)
+    return snap
+
+
+def cap_memory(proc, gb: float) -> bool:
+    """Put a started process into a Windows job object with a memory cap (JOB_OBJECT_LIMIT_JOB_MEMORY): a run that needs more than `gb` GB in all gets memory errors, so
+    "does a Max board fit on a PC with this much RAM" can be answered on any PC. Its children (the picture-check workers) are in the job too. True when it is in place."""
+    import ctypes.wintypes as wt
+
+    class Basic(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64), ("LimitFlags", wt.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wt.DWORD), ("Affinity", ctypes.c_size_t), ("PriorityClass", wt.DWORD), ("SchedulingClass", wt.DWORD)]
+
+    class IoCounters(ctypes.Structure):
+        _fields_ = [(n, ctypes.c_uint64) for n in ("a", "b", "c", "d", "e", "f")]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [("BasicLimitInformation", Basic), ("IoInfo", IoCounters), ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+    try:
+        kernel = ctypes.windll.kernel32
+        job = kernel.CreateJobObjectW(None, None)
+        info = Extended()
+        info.BasicLimitInformation.LimitFlags = 0x200  # JOB_OBJECT_LIMIT_JOB_MEMORY
+        info.JobMemoryLimit = int(gb * 1024 ** 3)
+        ok = kernel.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))  # JobObjectExtendedLimitInformation
+        ok = ok and kernel.AssignProcessToJobObject(job, ctypes.c_void_p(int(proc._handle)))
+        cap_memory.job = job  # (kept alive for the run)
+        return bool(ok)
+    except Exception:
+        return False
+
+
+def run_one(name: str, dest: Path, python: str, minutes: float, keep_board: bool = False, cap_gb: float = 0.0, snap: Path | None = None) -> dict:
     """One real run in a fresh data folder; its debug files are copied to `dest`. Returns {"seconds", "code", "peak_mb", "pur_mb", "note"}."""
     with tempfile.TemporaryDirectory(prefix="wrf_panel_", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
-        env = {**__import__("os").environ, "WRF_DATA_DIR": str(tmp / "data"), "LOCALAPPDATA": str(tmp / "local"), "PYTHONIOENCODING": "utf-8"}
+        env = {**__import__("os").environ, "WRF_DATA_DIR": str(tmp / "data"), "LOCALAPPDATA": str(tmp / "local"), "PYTHONIOENCODING": "utf-8", **({"PYTHONPATH": str(snap / "src")} if snap else {})}
         (tmp / "data").mkdir()
         out = tmp / "out"
         cmd = [python, "-m", "wrf", name, "--pick", "1", "--debug", "--output", str(out), "--cache", str(tmp / "cache"), *RUN_ARGS]
         start = time.monotonic()
-        proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        proc = subprocess.Popen(cmd, cwd=snap or ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         note = ""
+        if cap_gb and not cap_memory(proc, cap_gb):
+            note = f"(the {cap_gb} GB memory cap could not be set) "
         peak = 0.0
         deadline = time.monotonic() + minutes * 60
         text = ""
@@ -113,6 +156,7 @@ def main(argv=None) -> int:
     ap.add_argument("--old", default="0.21.0", help="the version whose files in tests/panel/baseline-<old> are the 'before'")
     ap.add_argument("--compare-only", action="store_true")
     ap.add_argument("--keep-boards", default="", help="guns whose finished board (.pur) is also copied into the panel folder, e.g. \"Colt 1911,SIG MCX Spear\"")
+    ap.add_argument("--cap-gb", type=float, default=0.0, help="run every gun inside a Windows job object limited to this many GB of memory (the 6 GB test of a Max board)")
     ap.add_argument("--resume", action="store_true", help="skip the guns that already have a result in run_stats.json")
     args = ap.parse_args(argv)
     new = version.version()
@@ -123,12 +167,13 @@ def main(argv=None) -> int:
         import json
 
         done = json.loads((base / "run_stats.json").read_text()) if (base / "run_stats.json").exists() else {}
+        snap = make_snapshot()
         keep = {x.strip().lower() for x in args.keep_boards.split(",") if x.strip()}
         for name in chosen:
             if args.resume and name in done:
                 continue
             print(f"== {name}", flush=True)
-            stats[name] = run_one(name, base / slug(name), args.python, args.minutes, name.lower() in keep)
+            stats[name] = run_one(name, base / slug(name), args.python, args.minutes, name.lower() in keep, args.cap_gb, snap)
             print("  ", stats[name], flush=True)
             import json
 
@@ -136,6 +181,14 @@ def main(argv=None) -> int:
     import panel_compare
 
     print(panel_compare.write(ROOT / "tests" / "panel", args.old, new))
+    if not args.compare_only:
+        try:
+            import os
+
+            os.rmdir(snap / "models")  # (the junction only, never the models themselves)
+        except OSError:
+            pass
+        shutil.rmtree(snap, ignore_errors=True)
     return 0
 
 

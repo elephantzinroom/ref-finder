@@ -118,7 +118,9 @@ def test_an_engine_with_no_results_for_four_queries_is_skipped_and_the_notice_co
         p.search(f"query {i}", engines="startpage images")
     assert p.health()["startpage"].startswith("skipped for this run: no results")
     lines = notices.engine_notices(p.health())
-    assert len(lines) == 1 and "Startpage" in lines[0] and "left out" in lines[0]
+    assert lines[0] == notices.NO_ENGINE or len(lines) == 1  # (every engine of this health list is out: the plain "no engine answered" sentence comes first)
+    lines = lines[-1:]
+    assert "Startpage" in lines[0] and "left out" in lines[0]
 
 
 def test_a_site_query_with_no_results_does_not_count_against_an_engine():

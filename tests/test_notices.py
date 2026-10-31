@@ -102,8 +102,8 @@ def test_a_limiting_search_engine_is_named_in_the_status_the_summary_and_the_com
               "bing": "skipped for this run: answered with results unrelated to the search (quiet block)", "startpage": "skipped for this run: unreachable (ConnectError)"}
     got = notices.engine_notices(health)
     assert got == ["Brave and Bing are limiting searches from your connection. Results may be thinner for a while, so try again later."]  # one line; an unreachable engine is not a limit
-    assert notices.engine_notices({"brave": "skipped: HTTP 429"}) == ["Brave is limiting searches from your connection. Results may be thinner for a while, so try again later."]
-    assert notices.engine_notices({"a": "ok"}) == [] and "Brave, Bing and Yandex are" in notices.engine_notices({"brave": "skipped: captcha", "bing": "skipped: captcha", "yandex": "skipped: captcha"})[0]
+    assert notices.engine_notices({"yandex": "ok (3 requests, 80 results)", "brave": "skipped: HTTP 429"}) == ["Brave is limiting searches from your connection. Results may be thinner for a while, so try again later."]
+    assert notices.engine_notices({"a": "ok"}) == [] and "Brave, Bing and Yandex are" in notices.engine_notices({"brave": "skipped: captcha", "bing": "skipped: captcha", "yandex": "skipped: captcha"})[1]
     report = _report(engine_health=health)
     assert got[0] in ui_text.summary(report)
     from wrf import __main__ as cli

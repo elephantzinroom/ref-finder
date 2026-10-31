@@ -198,7 +198,7 @@ def _run_cli(args) -> int:
             print(line, flush=True)
         if deep:
             print(f"  Deeper search is on: about {effort.extra_minutes(board_size)} more minutes", flush=True)
-        budget = runctl.LONG_BUDGET if (deep or not board_size) else runctl.NORMAL_BUDGET
+        budget = runctl.budget_for(bool(deep))
         with runctl.running(progress, budget) as control:
             try:
                 previous = signal.signal(signal.SIGINT, lambda *_: _on_ctrl_c(control))  # first Ctrl+C: stop cleanly and write what was found

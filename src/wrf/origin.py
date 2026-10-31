@@ -238,6 +238,10 @@ def pick_variants(query: str, entry: dict, limit: int = 4) -> list[str]:
     typed = set(normalise(query).split())
     seen = {normalise(query)}
     out: list[str] = []
+    for name in entry.get("also_search", []):  # (0.21.2) names that are searched as variants whatever was typed: "m7" also asks for the "SIG MCX Spear" it is
+        if normalise(name) not in seen:
+            seen.add(normalise(name))
+            out.append(name)
     for name in entry.get("n", []):
         key = normalise(name)
         if (not key or key in seen or len(name) > 40 or has_cyrillic(name) or not name.isascii()

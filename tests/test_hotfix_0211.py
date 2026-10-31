@@ -306,3 +306,72 @@ def test_a_slow_site_gets_only_the_pages_that_fit_its_share(monkeypatch):
 
 def test_a_transliterated_orbeez_toy_is_dropped():
     assert blocklist.check(cand("x", page="https://ozon.kz/product/avtomat-ak74-s-orbizami-s-avtomaticheskim-rezhimom-1219140057/"))
+
+
+def test_two_photographs_that_overlap_in_height_but_do_not_touch_become_two_pictures(tmp_path):
+    im = Image.new("RGB", (900, 1100), (245, 245, 245))
+    for y0, y1 in ((200, 600),):
+        im.paste(Image.new("RGB", (300, y1 - y0), (60, 50, 40)), (40, y0))  # a photograph in the left half ...
+    im.paste(Image.new("RGB", (300, 400), (40, 60, 90)), (520, 450))  # ... and another one lower right, overlapping in height
+    f = tmp_path / "poster2.png"
+    im.save(f)
+    files = poster.cut_file(f)
+    sizes = sorted(Image.open(p).size for p in files)
+    assert len(files) == 2 and all(w < 450 for w, _ in sizes)
+
+
+# ---- 0.21.2 ---------------------------------------------------------------------------------------------------------------------------
+
+def test_a_board_picture_is_stored_at_4000_px_at_most_and_the_blob_is_not_kept_twice(tmp_path):
+    from wrf import pur
+
+    Image.new("RGB", (5000, 3000), (10, 20, 30)).save(tmp_path / "big.jpg")
+    png, w, h = pur.to_png(tmp_path / "big.jpg")
+    assert max(w, h) == 4000 and pur.PUR_MAX_SIDE == 4000
+    img = pur._Image(png, 0, 0, 100, 60, w, h)
+    pur._build([img], [], (100, 60))
+    assert img.png == b""  # released once it is in the file buffer
+
+
+def test_the_whole_run_time_limit_is_20_minutes_and_45_for_the_deeper_search():
+    from wrf import runctl
+
+    assert runctl.budget_for(False) == 20 * 60 and runctl.budget_for(True) == 45 * 60
+
+
+def test_the_sites_that_slowed_the_run_are_named_when_the_time_limit_is_hit():
+    from wrf import funnel, runctl
+    from wrf.report import RunReport
+
+    ctl = runctl.RunControl(budget=5)
+    ctl.waited = {"forum.guns.ru": 210.4, "fast.example": 3.0, "modernfirearms.net": 95.0}
+    assert ctl.slowest() == [("forum.guns.ru", 210), ("modernfirearms.net", 95)]
+    r = RunReport(gun="x", out_dir=Path("."))
+    r.stopped_early, r.slow_sites = "time budget used up", ctl.slowest()
+    assert "Sites that slowed the run: forum.guns.ru (210 s of waiting), modernfirearms.net (95 s of waiting)" in funnel.stopped_line(r)
+
+
+def test_airsoft_inside_a_joined_domain_name_and_the_other_junk_of_the_panel_review_are_dropped():
+    assert blocklist.check(cand("Amoeba M4", img="https://eshop-aresairsoft.com/a.jpg", page="https://eshop-aresairsoft.com/p"))
+    assert blocklist.check(cand("slides", img="https://ppt-online.org/a.jpg", page="https://ppt-online.org/759244"))
+    assert blocklist.check(cand("детский автомат"))
+
+
+def test_a_gun_with_few_pictures_keeps_the_base_right_gun_minimum_even_at_max():
+    assert sorter.right_gun_min_for(60) == config.RIGHT_GUN_MIN and sorter.right_gun_min_for(1000) == config.RIGHT_GUN_MIN + 0.25
+
+
+def test_m7_is_also_searched_as_the_mcx_spear():
+    w = origin.lookup("m7")
+    assert "SIG MCX Spear" in w.variants
+
+
+def test_the_panel_report_counts_moved_pictures_separately():
+    import sys
+
+    sys.path.insert(0, str(config.PROJECT_ROOT / "tools"))
+    import panel_compare as pc
+
+    a = {"image_url": "https://x/wiki/thumb/a/ab/Gun.jpg/1280px-Gun.jpg", "page_url": "https://p/1", "section": "angles"}
+    b = {"image_url": "https://x/wiki/a/ab/Gun.jpg", "page_url": "https://p/1", "section": "side"}
+    assert pc.same_picture(a) == pc.same_picture(b)

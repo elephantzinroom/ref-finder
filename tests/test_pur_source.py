@@ -22,7 +22,7 @@ def read_image_items(data: bytes, n_images: int) -> list[tuple[str, str | None]]
     pos = pur.HEADER_SIZE
     # the PNG blobs come first; the items start after the last one (find the end of the n-th PNG)
     for _ in range(n_images):
-        pos = data.index(b"IEND\xaeB`\x82", pos) + 8
+        pos = data.index(b"\xff\xd9", pos) + 2 if data[pos:pos + 3] == b"\xff\xd8\xff" else data.index(b"IEND\xaeB`\x82", pos) + 8  # (a JPEG blob since 0.21.2, or a PNG one)
     out = []
     for _ in range(n_images):
         end = struct.unpack(">Q", data[pos:pos + 8])[0]

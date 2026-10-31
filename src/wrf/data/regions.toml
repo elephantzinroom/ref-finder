@@ -565,7 +565,7 @@ az = ["airsoft", "oyuncaq silah", "replika", "pnevmatik", "pnevmatik silah", "pn
 # Name collisions (2026-10-22): "Stgw 57" is also the start of STGW30NC60WD, an IGBT transistor, and "MCMO5016STGW" is an oven. Electronics,
 # appliance words and part-number patterns in a title, address or domain drop the picture before it is downloaded.
 terms = [
-  "transistor", "transistors", "igbt", "mosfet", "datasheet", "data sheet", "smd", "capacitor", "capacitors", "resistor", "integrated circuit",
+  "ppt online", "transistor", "transistors", "igbt", "mosfet", "datasheet", "data sheet", "smd", "capacitor", "capacitors", "resistor", "integrated circuit",
   "semiconductor", "microcontroller", "circuit board", "oven", "ovens", "microwave", "refrigerator", "washing machine", "hob", "cooker hood",
   "транзистор", "транзисторы", "микросхема", "конденсатор", "духовой шкаф", "духовка", "духовые шкафы", "варочная панель", "холодильник",
   "стиральная машина", "duhovoy", "duhovka", "backofen", "einbaubackofen", "herd", "kochfeld", "halbleiter", "tranzistor", "trouba",
@@ -600,7 +600,7 @@ terms = [
   # .22 lookalikes and their magazines (0.20.6): Walther / Umarex Colt M16 .22 LR, Pietta PPS41/22, the EMF PPS/50 drum
   "colt/walther", "walther/colt", ".22lr m16", "22lr m16", "m16 .22lr", "m16 22lr", "m16 spr",
   "pps41/22", "pps 41/22", "pps-41/22", "pps/50", "pps50", "pps 50", "50rd drum for pps", "umarex colt m16", "walther colt m16", "colt m16 .22", "m16 .22", "m16 spr .22", "colt .22lr m16", "ppsh .22", "ppsh-41 .22",
-  "orbizy", "orbizami", "orbizov", "orbiz", "из бумаги", "repros i like", "шпагина-2", "шпагин-2", "пп дегтярева", "орбиз", "орбизы", "орбизов", "orbeez", "gel blaster", "gel blasters", "гидрогель", "гелебой", "гелебои", "гелевый бластер", "denix", "деникс", "из картона", "макет из дерева", "papercraft", "paper craft", "cardboard", "своими руками", "рукоделие", "рукодельный", "3d-печать", "3d печать", "3d print", "3d printing",
+  "orbizy", "orbizami", "orbizov", "orbiz", "гидробол", "гидроболы", "детский автомат", "детский пистолет", "hydrogel gun", "water bead gun", "water bead blaster", "из бумаги", "repros i like", "шпагина-2", "шпагин-2", "пп дегтярева", "орбиз", "орбизы", "орбизов", "orbeez", "gel blaster", "gel blasters", "гидрогель", "гелебой", "гелебои", "гелевый бластер", "denix", "деникс", "из картона", "макет из дерева", "papercraft", "paper craft", "cardboard", "своими руками", "рукоделие", "рукодельный", "3d-печать", "3d печать", "3d print", "3d printing",
   "страйкбол",
   # 0.21.1: blank-firing / signal copies of real guns by other makers (the gold "Kuzey 1911"): never rescued; real СХП / deactivated conversions have none of these words
   "kuzey", "signal pistol", "signal pistols", "signalpistole", "schreckschuss", "schreckschusspistole", "schreckschusswaffe", "сигнальный пистолет", "сигнальный револьвер", "сигнальный", "сигнальная", "сигнальное", "blow arms", "kurusıkı", "kurusiki",

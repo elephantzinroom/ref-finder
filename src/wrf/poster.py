@@ -24,6 +24,7 @@ ROW_INK = 0.012  # a row is "background" when fewer than this share of its pixel
 INK_DISTANCE = 38  # grey levels away from the background that count as picture (the watermark text is fainter than this)
 MIN_BAND = 4  # rows of background that make a cut
 MIN_PIECE = 0.045  # a piece shorter than this share of the poster's height is not a photograph
+SPLIT_AREA = 0.12  # a piece with two objects of at least this share of its area each is split into them
 MARGIN = 6  # rows of background kept above and below a piece
 
 
@@ -52,6 +53,29 @@ def pieces_of(gray: np.ndarray) -> list[tuple[int, int]]:
     return [(top + a, top + b) for a, b in out if (b - a) >= h * MIN_PIECE]
 
 
+def split_overlapping(piece: Image.Image, bg: tuple[int, int, int]) -> list[Image.Image]:
+    """A piece that holds two photographs which overlap in height (the right side and the three-quarter view) but do not touch: each becomes its own picture, the other one
+    painted over with the background colour. A piece with one big object is returned as it is."""
+    import cv2
+
+    arr = np.asarray(piece.convert("RGB"))
+    gray = np.asarray(piece.convert("L")).astype(np.int16)
+    ink = (np.abs(gray - int(np.mean(bg))) > INK_DISTANCE).astype(np.uint8)
+    ink = cv2.dilate(ink, np.ones((9, 9), np.uint8))
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    big = [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= SPLIT_AREA * ink.size]
+    if len(big) < 2:
+        return [piece]
+    out = []
+    for i in big:
+        x, y, w, h, _ = stats[i]
+        crop = arr[y:y + h, x:x + w].copy()
+        others = (labels[y:y + h, x:x + w] != i) & (labels[y:y + h, x:x + w] > 0)
+        crop[others] = bg
+        out.append(Image.fromarray(crop))
+    return out
+
+
 def cut_file(path: Path) -> list[Path]:
     """Write each view of the poster at `path` next to it as <stem>_view1.png ... and return the files ([] when no view could be found)."""
     with Image.open(path) as im:
@@ -60,11 +84,15 @@ def cut_file(path: Path) -> list[Path]:
     gray = np.asarray(rgb.convert("L"))
     h, w = gray.shape
     out = []
-    for n, (a, b) in enumerate(pieces_of(gray), start=1):
+    bg = tuple(int(v) for v in np.median(np.asarray(rgb)[:, :max(2, w // 12)].reshape(-1, 3), axis=0))
+    n = 0
+    for a, b in pieces_of(gray):
         a, b = max(0, a - MARGIN), min(h, b + MARGIN)
-        target = path.with_name(f"{path.stem}_view{n}.png")
-        rgb.crop((0, a, w, b)).save(target, format="PNG")
-        out.append(target)
+        for part in split_overlapping(rgb.crop((0, a, w, b)), bg):
+            n += 1
+            target = path.with_name(f"{path.stem}_view{n}.png")
+            part.save(target, format="PNG")
+            out.append(target)
     return out
 
 
@@ -85,6 +113,7 @@ def cut_records(records: list[ImageRecord]) -> tuple[list[ImageRecord], int]:
             trace.current().log(f"poster has no separate views: {rec.candidate.image_url}")
             continue
         cut += 1
+        trace.current().drop([rec], "size", "gallery poster: cut into its separate views (each view is judged on its own row)")
         for n, f in enumerate(files, start=1):
             with Image.open(f) as im:
                 w, h = im.size

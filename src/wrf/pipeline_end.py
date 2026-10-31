@@ -38,7 +38,7 @@ def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) ->
     shutil.rmtree(out_dir / "documents", ignore_errors=True)
 
 
-def mark_final(board: dict, extras: dict, scored: list, asked: tuple) -> None:
+def mark_final(board: dict, extras: dict, scored: list, asked: tuple, minimum: float = 0.0) -> None:
     """Debug report: where every judged picture ended up and which rule decided it."""
     tr = trace.current()
     placed = set()
@@ -52,7 +52,7 @@ def mark_final(board: dict, extras: dict, scored: list, asked: tuple) -> None:
                 tr.final(rec, section, kept, rule)
     for rec in scored:
         if id(rec) not in placed:
-            tr.final(rec, "", "no", f"wrong gun: right_gun {rec.scores.right_gun:.2f} < {config.RIGHT_GUN_MIN}")
+            tr.final(rec, "", "no", f"not placed: right_gun {rec.scores.right_gun:.2f} (the minimum used in this run: {minimum or config.RIGHT_GUN_MIN:.2f}), or its text does not name the gun")
 
 
 def write_debug(tr, report) -> None:
@@ -124,11 +124,12 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     }
 
     export.export_all(board, out_dir, extras, report.stem)
-    mark_final(board, extras, scored, asked)
+    mark_final(board, extras, scored, asked, getattr(report, "right_gun_min", 0.0))
     save_manuals(report, out_dir, board)
     report.patents_html = patents.write_log(board, out_dir, report.stem)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
+    report.slow_sites = ctl.slowest()
     report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites, report.stem)
     all_on_board = [r for sec in board.values() for r in sec]
     report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate))
@@ -138,7 +139,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.small_kept = sum(1 for sec in board.values() for r in sec if r.scores.small)
     report.funnel = funnel.build(report)
-    notes = [n for n in (version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
+    notes = [n for n in (notices.PARTIAL if getattr(report, "partial", False) else "", version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir, report.stem)
 
     lap("export")

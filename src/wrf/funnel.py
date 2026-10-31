@@ -194,6 +194,9 @@ def stopped_line(report) -> str:
     lines = []
     if getattr(report, "stopped_early", ""):
         lines.append(f"Stopped early ({report.stopped_early}): the board was written from what had been found so far.")
+        slow = getattr(report, "slow_sites", None) or []
+        if slow and "time" in report.stopped_early:
+            lines.append("Sites that slowed the run: " + ", ".join(f"{h} ({s} s of waiting)" for h, s in slow) + ".")
     skipped = getattr(report, "skipped_sites", None) or {}
     if skipped:
         lines.append("Sites limited or skipped in this run: " + ", ".join(f"{h} ({why})" for h, why in sorted(skipped.items())) + ".")
@@ -209,6 +212,9 @@ def timing_line(report) -> str:
     more = getattr(report, "timing_detail", None) or {}
     if more:
         line += " Inside: " + ", ".join(f"{k} {v:.0f} s" for k, v in more.items() if v >= 0.5) + "."
+    slow = [(h, s) for h, s in (getattr(report, "slow_sites", None) or []) if s >= 30]
+    if slow:  # (0.21.2) where the polite waiting went: the sites with a long Crawl-delay
+        line += " Waiting per site: " + ", ".join(f"{h} {s} s" for h, s in slow) + "."
     return line
 
 

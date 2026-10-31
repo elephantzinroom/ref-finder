@@ -72,7 +72,7 @@ from wrf.report import RunReport  # noqa: F401  (re-exported: other modules impo
 from wrf.sites import candidate_is_mainstream
 from wrf.pipeline_end import size_summary  # noqa: F401  (re-exported)
 from wrf.gather import cap_per_domain, cap_per_page, page_text as gather_page_text
-from wrf.sorter import right_gun_min_for, sort_records
+from wrf.sorter import SECTIONS, right_gun_min_for, sort_records
 
 
 from wrf.pipeline_pre import BLOCK_STAGE  # noqa: F401  (re-exported)
@@ -214,79 +214,101 @@ def _run(
     report.skipped_small = len(thumbnails)
     # cap after the prefilter, split evenly across queries, so --max counts images worth
     # downloading and the plain query cannot crowd out the site-restricted ones
+    everything = [c for lst in filtered for c in lst]
     candidates = interleave(filtered, max_images)
     candidates, report.host_capped = cap_per_host(candidates, host_cap_for(board_size), only=lambda c: low_value(c, sites))
+    kept_urls = {c.image_url for c in candidates}
+    tr.drop([c for c in everything if c.image_url not in kept_urls], "cut", "not downloaded: over the search limit or the per-site cap (a site's pictures are capped so one site cannot decide the run)")  # (0.21.2: no row ends as "not reached")
     report.candidates = len(candidates)
 
     images_dir, candidates, kept, yandex, expand_pages = pipeline_get.download_and_check(
         candidates, filtered, thumbnails, provider, off, floor, bl, eff, report, progress, lap, cache_dir=cache_dir, download_kwargs=download_kwargs,
         expand_pages=expand_pages, upgrade_originals=upgrade_originals, board_size=board_size, deep=deep)
-    progress("removing duplicates")
-    # a mainstream copy (Pinterest ...) always loses against the same picture from another site
-    unique, dup_map = dedupe.collapse(
-        kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites),
-        is_open=lambda r: museums.is_open(r.candidate),
-    )
-    report.duplicates = len(dup_map)
-    by_url = {r.candidate.image_url: r for r in kept}
-    tr.drop_each([(by_url[u], f"duplicate of {w}") for u, w in dup_map.items() if u in by_url], "dedupe")
-
-    lap("dedupe")
-    progress(f"classifying {len(unique)} images")
-    inside[0] = time.monotonic()
-    scored = score_fn(unique, gun)
-    if att_entries:
-        attach_clip.score(scored, gun)
-        report.attach_tagged = attachments.tag(scored, att_entries)
-    disassembled.apply_text(scored)
-    ar_style.score(scored, gun)  # R10: modern / vintage AR-15 look (AR-15 searches only)
-    magazines.score(scored)  # R39: a magazine is the subject
-    title_card.score(scored)  # R7b: big coloured titles on YouTube thumbnails (ranked lower, never removed)
-    tr.scores(scored)
-    part("clip: picture scores")
-
-    own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and not att_board and (not asked or parsed.gun)) else None
-    scored = stages.image_filters(scored, report, off, own_type, gun, gun_keys, att_board.get("type") if att_board else None)
-    part("clip: filters")
-    scored = stages.consensus(scored, report, gun, gun_keys)
-    _, over_page = cap_per_page(scored)  # R7: about 8 pictures of one page; the rest is ranked last, not removed
-    report.page_capped += len(over_page) + len(cap_per_domain(scored, board_size))  # (and the surplus of a site: R7b)
-    part("clip: consensus")
-    lap("clip")
-    if "patents" in off and not att_board and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores)
-        scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, (searched, *where.names))
-        lap("patents")
-
-    progress("sorting")
-    fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
-    if expand_pages:  # priority photographers' Commons files: read the credit on the file page
-        report.priority_credits = credits.mark(scored, fetch_pages)
-    named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
-    evidence = reference_match.extend(named_only, scored, report) if named_only else None  # ... and the pictures that look like them
-    bonus = None
-    if where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
-        vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
-        bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
-    named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None  # R7: Accessories and Wear pictures need the gun's name in the page's own title
-    sorter_min = right_gun_min_for(board_size)  # R7: stricter as the board grows
-    style = ar_style.want(gun)
-    tube = rivals.is_tube_weapon(gun)
-    bonus = rank_bonus.make(bonus, style, typed)  # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
-    board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube)
-    stop = runctl.current().stop_requested
-    if expand_pages and not stop():
-        scored = stages.expand_pass(
-            scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
-            score_fn=score_fn, fetch=fetch_pages,
-            keys=gun_keys, att_type=att_board.get("type") if att_board else None,
-            effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
+    unique, scored, board, tube = list(kept), [], {name: [] for name in SECTIONS}, False  # (what a failed stage leaves us to build a board from)
+    try:
+        progress("removing duplicates")
+        # a mainstream copy (Pinterest ...) always loses against the same picture from another site
+        unique, dup_map = dedupe.collapse(
+            kept, is_mainstream=lambda r: candidate_is_mainstream(r.candidate, sites),
+            is_open=lambda r: museums.is_open(r.candidate),
         )
+        report.duplicates = len(dup_map)
+        by_url = {r.candidate.image_url: r for r in kept}
+        tr.drop_each([(by_url[u], f"duplicate of {w}") for u, w in dup_map.items() if u in by_url], "dedupe")
+
+        lap("dedupe")
+        progress(f"classifying {len(unique)} images")
+        inside[0] = time.monotonic()
+        scored = score_fn(unique, gun)
+        if att_entries:
+            attach_clip.score(scored, gun)
+            report.attach_tagged = attachments.tag(scored, att_entries)
+        disassembled.apply_text(scored)
+        ar_style.score(scored, gun)  # R10: modern / vintage AR-15 look (AR-15 searches only)
+        magazines.score(scored)  # R39: a magazine is the subject
+        title_card.score(scored)  # R7b: big coloured titles on YouTube thumbnails (ranked lower, never removed)
+        tr.scores(scored)
+        part("clip: picture scores")
+
+        own_type = rivals.gun_type(parsed.gun if asked else gun) if (gun != "gun" and not att_board and (not asked or parsed.gun)) else None
+        scored = stages.image_filters(scored, report, off, own_type, gun, gun_keys, att_board.get("type") if att_board else None)
+        part("clip: filters")
         scored = stages.consensus(scored, report, gun, gun_keys)
-        evidence = reference_match.extend(named_only, scored, report) if named_only else None
-        report.page_capped = len(cap_per_page(scored)[1]) + len(cap_per_domain(scored, board_size))  # (the expanded pages' pictures too; counted again over all)
-        ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
+        _, over_page = cap_per_page(scored)  # R7: about 8 pictures of one page; the rest is ranked last, not removed
+        report.page_capped += len(over_page) + len(cap_per_domain(scored, board_size))  # (and the surplus of a site: R7b)
+        part("clip: consensus")
+        lap("clip")
+        if "patents" in off and not att_board and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores)
+            scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, (searched, *where.names))
+            lap("patents")
+
+        progress("sorting")
+        fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
+        if expand_pages:  # priority photographers' Commons files: read the credit on the file page
+            report.priority_credits = credits.mark(scored, fetch_pages)
+        named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
+        evidence = reference_match.extend(named_only, scored, report) if named_only else None  # ... and the pictures that look like them
+        bonus = None
+        if where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
+            vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
+            bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
+        named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None  # R7: Accessories and Wear pictures need the gun's name in the page's own title
+        passing = sum(1 for r in scored if r.scores.right_gun >= config.RIGHT_GUN_MIN)
+        sorter_min = right_gun_min_for(min(board_size, passing) if board_size else max(1, passing))  # R7: stricter as MORE pictures pass the base check (0.21.2: by the pictures there are, not by the board size asked: a gun with 60 of them keeps the base 0.30 even at Max)
+        report.right_gun_min = sorter_min
+        style = ar_style.want(gun)
+        tube = rivals.is_tube_weapon(gun)
+        bonus = rank_bonus.make(bonus, style, typed)  # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
         board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube)
-    lap("expansion")
+        stop = runctl.current().stop_requested
+        if expand_pages and not stop():
+            scored = stages.expand_pass(
+                scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
+                score_fn=score_fn, fetch=fetch_pages,
+                keys=gun_keys, att_type=att_board.get("type") if att_board else None,
+                effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
+            )
+            scored = stages.consensus(scored, report, gun, gun_keys)
+            evidence = reference_match.extend(named_only, scored, report) if named_only else None
+            report.page_capped = len(cap_per_page(scored)[1]) + len(cap_per_domain(scored, board_size))  # (the expanded pages' pictures too; counted again over all)
+            ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
+            board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube)
+        lap("expansion")
+    except (precheck.NotAGun, precheck.NoPatents):
+        raise
+    except Exception:  # 0.21.2: a stage failed: the board is built from what was done so far (the traceback is in the debug log)
+        import traceback
+
+        trace.current().log("a stage failed, the board is built from what exists: " + traceback.format_exc())
+        report.partial = True
+        progress("some pictures could not be processed: building the board from the rest")
+        salvage = scored or unique
+        try:
+            board = sort_records(salvage, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), attachments_board=bool(att_board), right_gun_min=0.0, tube=tube) if salvage else board
+        except Exception:
+            board, scored = {}, salvage
+        scored = scored or salvage
+        lap("expansion")
     return pipeline_end.finish(
         report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,
         seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch, progress=progress, lap=lap,
@@ -297,7 +319,7 @@ def _run(
 def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunReport:
     """One search run (see _run for the options). Wrapped in a RunControl: Stop, the time budget and the status line's waits.
     `debug`: also write debug.csv and debug_log.txt (trace.py) next to the board."""
-    budget = runctl.LONG_BUDGET if (kwargs.get("deep") or not kwargs.get("board_size")) else runctl.NORMAL_BUDGET
+    budget = runctl.budget_for(bool(kwargs.get("deep")))
     progress = kwargs.get("progress") or (lambda msg: None)
     with trace.tracing(debug) as tr:
         if tr is not None:

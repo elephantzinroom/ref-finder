@@ -255,3 +255,43 @@ def test_a_hint_naming_only_blocked_engines_falls_back_to_the_working_ones():
     seen.clear()
     assert p.search("Glock 17 pistol again", engines="google images,startpage images", pages=1)
     assert "www.startpage.com" not in seen and "yandex.ru" in seen
+
+
+def test_when_every_engine_is_blocked_the_run_still_builds_a_board_and_says_why_it_is_thin(tmp_path):
+    """H2 (0.21.2): Yandex answers with a captcha, Bing with unrelated results and Startpage / Brave refuse: the run ends normally and the summary says so plainly."""
+    def handler(request):
+        if request.url.host == "yandex.ru":
+            return httpx.Response(200, text=CAPTCHA)
+        if request.url.host in ("www.bing.com", "bing.com"):
+            return httpx.Response(200, text=BING_JUNK)
+        return httpx.Response(429)
+
+    p = provider(handler)
+    report = pipeline.run("Glock 17", p, sites=__import__("wrf").config.SiteList(sites=[]), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=lambda r, g: r,
+                          expand_pages=False, upgrade_originals=False, page_fetch=lambda url: None, debug=True)
+    from wrf import notices
+
+    assert report.out_dir.is_dir()  # the run finished
+    assert all(str(s).startswith("skipped") or "unrelated" in str(s) or "ok (" in str(s) for s in report.engine_health.values())
+    summary = next(report.out_dir.glob("*_summary.txt")).read_text(encoding="utf-8")
+    assert notices.NO_ENGINE in summary
+
+
+def test_the_debug_zip_holds_exactly_the_five_files_of_the_last_run(tmp_path):
+    import zipfile
+
+    from wrf import debug_zip
+
+    run = tmp_path / "out" / "colt-1911"
+    run.mkdir(parents=True)
+    (run / "colt-1911_2026-10-30_summary.txt").write_text("older", encoding="utf-8")
+    import time
+
+    time.sleep(0.05)
+    for suffix in ("_summary.txt", "_debug-log.txt", "_failed-sites.txt", "_debug.csv", "_sources.csv", ".pur", "_documents.html"):
+        (run / f"colt-1911_2026-10-31{suffix}").write_text("x", encoding="utf-8")
+    target = debug_zip.make(run, tmp_path / "docs")
+    names = sorted(zipfile.ZipFile(target).namelist())
+    assert target.name == "colt-1911_2026-10-31_debug-files.zip"
+    assert names == sorted(f"colt-1911_2026-10-31{s}" for s in ("_summary.txt", "_debug-log.txt", "_failed-sites.txt", "_debug.csv", "_sources.csv"))
+    assert debug_zip.make(tmp_path / "nothing", tmp_path / "docs") is None

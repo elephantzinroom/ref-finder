@@ -40,7 +40,9 @@ SECTION_LABELS = {
     "attachments": "Attachments",
 }
 
-PUR_MAX_SIDE = None  # px; None = embed every picture at its full original resolution (set a number to downscale to that long side)
+PUR_JPEG = True  # 0.21.2: pictures without transparency are stored as JPEG blobs (about 5x smaller; the user opened a test board in PureRef: it shows them correctly). Pictures with transparency stay PNG
+JPEG_QUALITY = 93
+PUR_MAX_SIDE = 4000  # px: a picture longer than this is stored at this long side (0.21.2: the Colt 1911 board was 944 MB with every picture at full size); None = full size
 ROW_HEIGHT = 500.0  # canvas units per image row
 ROW_WIDTH = 7000.0  # rows wrap beyond this width
 GAP = 40.0  # between images
@@ -80,7 +82,10 @@ def to_png(path: Path, max_side: int | None = PUR_MAX_SIDE) -> tuple[bytes, int,
             scale = max_side / max(im.size)
             im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
         buf = io.BytesIO()
-        im.save(buf, "PNG", compress_level=3)
+        if PUR_JPEG and "A" not in im.getbands():
+            im.save(buf, "JPEG", quality=JPEG_QUALITY, subsampling=0)
+        else:
+            im.save(buf, "PNG", compress_level=3)
         return buf.getvalue(), im.width, im.height
 
 
@@ -177,6 +182,7 @@ def _build(images: list[_Image], labels: list[_Label], size: tuple[float, float]
         start = len(out)
         out.extend(img.png)
         spans.append((start, len(out)))
+        img.png = b""  # (0.21.2: the blob is in the file buffer now: not kept twice, the peak memory of a big board is about halved)
 
     # ---- items: images get ids 0..n-1, labels follow
     def image_item(item_id: int, im: _Image) -> None:

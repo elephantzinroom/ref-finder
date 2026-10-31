@@ -59,6 +59,9 @@ class RunReport:
     listing_pages: int = 0  # dropped before download: a category / listing page whose title names no gun (listings.py)
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
     unsafe_files: int = 0  # R27: files refused by the type / size / pixel checks
+    partial: bool = False  # a stage failed and the board was built from what had been done (pipeline._run)
+    right_gun_min: float = 0.0  # the right-gun minimum the sorter really used (sorter.right_gun_min_for); the debug report prints it
+    slow_sites: list = field(default_factory=list)  # [(host, seconds waited)] of the sites this run waited for longest (runctl.slowest)
     posters_cut: int = 0  # C&Rsenal posters cut into their views (poster.py)
     worker_used: bool = True  # R27: False = no worker process could be started, the pictures were opened in the program itself
     pdf_link_only: bool = False  # R27: PDF manuals are linked in the documents page, not copied next to the board

@@ -185,7 +185,7 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     for host in hosts:
         if any(domain_matches(host, d) for d in bl.airsoft_domains):
             return AIRSOFT_DOMAIN
-        if any(label.startswith(stem) for label in host.split(".") for stem in bl.domain_stems):
+        if any((stem in label if len(stem) >= 6 else label.startswith(stem)) for label in host.split(".") for stem in bl.domain_stems):  # (0.21.2: "eshop-aresairsoft" holds the word inside the name)
             return AIRSOFT_DOMAIN
     text = tidy(" ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])).casefold()
     if DENIX_ARTICLE.search(text0):

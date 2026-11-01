@@ -115,7 +115,7 @@ def commons_candidates(api: Api, titles: list[str]) -> list[Candidate]:
                 continue
             meta = info.get("extmetadata") or {}
             title = page.get("title", "").removeprefix("File:").rsplit(".", 1)[0].replace("_", " ")
-            out.append(Candidate(info["url"], info.get("descriptionurl"), "commons.wikimedia.org", info.get("width"), info.get("height"), TAGS["commons_categories"], title=title,
+            out.append(Candidate(info["url"].split("?")[0], info.get("descriptionurl"), "commons.wikimedia.org", info.get("width"), info.get("height"), TAGS["commons_categories"], title=title,
                                  credit=_plain((meta.get("Artist") or {}).get("value", ""))[:80], licence=_plain((meta.get("LicenseShortName") or {}).get("value", ""))[:40]))
     return out
 
@@ -126,7 +126,7 @@ def met_candidates(api: Api, names: list[str]) -> list[Candidate]:
     ids: list[int] = []
     for name in names[:2]:
         data = api.get(f"{MET}/search", q=name, hasImages="true", departmentId=4)
-        ids += [i for i in (data or {}).get("objectIDs", [])[:30] if i not in ids]
+        ids += [i for i in ((data or {}).get("objectIDs") or [])[:30] if i not in ids]  # (the Met answers "objectIDs": null when nothing matches)
     for oid in ids[: MAX_MET_OBJECTS * 2]:
         if len(out) >= MAX_MET_OBJECTS * 3:
             break
@@ -151,15 +151,16 @@ def run(gun: str, where, transport: httpx.BaseTransport | None = None, gap: floa
     cands: list[Candidate] = []
     counts: dict[str, int] = {}
     try:
-        if "commons_categories" in on:
-            titles = [t for c in commons_categories(api, names) for t in commons_files(api, c)]
-            got = commons_candidates(api, list(dict.fromkeys(titles))[:MAX_COMMONS_FILES])
+        for flag, job in (("commons_categories", lambda: commons_candidates(api, list(dict.fromkeys(t for c in commons_categories(api, names) for t in commons_files(api, c)))[:MAX_COMMONS_FILES])),
+                          ("met_api", lambda: met_candidates(api, names))):
+            if flag not in on:
+                continue
+            try:
+                got = job()
+            except Exception:  # a source never stops a run: it is left out (0.23: the Met's "objectIDs": null took every Deeper run down)
+                got = []
             cands += got
-            counts[TAGS["commons_categories"]] = len(got)
-        if "met_api" in on:
-            got = met_candidates(api, names)
-            cands += got
-            counts[TAGS["met_api"]] = len(got)
+            counts[TAGS[flag]] = len(got)
     finally:
         api.close()
     return cands, counts

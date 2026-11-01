@@ -30,7 +30,8 @@ BASE = ROOT / "tests" / "panel" / "query_budget"
 COVER = 0.92
 PLAN_FILE = ROOT / "src" / "wrf" / "data" / "query_plan.json"
 REPORT = ROOT / "docs" / "QUERY_BUDGET.md"
-MODES = {"pool": ["--deep"], "max_old": [], "max_new": []}
+MODES = {"pool": ["--deep"], "max_old": [], "max_api": [], "max_new": []}
+FLAGS = {"max_api": "commons_categories,met_api"}  # the on / off comparison of the API sources: same plan as max_old, the two flags on
 
 
 def read_run(folder: Path) -> tuple[list[dict], list[tuple[str, int, float]]]:
@@ -120,7 +121,7 @@ def write_comparison() -> str:
     lines = ["", "## Step 4: the same guns with the full pool, the old Max and the new Max", "", "| gun | mode | queries | board | full-size (>= 1200 px) | seconds | sections |", "|---|---|---|---|---|---|---|"]
     for gun in GUNS:
         slug = re.sub(r"[^a-z0-9]+", "-", gun.lower()).strip("-")
-        for mode in ("pool", "max_old", "max_new"):
+        for mode in ("pool", "max_old", "max_api", "max_new"):
             d = BASE / mode / slug
             if d.is_dir():
                 s = summarise(d)
@@ -133,7 +134,7 @@ def write_comparison() -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("step", choices=["run", "plan", "max-old", "max-new", "report"])
+    ap.add_argument("step", choices=["run", "plan", "max-old", "max-api", "max-new", "report"])
     ap.add_argument("--only", default="")
     ap.add_argument("--minutes", type=float, default=60.0)
     args = ap.parse_args(argv)
@@ -146,7 +147,11 @@ def main(argv=None) -> int:
         return 0
     import panel
 
-    mode = {"run": "pool", "max-old": "max_old", "max-new": "max_new"}[args.step]
+    mode = {"run": "pool", "max-old": "max_old", "max-api": "max_api", "max-new": "max_new"}[args.step]
+    if mode in FLAGS:
+        import os
+
+        os.environ["WRF_FLAGS"] = FLAGS[mode]
     snap = panel.make_snapshot()
     for gun in chosen:
         print("==", mode, gun, flush=True)

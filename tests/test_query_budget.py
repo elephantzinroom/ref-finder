@@ -273,3 +273,15 @@ def test_the_native_share_counts_home_country_sites_and_the_home_regions_seeds()
     r = RunReport(gun="CZ 75", out_dir=Path("."))
     r.native_share = (2, 4, "CS")
     assert funnel.native_line(r) == "Native share: 2 of 4 pictures (50 %) come from sites of the gun's home country (CS)." and funnel.native_line(RunReport(gun="x", out_dir=Path("."))) == ""
+
+
+def test_an_api_that_answers_with_nulls_or_breaks_never_stops_the_run(monkeypatch):
+    import httpx
+
+    from wrf import api_sources, origin
+
+    monkeypatch.setenv("WRF_FLAGS", "commons_categories,met_api")
+    nulls = httpx.MockTransport(lambda r: httpx.Response(200, json={"total": 0, "objectIDs": None, "query": None}))
+    assert api_sources.run("CZ 75", origin.lookup("CZ 75"), transport=nulls, gap=0) == ([], {"commons-api": 0, "met-api": 0})
+    monkeypatch.setattr(api_sources, "met_candidates", lambda api, names: 1 / 0)
+    assert api_sources.run("CZ 75", origin.lookup("CZ 75"), transport=nulls, gap=0)[1]["met-api"] == 0

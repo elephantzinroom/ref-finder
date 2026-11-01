@@ -43,6 +43,10 @@ def applies(site: dict, gun: str, origin: Origin | None) -> bool:
     """The site is about this gun: one of its words in the gun's names, its maker in the gun's maker (or names), or the gun's home country."""
     if not site.get("verified", True):
         return False
+    from wrf.regions_seeds import covers_gun
+
+    if not covers_gun(site.get("covers"), gun, origin):
+        return False  # (0.23, note R: a collectors' auction for old guns is not asked for a modern one)
     words, makers, countries = site.get("only_for") or [], site.get("makers") or [], site.get("countries") or []
     if not (words or makers or countries):
         return True

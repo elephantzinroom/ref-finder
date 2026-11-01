@@ -375,3 +375,46 @@ def test_the_panel_report_counts_moved_pictures_separately():
     a = {"image_url": "https://x/wiki/thumb/a/ab/Gun.jpg/1280px-Gun.jpg", "page_url": "https://p/1", "section": "angles"}
     b = {"image_url": "https://x/wiki/a/ab/Gun.jpg", "page_url": "https://p/1", "section": "side"}
     assert pc.same_picture(a) == pc.same_picture(b)
+
+
+def test_a_worker_that_stops_answering_costs_one_wait_not_one_per_picture(tmp_path, monkeypatch):
+    import concurrent.futures as cf
+    import time
+
+    from wrf import imagesafe
+
+    class Stuck:
+        def submit(self, fn, *a):
+            return cf.Future()  # never finishes
+
+        def shutdown(self, **k):
+            pass
+
+    for n in range(6):
+        Image.new("RGB", (40, 30), "red").save(tmp_path / f"{n}.png")
+    monkeypatch.setattr(imagesafe, "_get_pool", lambda: Stuck())
+    monkeypatch.setattr(imagesafe, "JOB_SECONDS", 0.2)
+    t = time.monotonic()
+    verdicts, used = imagesafe.vet([str(tmp_path / f"{n}.png") for n in range(6)], clean=False)
+    assert time.monotonic() - t < 2.0 and used and len(verdicts) == 6
+    assert verdicts[0].reason == "took too long" and all(v.ok for v in verdicts[1:])  # (the rest was checked here)
+
+
+def test_pages_of_a_known_image_cdn_host_do_not_wait_for_ever_in_the_originals_step(tmp_path, monkeypatch):
+    import asyncio
+
+    import httpx
+
+    from wrf import download, originals
+
+    monkeypatch.setattr(download.DomainThrottle, "is_cdn", lambda self, host: True)
+    html = '<html><head><meta property="og:image" content="https://cdn.example/big.jpg"></head></html>'
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, text=html, headers={"content-type": "text/html"}))
+    thumbs = [Candidate(f"https://cdn.example/t{n}.jpg", f"https://storage.example/page{n}", "storage.example", 200, 150, "t") for n in range(8)]  # more pages than CDN_PARALLEL
+    pages = thumbs
+
+    async def go():
+        return await asyncio.wait_for(originals._collect(pages, 0.01, transport), timeout=20)
+
+    got = asyncio.run(go())
+    assert len(got) == 8 and all(g == ["https://cdn.example/big.jpg"] for g in got)

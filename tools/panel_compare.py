@@ -70,6 +70,12 @@ def same_picture(row: dict) -> str:
     return f"{row['page_url'] or ''}|{name}"
 
 
+def native_of(folder: Path) -> str:
+    f = _find(folder, "_summary.txt")
+    m = re.search(r"Native share: (\d+) of (\d+) pictures", f.read_text(encoding="utf-8", errors="replace")) if f else None
+    return f"{m.group(1)} of {m.group(2)}" if m else "-"
+
+
 def baseline_folder(root: Path, old: str, slug: str) -> Path | None:
     base = root / f"baseline-{old}"
     if not base.is_dir() and (root / old).is_dir():
@@ -118,6 +124,8 @@ def block(name: str, old: Path | None, new: Path, stats: dict) -> list[str]:
         out.append(f"  - {r['section']} #{r['rank']}: {r['page_url'] or r['image_url']} - {why}")
     if not gone:
         out.append("  - none")
+    nat_o, nat_n = native_of(old) if old else "-", native_of(new)
+    out.append(f"- Native share (pictures from the gun's home-country sites): {nat_o} -> {nat_n}")
     so_, sn_ = summary_lines(old) if old else {"seconds": None, "limits": ""}, summary_lines(new)
     out.append(f"- Run time: {so_['seconds']} s -> {sn_['seconds']} s (wall clock of this run: {stats.get('seconds', '?')} s" + (f", peak memory {stats['peak_mb']} MB, board file {stats['pur_mb']} MB" if stats.get("peak_mb") else "") + ")")
     out.append(f"- Sites that hit their limit: before: {so_['limits'] or 'none'}; after: {sn_['limits'] or 'none'}" + (f"; NOTE: {stats['note']}" if stats.get("note") else ""))

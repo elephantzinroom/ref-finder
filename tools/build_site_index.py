@@ -70,7 +70,29 @@ def spas12(fetch) -> dict:
     return {"built": time.strftime("%Y-%m-%d"), "kind": "pages", "credit": "The SPAS 12 Project (spas-12.com)", "note": "hand-made list of the project's pages about the gun", "rows": rows}
 
 
-BUILDERS = {"candrsenal.com": candrsenal, "pragueranger.cz": pragueranger, "spas-12.com": spas12}
+AIR_SLUG = re.compile(r"airsoft|airgun|air-gun|softair|vzduch|co2|gbb|gas-|plyn|bb-|replika|replica|kuliov|kulicov|6mm|4-5mm|diabolo|hracka|sachtov|expansion", re.I)
+
+
+def zbranepresov(fetch) -> dict:
+    """zbranepresov.sk (BLACKMARKET, Slovak gun shop; note O.2): the product pages of its sitemap, matched by the readable product name; its "Kategorie D" (airsoft, air, gas) products are
+    left out by words in the address (the run's own airsoft rules drop what slips through). robots.txt allows product pages and /image/ (search is disallowed: never used), Crawl-delay 5."""
+    sm = fetch("https://www.zbranepresov.sk/sitemap.xml", kinds=("xml", "html", "text"))
+    if not isinstance(sm, str):
+        raise SystemExit("zbranepresov.sk: the sitemap could not be read")
+    maps = [u for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", sm) if "products" in u]
+    rows, seen = [], set()
+    for m in maps:
+        t = fetch(m, kinds=("xml", "html", "text"))
+        for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", t) if isinstance(t, str) else []:
+            slug = urlparse(u).path.strip("/").rsplit("/", 1)[-1]
+            if u in seen or len(slug) < 5 or AIR_SLUG.search(slug):
+                continue
+            seen.add(u)
+            rows.append({"t": slug.replace("-", " "), "p": u})
+    return {"built": time.strftime("%Y-%m-%d"), "kind": "pages", "credit": "BLACKMARKET (zbranepresov.sk)", "image_path": "/image/", "note": "product pages from the sitemap, airsoft / air / gas products left out", "rows": rows}
+
+
+BUILDERS = {"zbranepresov.sk": zbranepresov, "candrsenal.com": candrsenal, "pragueranger.cz": pragueranger, "spas-12.com": spas12}
 
 
 def main() -> int:

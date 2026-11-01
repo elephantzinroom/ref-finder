@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from functools import lru_cache
 
-from wrf import attachments, origin, rivals
+from wrf import attachments, origin, rivals, variants
 
 MAX_LINES = 10
 MAX_VERSIONS = 6
@@ -63,6 +63,12 @@ def _index(attachment: bool):
             tokens = tuple(origin.normalise(name).split())
             if tokens:
                 names.append(_Name(tokens, i, 0 if rank == 0 else 1))
+        fam = None if attachment else variants.family_for((entry.get("n") or [""])[0])
+        for var in (fam or {}).get("variants", []):  # the versions of a family (0.24) find the family's entry, so "cz 75 comp" offers the Compact
+            for name in [var["name"], *var.get("aliases", [])]:
+                tokens = tuple(origin.normalise(name).split())
+                if tokens:
+                    names.append(_Name(tokens, i, 1))
         for lang_name in (entry.get("l") or {}).values():  # local-language names (Cyrillic ...)
             tokens = tuple(origin.normalise(lang_name).split())
             if tokens:
@@ -114,6 +120,11 @@ def versions_of(entry: dict) -> list[str]:
 def _lines(entry: dict, attachment: bool, tier: int, typed: tuple[str, ...]) -> list[Suggestion]:
     label = entry["n"][0]
     kind = _kind_text(entry, attachment)
+    fam = None if attachment else variants.family_for(label)
+    if fam is not None:  # a family with many versions (0.24, data/variants.json): the general entry first, then the versions
+        out = [Suggestion(f"{fam['general']} - {kind}", fam["general"], "gun", entry.get("q", ""))]
+        shown = fam["variants"] if tier == EXACT else [v for v in fam["variants"] if any(_match(typed, tuple(origin.normalise(n).split())) is not None for n in [v["name"], *v.get("aliases", [])])]
+        return out + [Suggestion(f"    {v['name']} - {kind}", v["name"], "version", entry.get("q", "")) for v in shown]
     versions = [] if attachment else versions_of(entry)
     out = [Suggestion(f"{label} (all versions) - {kind}" if versions else f"{label} - {kind}", label, "attachment" if attachment else "gun", entry.get("q", ""))]
     shown = versions if tier == EXACT else [v for v in versions if _match(typed, tuple(origin.normalise(v).split())) is not None]

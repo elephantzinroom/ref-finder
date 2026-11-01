@@ -55,3 +55,12 @@ makers = ["sarsilmaz", "sar"]
 items = 4
 added_without_review = true
 note = "SAR USA, the importer of the Turkish maker Sarsilmaz: product pages with 1600 px pictures (the Turkish makers' own sites have no search page a plain reader can use); robots.txt allows"
+
+[[site]]
+domain = "egun.de"
+kind = "auction"
+direct = "https://egun.de/search?query={q}"
+covers = ["antique", "ww", "coldwar"]
+items = 4
+added_without_review = true
+note = "egun.de (Germany), collectors' auction of old guns and militaria: own search finds lots; 29 pictures, median 1920 px, 83 % >= 1200 (survey 2026-10-31); robots.txt allows; only for guns from before 1992"

@@ -3,7 +3,7 @@ top of debug_log.txt. Pure and offline."""
 
 from __future__ import annotations
 
-from wrf import effort, origin as origin_lookup, regions, search_name
+from wrf import effort, origin as origin_lookup, paths, regions, search_name, site_misses
 from wrf.config import SiteList, load_sites
 
 
@@ -12,8 +12,17 @@ def resolve(gun: str, sites: SiteList | None = None, board_size: int | None = No
     where = origin_lookup.lookup(gun)
     name = where.corrected or gun
     regions_data = origin_lookup.load_regions()
-    queries = regions.plan(name, where, sites if sites is not None else load_sites(), effort.for_count(board_size, deep).queries, regions_data)
+    muted = muted_sites()
+    queries = regions.plan(name, where, sites if sites is not None else load_sites(), effort.for_count(board_size, deep).queries, regions_data, muted=muted)
     return where, name, search_name.for_origin(name, where), queries
+
+
+def muted_sites() -> frozenset[str]:
+    """The sites a real run on this PC would leave out right now: their site: queries only brought other sites' results in earlier runs (14-day mutes, site_misses.py)."""
+    try:
+        return site_misses.muted(site_misses.load(paths.cache_dir() / "site_misses.json"))
+    except Exception:
+        return frozenset()
 
 
 def listing(typed: str, where, name: str, search: str, queries) -> list[str]:
@@ -39,5 +48,7 @@ def text(typed: str, board_size: int | None = None, deep: bool = False) -> str:
     where, name, search, queries = resolve(typed, board_size=board_size, deep=deep)
     lines = listing(typed, where, name, search, queries)
     pages = own_pages(where)
+    muted = muted_sites()
+    lines.append("muted for now (a real run on this PC leaves their site: queries out; the plan above already does): " + (", ".join(sorted(muted)) if muted else "none"))
     lines.append("read on their own search pages (no engine site: query): " + (", ".join(pages) if pages else "-"))
     return "\n".join(lines)

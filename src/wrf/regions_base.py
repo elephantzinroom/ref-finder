@@ -15,6 +15,24 @@ class Query:
     kind: str = "plain"  # plain | site | detail | local | seed
 
 
+def query_pattern(q: "Query", base: str) -> str:
+    """The kind of a query, free of the gun's name (0.22): 'kind|region|language|words added to the name', e.g. 'detail|-|-|close up', 'view|cs|cz|zbraň pohled zepředu',
+    'site|-|-|site:livebid.cz'. `base` is the plain query (the search name). The same pattern in two runs is the same kind of query, whatever the gun."""
+    from wrf.origin import normalise
+
+    base_n, words = normalise(base).split(), q.text.split()
+    k = len(base_n)
+    if k and normalise(" ".join(words[:k])).split() == base_n:
+        rest = words[k:]  # the name first, then what the query adds
+    elif k and normalise(" ".join(words[-k:])).split() == base_n:
+        rest = words[:-k]
+    else:
+        rest = [w for w in words if normalise(w) not in set(base_n)] or ["(local name)"]  # a local name for the gun, the words around it
+    if q.site:
+        rest.append(f"site:{q.site}")
+    return f"{q.kind}|{q.region or '-'}|{q.language or '-'}|{' '.join(rest)}"
+
+
 def allocate(total: int, shares: list[tuple[str, float]]) -> dict[str, int]:
     """Split `total` slots by share with the largest-remainder method (sum is exactly total)."""
     if total <= 0 or not shares:

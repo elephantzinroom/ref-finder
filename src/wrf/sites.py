@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import json
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlparse
 
 from wrf.config import SiteList
 
 PRIORITY_SCORE = {"high": 1.0, "medium": 0.75, "low": 0.55}
 UNLISTED = 0.5
+KNOWN = 0.6  # a site the user's runs learned and the checks of tools/promote_learned.py passed (data/known_sites.json): ranked a little above an unknown site, below the sites of the user's own list
 MAINSTREAM = 0.15
 
 
@@ -48,8 +52,19 @@ def is_marketplace(domain: str) -> bool:
 
 def candidate_is_mainstream(candidate, sites: SiteList) -> bool:
     """True if the page's domain or the image's own host is mainstream (i.pinimg.com ...)."""
+    if candidate.source in ("commons-api", "met-api"):
+        return False  # the original files of Commons and the Met are not a low-ranked mainstream copy (0.23)
     hosts = {candidate.domain, (urlparse(candidate.image_url or "").hostname or "")}
     return any(h and is_mainstream(h, sites) for h in hosts)
+
+
+@lru_cache(maxsize=1)
+def known_sites() -> tuple[str, ...]:
+    """The promoted learned sites (engine results only: they get no queries of their own, only this ranking boost)."""
+    try:
+        return tuple(json.loads((Path(__file__).parent / "data" / "known_sites.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return ()
 
 
 def domain_score(
@@ -66,6 +81,8 @@ def domain_score(
             return PRIORITY_SCORE[site.priority]
     if any(_matches(d, m) for m in sites.mainstream):
         return MAINSTREAM
+    if any(_matches(d, normalise(k)) for k in known_sites()):
+        return KNOWN
     if learned:
         for name, value in learned.items():
             if _matches(d, normalise(name)):

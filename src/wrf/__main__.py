@@ -155,6 +155,10 @@ def main(argv: list[str] | None = None) -> int:
         prefs = settings_mod.load()
         print(plan_view.text(args.gun, board_size=args.board if args.board is not None else prefs.board_size, deep=args.deep if args.deep is not None else prefs.deep))
         return 0
+    if os.environ.get("WRF_STACKS_FILE"):  # developer diagnosis of a stuck run: where every thread is, every WRF_STACKS seconds (tools/panel.py sets it)
+        import faulthandler
+
+        faulthandler.dump_traceback_later(int(os.environ.get("WRF_STACKS", "600")), repeat=True, file=open(os.environ["WRF_STACKS_FILE"], "a"))
     lock = single.InstanceLock()
     if not lock.acquire():  # one copy at a time (window or command line)
         print(single.MESSAGE)

@@ -1,0 +1,86 @@
+{
+ "athlonoutdoors.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "dach",
+  "runs": 11,
+  "score": 0.202
+ },
+ "attackcopter.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "us",
+  "runs": 3,
+  "score": 0.28
+ },
+ "bushcraftbasecamp.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "dach",
+  "runs": 2,
+  "score": 0.313
+ },
+ "defensereview.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "cz",
+  "runs": 2,
+  "score": 0.247
+ },
+ "fnamerica.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "pl",
+  "runs": 2,
+  "score": 0.21
+ },
+ "icollector.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "cz",
+  "runs": 39,
+  "score": 0.303
+ },
+ "laststandonzombieisland.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "cz",
+  "runs": 4,
+  "score": 0.218
+ },
+ "liveauctionworld.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "dach",
+  "runs": 2,
+  "score": 0.299
+ },
+ "milmag.pl": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "pl",
+  "runs": 4,
+  "score": 0.3
+ },
+ "soldiersystems.net": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "cz",
+  "runs": 4,
+  "score": 0.262
+ },
+ "thecoltar15resource.com": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "dach",
+  "runs": 2,
+  "score": 0.214
+ },
+ "velmar.kz": {
+  "access": "engine results only",
+  "covers": [],
+  "region": "ru",
+  "runs": 2,
+  "score": 0.345
+ }
+}

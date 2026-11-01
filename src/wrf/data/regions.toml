@@ -418,7 +418,7 @@ airsoft_domains = [
   # verified 2026-10-16: home page title "Planeta strajkbola | internet-magazin strajkbolnogo oruzhiya"
   "strikeplanet.ru",
   # 0.20.6: airsoft collector / custom GBB sites, a gel-blaster club, a model-gun shop
-  "specprecision.com", "collectorairsoft.com", "customgbb.blogspot.com", "ver-team.ru", "makety-oruzhiya.ru",
+  "auctions.yahoo.co.jp", "page.auctions.yahoo.co.jp", "buyee.jp", "specprecision.com", "collectorairsoft.com", "customgbb.blogspot.com", "ver-team.ru", "makety-oruzhiya.ru",
 ]
 # Any domain label starting with one of these is blocked (airsoftmegastore, softair-shop, ...).
 airsoft_domain_stems = ["airsoft", "softair", "gelblaster", "strikeball", "strikball", "denix", "kolser", "marushin"]
@@ -439,7 +439,7 @@ en = [
   "e&l",
   # replica / blank-firing-only makers (makers.json kind "replica", D1): blocked by name alone
   "ekol", "zoraki", "atak arms", "kuzey arms", "kimar", "bruni",
-  "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
+  "apfg", "gbbr", "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
   "bb gun", "bb guns", "toy gun", "toy guns", "prop gun", "prop guns", "cosplay",
   "3d printed", "nerf", "rubber gun", "rubber guns",
   # airsoft brands and miniatures (R7)
@@ -712,6 +712,7 @@ partial = ["imfdb.org"]
 terms = [
   "render", "renders", "rendered", "rendering", "3d model", "3d models", "3d render", "3d renders", "3d art", "cgi", "blender", "unreal engine",
   "unity engine", "low poly", "lowpoly", "game asset", "game assets", "skin", "skins", "loadout", "loadouts",
+  "stattrak", "factory new", "field-tested", "battle-scarred", "wear and float", "csgo", "cs go", "cs2", "skinbaron", "skinport", "csgostash",
   "gameplay", "screenshot", "screenshots", "in game", "ingame", "video game", "videogame",
   "рендер", "3д модель", "скин", "скины", "скриншот", "скриншоты", "игровая модель",
   "渲染", "游戏截图", "3d模型", "三维模型", "游戏", "ゲーム", "3dモデル", "レンダリング", "게임", "렌더링",

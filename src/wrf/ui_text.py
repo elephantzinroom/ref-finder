@@ -88,3 +88,62 @@ def summary(report: RunReport) -> str:
     else:
         text += " " + notices.PUREREF_TIP  # (0.20.6: the last sentence of the finish message)
     return text
+
+
+# ---- the finish block of the window (0.24, note F): one fact per line, a grey label on the left and plain text on the right --------------------------------------------------
+
+TIP_LINE = "Select any picture in PureRef and press Ctrl+Shift+O to open its page."
+
+
+def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
+    """(the headline, [(label, text)]) of a finished run. A line is there only when it has something to say: no "Filters off" when none is off, no "Search" when every engine worked."""
+    if report.placed == 0:
+        head = f"No usable pictures found for {report.gun}. Try a more specific name." if not report.stopped_early else f"Stopped early before any usable picture was found for {report.gun}."
+    else:
+        head = f"{report.placed} pictures for {report.gun}"
+    rows: list[tuple[str, str]] = []
+    if report.stopped_early:
+        rows.append(("Stopped", f"{report.stopped_early}: the board was written from what had been found so far."))
+    if getattr(report, "partial", False):
+        rows.append(("Note", notices.PARTIAL))
+    if report.skipped_sites:
+        rows.append(("Limited sites", ", ".join(sorted(report.skipped_sites)) + " (see the failed-sites list)"))
+    if report.filters_off:
+        names = filters.off_names(report.filters_off)
+        if names:
+            rows.append(("Filters off", ", ".join(filters.LABELS[f] for f in names) + (" (pictures may be graphic)" if "graphic" in names else "")))
+    engine = notices.engine_notices(report.engine_health)
+    if engine:
+        rows.append(("Search", " ".join(engine)))
+    if report.corrected_name:
+        rows.append(("Name", f"Searched for \"{report.corrected_name}\" (a typo in the name was repaired)."))
+    if report.origin_note:
+        rows.append(("Origin", report.origin_note))
+    if report.patent_note:
+        rows.append(("Patents", report.patent_note))
+    if report.board_cut:
+        rows.append(("Extra", f"{report.board_cut} more good pictures are in the extra folder."))
+    if report.board_size and 0 < report.placed < report.board_size:
+        rows.append(("Matches", f"Only {report.placed} confident matches found (of the {report.board_size} asked for; weak matches are never added)."))
+    if report.pur_path is None and report.placed:
+        rows.append(("Board", f"not written; see folder {report.out_dir}."))
+    elif report.pur_path is not None:
+        rows.append(("Tip", TIP_LINE))
+    return head, rows
+
+
+def finish_html(report: RunReport) -> str:
+    """The same block as small HTML for the status label (a grey label column, the plain text beside it, the headline larger)."""
+    return _block_html(*finish_rows(report))
+
+
+def error_html(message: str) -> str:
+    return _block_html("Something went wrong", [("Detail", message)] if message else [])
+
+
+def _block_html(head: str, rows: list[tuple[str, str]]) -> str:
+    import html
+
+    e = html.escape
+    table = "".join(f"<tr><td style='color:#888888; padding-right:12px' valign='top'>{e(label)}</td><td>{e(text)}</td></tr>" for label, text in rows)
+    return f"<div style='font-size:14pt'>{e(head)}</div>" + (f"<table cellspacing='0' cellpadding='2'>{table}</table>" if rows else "")

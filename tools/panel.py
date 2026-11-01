@@ -105,36 +105,40 @@ def cap_memory(proc, gb: float) -> bool:
         return False
 
 
-def run_one(name: str, dest: Path, python: str, minutes: float, keep_board: bool = False, cap_gb: float = 0.0, snap: Path | None = None) -> dict:
+def run_one(name: str, dest: Path, python: str, minutes: float, keep_board: bool = False, cap_gb: float = 0.0, snap: Path | None = None, extra_args: list | None = None) -> dict:
     """One real run in a fresh data folder; its debug files are copied to `dest`. Returns {"seconds", "code", "peak_mb", "pur_mb", "note"}."""
     with tempfile.TemporaryDirectory(prefix="wrf_panel_", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
-        env = {**__import__("os").environ, "WRF_DATA_DIR": str(tmp / "data"), "LOCALAPPDATA": str(tmp / "local"), "PYTHONIOENCODING": "utf-8", **({"PYTHONPATH": str(snap / "src")} if snap else {})}
+        env = {**__import__("os").environ, "WRF_DATA_DIR": str(tmp / "data"), "LOCALAPPDATA": str(tmp / "local"), "PYTHONIOENCODING": "utf-8", "WRF_NO_OPEN": "1", "WRF_STACKS_FILE": str(tmp / "stacks.txt"), "WRF_STACKS": "600", **({"PYTHONPATH": str(snap / "src")} if snap else {})}
         (tmp / "data").mkdir()
         out = tmp / "out"
-        cmd = [python, "-m", "wrf", name, "--pick", "1", "--debug", "--output", str(out), "--cache", str(tmp / "cache"), *RUN_ARGS]
+        cmd = [python, "-m", "wrf", name, "--pick", "1", "--debug", "--output", str(out), "--cache", str(tmp / "cache"), *RUN_ARGS, *(extra_args or [])]
         start = time.monotonic()
-        proc = subprocess.Popen(cmd, cwd=snap or ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
-        note = ""
-        if cap_gb and not cap_memory(proc, cap_gb):
-            note = f"(the {cap_gb} GB memory cap could not be set) "
-        peak = 0.0
-        deadline = time.monotonic() + minutes * 60
-        text = ""
-        while True:
-            try:
-                text, _ = proc.communicate(timeout=30)
-                break
-            except subprocess.TimeoutExpired:
-                peak = max(peak, tree_mb(proc.pid))
-                if time.monotonic() > deadline:
-                    proc.kill()
-                    text, _ = proc.communicate()
-                    note = f"stopped after {minutes:.0f} minutes"
+        log_file = tmp / "console.txt"  # (a FILE, not a pipe: worker processes that outlive a killed run hold a pipe open and used to wedge the panel for hours)
+        with open(log_file, "w", encoding="utf-8", errors="replace") as log:
+            proc = subprocess.Popen(cmd, cwd=snap or ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
+            note = ""
+            if cap_gb and not cap_memory(proc, cap_gb):
+                note = f"(the {cap_gb} GB memory cap could not be set) "
+            peak = 0.0
+            deadline = time.monotonic() + minutes * 60
+            while True:
+                try:
+                    proc.wait(timeout=30)
                     break
+                except subprocess.TimeoutExpired:
+                    peak = max(peak, tree_mb(proc.pid))
+                    if time.monotonic() > deadline:
+                        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)  # the run AND its worker processes
+                        proc.wait(timeout=30)
+                        note = f"stopped after {minutes:.0f} minutes"
+                        break
+        text = log_file.read_text(encoding="utf-8", errors="replace")
         seconds = round(time.monotonic() - start)
         dest.mkdir(parents=True, exist_ok=True)
         (dest / "console.txt").write_text(text or "", encoding="utf-8")
+        if (tmp / "stacks.txt").is_file() and (tmp / "stacks.txt").stat().st_size:
+            shutil.copy2(tmp / "stacks.txt", dest / "stacks.txt")  # where every thread was, when a run took long (tests/panel is git-ignored)
         pur = 0.0
         for f in out.rglob("*"):
             if f.is_file() and f.name.endswith(KEEP):

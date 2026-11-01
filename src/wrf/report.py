@@ -59,6 +59,12 @@ class RunReport:
     listing_pages: int = 0  # dropped before download: a category / listing page whose title names no gun (listings.py)
     other_gun: int = 0  # dropped before download: title / address names a different gun, not ours (rivals.drop_other_gun)
     unsafe_files: int = 0  # R27: files refused by the type / size / pixel checks
+    home: tuple = ("", [])  # (the gun's country code, the seed domains of its home region)
+    native_share: tuple = (0, 0, "")  # (pictures from home-country sites, all pictures, the country) of the board (native.py)
+    api_sources: dict = field(default_factory=dict)  # {source tag: pictures} of the keyless APIs (api_sources.py)
+    yield_notes: dict = field(default_factory=dict)  # {"left_out": [patterns], "strong": [patterns]} (query_yield.apply)
+    planned_patterns: dict = field(default_factory=dict)  # {pattern: queries planned}
+    yield_path: object = None
     partial: bool = False  # a stage failed and the board was built from what had been done (pipeline._run)
     right_gun_min: float = 0.0  # the right-gun minimum the sorter really used (sorter.right_gun_min_for); the debug report prints it
     slow_sites: list = field(default_factory=list)  # [(host, seconds waited)] of the sites this run waited for longest (runctl.slowest)

@@ -23,6 +23,8 @@ def local_name(gun: str, region: dict, origin: Origin | None) -> str:
     if origin is None:
         return gun
     label = next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
+    if label != gun and normalise(label) == normalise(gun):
+        return gun  # (0.21.2, note H) "ČZ 75" in a German search: the same name with a caron is not a local name, the usual spelling is
     if set(normalise(label).split()) < set(normalise(gun).split()):
         return gun  # the local name is only a part of the search name ("SPAS-12" for "Franchi SPAS-12"): the bare model finds other things
     label_words, gun_words = normalise(label).split(), normalise(gun).split()

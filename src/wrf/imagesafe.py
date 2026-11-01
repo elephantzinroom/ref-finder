@@ -137,11 +137,18 @@ def vet(paths: list[str], clean: bool = True) -> tuple[list[Verdict], bool]:
         except cf.TimeoutError:
             out.append(Verdict(False, reason="took too long"))
             broken = True
+            break
         except Exception:  # the worker died (BrokenProcessPool ...)
             out.append(Verdict(False, reason="worker stopped"))
             broken = True
+            break
     if broken:
         _reset_pool()  # a hanging worker must not block the next run
+        for fut in futures[len(out):]:
+            fut.cancel()
+        # 0.21.2: the rest is checked in this program (check_job never raises and has its own size and pixel limits): a worker that stops answering used to make every one of the
+        # remaining pictures wait JOB_SECONDS in turn (a Zastava M70 run sat for hours)
+        out += [check_job(p, clean) for p in paths[len(out):]]
     return out, True
 
 

@@ -7,10 +7,11 @@ import time
 from urllib.parse import urlparse
 from collections.abc import Callable
 
-from wrf import blocklist, config, rivals, runctl
+from wrf import blocklist, config, rivals, runctl, trace
 from wrf.models import Candidate
 from wrf.providers.base import Provider
 from wrf.regions import Query
+from wrf.regions_base import query_pattern
 
 
 def _accepts_hints(provider: Provider) -> bool:
@@ -73,7 +74,8 @@ def gather(
     """
     delay = getattr(provider, "query_delay", 0.0)
     hints = _accepts_hints(provider)
-    seen: set[str] = set()
+    seen: dict[str, Candidate] = {}  # image address -> the candidate of the first query that returned it
+    base = queries[0].text if queries else ""
     per_query: list[list[Candidate]] = []
     for n, q in enumerate(queries):
         if runctl.current().stop_requested():
@@ -86,8 +88,12 @@ def gather(
         if pages and hints and _accepts(provider, "pages"):
             kwargs["pages"] = pages
         fresh: list[Candidate] = []
-        for cand in provider.search(q.text, site=q.site, **kwargs):
+        t0 = time.monotonic()
+        results = list(provider.search(q.text, site=q.site, **kwargs))
+        trace.current().log(f"query-time	{query_pattern(q, base)}	{len(results)}	{time.monotonic() - t0:.1f}")  # (0.22: what each kind of query costs: tools/query_budget.py)
+        for cand in results:
             if cand.image_url in seen:
+                seen[cand.image_url].also_found.append(query_pattern(q, base))  # (0.22: who ELSE found it is kept, for the query-budget test)
                 continue  # already found by an earlier query: neither kept again nor counted as dropped
             if q.site:
                 here = on_site(cand.page_url, q.site)
@@ -97,7 +103,8 @@ def gather(
                     if callback is not None:
                         callback(cand, q)
                     continue
-            seen.add(cand.image_url)
+            seen[cand.image_url] = cand
+            cand.pattern = query_pattern(q, base)
             cand.region = q.region  # remembered for learning (T15)
             cand.query = q.text + (f" site:{q.site}" if q.site else "")
             fresh.append(cand)
@@ -106,7 +113,7 @@ def gather(
 
 
 THUMBNAIL_HOSTS = ("ytimg.com", "youtube.com", "ggpht.com")  # video thumbnails: dozens per search, each costs the 1 s per-site delay
-UNCAPPED_MAINSTREAM = ("wikimedia.org",)  # in the mainstream group for ranking, but a source of open-licence photos
+OPEN_LICENCE_HOSTS = ("wikimedia.org",)  # in the mainstream group for ranking, but a source of open-licence photos
 
 
 def low_value(c: Candidate, sites) -> bool:
@@ -117,7 +124,7 @@ def low_value(c: Candidate, sites) -> bool:
     hosts = [blocklist.host_of(c.image_url), c.domain or ""]
     if any(h == t or h.endswith("." + t) for h in hosts for t in THUMBNAIL_HOSTS):
         return False  # R7: YouTube thumbnails are NOT capped (the user likes them; the CDN is fetched 3 at a time); the sorter places them after other sites' photos when they would be most of the board
-    if any(h == t or h.endswith("." + t) for h in hosts for t in UNCAPPED_MAINSTREAM):
+    if any(h == t or h.endswith("." + t) for h in hosts for t in OPEN_LICENCE_HOSTS):
         return False
     return candidate_is_mainstream(c, sites)
 

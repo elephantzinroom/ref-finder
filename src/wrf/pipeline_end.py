@@ -38,6 +38,11 @@ def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) ->
     shutil.rmtree(out_dir / "documents", ignore_errors=True)
 
 
+def ctl_stopped() -> bool:
+    """A run the user stopped (or that hit the time limit) saw only part of its queries: it teaches nothing."""
+    return runctl.current().cancelled
+
+
 def mark_final(board: dict, extras: dict, scored: list, asked: tuple, minimum: float = 0.0) -> None:
     """Debug report: where every judged picture ended up and which rule decided it."""
     tr = trace.current()
@@ -114,6 +119,12 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     if not att_board and read_sides:  # (a test double of the scorer has no real pictures to read)
         report.sides_read = orient_board(board, asked, left_hand, progress)
         trace.current().scores([r for sec in board.values() for r in sec])  # (the debug report shows the side scores too)
+    from wrf import native
+
+    country, seeds_home = getattr(report, "home", ("", []))
+    if country and not att_board:
+        n_native, n_all = native.share(board, [country], seeds_home)
+        report.native_share = (n_native, n_all, country)
     report.sections = {name: len(board[name]) for name in SECTIONS if board[name] or name in GUN_SECTIONS}  # the attachment sections (D4) show only when a picture is in them
     if asked:
         report.wear_labels = dict(Counter(r.placement.label for r in board["wear"] if r.placement))
@@ -125,6 +136,12 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
 
     export.export_all(board, out_dir, extras, report.stem)
     mark_final(board, extras, scored, asked, getattr(report, "right_gun_min", 0.0))
+    if getattr(report, "yield_path", None) is not None and not ctl_stopped():
+        from collections import Counter
+
+        from wrf import query_yield
+
+        query_yield.record(report.yield_path, dict(report.planned_patterns), dict(Counter(r.candidate.pattern for sec in board.values() for r in sec if r.candidate.pattern)))
     save_manuals(report, out_dir, board)
     report.patents_html = patents.write_log(board, out_dir, report.stem)
     ctl = runctl.current()
@@ -139,7 +156,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.small_kept = sum(1 for sec in board.values() for r in sec if r.scores.small)
     report.funnel = funnel.build(report)
-    notes = [n for n in (notices.PARTIAL if getattr(report, "partial", False) else "", version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
+    notes = [n for n in (notices.PARTIAL if getattr(report, "partial", False) else "", version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.native_line(report), funnel.yield_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir, report.stem)
 
     lap("export")

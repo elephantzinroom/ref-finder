@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt
 
 from wrf import effort, eta, funnel, runctl, settings
 from wrf.report import RunReport
-from wrf.ui_text import stage_percent, summary
+from wrf.ui_text import error_html, finish_html, stage_percent, summary
 from wrf.ui_worker import Worker
 
 
@@ -38,6 +38,8 @@ class RunMixin:
         self._set_busy(True)
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setToolTip("")
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()  # the version is in the window title and in run_summary.txt; the funnel table appears when the run is done
         self._control = runctl.arm(runctl.budget_for(bool(self.prefs.deep)))
@@ -61,6 +63,8 @@ class RunMixin:
     def _on_progress(self, message: str) -> None:
         if self._eta is not None:
             self._eta.message(message, time.monotonic())
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setToolTip("")
         percent = stage_percent(message)
         if percent is not None:
             self.bar.setValue(percent)
@@ -70,9 +74,12 @@ class RunMixin:
         self.bar.setValue(100)
         self._last_out_dir = report.out_dir  # the Logs window opens this run's files
         self._last_ok = not report.stopped_early
-        self.status.setText(summary(report))
+        self.status.setTextFormat(Qt.RichText)
+        self.status.setText(finish_html(report))  # (0.24: one fact per line; the plain sentence stays in the tool tip and the summary file)
+        self.status.setToolTip(summary(report))
         if report.funnel:
-            self.details.setHtml(funnel.details_html([], report.funnel, ["", funnel.explain(report.funnel), "", funnel.cache_line(report)]))
+            extra = [line for line in (funnel.expansion_line(report) if report.expanded_pages else "", funnel.originals_line(report), funnel.timing_line(report)) if line]  # the technical numbers live in Details
+            self.details.setHtml(funnel.details_html([], report.funnel, ["", funnel.explain(report.funnel), "", *extra, "", funnel.cache_line(report)]))
         if self._closing:  # the user is leaving: no board opening, no questions
             pass
         elif report.pur_path is not None and not self._open_board(report.pur_path):
@@ -85,8 +92,9 @@ class RunMixin:
 
     def _on_failed(self, message: str) -> None:
         self.bar.setValue(0)
-        self.status.setTextFormat(Qt.PlainText)
-        self.status.setText(f"Something went wrong: {message}")
+        self.status.setTextFormat(Qt.RichText)
+        self.status.setText(error_html(message))
+        self.status.setToolTip("")
         if self.on_finished:
             self.on_finished(None, message)
 

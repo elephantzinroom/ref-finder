@@ -1,0 +1,165 @@
+"""Keyless public APIs as picture sources (0.23, note D). Each one sits behind its own internal flag (data/sources.json, source_flags.py) and gives its pictures its own source tag
+("commons-api", "met-api"), so its effect can be measured and one edit switches it off. No key, no account, no login: only APIs whose own terms say so. The honest User-Agent, one
+request a second per host, short timeouts, and any failure is silent (the run goes on without the source).
+
+* Wikimedia Commons (MediaWiki API): the gun's own category and a few subcategories, the ORIGINAL files with their licence and author.
+* The Metropolitan Museum of Art (Open Access API, v1.1 search): public-domain objects of the Arms and Armor department that name the gun, their original images.
+
+Tried and not used (docs/SOURCE_CANDIDATES.md): Openverse (HTTP 504 / time-outs), Finna (bot check), Science Museum Group (HTTP 403), Art Institute of Chicago (its search ignores
+the words), Cleveland Museum (no arms), Internet Archive (a handful of scanned pictures per gun).
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from urllib.parse import urlparse
+
+import httpx
+
+from wrf import config, rivals, runctl, source_flags
+from wrf.models import Candidate
+from wrf.origin import normalise
+
+COMMONS = "https://commons.wikimedia.org/w/api.php"
+MET = "https://collectionapi.metmuseum.org/public/collection/v1.1"
+TAGS = {"commons_categories": "commons-api", "met_api": "met-api"}
+GAP = 1.0  # seconds between two requests to one host
+MAX_COMMONS_FILES = 120
+MAX_MET_OBJECTS = 12
+_TAG = re.compile(r"<[^>]+>")
+_PICTURE = ("image/jpeg", "image/png", "image/webp", "image/tiff")
+
+
+class Api:
+    """One polite JSON client: a gap per host, Stop honoured, every failure answers None."""
+
+    def __init__(self, transport: httpx.BaseTransport | None = None, gap: float = GAP):
+        self.client = httpx.Client(headers={"User-Agent": config.USER_AGENT, "Accept": "application/json"}, timeout=httpx.Timeout(20.0, connect=8.0), follow_redirects=True, transport=transport)
+        self.gap, self._last = gap, {}
+        self.requests = 0
+
+    def get(self, url: str, **params) -> dict | None:
+        host = urlparse(url).hostname or ""
+        if runctl.current().stop_requested():
+            return None
+        wait = self._last.get(host, 0.0) + self.gap - time.monotonic()
+        if wait > 0 and self.gap and not runctl.current().sleep(wait, f"site {host}"):
+            return None
+        self._last[host] = time.monotonic()
+        self.requests += 1
+        try:
+            r = self.client.get(url, params=params)
+            r.raise_for_status()
+            data = r.json()
+            return data if isinstance(data, dict) else None
+        except (httpx.HTTPError, ValueError):
+            return None
+
+    def close(self) -> None:
+        self.client.close()
+
+
+def names_of(gun: str, where) -> list[str]:
+    """The names a category or object may carry: the search name, then the table's names for the gun (Latin script, not too long)."""
+    out = [gun]
+    for n in getattr(where, "names", []) or []:
+        if n.isascii() and len(n) <= 40 and n not in out:
+            out.append(n)
+    return out[:10]
+
+
+def _plain(text: str) -> str:
+    return " ".join(_TAG.sub(" ", text or "").replace("&amp;", "&").split())
+
+
+def _same(a: str, b: str) -> bool:
+    """Two names are the same gun's name: equal after normalising, the plural 's' ignored ("Gatling guns" / "Gatling gun")."""
+    x, y = normalise(a), normalise(b)
+    return bool(x) and (x == y or x.rstrip("s") == y.rstrip("s"))
+
+
+def commons_categories(api: Api, names: list[str]) -> list[str]:
+    """The Commons categories whose title is one of the gun's names (at most 2)."""
+    found: list[str] = []
+    for name in names[:3]:
+        data = api.get(COMMONS, action="query", list="search", srsearch=name, srnamespace=14, srlimit=6, format="json")
+        for hit in ((data or {}).get("query") or {}).get("search", []):
+            title = hit.get("title", "")
+            if any(_same(title.removeprefix("Category:"), n) for n in names) and title not in found:
+                found.append(title)
+        if len(found) >= 2:
+            break
+    return found[:2]
+
+
+def commons_files(api: Api, category: str, depth: int = 1) -> list[str]:
+    """File titles in a category and, one level down, in its first few subcategories."""
+    titles: list[str] = []
+    data = api.get(COMMONS, action="query", list="categorymembers", cmtitle=category, cmtype="file|subcat", cmlimit=60, format="json")
+    members = ((data or {}).get("query") or {}).get("categorymembers", [])
+    titles += [m["title"] for m in members if m.get("ns") == 6]
+    if depth:
+        for sub in [m["title"] for m in members if m.get("ns") == 14][:4]:
+            titles += commons_files(api, sub, depth - 1)[:40]
+    return list(dict.fromkeys(titles))[:MAX_COMMONS_FILES]
+
+
+def commons_candidates(api: Api, titles: list[str]) -> list[Candidate]:
+    out: list[Candidate] = []
+    for i in range(0, len(titles), 25):
+        data = api.get(COMMONS, action="query", titles="|".join(titles[i:i + 25]), prop="imageinfo", iiprop="url|size|mime|extmetadata", format="json")
+        for page in (((data or {}).get("query") or {}).get("pages") or {}).values():
+            info = (page.get("imageinfo") or [{}])[0]
+            if info.get("mime") not in _PICTURE or not info.get("url"):
+                continue
+            meta = info.get("extmetadata") or {}
+            title = page.get("title", "").removeprefix("File:").rsplit(".", 1)[0].replace("_", " ")
+            out.append(Candidate(info["url"], info.get("descriptionurl"), "commons.wikimedia.org", info.get("width"), info.get("height"), TAGS["commons_categories"], title=title,
+                                 credit=_plain((meta.get("Artist") or {}).get("value", ""))[:80], licence=_plain((meta.get("LicenseShortName") or {}).get("value", ""))[:40]))
+    return out
+
+
+def met_candidates(api: Api, names: list[str]) -> list[Candidate]:
+    """Public-domain Arms and Armor objects of the Met whose title names the gun: their original images (the first plus up to 2 more)."""
+    out: list[Candidate] = []
+    ids: list[int] = []
+    for name in names[:2]:
+        data = api.get(f"{MET}/search", q=name, hasImages="true", departmentId=4)
+        ids += [i for i in (data or {}).get("objectIDs", [])[:30] if i not in ids]
+    for oid in ids[: MAX_MET_OBJECTS * 2]:
+        if len(out) >= MAX_MET_OBJECTS * 3:
+            break
+        obj = api.get(f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{oid}")
+        if not obj or not obj.get("isPublicDomain") or not obj.get("primaryImage"):
+            continue
+        title = " ".join(x for x in (obj.get("objectName"), obj.get("title")) if x)
+        if not any(rivals.names_ours(title, {normalise(n)}) for n in names if len(normalise(n)) >= 4):
+            continue
+        for url in [obj["primaryImage"], *(obj.get("additionalImages") or [])[:2]]:
+            out.append(Candidate(url, obj.get("objectURL"), "metmuseum.org", None, None, TAGS["met_api"], title=title, credit="The Metropolitan Museum of Art", licence="Public domain (Met Open Access)"))
+    return out
+
+
+def run(gun: str, where, transport: httpx.BaseTransport | None = None, gap: float = GAP) -> tuple[list[Candidate], dict[str, int]]:
+    """(candidates of every enabled API source, {source tag: how many}). Nothing is asked when no flag is on."""
+    on = [flag for flag in TAGS if source_flags.enabled(flag)]
+    if not on:
+        return [], {}
+    names = names_of(gun, where)
+    api = Api(transport, gap)
+    cands: list[Candidate] = []
+    counts: dict[str, int] = {}
+    try:
+        if "commons_categories" in on:
+            titles = [t for c in commons_categories(api, names) for t in commons_files(api, c)]
+            got = commons_candidates(api, list(dict.fromkeys(titles))[:MAX_COMMONS_FILES])
+            cands += got
+            counts[TAGS["commons_categories"]] = len(got)
+        if "met_api" in on:
+            got = met_candidates(api, names)
+            cands += got
+            counts[TAGS["met_api"]] = len(got)
+    finally:
+        api.close()
+    return cands, counts

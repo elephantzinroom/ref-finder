@@ -135,7 +135,7 @@ class Trace:
                 if k not in score_cols:
                     score_cols.append(k)
         head = ["query", "provider", "page_url", "image_url", "title", "domain", *[f"v_{c}" for c in VERDICT_COLUMNS],
-                *[f"s_{c}" for c in score_cols], "final_section", "kept", "deciding_rule"]
+                *[f"s_{c}" for c in score_cols], "final_section", "kept", "deciding_rule", "query_pattern", "also_found_by"]
         with open(out_dir / runfiles.name(stem, "debug_csv"), "w", encoding="utf-8-sig", newline="") as fh:
             w = csv.writer(fh)
             w.writerow(head)
@@ -145,7 +145,7 @@ class Trace:
                 section, kept, rule = row["final"] or ("", "no", self._why_not_final(row))
                 w.writerow([_short(c.query), c.source, c.page_url or "", c.image_url, _short(c.title), c.domain,
                             *[verdicts[x] for x in VERDICT_COLUMNS],
-                            *[("" if row["scores"].get(k) is None else f"{row['scores'][k]:.4g}") for k in score_cols], section, kept, rule])
+                            *[("" if row["scores"].get(k) is None else f"{row['scores'][k]:.4g}") for k in score_cols], section, kept, rule, c.pattern, " ; ".join(dict.fromkeys(c.also_found))])
         (out_dir / runfiles.name(stem, "debug_log")).write_text("\n".join(self.lines) + "\n", encoding="utf-8-sig")
 
 

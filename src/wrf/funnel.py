@@ -89,6 +89,25 @@ def expansion_line(report) -> str:
     return f"Expanded {pages} pages, +{_n(report, 'expanded_kept')} kept."
 
 
+def native_line(report) -> str:
+    """'Native share: 18 of 421 pictures (4 %) come from sites of the gun's home country (JP).' (0.23, note Q); empty when the gun's country is unknown."""
+    n, total, country = getattr(report, "native_share", (0, 0, "")) or (0, 0, "")
+    if not country or not total:
+        return ""
+    return f"Native share: {n} of {total} pictures ({100 * n / total:.0f} %) come from sites of the gun's home country ({country})."
+
+
+def yield_line(report) -> str:
+    """'Query learning: left out ...; strong ...' (0.22, note J): which kinds of query the program learned to skip or to value on this PC."""
+    note = getattr(report, "yield_notes", None) or {}
+    parts = []
+    if note.get("left_out"):
+        parts.append("left out because they brought almost nothing in earlier runs (asked again every 4th run): " + ", ".join(note["left_out"]))
+    if note.get("strong"):
+        parts.append("strong: " + ", ".join(note["strong"]))
+    return "Query learning: " + "; ".join(parts) + "." if parts else ""
+
+
 def engine_line(report) -> str:
     """'Search engines: yandex ok (...); bing skipped for this run: ...' for the built-in search, empty otherwise."""
     health = getattr(report, "engine_health", None) or {}

@@ -20,10 +20,36 @@ def pick_global(gun: str, seeds: list[dict], count: int = MAX_GLOBAL_SEEDS) -> l
     return [first] + rotated[: count - 1]
 
 
+ERAS = {"antique": (0, 1899), "ww": (1900, 1945), "coldwar": (1946, 1991), "modern": (1992, 3000)}
+TYPE_TAGS = {"pistol", "rifle", "smg", "shotgun", "mg", "optics"}
+
+
+def covers_gun(covers, gun: str, origin: Origin | None) -> bool:
+    """A site's `covers` tags (0.23, note R: era antique / ww / coldwar / modern, type pistol / rifle / smg / shotgun / mg / optics) against this gun: a 1911 shop is not searched for an AK.
+    A site without tags covers everything; a gun whose era or type is not known is searched on every site (nothing is guessed)."""
+    tags = set(covers or [])
+    if not tags:
+        return True
+    eras = tags & set(ERAS)
+    year = getattr(origin, "year", None) if origin else None
+    if eras and year is not None and not any(ERAS[e][0] <= year <= ERAS[e][1] for e in eras):
+        return False
+    types = tags & TYPE_TAGS
+    if types:
+        from wrf import rivals
+
+        kind = "optics" if getattr(origin, "attachment", None) else rivals.gun_type(gun)
+        if kind is not None and kind not in types and not ({"rifle", "smg"} <= types and kind in ("rifle", "smg")):
+            return False
+    return True
+
+
 def seed_applies(seed: dict, gun: str, origin: Origin | None, old: bool) -> bool:
     """A global seed is searched for this gun: `only_old` seeds (antique-arms auctions, aggregators) only for guns before config.ERA_YEAR; `only_for`
     seeds (a model forum) only when the typed name, its other names or its local names contain one of the words."""
     if seed.get("only_old") and not old:
+        return False
+    if not covers_gun(seed.get("covers"), gun, origin):
         return False
     terms = seed.get("only_for")
     if not terms:

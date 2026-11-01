@@ -50,6 +50,8 @@ from wrf import (
     pipeline_pre,
     paths,
     ar_style,
+    variants,
+    query_yield,
     magazines,
     rank_bonus,
     title_card,
@@ -67,6 +69,7 @@ from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
 from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave, low_value  # noqa: F401  (re-exported)
 from wrf.models import Candidate, ImageRecord
+from wrf.regions_base import query_pattern
 from wrf.providers.base import Provider
 from wrf.report import RunReport  # noqa: F401  (re-exported: other modules import it from here)
 from wrf.sites import candidate_is_mainstream
@@ -113,6 +116,7 @@ def _run(
 
         score_fn = classify.score
     typed = gun  # what the user typed ("AR-15 oil"): names the folder and the board
+    gun = variants.strip_general(gun)  # "CZ 75 (all models)" (the autocomplete's general entry) searches "CZ 75"
     if blocklist.unlawful_text(typed):  # safety rule (D4): solvent traps, DIY / homemade suppressors, ghost guns ...: nothing is searched
         raise precheck.BlockedName(typed)
     parsed = condition.parse(gun)
@@ -161,6 +165,8 @@ def _run(
     report.pdf_link_only = "pdf_link" in off
     if "stock" in off:
         bl = bl.without_stock()
+    if att_board:
+        bl = bl.for_attachments()
     misses_path = None if getattr(provider, "name", "") == "fixtures" else (cache_dir or paths.cache_dir()) / "site_misses.json"
     misses = site_misses.load(misses_path)  # site queries that only brought other sites' results in earlier runs (left out of this plan)
     eff = effort.for_count(board_size, deep)
@@ -175,10 +181,17 @@ def _run(
             gun, where, sites, eff.queries, regions_data,
             learned=learned.suggestions(store, sites, seeds), muted=site_misses.muted(misses), with_attachments="attachments" in allow,
         )
+    yield_path = None if getattr(provider, "name", "") == "fixtures" else (cache_dir or paths.cache_dir()) / "query_yield.json"
+    if not asked:
+        queries, report.yield_notes = query_yield.apply(queries, yield_path, deep)  # 0.22 (note J): kinds of query that brought nothing in earlier runs are left out
+    report.planned_patterns = Counter(query_pattern(q, queries[0].text) for q in queries) if queries else Counter()
+    report.yield_path = yield_path
     queries, seed_pages, bl = pipeline_pre.vet_seeds(searched, where, asked, provider, real_scorer, queries, regions_data, bl, report, cache_dir, page_fetch, sites)
     report.learned_queries = sum(1 for q in queries if q.kind == "learned")
     report.queries = len(queries)
     report.bloc, report.origin_source = where.bloc, where.source
+    home = regions.home_region(where, regions_data)
+    report.home = (where.country or "", [s["domain"] for s in regions_data.get("regions", {}).get(home or "", {}).get("seeds", [])])  # for the native share (native.py)
     if where.source == "maker":
         report.origin_note = f"from maker {where.manufacturer} ({where.country})"
     report.queries_by_region = regions.summary(queries)
@@ -269,7 +282,10 @@ def _run(
         named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
         evidence = reference_match.extend(named_only, scored, report) if named_only else None  # ... and the pictures that look like them
         bonus = None
-        if where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
+        ctx = variants.resolve(gun)
+        if ctx is not None and ctx.variant:  # a version of a family was typed (CZ 75 Compact, 0.24): pictures naming exactly that version rank above ones that name only the family
+            bonus = lambda r, k=ctx.own_keys: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), set(k)) else 0.0  # noqa: E731
+        elif where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
             vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
             bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
         named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None  # R7: Accessories and Wear pictures need the gun's name in the page's own title

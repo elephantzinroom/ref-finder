@@ -75,7 +75,7 @@ def test_run_completes_and_opens_board(app, tmp_path):
     assert wait_until(app, lambda: bool(opened))
     assert wait_until(app, lambda: w.go.text() == "Search")
     assert w.bar.value() == 100
-    assert w.status.text() == "7 images sorted for Glock 17. 1 removed by the content filter. " + notices.PUREREF_TIP
+    assert "7 pictures for Glock 17" in w.status.text() and "Select any picture in PureRef" in w.status.text() and w.status.toolTip().startswith("7 images sorted for Glock 17.")  # (0.24: the finish block; the plain sentence is the tool tip)
     assert opened == [runfiles.find(tmp_path / "o" / "glock-17", "board")]
 
 
@@ -319,7 +319,7 @@ def test_the_stop_button_cancels_and_the_summary_says_stopped_early(app, tmp_pat
     w.go.click()  # the same button: Cancel
     assert w._control.cancelled and not w.go.isEnabled()
     assert wait_until(app, lambda: w._worker is None, 20)
-    assert w.status.text().startswith("Stopped early (stopped by the user)")
+    assert "Stopped" in w.status.text() and "stopped by the user" in w.status.text() and w.status.toolTip().startswith("Stopped early (stopped by the user)")
     assert w.go.isEnabled()
 
 

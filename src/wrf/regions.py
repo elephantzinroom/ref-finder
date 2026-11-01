@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from wrf import attachments, config, magazines, regions_direct, regions_home, search_name
+from wrf import attachments, config, magazines, query_plan, source_flags, regions_direct, regions_home, search_name
 from wrf.config import SiteList
 from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin  # noqa: F401  (re-exported: tests monkeypatch / import them here)
 from wrf.regions_base import Query, allocate  # noqa: F401  (re-exported: callers and tests use regions.<name>)
@@ -130,6 +130,63 @@ def with_home(shares: list[tuple[str, float]], home: str | None, regions: dict) 
     return [(home, want)] + [(r, s / rest * (1.0 - want)) for r, s in others]
 
 
+def one_per_site(queries: list[Query]) -> list[Query]:
+    """A site is asked once with the same words (0.21.2, note H: Rock Island was searched twice at Max, as a site query and as the US seed): the first one stays."""
+    seen: set[tuple[str, str]] = set()
+    out = []
+    for q in queries:
+        key = (q.site or "", q.text.casefold())
+        if q.site and key in seen:
+            continue
+        seen.add(key)
+        out.append(q)
+    return out
+
+
+def ensure_dumdum(queries: list[Query], gun: str, shares: list[tuple[str, float]], budget: int) -> list[Query]:
+    """A plan that searches the Serbian region gets one more query, "<gun> DumDum", that can surface the thumbnails of the Serbian gun channel (channels.py)."""
+    if budget < 20 or not any(r == "sr" for r, _ in shares) or any(q.kind == "dumdum" for q in queries):
+        return queries
+    q = Query(f"{gun} DumDum", region="sr", language="sr", kind="dumdum")
+    if len(queries) < budget:
+        return [*queries, q]
+    for i in range(len(queries) - 1, 0, -1):
+        if queries[i].kind == "forum" and queries[i].region != "sr":
+            return [*queries[:i], q, *queries[i + 1:]]
+    return queries
+
+
+def with_balkan(shares: list[tuple[str, float]], origin: Origin | None, regions: dict) -> list[tuple[str, float]]:
+    """Czech guns were popular in the Balkans (0.23, note T: CZ 75, CZ 83, vz. 58, Skorpion, CZ 52 ...): the Serbian / Croatian region gets at least 10 % of the regional budget."""
+    if origin is None or "sr" not in regions.get("regions", {}):
+        return shares
+    if "zbrojovka" not in normalise(origin.manufacturer or "") and (origin.country or "").upper() not in ("CZ", "CS"):
+        return shares
+    have = next((s for r, s in shares if r == "sr"), 0.0) / (sum(s for _, s in shares) or 1.0)
+    if have >= 0.10:
+        return shares
+    others = [(r, s) for r, s in shares if r != "sr"]
+    rest = sum(s for _, s in others) or 1.0
+    return [("sr", 0.10)] + [(r, s / rest * 0.90) for r, s in others]
+
+
+def ensure_vk(queries: list[Query], cands: dict, origin: Origin | None, budget: int) -> list[Query]:
+    """0.21.2 (note H): a Max-sized plan (30 queries or more) for an eastern or both-bloc gun always has at least one VK query (the region's slots were too few to give VK its share); it replaces the
+    last forum / local query of a region other than the home region when the plan is full."""
+    bloc = origin.bloc if origin else "both"
+    if budget < 30 or bloc not in ("eastern", "both") or any(q.kind == "vk" for q in queries):
+        return queries
+    vk = next((q for r in ("ru", "uk", "bg") for q in cands.get(r, []) if q.kind == "vk"), None)
+    if vk is None:
+        return queries
+    if len(queries) < budget:
+        return [*queries, vk]
+    for i in range(len(queries) - 1, 0, -1):
+        if queries[i].kind in ("forum", "local") and queries[i].region not in ("ru",):
+            return [*queries[:i], vk, *queries[i + 1:]]
+    return queries
+
+
 def plan(
     gun: str,
     origin: Origin | None,
@@ -149,7 +206,12 @@ def plan(
     else:
         gun = search_name.for_origin(gun, origin)  # R18a: every query below uses the full name ("HK G3"), never the bare typed text ("g3")
     queries: list[Query] = [Query(gun, kind="plain")]
-    left = budget - 1
+    if not att and budget >= 12:  # query styles under test (0.22, note C): the exact-name and the minus-words versions, added next to the plain query when their flags are on
+        if source_flags.enabled("query_exact"):
+            queries.append(Query(f'"{gun}"', kind="exact"))
+        if source_flags.enabled("query_minus"):
+            queries.append(Query(f"{gun} -airsoft -страйкбол -макет -replica -toy", kind="minus"))
+    left = budget - len(queries)
     detail_terms = attachments.query_terms(att) if att else config.DETAIL_TERMS
 
     seeds_all = regions.get("global_seeds", [])
@@ -207,7 +269,7 @@ def plan(
         or regions.get("routing", {}).get("both", [])
     shares = [(r, s) for r, s in shares if r in regions.get("regions", {})]
     home = home_region(origin, regions)
-    shares = with_home(shares, home, regions)
+    shares = with_balkan(with_home(shares, home, regions), origin, regions)
     cands = {
         r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r),
                              _forum_terms(regions, regions["regions"][r]), home=(r == home), old=old, skip=no_engine)
@@ -248,8 +310,11 @@ def plan(
                     queries.append(q)
 
     queries = regions_home.ensure(queries, cands, home, regions, budget)
+    queries = ensure_vk(queries, cands, origin, budget)
+    queries = ensure_dumdum(queries, gun, shares, budget)
     for s in rest:  # whatever budget is left goes to the user's other sites
         if len(queries) >= budget:
             break
         queries.append(Query(gun, site=s.domain, kind="site"))
-    return assign_engines(queries[:budget], origin.bloc if origin else "both")
+    queries = one_per_site(queries)
+    return assign_engines(query_plan.trim(queries[:budget], deep=budget >= DEEP_QUERIES), origin.bloc if origin else "both")

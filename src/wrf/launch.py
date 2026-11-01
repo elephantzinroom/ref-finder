@@ -63,7 +63,9 @@ def has_app_for(path: Path) -> bool:
 
 
 def open_board(path: Path) -> bool:
-    """Ask Windows to open `path` in the app that owns it. Returns False (never raises) if nothing could open it."""
+    """Ask Windows to open `path` in the app that owns it. Returns False (never raises) if nothing could open it. WRF_NO_OPEN=1 (developer tools and the tests) opens nothing."""
+    if os.environ.get("WRF_NO_OPEN"):
+        return True
     if not Path(path).is_file() or not has_app_for(path):
         return False
     key = os.path.normcase(os.path.abspath(str(path)))

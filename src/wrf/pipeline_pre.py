@@ -4,7 +4,7 @@ pages, saved pages and the Web Archive index, and the hard text / domain filters
 from __future__ import annotations
 
 from wrf import (
-    archive_index, blocklist, config, hijack_archive, listings, site_index, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, runctl, seedcheck, site_misses, trace,
+    api_sources, archive_index, channels, blocklist, config, hijack_archive, listings, site_index, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, runctl, seedcheck, site_misses, trace,
 )
 from wrf import origin as origin_lookup
 from wrf import saved_pages as saved_pages_mod
@@ -71,6 +71,8 @@ def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_p
     per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, names=gun_keys,
                        on_other_site=site_drop("site_other", "the page is on another site and its title does not name the gun"),
                        on_unnamed=site_drop("site_unnamed", "the page is on the site but its title does not name the gun"))
+    for lst in per_query:
+        channels.mark(lst)  # the Serbian gun channel DumDum: its thumbnails rank high (note T)
     if not runctl.current().stop_requested():  # (a stopped run saw only part of the queries: no news)
         site_misses.after_run(misses_path, misses, queries, per_query, dropped_by_site)
     return per_query
@@ -85,6 +87,10 @@ def own_pages(per_query, gun, where, provider, bl, report: RunReport, seed_pages
             gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
         if direct_cands:
             per_query.append(direct_cands)
+    if real_scorer_index(provider):  # keyless museum / Commons APIs, each behind its own flag (api_sources.py)
+        api_cands, report.api_sources = api_sources.run(gun, where)
+        if api_cands:
+            per_query.append(api_cands)
     if real_scorer_index(provider):  # offline name indexes (C&Rsenal Arms Gallery, Prague Ranger gun pages): matched by name, no search page
         index_cands, report.index_sites = site_index.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
         if index_cands:

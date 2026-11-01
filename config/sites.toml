@@ -17,7 +17,7 @@ note = "High-res photos of used guns, good for wear section"
 # priority = "high"
 # note = "Add your forums here"
 
-# Mainstream domains: ranked down, and as a GROUP capped at 5% of the final board (a copy from
+# Mainstream domains: ranked down to the lowest rank (there is no share cap any more: DECISIONS 2026-10-16; a copy from
 # one of these is also always the one dropped when the same picture exists on another site).
 # Never blocked outright. "name.*" matches that name under any country domain (pinterest.de ...).
 # Stock photo sites (shutterstock, getty, alamy, ...) are not listed here: they are blocked
@@ -30,6 +30,8 @@ domains = [
   "wikimedia.org", "wikipedia.org", "flickr.com", "staticflickr.com", "adobe.com",
   # Reddit image hosts, Imgur
   "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com", "imgur.com",
+  # a repost platform (0.23, note Q: mostly 1200 px copies of other sites' pictures): ranked below the same picture from its original site
+  "dzen.ru", "zen.yandex.ru", "ppt-online.org",
   # generic wallpaper / image-dump sites
   "wallpapercave.com", "wallpaperaccess.com", "wallhaven.cc", "wallpaperflare.com",
   "wallpaperswide.com", "wallpaperscraft.com", "wallpaperbetter.com", "wallpapers.com",

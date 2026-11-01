@@ -7,6 +7,7 @@ Everything here is pure and cheap, so it runs before anything is downloaded.
 
 from __future__ import annotations
 
+import json
 import re
 import tomllib
 from dataclasses import dataclass, replace
@@ -54,6 +55,11 @@ class Blocklist:
     hijacked_domains: tuple[str, ...] = ()  # domains that now serve spam (static list + found at run time)
     market_domains: tuple[str, ...] = ()  # big general shops: a model / toy / souvenir word in the title there is a toy ([blocked.marketplace])
     market_terms: tuple[re.Pattern, ...] = ()
+    genuine_ok: bool = False  # an attachment board (0.23, note O.3): a Yahoo! Auctions Japan title with 実物 ("genuine") and no airsoft word is let through
+
+    def for_attachments(self) -> "Blocklist":
+        """A copy for optics / attachment boards: in Japan only airsoft guns are sold, but a real scope or light is listed with 実物 (genuine) in the title."""
+        return replace(self, genuine_ok=True)
 
     def without_stock(self) -> "Blocklist":
         """A copy that lets stock-photo sites and watermark URLs through (user switched the filter off)."""
@@ -69,6 +75,7 @@ class Blocklist:
 
 
 # Denix replica article numbers ("артикул DE-130", "article DE 1021", "art. DE-1011"): never rescued by an ММГ word (0.20.6)
+GENUINE_HOSTS = re.compile(r"(?:^|\.)(?:auctions\.yahoo\.co\.jp|buyee\.jp)$")
 DENIX_ARTICLE = re.compile(r"(?:артикул|article|art\.?|арт\.?|ref\.?|item)\s*[:#№-]?\s*de[-\s]?1\d{2,3}", re.I)
 # an imfdb.org "File:" page whose name starts with a game code (File:BO6 PPSh-41, BO3, BOCW, BF4 ...): a game picture
 GAME_CODE_FILE = re.compile(r"\bfile:\s*(?:bo\d|bocw|bf\d|cod|mw\d|cs ?go|gta|r6s|pubg|tarkov|eft|ghost recon)\b", re.I)
@@ -102,6 +109,14 @@ def squash(text: str) -> str:
     return re.sub(r"[\W_]+", "", text.casefold())
 
 
+def learned_blocks() -> list[str]:
+    """The domains of the user's learned block list that were chosen for shipping (tools/promote_learned.py: airsoft, game and spam sites; data/learned_blocks.json)."""
+    try:
+        return [str(d).lower() for d in json.loads((DATA_FILE.parent / "learned_blocks.json").read_text(encoding="utf-8"))]
+    except (OSError, ValueError):
+        return []
+
+
 def build(data: dict) -> Blocklist:
     blocked = data.get("blocked", {})
     stock = tuple(d.lower() for d in blocked.get("stock_domains", []) + blocked.get("stock_cdn_domains", []))
@@ -129,7 +144,7 @@ def build(data: dict) -> Blocklist:
         ocr_words=tuple(squash(w) for w in games.get("ocr_words", [])),
         always=tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("always", {}).get("terms", []))),
         stock_domains=stock,
-        airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])),
+        airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])) + tuple(learned_blocks()),
         domain_stems=tuple(s.lower() for s in blocked.get("airsoft_domain_stems", [])),
         watermark=tuple(re.compile(p, re.IGNORECASE) for p in blocked.get("watermark_patterns", [])),
         terms=patterns,
@@ -184,6 +199,8 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
             return WATERMARK
     for host in hosts:
         if any(domain_matches(host, d) for d in bl.airsoft_domains):
+            if bl.genuine_ok and GENUINE_HOSTS.search(host) and "実物" in (cand.title or "") and not any(p.search(tidy(cand.title or "").casefold()) for p in bl.terms):
+                continue
             return AIRSOFT_DOMAIN
         if any((stem in label if len(stem) >= 6 else label.startswith(stem)) for label in host.split(".") for stem in bl.domain_stems):  # (0.21.2: "eshop-aresairsoft" holds the word inside the name)
             return AIRSOFT_DOMAIN

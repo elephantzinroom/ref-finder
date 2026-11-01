@@ -24,6 +24,8 @@ class Candidate:
     query: str = ""  # the search query (and site) that found it; page expansion / archive pictures keep their source instead
     credit: str = ""  # priority photographer found on the file page (credits.py), e.g. "Vitaly V. Kuzmin"
     licence: str = ""  # the item's own licence read from its page (museum_pages.py, Europeana); beats the site-wide text of regions.toml [licenses]
+    pattern: str = ""  # the planner's query pattern that found it first (regions_base.query_pattern), for yield learning and the query-budget test (0.22)
+    also_found: list = field(default_factory=list)  # the patterns of the other queries that returned the SAME picture (they are not counted as new results)
     alt: str = ""  # the picture's own alt / title text and caption on its page (expand_page.py): says which gun it shows when the page names two
 
 

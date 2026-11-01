@@ -1,0 +1,9 @@
+{
+ "_about": "Internal switches (note M, 0.22 / 0.23): every new source or query style sits behind its own flag, so one edit switches it off. Not a user setting. For an experiment the environment variable WRF_FLAGS (comma list, e.g. WRF_FLAGS=query_exact,query_minus or WRF_FLAGS=-commons_categories) overrides this file for one run.",
+ "flags": {
+  "query_exact": false,
+  "query_minus": false,
+  "commons_categories": false,
+  "met_api": false
+ }
+}

@@ -12,7 +12,7 @@ import re
 from difflib import get_close_matches
 from functools import lru_cache
 
-from wrf import config, origin, origin_rules, search_name
+from wrf import config, origin, origin_rules, search_name, variants
 from wrf.origin import normalise
 
 COMMON = ["AR-15 rifle", "AK-47 rifle", "Glock 17 pistol", "Remington 870 pump-action shotgun", "M1911 pistol", "Mosin-Nagant rifle"]
@@ -225,6 +225,10 @@ def _extends_ours(g: str, toks: list[str], own: set[str], twins: set[str] | None
     return False
 
 
+_ZASTAVA_CZ = re.compile(r"(?<![a-z0-9])(?:(?:crvena\s+)?zastava\s+cz[\s-]?\d+|cz[\s-]?99\d?|cz[\s-]?999\s*scorpion|crvena\s+zastava)(?![a-z0-9])", re.I)
+_CESKA = re.compile(r"(?<![a-z0-9])(?:cz[\s-]?(?:75|82|83|85|52|50|2000|550|452|455|557|805|bren)\w*|ceska\s+zbrojovka|česká\s+zbrojovka|(?:sa\s)?vz\.?\s?58|(?:š|s)korpion)(?![a-z0-9])", re.I)
+
+
 def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, glued: bool = False) -> str | None:
     """The name of another gun if `text` (title + URL words) names one and does NOT name ours; else None. `glued`: a picture's file name (see _glued)."""
     table = table or origin.bundled_table()
@@ -239,9 +243,21 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
     grams |= set(_suffixed(toks))
     if entry is None:
         return None  # a name we do not know (an alias such as Stgw 57): cannot tell what is "another" gun, so nothing is dropped
+    ctx = variants.resolve(gun)
+    if ctx is not None and ctx.variant:  # a version of a family was typed (0.24): its own name keeps a picture, another version's name drops it, the family alone is judged as before
+        if any(g in ctx.own_keys for g in grams):
+            return None
+        for g in sorted(grams, key=len, reverse=True):
+            if g in ctx.other_keys:
+                return g
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
     if any(g in specific or any(o in g for o in specific if len(o) >= 4) for g in grams):
         return None  # ours is named too
+    maker = normalise(entry.get("m") or "")
+    if "zbrojovka" in maker and (hit := _ZASTAVA_CZ.search(text)):
+        return hit.group(0).strip()  # (0.23, note T) Crvena Zastava's CZ 99 / CZ 999 are not Ceska zbrojovka guns
+    if "zastava" in maker and (hit := _CESKA.search(text)):
+        return hit.group(0).strip()  # ... and the other way round
     if is_m16(gun):
         hit = _M4_FAMILY.search(text)
         if hit:

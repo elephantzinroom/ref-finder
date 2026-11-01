@@ -65,9 +65,10 @@ async def _page_urls(
     page = cand.page_url or ""
     if urlparse(page).scheme not in ("http", "https") or time.monotonic() > deadline:
         return []
+    host = urlparse(page).hostname or ""
     try:
         async with sem:
-            await throttle.wait(urlparse(page).hostname or "")
+            await throttle.wait(host)
             if time.monotonic() > deadline:
                 return []
             async with client.stream("GET", page) as resp:
@@ -82,6 +83,8 @@ async def _page_urls(
         return find_original_urls(body.decode(resp.encoding or "utf-8", errors="replace"), page)
     except Exception:  # a dead or hostile page just means no upgrade for this one
         return []
+    finally:
+        throttle.finished(host)  # (0.21.2: a known image CDN host lets only CDN_PARALLEL requests in at once; without this the 4th page of such a host waited for ever)
 
 
 async def _collect(

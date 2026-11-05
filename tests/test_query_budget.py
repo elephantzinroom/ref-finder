@@ -164,7 +164,8 @@ def test_the_met_gives_public_domain_objects_that_name_the_gun_only(monkeypatch)
     from wrf import api_sources, origin
 
     monkeypatch.setenv("WRF_FLAGS", "met_api,-commons_categories")
-    cands, counts = api_sources.run("CZ 75", origin.lookup("CZ 75"), transport=_api_transport(), gap=0)
+    assert api_sources.run("CZ 75", origin.lookup("CZ 75"), transport=_api_transport(), gap=0) == ([], {})  # a modern gun (1975): the Met is not asked
+    cands, counts = api_sources.run("CZ 75", origin.lookup("Mauser C96"), transport=_api_transport(), gap=0)  # (the 1899 gun's origin: asked)
     assert counts == {"met-api": 2} and [c.image_url for c in cands] == ["https://images.metmuseum.org/1.jpg", "https://images.metmuseum.org/1b.jpg"] and cands[0].licence.startswith("Public domain")
 
 
@@ -257,8 +258,11 @@ def test_czech_guns_search_the_balkans_zastavas_cz_is_a_rival_both_ways_and_dumd
     assert rivals.names_other_gun("CZ 75 vs Zastava CZ 99", "CZ 75") is None  # a page that names ours too
     assert rivals.names_other_gun("Ceska zbrojovka CZ 83", "Zastava CZ 99") and rivals.names_other_gun("Zastava CZ 99 pistol", "Zastava CZ 99") is None
     yt = lambda title, dom="youtube.com": Candidate("https://i.ytimg.com/vi/x/hq.jpg", "https://www.youtube.com/watch?v=x", dom, None, None, "t", title=title)  # noqa: E731
-    a, b, c = yt("CZ 75 pištolj test | DumDum"), yt("Dum dum bullets explained"), Candidate("https://x.example/a.jpg", None, "x.example", None, None, "t", title="DumDum")
-    assert channels.mark([a, b, c]) == 1 and a.credit == channels.CREDIT and b.credit == "" and c.credit == ""  # (the name alone on another site is nothing; "dum dum bullets" is not the channel)
+    a = Candidate("https://i.ytimg.com/vi/x/hq.jpg", "https://www.youtube.com/channel/UCMZEuTMCBpxBf2cxFUA0GIQ", "youtube.com", None, None, "t", title="CZ 75 test")
+    d = yt("CZ 75 test by @DumDum_channel")
+    b, c, e = yt("CZ 75 pištolj test | DumDum"), yt("Dum dum bullets explained"), Candidate("https://x.example/a.jpg", "https://x.example/UCMZEuTMCBpxBf2cxFUA0GIQ", "x.example", None, None, "t", title="DumDum")
+    assert channels.mark([a, b, c, d, e]) == 2 and a.credit == channels.CREDIT and d.credit == channels.CREDIT
+    assert b.credit == "" and c.credit == "" and e.credit == ""  # (the NAME in a title is nothing, and the ID on a page that is not YouTube is nothing)
 
 
 def test_the_native_share_counts_home_country_sites_and_the_home_regions_seeds():
@@ -285,6 +289,6 @@ def test_an_api_that_answers_with_nulls_or_breaks_never_stops_the_run(monkeypatc
 
     monkeypatch.setenv("WRF_FLAGS", "commons_categories,met_api")
     nulls = httpx.MockTransport(lambda r: httpx.Response(200, json={"total": 0, "objectIDs": None, "query": None}))
-    assert api_sources.run("CZ 75", origin.lookup("CZ 75"), transport=nulls, gap=0) == ([], {"commons-api": 0, "met-api": 0})
+    assert api_sources.run("CZ 75", origin.lookup("Mauser C96"), transport=nulls, gap=0) == ([], {"commons-api": 0, "met-api": 0})
     monkeypatch.setattr(api_sources, "met_candidates", lambda api, names: 1 / 0)
-    assert api_sources.run("CZ 75", origin.lookup("CZ 75"), transport=nulls, gap=0)[1]["met-api"] == 0
+    assert api_sources.run("CZ 75", origin.lookup("Mauser C96"), transport=nulls, gap=0)[1]["met-api"] == 0

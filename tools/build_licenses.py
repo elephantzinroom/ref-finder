@@ -73,7 +73,7 @@ def _licence_files(dist: md.Distribution) -> list[tuple[str, str]]:
         parts = f.parts
         name = f.name.lower()
         top_level = len(parts) <= 3 and (len(parts) < 3 or parts[1] == "licenses" or parts[0].endswith(".dist-info"))
-        wanted = name in extra or (len(parts) == 4 and parts[1] == "licenses" and parts[2] == "LICENSES" and key == "pypdfium2")
+        wanted = name in extra or (key == "pypdfium2" and ((len(parts) == 4 and parts[1] == "licenses" and parts[2] == "LICENSES") or "BUILD_LICENSES" in parts))  # (0.24.1: the FULL texts of the libraries PDFium is built with)
         if (top_level or wanted) and (wanted or (any(k in name for k in LICENCE_FILES) and "qt-commercial" not in name and "3rd-party" not in name and "thirdparty" not in name)):
             try:
                 data = Path(dist.locate_file(f)).read_bytes()[:EXTRA_CAP.get(key, MAX_TEXT)].decode("utf-8", errors="replace")

@@ -4,6 +4,7 @@ request a second per host, short timeouts, and any failure is silent (the run go
 
 * Wikimedia Commons (MediaWiki API): the gun's own category and a few subcategories, the ORIGINAL files with their licence and author.
 * The Metropolitan Museum of Art (Open Access API, v1.1 search): public-domain objects of the Arms and Armor department that name the gun, their original images.
+  0.24.1: only asked for guns designed before config.ERA_YEAR (1950: antique and WW2 arms) or of unknown year; for modern guns it gave nothing (docs/COMMONS_ON_OFF.md).
 
 Tried and not used (docs/SOURCE_CANDIDATES.md): Openverse (HTTP 504 / time-outs), Finna (bot check), Science Museum Group (HTTP 403), Art Institute of Chicago (its search ignores
 the words), Cleveland Museum (no arms), Internet Archive (a handful of scanned pictures per gun).
@@ -17,7 +18,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from wrf import config, rivals, runctl, source_flags
+from wrf import config, regions_seeds, rivals, runctl, source_flags
 from wrf.models import Candidate
 from wrf.origin import normalise
 
@@ -154,6 +155,8 @@ def run(gun: str, where, transport: httpx.BaseTransport | None = None, gap: floa
         for flag, job in (("commons_categories", lambda: commons_candidates(api, list(dict.fromkeys(t for c in commons_categories(api, names) for t in commons_files(api, c)))[:MAX_COMMONS_FILES])),
                           ("met_api", lambda: met_candidates(api, names))):
             if flag not in on:
+                continue
+            if flag == "met_api" and getattr(where, "year", None) and not regions_seeds.is_old(where):  # (a gun with a known modern year: the Met has nothing, so it is not asked; an unknown year is asked)
                 continue
             try:
                 got = job()

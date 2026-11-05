@@ -233,13 +233,7 @@ Source: https://pdfium.googlesource.com/pdfium/
    limitations under the License.
 
 
-Libraries PDFium is built with (the build used by pypdfium2 links them in; each keeps its own licence, listed here with where the text is):
-  FreeType - FreeType License (BSD-style) or GPL-2.0; used here under the FreeType License: https://gitlab.freedesktop.org/freetype/freetype/-/blob/master/docs/FTL.TXT
-  zlib - zlib licence: https://zlib.net/zlib_license.html
-  libjpeg-turbo - IJG licence, Modified (3-clause) BSD and zlib: https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md
-  Little CMS (lcms2) - MIT: https://github.com/mm2/Little-CMS/blob/master/LICENSE
-  OpenJPEG - BSD-2-Clause: https://github.com/uclouvain/openjpeg/blob/master/LICENSE
-  libpng - libpng licence (zlib-style): http://www.libpng.org/pub/png/src/libpng-LICENSE.txt
-  Abseil - Apache-2.0 (text above): https://github.com/abseil/abseil-cpp/blob/master/LICENSE
-  fast_float, simdutf - MIT / Apache-2.0: https://github.com/fastfloat/fast_float, https://github.com/simdutf/simdutf
-  (ICU, agg23 and others, where the build contains them: their licences are in the PDFium source tree under third_party/.)
+Libraries PDFium is built with: Abseil, agg23, fast_float, FreeType, ICU, Little CMS (lcms2), libjpeg-turbo, OpenJPEG, libpng, LLVM libc, simdutf and zlib. The pypdfium2 package ships the
+licence text of each of them with its PDFium build; those files follow right after this one in this notices file, one heading each (abseil.txt, agg23.txt, fast_float.txt, freetype.txt,
+icu.txt, lcms.txt, libjpeg_turbo.ijg, libjpeg_turbo.md, libopenjpeg.txt, libpng.txt, llvm-libc.txt, pdfium-binaries.txt, pdfium.txt, simdutf.txt, zlib.txt). FreeType is used under the
+FreeType License (freetype.txt).

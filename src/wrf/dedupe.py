@@ -15,6 +15,9 @@ MAX_DISTANCE = 8
 
 
 def phash(path: Path) -> imagehash.ImageHash:
+    from wrf import breadcrumb
+
+    breadcrumb.mark(path)
     with Image.open(path) as im:
         return imagehash.phash(im)
 

@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 GUNS = ["CZ 75", "Zastava M70", "Sako TRG", "Beretta 92", "Howa Type 20", "Vektor R4", "FAMAS", "Steyr AUG", "Glock 17", "M16"]
 BASE = ROOT / "tests" / "panel" / "query_budget"
-COVER = 0.92
+COVER = 0.975  # of the board pictures the CURRENT Max plan's query groups cover in the pool (0.92 would cut two thirds of the Max queries)
 PLAN_FILE = ROOT / "src" / "wrf" / "data" / "query_plan.json"
 REPORT = ROOT / "docs" / "QUERY_BUDGET.md"
 MODES = {"pool": ["--deep"], "max_old": [], "max_api": [], "max_new": []}
@@ -91,9 +91,39 @@ def greedy(stats: dict, board: set, cover: float = COVER) -> list[str]:
     return chosen
 
 
+def groups(stats: dict) -> dict:
+    """The pool's patterns merged into the plan's groups (regions_base.coarse_pattern): their pictures, seconds and queries."""
+    from wrf.regions_base import coarse_pattern
+
+    merged: dict = {}
+    for p, s in stats.items():
+        m = merged.setdefault(coarse_pattern(p), {"first": 0, "board_first": 0, "unique": 0, "covers": set(), "seconds": 0.0, "queries": 0})
+        m["first"] += s["first"]
+        m["board_first"] += s["board_first"]
+        m["unique"] += s["unique"]
+        m["covers"] |= s["covers"]
+        m["seconds"] += s["seconds"]
+        m["queries"] += s["queries"]
+    return merged
+
+
+def max_plan_groups() -> set:
+    """The groups the CURRENT Max plan asks (from the old-Max runs' query-time lines); the cut list only ever names these."""
+    from wrf.regions_base import coarse_pattern
+
+    out = set()
+    for g in (BASE / "max_old").iterdir() if (BASE / "max_old").is_dir() else []:
+        if g.is_dir():
+            out |= {coarse_pattern(p) for p, _n, _s in read_run(g)[1]}
+    return out
+
+
 def write_plan() -> str:
     got = analyse(BASE / "pool")
-    stats, board = got["stats"], got["board"]
+    stats = groups(got["stats"])
+    asked = max_plan_groups() or set(stats)
+    stats = {p: s for p, s in stats.items() if p in asked}
+    board = set().union(*(s["covers"] for s in stats.values())) if stats else set()
     chosen = greedy(stats, board)
     cut = sorted(p for p in stats if p not in chosen and stats[p]["queries"])
     PLAN_FILE.write_text(json.dumps({"_about": "tools/query_budget.py: the patterns a normal / Max run leaves out (the Deeper search keeps them)", "cover": COVER, "cut": cut}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

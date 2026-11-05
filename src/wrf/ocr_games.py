@@ -43,6 +43,9 @@ def read_text(path: Path) -> str:
         try:
             import cv2
 
+            from wrf import breadcrumb
+
+            breadcrumb.mark(key)
             img = cv2.imread(key)
             if img is not None:
                 h, w = img.shape[:2]

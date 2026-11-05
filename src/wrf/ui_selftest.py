@@ -29,7 +29,7 @@ def attach(app, window, gun: str, out: Path | None) -> None:
         result["env_for_other_programs"] = sorted(k for k in launch.clean_env() if k.upper().startswith(launch._PREFIXES))  # what PureRef gets: none
         result["path_entries_removed"] = len(os.environ.get("PATH", "").split(os.pathsep)) - len(launch.clean_env().get("PATH", "").split(os.pathsep))
         if report is not None:
-            result.update(placed=report.placed, extra=report.board_cut, sections=report.sections, timings={k: round(v) for k, v in report.timings.items()},
+            result.update(partial=bool(getattr(report, "partial", False)), crash_recovered=bool(getattr(report, "crash_recovered", False)), restart_seconds=getattr(report, "restart_seconds", None), resumed_queries=getattr(report, "resumed", 0), stopped_early=report.stopped_early, placed=report.placed, extra=report.board_cut, sections=report.sections, timings={k: round(v) for k, v in report.timings.items()},
                           failed_downloads=len(report.failed), pur_mb=round(report.pur_path.stat().st_size / 1e6, 1) if report.pur_path else None,
                           output_folder=str(report.out_dir), cache_mb=round(report.cache_mb, 1), patent_note=report.patent_note)
         text = json.dumps(result, ensure_ascii=False, indent=1)
@@ -42,6 +42,10 @@ def attach(app, window, gun: str, out: Path | None) -> None:
     window.filter_checks["attachments"].setChecked("--selftest-attachments" in sys.argv)  # an opt-in too: ticked only when asked
     window.patents_box.setCurrentIndex(0 if "--selftest-patents" in sys.argv else 1)  # Photos + patents only when asked, else Photos only (the mode is remembered between runs)
     window.on_finished = finished
+    if "--selftest-stop" in sys.argv:  # the Stop button, pressed N seconds into the run (an installed-build check of the worker process)
+        from PySide6.QtCore import QTimer
+
+        QTimer.singleShot(int(float(sys.argv[sys.argv.index("--selftest-stop") + 1]) * 1000), lambda: window.go.click())
     window.box.setText(gun)
     window.go.click()  # exactly what a click on "Go" does
 

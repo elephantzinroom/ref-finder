@@ -61,6 +61,11 @@ def _used_paths(board: dict, extras: dict | None) -> set[str]:
     return out
 
 
+def _is_ours(f: Path) -> bool:
+    """Not a picture: the rejected index and the files of the crash safeguards (poison list, crash trace, in-flight note, resume file) are never cleaned."""
+    return f.name == INDEX_NAME or f.suffix.lower() in (".json", ".txt")
+
+
 def finish_run(images_dir: Path, board: dict, extras: dict | None, rejected: dict[str, str], *, now: float | None = None) -> dict[str, int]:
     """Clean up after a run. `rejected` is {url hash: reason} collected during the run. Returns counts for the report."""
     now = time.time() if now is None else now
@@ -68,7 +73,7 @@ def finish_run(images_dir: Path, board: dict, extras: dict | None, rejected: dic
     removed = freed = kept_used = 0
     if images_dir.is_dir():
         for f in images_dir.iterdir():
-            if not f.is_file() or f.name == INDEX_NAME:
+            if not f.is_file() or _is_ours(f):
                 continue
             try:
                 if str(f) in used:
@@ -84,7 +89,7 @@ def finish_run(images_dir: Path, board: dict, extras: dict | None, rejected: dic
         # copies of used pictures from earlier runs: gone after 7 days without use
         for f in images_dir.iterdir():
             try:
-                if f.is_file() and f.name != INDEX_NAME and now - f.stat().st_mtime > KEEP_USED_DAYS * 86400:
+                if f.is_file() and not _is_ours(f) and now - f.stat().st_mtime > KEEP_USED_DAYS * 86400:
                     freed += f.stat().st_size
                     f.unlink()
                     removed += 1

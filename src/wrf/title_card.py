@@ -49,6 +49,9 @@ def read_share(path: Path) -> float:
         import cv2
         import numpy as np
 
+        from wrf import breadcrumb
+
+        breadcrumb.mark(path)
         img = cv2.imread(str(path))
         if img is None:
             return 0.0

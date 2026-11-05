@@ -13,7 +13,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from wrf.regions_base import Query, query_pattern
+from wrf.regions_base import Query, coarse_pattern, query_pattern
 
 PLAN_FILE = Path(__file__).parent / "data" / "query_plan.json"
 
@@ -37,4 +37,4 @@ def trim(queries: list[Query], deep: bool = False) -> list[Query]:
     if deep or not cut or not queries:
         return queries
     base = queries[0].text
-    return [q for i, q in enumerate(queries) if i == 0 or query_pattern(q, base) not in cut]
+    return [q for i, q in enumerate(queries) if i == 0 or coarse_pattern(query_pattern(q, base)) not in cut]

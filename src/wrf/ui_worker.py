@@ -14,9 +14,14 @@ Runner = Callable[[str, Callable[[str], None], settings.Settings], RunReport]
 def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Settings) -> RunReport:
     from wrf.__main__ import make_provider
 
-    provider, score_fn = make_provider("builtin")
-    return run(gun, provider, score_fn=score_fn, board_size=prefs.board_size, allow=list(prefs.allow) + (['patents'] if prefs.patents in ('both', 'only') else []) + (['pdf_link'] if prefs.pdf == 'link' else []), deep=prefs.deep, debug=prefs.debug,
-               patents_only=prefs.patents == "only", progress=progress)
+    from dataclasses import asdict
+
+    from wrf import runctl, supervised
+
+    options = dict(board_size=prefs.board_size, allow=list(prefs.allow) + (['patents'] if prefs.patents in ('both', 'only') else []) + (['pdf_link'] if prefs.pdf == 'link' else []), deep=prefs.deep, debug=prefs.debug,
+                   patents_only=prefs.patents == "only")
+    with runctl.running(progress, runctl.budget_for(bool(prefs.deep))) as control:  # the window's Stop button cancels this control; the worker process is told
+        return supervised.run(gun, "builtin", options, progress, folders={"prefs": asdict(prefs)}, control=control)
 
 _RUNNING: set = set()  # a search thread is kept referenced until it has finished: Qt aborts the whole program if a running QThread is destroyed
 

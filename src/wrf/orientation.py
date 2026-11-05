@@ -72,6 +72,9 @@ def silhouette(path: Path) -> tuple[np.ndarray | None, str]:
     """(mask of the gun, "") or (None, why not)."""
     import cv2
 
+    from wrf import breadcrumb
+
+    breadcrumb.mark(path)
     img = cv2.imread(str(path))
     if img is None:
         return None, "unreadable picture"

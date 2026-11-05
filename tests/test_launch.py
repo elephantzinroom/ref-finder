@@ -1,9 +1,15 @@
 """Starting other programs (PureRef, Notepad) with a clean environment, once per run."""
 
+import pytest
 import os
 import sys
 
 from wrf import launch
+
+@pytest.fixture(autouse=True)
+def _launching_is_tested_here(monkeypatch):
+    monkeypatch.delenv("WRF_NO_OPEN", raising=False)  # (conftest switches opening off; these tests mock what would open)
+
 
 
 def test_clean_env_removes_our_qt_and_python_variables_and_our_folders_from_path():

@@ -5,6 +5,7 @@ import os
 import pytest
 
 os.environ.setdefault("WRF_IN_PROCESS", "1")  # pictures are checked in the test process, not in worker processes (imagesafe.py has its own tests of the pool)
+os.environ.setdefault("WRF_FLAGS", "-commons_categories,-met_api")  # the keyless API sources are on in the program, but no test asks Wikimedia or the Met (tests of them switch their flag on)
 os.environ.setdefault("WRF_NO_OPEN", "1")  # no test ever opens a board in PureRef (0.21.2: they left dozens of windows open)
 os.environ.setdefault("WRF_NO_PACING", "1")  # no test ever waits for, or writes, the real search counter (pacing.py has its own tests)
 

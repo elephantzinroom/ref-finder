@@ -50,6 +50,7 @@ from wrf import (
     pipeline_pre,
     paths,
     ar_style,
+    breadcrumb,
     variants,
     query_yield,
     magazines,
@@ -110,6 +111,8 @@ def _run(
     progress: Callable[[str], None] = lambda msg: None,
 ) -> RunReport:
     sites = sites if sites is not None else config.load_sites()
+    breadcrumb.start(None if getattr(provider, "name", "") == "fixtures" else (cache_dir or paths.cache_dir()))  # (0.21.2: pictures that were in flight at two confirmed native crashes are never decoded again)
+    trace.current().log(breadcrumb.describe())  # (the poison list is part of every debug log)
     real_scorer = score_fn is None  # the real CLIP scorer (not a test double)
     if real_scorer:
         from wrf import classify  # heavy import: only when really scoring
@@ -136,6 +139,7 @@ def _run(
         now = time.monotonic()
         report.timings[stage] = report.timings.get(stage, 0.0) + now - last[0]
         last[0] = now
+        breadcrumb.clear()  # (a stage ended: nothing is being decoded)
 
     inside = [time.monotonic()]
 
@@ -347,12 +351,15 @@ def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunRe
                 runctl.current().budget += pacing.pace(bool(kwargs.get("deep")), kwargs.get("progress") or progress, pacing_path)
             try:
                 report = _run(gun, provider, **kwargs)
+                breadcrumb.finish()
             except (precheck.NotAGun, precheck.NoPatents, KeyboardInterrupt):
+                breadcrumb.finish()
                 raise
             except Exception as exc:  # the whole-run safety net: the traceback goes to the debug log, the window gets one plain sentence (never a library error)
                 import traceback
 
                 trace.current().log("run failed: " + traceback.format_exc())
+                breadcrumb.finish()  # (an exception is not a native crash)
                 raise RunFailed(PLAIN_FAILURE) from exc
         if tr is not None:
             pipeline_end.write_debug(tr, report)

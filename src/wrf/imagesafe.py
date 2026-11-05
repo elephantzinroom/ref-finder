@@ -117,10 +117,22 @@ def _get_pool() -> cf.ProcessPoolExecutor | None:
 
 
 def _reset_pool() -> None:
+    """Drop the pool AND end its processes (a hung one is not left running)."""
     global _pool
     if _pool is not None:
+        procs = list(getattr(_pool, "_processes", {}).values())
         _pool.shutdown(wait=False, cancel_futures=True)
         _pool = None
+        for p in procs:
+            try:
+                p.terminate()
+            except Exception:
+                pass
+
+
+def kill_helpers() -> None:
+    """Stop, the end of a run, a crash handler: every picture-check process ends now."""
+    _reset_pool()
 
 
 def vet(paths: list[str], clean: bool = True) -> tuple[list[Verdict], bool]:

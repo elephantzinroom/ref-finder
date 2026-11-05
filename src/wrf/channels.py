@@ -1,5 +1,5 @@
 """Trusted YouTube channels (0.23, note T): the Serbian gun channel DumDum (https://www.youtube.com/@DumDum_channel, channel ID UCMZEuTMCBpxBf2cxFUA0GIQ) popularises firearms,
-reviews pistols, rifles and Kalashnikovs. Video frames are gone, so only its THUMBNAILS count: when one turns up in the results of the "<gun> DumDum" query (or any query) it
+reviews pistols, rifles and Kalashnikovs. Only its THUMBNAILS count: when one turns up in the results of the "<gun> DumDum" query (or any query) it
 is marked with the channel as its credit, which ranks it above ordinary results (credits.is_priority). The thumbnail keeps every normal check. The name "DumDum" alone clashes
 with other things, so a result counts only when it is a YouTube page and its title carries the word as a whole word."""
 

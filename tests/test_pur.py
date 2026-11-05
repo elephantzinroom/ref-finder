@@ -10,6 +10,11 @@ from PIL import Image
 from wrf import launch, pur
 from wrf.models import Candidate, ImageRecord
 
+@pytest.fixture(autouse=True)
+def _launching_is_tested_here(monkeypatch):
+    monkeypatch.delenv("WRF_NO_OPEN", raising=False)  # (conftest switches opening off; these tests mock what would open)
+
+
 
 def rec(tmp_path, name, size, color=(200, 30, 30)):
     p = tmp_path / name

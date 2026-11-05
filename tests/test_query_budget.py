@@ -103,10 +103,13 @@ def test_query_styles_are_off_until_their_flag_is_on(monkeypatch):
     base = [q.kind for q in regions.plan("CZ 75", None, sites, 20, {"regions": {}, "routing": {}})]
     assert "exact" not in base and "minus" not in base
     monkeypatch.setenv("WRF_FLAGS", "query_exact,query_minus")
+    monkeypatch.setattr(query_plan, "cut_patterns", lambda: frozenset())  # (the shipped plan may cut a style: that is tested on its own)
     on = regions.plan("CZ 75", None, sites, 20, {"regions": {}, "routing": {}})
     assert [q.text for q in on[:3]] == ["CZ 75", '"CZ 75"', "CZ 75 -airsoft -страйкбол -макет -replica -toy"] and len(on) <= 20
     monkeypatch.setenv("WRF_FLAGS", "-query_exact")
-    assert not source_flags.enabled("query_exact") and not source_flags.enabled("commons_categories")
+    assert not source_flags.enabled("query_exact") and source_flags.enabled("commons_categories")  # (the file switches Commons on; the query styles stay off)
+    monkeypatch.setenv("WRF_FLAGS", "-commons_categories")
+    assert not source_flags.enabled("commons_categories")
 
 
 # ---- 0.23: the keyless API sources (note D, M) ----------------------------------------------------------------------------------------
@@ -151,7 +154,7 @@ def test_the_api_sources_ask_nothing_while_their_flags_are_off(monkeypatch):
 def test_commons_gives_the_originals_of_the_guns_own_category_with_licence_and_author(monkeypatch):
     from wrf import api_sources, origin
 
-    monkeypatch.setenv("WRF_FLAGS", "commons_categories")
+    monkeypatch.setenv("WRF_FLAGS", "commons_categories,-met_api")
     cands, counts = api_sources.run("CZ 75", origin.lookup("CZ 75"), transport=_api_transport(), gap=0)
     assert counts == {"commons-api": 1} and cands[0].image_url == "https://upload.wikimedia.org/a/CZ_75_left.jpg" and cands[0].source == "commons-api"
     assert cands[0].licence == "CC BY-SA 4.0" and cands[0].credit == "A. Photographer" and cands[0].width == 4000 and cands[0].page_url.endswith("File:CZ_75_left.jpg")  # (a PDF is not a picture; Zastava CZ 99 is not our category)
@@ -160,7 +163,7 @@ def test_commons_gives_the_originals_of_the_guns_own_category_with_licence_and_a
 def test_the_met_gives_public_domain_objects_that_name_the_gun_only(monkeypatch):
     from wrf import api_sources, origin
 
-    monkeypatch.setenv("WRF_FLAGS", "met_api")
+    monkeypatch.setenv("WRF_FLAGS", "met_api,-commons_categories")
     cands, counts = api_sources.run("CZ 75", origin.lookup("CZ 75"), transport=_api_transport(), gap=0)
     assert counts == {"met-api": 2} and [c.image_url for c in cands] == ["https://images.metmuseum.org/1.jpg", "https://images.metmuseum.org/1b.jpg"] and cands[0].licence.startswith("Public domain")
 

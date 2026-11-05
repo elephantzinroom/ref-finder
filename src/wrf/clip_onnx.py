@@ -171,6 +171,9 @@ class ClipOnnx:
         from PIL import Image
 
         size = int(self.meta["image_size"])
+        from wrf import breadcrumb
+
+        breadcrumb.mark(path)
         with Image.open(path) as im:
             im = im.convert("RGB")
             w, h = im.size

@@ -26,6 +26,9 @@ class Dropped:
 
 def load_gray(path: Path) -> tuple[np.ndarray, int, int]:
     """Decode with Pillow (raises on broken files); return grayscale array and size."""
+    from wrf import breadcrumb
+
+    breadcrumb.mark(path)
     with Image.open(path) as im:
         im.load()
         width, height = im.size

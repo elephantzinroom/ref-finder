@@ -1,9 +1,10 @@
 """The "Save debug files" button (0.21.2, H4): ONE click zips the last run's five debug files - summary, debug log, failed-sites list, debug.csv and sources.csv - into
-Documents\WeaponReferenceFinder\<run>_debug-files.zip. Nothing else is added (no settings, no pictures, no board) and nothing is opened or sent anywhere; the zip is the
+Documents\WeaponReferenceFinder\<run>_debug-files.zip. Nothing else is added but the note of the last crash of a picture library, if there was one (no settings, no pictures, no board) and nothing is opened or sent anywhere; the zip is the
 user's to attach to a message when something went wrong. The files hold addresses of web pages and the gun's name, no personal data."""
 
 from __future__ import annotations
 
+import time
 import zipfile
 from pathlib import Path
 
@@ -30,16 +31,29 @@ def default_folder() -> Path:
     return Path.home() / "Documents" / "WeaponReferenceFinder"
 
 
-def make(run_dir: Path | None, folder: Path | None = None) -> Path | None:
-    """The zip of the run's debug files, or None when the run has none."""
+def crash_files(cache_dir=None) -> dict[str, str]:
+    """The last confirmed crash of the picture libraries (crash trace + the pictures being decoded) and the poison list, as text; empty when there was none."""
+    from wrf import breadcrumb, paths
+
+    try:
+        return breadcrumb.bundle_files(cache_dir or paths.cache_dir())
+    except Exception:
+        return {}
+
+
+def make(run_dir: Path | None, folder: Path | None = None, cache_dir=None) -> Path | None:
+    """The zip of the run's debug files (plus the last crash note, when there is one), or None when there is nothing to put in."""
     files = files_of(run_dir)
-    if not files:
+    extra = crash_files(cache_dir)
+    if not files and not extra:
         return None
     folder = folder or default_folder()
     folder.mkdir(parents=True, exist_ok=True)
-    stem = files[0].name.split("_summary")[0].split("_debug")[0].split("_failed")[0].split("_sources")[0]
+    stem = files[0].name.split("_summary")[0].split("_debug")[0].split("_failed")[0].split("_sources")[0] if files else time.strftime("run_%Y-%m-%d_%H%M%S")
     target = folder / f"{stem}_debug-files.zip"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
             z.write(f, f.name)
+        for name, text in extra.items():
+            z.writestr(name, text)
     return target

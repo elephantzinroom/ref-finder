@@ -57,7 +57,7 @@ class LogsMixin:
             dialog.rows[kind] = button
         save = QPushButton("Save debug files")  # H4: one click, one zip of the five debug files
         save.setFixedWidth(BUTTON_WIDTH)
-        have = bool(debug_zip.files_of(self._newest_run_dir()))
+        have = bool(debug_zip.files_of(self._newest_run_dir()) or debug_zip.crash_files())
         save.setEnabled(have)
         save.setToolTip("Zips this run's summary, debug log, failed-sites list, debug.csv and sources.csv into Documents\\WeaponReferenceFinder" if have else "No run to save yet")
         save.clicked.connect(lambda _=False: self._save_debug_files())

@@ -33,6 +33,15 @@ def query_pattern(q: "Query", base: str) -> str:
     return f"{q.kind}|{q.region or '-'}|{q.language or '-'}|{' '.join(rest)}"
 
 
+def coarse_pattern(pattern: str) -> str:
+    """A pattern free of the words that belong to one gun (0.22): a local, variant or forum query asks for 'the gun in that language', not for its words, so its group is 'kind|region|language|*';
+    the generic ones (detail / magazine / view words in English, the seed sites) keep their words. This is the key the query plan (query_plan.json) cuts by."""
+    kind, region, lang, words = (pattern.split("|", 3) + ["", "", "", ""])[:4]
+    if kind in ("variant", "local", "forum") or (kind in ("view", "magazine") and region not in ("-", "")):
+        return f"{kind}|{region}|{lang}|*"
+    return pattern
+
+
 def allocate(total: int, shares: list[tuple[str, float]]) -> dict[str, int]:
     """Split `total` slots by share with the largest-remainder method (sum is exactly total)."""
     if total <= 0 or not shares:

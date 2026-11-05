@@ -158,7 +158,9 @@ def main(argv: list[str] | None = None) -> int:
     if os.environ.get("WRF_STACKS_FILE"):  # developer diagnosis of a stuck run: where every thread is, every WRF_STACKS seconds (tools/panel.py sets it)
         import faulthandler
 
-        faulthandler.dump_traceback_later(int(os.environ.get("WRF_STACKS", "600")), repeat=True, file=open(os.environ["WRF_STACKS_FILE"], "a"))
+        stacks = open(os.environ["WRF_STACKS_FILE"], "a")
+        faulthandler.enable(file=stacks)  # a native crash (access violation) writes where it happened
+        faulthandler.dump_traceback_later(int(os.environ.get("WRF_STACKS", "600")), repeat=True, file=stacks)
     lock = single.InstanceLock()
     if not lock.acquire():  # one copy at a time (window or command line)
         print(single.MESSAGE)
@@ -209,19 +211,13 @@ def _run_cli(args) -> int:
             except ValueError:  # not the main thread (tests): no handler
                 previous = None
             try:
-                report = run(
-                    args.gun,
-                    provider,
-                    max_images=args.max,
-                    board_size=board_size,
-                    allow=allow,
-                    deep=deep,
-                    debug=(args.debug or prefs.debug) and not args.no_debug,
-                    saved_pages=args.page,
-                    score_fn=score_fn,
-                    patents_only=args.patents_only,
-                    progress=progress,
-                )
+                options = dict(max_images=args.max, board_size=board_size, allow=allow, deep=deep, debug=(args.debug or prefs.debug) and not args.no_debug, saved_pages=args.page, patents_only=args.patents_only)
+                if args.provider == "fixtures" or os.environ.get("WRF_NO_WORKER"):  # (the offline test provider, and WRF_NO_WORKER=1 for debugging: the run stays in this process)
+                    report = run(args.gun, provider, score_fn=score_fn, progress=progress, **options)
+                else:  # 0.21.2: the search runs in a worker process: a native crash of a picture library cannot take this program down
+                    from wrf import supervised
+
+                    report = supervised.run(args.gun, args.provider, options, progress, folders={"override": (args.output, args.cache, args.layout, args.per_row)}, control=control)
             finally:
                 if previous is not None:
                     signal.signal(signal.SIGINT, previous)
@@ -243,4 +239,7 @@ def _run_cli(args) -> int:
 
 
 if __name__ == "__main__":
+    import multiprocessing
+
+    multiprocessing.freeze_support()  # (an installed build starts its worker processes with the spawn method: without this a worker would start another copy of the program)
     sys.exit(main())

@@ -1,0 +1,5 @@
+{
+ "_about": "tools/query_budget.py: the patterns a normal / Max run leaves out (the Deeper search keeps them) - 0.21.2: cut emptied. The 51 cuts did not lower the Max query count (still 34) and removed regional queries (Finnish forum / local) for nothing; the plan is regenerated and judged again when the budget run is repeated.",
+ "cover": 0.975,
+ "cut": []
+}

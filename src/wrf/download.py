@@ -277,7 +277,10 @@ async def fetch_all_async(
 
 
 def fetch_all(candidates: list[Candidate], cache_dir: Path | None = None, **kwargs) -> list[FetchResult]:
-    """Download (or cache-hit) every candidate. Results keep the input order."""
+    """Download (or cache-hit) every candidate. Results keep the input order. A picture that took an earlier run down (breadcrumb.py) is not fetched again."""
+    from wrf import breadcrumb
+
+    candidates = [c for c in candidates if not breadcrumb.is_poisoned(c.image_url)]
     return asyncio.run(
         fetch_all_async(candidates, cache_dir or paths.cache_dir() / "images", **kwargs)
     )

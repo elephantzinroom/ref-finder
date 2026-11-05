@@ -109,3 +109,11 @@ def test_a_failure_outside_the_stages_is_one_plain_sentence(torture, tmp_path, m
     with pytest.raises(pipeline.RunFailed) as err:
         pipeline.run("Colt 1911", Files([torture[tf.GOOD]]), sites=SITES, cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=lambda r, g: r, expand_pages=False, upgrade_originals=False, debug=True)
     assert str(err.value) == pipeline.PLAIN_FAILURE and "OpenCV" not in str(err.value)
+
+
+
+def test_a_run_that_does_not_crash_comes_back_through_the_worker_unchanged(tmp_path):
+    from wrf import supervised
+
+    report = supervised.run("Glock 17", "fixtures", {"board_size": 10, "output_root": tmp_path / "o", "cache_dir": tmp_path / "c"})
+    assert not report.partial and report.placed > 0

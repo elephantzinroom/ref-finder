@@ -47,3 +47,18 @@ def drop_listing_pages(candidates: list, gun: str, on_drop=None) -> tuple[list, 
         else:
             kept.append(c)
     return kept, len(candidates) - len(kept)
+
+
+_SEARCHY = re.compile(r"(?i)(?:/search|/poisk|/suche|[?&](?:q|s|query|text|search|keyword|k)=|поиск)")
+_GENERIC_PAGE_HOSTS = ("pinterest.", "pinimg.com")
+
+
+def unspecific_page(c, keys: set[str]) -> bool:
+    """0.24.1 (notes V.6 / W.5 / Y.5): a picture found on a page that says nothing about OUR gun and is a shop's search page, a category page or a Pinterest pin: the title, the page
+    address and the file name name no gun of ours, and the address is a search / listing / pin page. Used for pictures found by page expansion and by the reference match."""
+    texts = (c.title or "", rivals.file_text(c), " ".join(folders(c.page_url)[-1:]).replace("-", " "))
+    if any(rivals.names_ours(t, keys) for t in texts):
+        return False
+    url = unquote(c.page_url or "")
+    host = (urlparse(url).hostname or "")
+    return bool(_SEARCHY.search(url) or _SEARCHY.search(c.title or "") or any(h in host for h in _GENERIC_PAGE_HOSTS) or is_listing(c, keys))

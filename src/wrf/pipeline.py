@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from wrf import (
+    launchers,
     orientation,
     trace,
     archive_index,
@@ -262,7 +263,8 @@ def _run(
             report.attach_tagged = attachments.tag(scored, att_entries)
         disassembled.apply_text(scored)
         ar_style.score(scored, gun)  # R10: modern / vintage AR-15 look (AR-15 searches only)
-        magazines.score(scored)  # R39: a magazine is the subject
+        launcher = launchers.find(gun, list(getattr(where, "names", None) or []))  # (0.24.1, note W.4) a launcher's "magazines" are its rockets, grenades and rounds
+        magazines.score(scored, launcher=launcher is not None)  # R39: a magazine is the subject
         title_card.score(scored)  # R7b: big coloured titles on YouTube thumbnails (ranked lower, never removed)
         tr.scores(scored)
         part("clip: picture scores")
@@ -299,7 +301,9 @@ def _run(
         style = ar_style.want(gun)
         tube = rivals.is_tube_weapon(gun)
         bonus = rank_bonus.make(bonus, style, typed)  # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
-        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube)
+        ammo = launchers.ammo_keys(gun, list(getattr(where, "names", None) or []))
+        ammo_named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), ammo)) if ammo else None  # the launcher's ammunition names count for the Magazines section only
+        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named)
         stop = runctl.current().stop_requested
         if expand_pages and not stop():
             scored = stages.expand_pass(
@@ -312,7 +316,7 @@ def _run(
             evidence = reference_match.extend(named_only, scored, report) if named_only else None
             report.page_capped = len(cap_per_page(scored)[1]) + len(cap_per_domain(scored, board_size))  # (the expanded pages' pictures too; counted again over all)
             ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
-            board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube)
+            board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named)
         lap("expansion")
     except (precheck.NotAGun, precheck.NoPatents):
         raise

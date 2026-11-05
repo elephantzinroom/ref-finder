@@ -418,3 +418,39 @@ def test_pages_of_a_known_image_cdn_host_do_not_wait_for_ever_in_the_originals_s
 
     got = asyncio.run(go())
     assert len(got) == 8 and all(g == ["https://cdn.example/big.jpg"] for g in got)
+
+
+def test_the_round_badge_of_the_bottom_corner_is_cut_off_the_last_piece(tmp_path):
+    import cv2
+
+    def make_poster(badge_y, badge_overlaps=False):
+        im = Image.new("RGB", (800, 1500), (245, 245, 245))
+        for y0, y1 in ((10, 100), (230, 650), (700, 1250)):  # a banner and two photographs
+            im.paste(Image.new("RGB", (700, y1 - y0), (60, 50, 40)), (50, y0))
+        arr = np.asarray(im).copy()
+        cv2.circle(arr, (720, badge_y), 60, (30, 30, 160), -1)  # the round badge, bottom right
+        return Image.fromarray(arr)
+
+    # a badge under the photographs: its own piece, which is dropped
+    f = tmp_path / "a.png"
+    make_poster(1400).save(f)
+    files = poster.cut_file(f)
+    assert len(files) == 2 and all(Image.open(p).size[1] < 700 for p in files)
+    # a badge beside the last photograph (same rows): the piece is cropped to the photograph, the badge is gone
+    im = Image.new("RGB", (800, 1500), (245, 245, 245))
+    im.paste(Image.new("RGB", (500, 550), (60, 50, 40)), (40, 700))
+    arr = np.asarray(im).copy()
+    cv2.circle(arr, (700, 1180), 60, (30, 30, 160), -1)
+    g = tmp_path / "b.png"
+    Image.fromarray(arr).save(g)
+    out = poster.cut_file(g)
+    assert len(out) == 1 and Image.open(out[0]).size[0] < 600  # (cut to the photograph: the badge's columns are gone)
+    # a badge that touches the photograph stays (nothing is painted over)
+    im = Image.new("RGB", (800, 1500), (245, 245, 245))
+    im.paste(Image.new("RGB", (500, 550), (60, 50, 40)), (40, 700))
+    arr = np.asarray(im).copy()
+    cv2.circle(arr, (560, 1180), 60, (30, 30, 160), -1)
+    h = tmp_path / "c.png"
+    Image.fromarray(arr).save(h)
+    kept = poster.cut_file(h)
+    assert len(kept) == 1 and Image.open(kept[0]).size[0] >= 600

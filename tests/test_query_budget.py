@@ -292,3 +292,31 @@ def test_an_api_that_answers_with_nulls_or_breaks_never_stops_the_run(monkeypatc
     assert api_sources.run("CZ 75", origin.lookup("Mauser C96"), transport=nulls, gap=0) == ([], {"commons-api": 0, "met-api": 0})
     monkeypatch.setattr(api_sources, "met_candidates", lambda api, names: 1 / 0)
     assert api_sources.run("CZ 75", origin.lookup("Mauser C96"), transport=nulls, gap=0)[1]["met-api"] == 0
+
+
+def test_dumdum_oembed_credits_a_named_youtube_thumbnail_by_its_channel_and_remembers_the_answer(tmp_path, monkeypatch):
+    import httpx
+
+    from wrf import channels, rivals
+
+    monkeypatch.setenv("WRF_FLAGS", "dumdum_oembed")
+    asked = []
+
+    def answer(request):
+        asked.append(str(request.url))
+        vid = request.url.params["url"].rsplit("=", 1)[1]
+        return httpx.Response(200, json={"author_url": "https://www.youtube.com/@DumDum_channel" if vid == "AAAAAAAAAAA" else "https://www.youtube.com/@Other"})
+
+    yt = lambda vid, title: Candidate(f"https://i.ytimg.com/vi/{vid}/hq.jpg", f"https://www.youtube.com/watch?v={vid}", "youtube.com", None, None, "t", title=title)  # noqa: E731
+    a, b, c = yt("AAAAAAAAAAA", "CZ 75 test"), yt("BBBBBBBBBBB", "CZ 75 other"), yt("CCCCCCCCCCC", "Something else")  # c does not name the gun: never asked
+    keys = rivals.naming_keys("CZ 75")
+    cache = tmp_path / "youtube_channels.json"
+    assert channels.resolve([a, b, c], keys, cache, transport=httpx.MockTransport(answer), gap=0) == 1
+    assert a.credit == channels.CREDIT and b.credit == "" and c.credit == "" and len(asked) == 2
+    a2 = yt("AAAAAAAAAAA", "CZ 75 test")
+    assert channels.resolve([a2], keys, cache, transport=httpx.MockTransport(answer), gap=0) == 1 and len(asked) == 2  # the second time from the disk
+    monkeypatch.setenv("WRF_FLAGS", "-dumdum_oembed")
+    assert channels.resolve([yt("AAAAAAAAAAA", "CZ 75 test")], keys, cache, gap=0) == 0  # flag off: nothing is asked
+    down = httpx.MockTransport(lambda r: httpx.Response(500))
+    monkeypatch.setenv("WRF_FLAGS", "dumdum_oembed")
+    assert channels.resolve([yt("DDDDDDDDDDD", "CZ 75 down")], keys, tmp_path / "x.json", transport=down, gap=0) == 0  # a failing answer is silent

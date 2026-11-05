@@ -57,7 +57,11 @@ def mark_final(board: dict, extras: dict, scored: list, asked: tuple, minimum: f
                 tr.final(rec, section, kept, rule)
     for rec in scored:
         if id(rec) not in placed:
-            tr.final(rec, "", "no", f"not placed: right_gun {rec.scores.right_gun:.2f} (the minimum used in this run: {minimum or config.RIGHT_GUN_MIN:.2f}), or its text does not name the gun")
+            used = minimum or config.RIGHT_GUN_MIN
+            if rec.scores.right_gun >= used:  # 0.24.1 (note W.1): a high score is not the reason - the picture passed the right-gun check and was left out later
+                tr.final(rec, "", "no", f"not placed although right_gun {rec.scores.right_gun:.2f} passes the minimum {used:.2f}: its own text does not name the gun (the sections that need the name left it out) or no section took it")
+            else:
+                tr.final(rec, "", "no", f"not placed: right_gun {rec.scores.right_gun:.2f} is below the minimum used in this run ({used:.2f})")
 
 
 def write_debug(tr, report) -> None:

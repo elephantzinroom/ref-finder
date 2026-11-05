@@ -1,4 +1,4 @@
-"""The "Save debug files" button (0.21.2, H4): ONE click zips the last run's five debug files - summary, debug log, failed-sites list, debug.csv and sources.csv - into
+r"""The "Save debug files" button (0.21.2, H4): ONE click zips the last run's five debug files - summary, debug log, failed-sites list, debug.csv and sources.csv - into
 Documents\WeaponReferenceFinder\<run>_debug-files.zip. Nothing else is added but the note of the last crash of a picture library, if there was one (no settings, no pictures, no board) and nothing is opened or sent anywhere; the zip is the
 user's to attach to a message when something went wrong. The files hold addresses of web pages and the gun's name, no personal data."""
 

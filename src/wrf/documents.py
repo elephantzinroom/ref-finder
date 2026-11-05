@@ -116,6 +116,20 @@ def pdf_text(pdf: Path, pages: int = TEXT_PAGES) -> str:
         return ""
 
 
+MANUAL_WORDS = re.compile(r"(?i)(?<![^\W_])(?:manuals?|instructions?|instruction\s+book|owner'?s?|operator'?s?|operating|handbook|user\s+guide|bedienungsanleitung|anleitung|manuale|istruzioni|manuel|"
+                          r"notice|руководство|наставление|инструкция|návod|navod|instrukcja|parts?\s+(?:list|diagram|breakdown)|exploded|schematic|technical\s+(?:manual|data))(?![^\W_])")
+PRICE_WORDS = re.compile(r"(?i)(?<![^\W_])(?:price\s*-?\s*lists?|pricelist|catalogs?|catalogues?|preisliste|listino|catalogo|catálogo|прайс|каталог|ceník|cenník|cennik)(?![^\W_])")
+
+
+def looks_like_manual(title: str, url: str, text: str) -> bool:
+    """0.24.1 (note Y.3): a price list or a catalogue is not a manual (the one \"manual\" of a Benelli M3 board was a Stoeger price list). A document is skipped only when its title, address
+    or first pages say price list / catalogue AND nothing says manual, instructions or a parts / exploded drawing; a document that says neither stays as before."""
+    head = f"{title} {unquote(urlparse(url).path)}"
+    if MANUAL_WORDS.search(head) or MANUAL_WORDS.search(text[:3000]):
+        return True
+    return not (PRICE_WORDS.search(head) or PRICE_WORDS.search(text[:1500]))
+
+
 def text_names_gun(text: str, keys: set[str]) -> bool:
     """R5: the document is about this gun or about firearms: its text names the gun (whole words, any of its names) or holds enough firearm words."""
     from wrf import rivals
@@ -246,7 +260,8 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
     for url, pdf in pdfs:
         host = urlparse(url).hostname or ""
         title = title_of(pdf, url)
-        if gun_keys is not None and not text_names_gun(f"{pdf_text(pdf)} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys):  # (a scanned manual has no text: its name and address decide)
+        doc_text = pdf_text(pdf)
+        if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys)):  # (a scanned manual has no text: its name and address decide)
             if manuals is not None:
                 manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))
             continue

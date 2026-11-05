@@ -187,6 +187,11 @@ def is_weak(typed: str, entry: dict | None = None) -> bool:
     return bool(entry) and normalise(typed) in {normalise(w) for w in entry.get("weak", [])}
 
 
+def bare_model(key: str) -> bool:
+    """0.24.1 (note Y.4): a model code with no maker ("ps 320": speakers, a turntable and a UV dryer carry it) counts only with the maker's name or a word of the attachment's type."""
+    return bool(re.fullmatch(r"[a-zа-я]{1,4} ?\d{3,4}[a-zа-я]?", key))
+
+
 def anchor(entry: dict) -> str:
     return ANCHOR.get(entry.get("type", ""), "")
 
@@ -199,8 +204,9 @@ def tag(records: list, entries: list[dict]) -> int:
     named = []
     for e in entries:
         k = keys(e)
-        weak = {x for x in k if is_weak(x, e)}
-        named.append((e, k - weak, weak, set(normalise(e.get("m", "")).split()[:1]) | {w for w in ANCHOR_WORDS.get(e.get("type", ""), ())}))
+        weak = {x for x in k if is_weak(x, e) or bare_model(x)}
+        brand = {t for b in re.findall(r"\(([^)]*)\)", e.get("m", "")) for t in normalise(b).split()}  # "Jupiter Optics (Valday)": Valday names it too
+        named.append((e, k - weak, weak, set(normalise(e.get("m", "")).split()[:1]) | brand | {w for w in ANCHOR_WORDS.get(e.get("type", ""), ())}))
     n = 0
     for r in records:
         text = rivals.candidate_text(r.candidate)
@@ -222,7 +228,7 @@ def assign_section(s) -> tuple[str, str]:
     """(section, rule) of a picture on an ATTACHMENT board."""
     if s.drawing >= config.DRAWING_MIN:
         return "diagrams", f"drawing {s.drawing:.2f} >= {config.DRAWING_MIN}"
-    if s.mount_named:
+    if s.mount_named and s.attach:  # 0.24.1 (note Y.4d): a mount word alone is not enough - the title must name the attachment too
         return "mounts", "a mount is named in the title"  # (0.20.6) mounts go only to Mounts
     if s.attach_mounted >= config.ATTACH_MOUNTED_MIN:
         return "mounted", f"a gun in the picture {s.attach_mounted:.2f} >= {config.ATTACH_MOUNTED_MIN}"

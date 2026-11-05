@@ -1472,7 +1472,10 @@
    "n": [
     "Valday PS-320",
     "Valdai PS-320",
-    "PS-320"
+    "PS-320",
+    "Валдай ПС-320",
+    "ПС-320",
+    "Valday PS 320"
    ],
    "type": "optic",
    "m": "Jupiter Optics (Valday)",
@@ -1480,7 +1483,10 @@
     "RU"
    ],
    "fits": [],
-   "v": "NOT VERIFIED: the Valday brand is Jupiter Optics (soldiersystems.net, PG-210 article); no source found for the PS-320 designation"
+   "v": "NOT VERIFIED: the Valday brand is Jupiter Optics (soldiersystems.net, PG-210 article); no source found for the PS-320 designation",
+   "l": {
+    "ru": "Валдай ПС-320"
+   }
   },
   {
    "q": "A070",

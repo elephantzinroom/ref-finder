@@ -47,9 +47,15 @@ class AboutMixin:
         row.addWidget(text, 1)
         close = QPushButton("Close")
         close.clicked.connect(dialog.accept)
+        check = QPushButton("Check for updates...")
+        check.clicked.connect(self._open_update_window)
+        bottom = QHBoxLayout()
+        bottom.addWidget(check)
+        bottom.addStretch(1)
+        bottom.addWidget(close)
         layout = QVBoxLayout(dialog)
         layout.addLayout(row, 1)
-        layout.addWidget(close, 0, Qt.AlignRight)
+        layout.addLayout(bottom)
         self._about_dialog = dialog
         if not getattr(self, "_testing_no_exec", False):
             dialog.exec()

@@ -8,6 +8,8 @@ airsoft words (blocklist). Thresholds: config.MAGAZINE_MIN.
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 
 from wrf import config
@@ -23,6 +25,7 @@ NOT_MAGAZINE = ("a photo of a pistol", "a photo of a rifle", "a photo of a handg
                 "a disassembled pistol", "a photo of a gun with its magazine inserted", "a holster", "a printed magazine cover", "a shop front or a store",
                 "a whole submachine gun with a drum magazine", "a complete machine pistol lying on a table", "a soldier with a submachine gun", "a close-up of the stock of a rifle", "a close-up of a muzzle or a barrel", "a close-up of a part of a rifle such as a handguard or a receiver", "a folding stock")
 SCALE = 100.0
+BELT_FED = re.compile(r"(?i)(?<![a-z0-9])(?:machine\s*gun|lmg|mg\s?-?(?:34|42|3|08)|pkm?s?|pk|rpd|rpk|dp-?(?:27|28)|dpm|m60|m249|minimi|negev|bren|ксм|пулемет|пулемёт|пулемет\w*)(?![a-z0-9])")
 
 
 def _unit(group):
@@ -32,13 +35,19 @@ def _unit(group):
     return v / np.linalg.norm(v)
 
 
-def score(records: list[ImageRecord]) -> None:
-    """`scores.magazine`: a magazine is the subject of the picture (0..1), for the records that have an embedding."""
+LAUNCHER_AMMO = ("a photo of a single rocket or grenade round lying alone", "a rocket-propelled grenade with its warhead", "a 40 mm grenade cartridge", "an inert training rocket on a plain background",
+                 "a cutaway of a rocket round", "a rocket for a launcher on display in a museum")
+NOT_LAUNCHER_AMMO = ("a soldier firing a grenade launcher", "a photo of a rifle", "a photo of a pistol", "a photo of a rocket launcher tube", "a printed magazine cover", "a shop front or a store",
+                     "a hand holding a launcher", "a person in a uniform", "a vehicle or a tank")
+
+
+def score(records: list[ImageRecord], launcher: bool = False) -> None:
+    """`scores.magazine`: a magazine is the subject of the picture (0..1), for the records that have an embedding. `launcher`: the rocket / grenade / round of a launcher is."""
     judged = [r for r in records if r.embedding is not None]
     if not judged:
         return
     feats = np.stack([r.embedding for r in judged])
-    z = SCALE * feats @ np.stack([_unit(MAGAZINE), _unit(NOT_MAGAZINE)]).astype(np.float32).T
+    z = SCALE * feats @ np.stack([_unit(LAUNCHER_AMMO if launcher else MAGAZINE), _unit(NOT_LAUNCHER_AMMO if launcher else NOT_MAGAZINE)]).astype(np.float32).T
     z -= z.max(axis=1, keepdims=True)
     e = np.exp(z)
     for r, p in zip(judged, (e / e.sum(axis=1, keepdims=True))[:, 0]):
@@ -51,7 +60,13 @@ def is_magazine(r: ImageRecord) -> bool:
 
 def queries(gun: str, origin, regions: dict, home: str | None, local_name) -> list[Query]:
     """The English query and, when the gun's home language is not English, its equivalent (at most two)."""
-    out = [Query(f"{gun} magazine", kind="magazine")]
+    from wrf import launchers
+
+    if launchers.find(gun, list(getattr(origin, "names", None) or [])) is not None:  # a launcher: the "magazines" are its rockets, grenades and rounds (0.24.1, note W.4)
+        lang_ru = (home or "") == "ru"
+        return [Query(text, language=lang, region=(home or "") if lang == "ru" else "", kind="magazine") for text, lang in launchers.queries(gun, None, lang_ru)]
+    belt = bool(BELT_FED.search(" ".join([gun, *(getattr(origin, "names", None) or [])[:12]])))
+    out = [Query(f"{gun} magazine drum belt box" if belt else f"{gun} magazine", kind="magazine")]  # (0.24.1, note X.4: drums and belt boxes are the magazines of belt-fed and drum-fed guns)
     words = regions.get("magazine_terms", {})
     reg = regions.get("regions", {}).get(home or "", {})
     lang = (reg.get("langs") or ["en"])[0]
@@ -59,5 +74,7 @@ def queries(gun: str, origin, regions: dict, home: str | None, local_name) -> li
     if word and lang != "en":
         name = local_name(gun, reg, origin)
         text = word.replace("{gun}", name) if "{gun}" in word else f"{name} {word}"
+        if belt and lang == "ru":
+            text = f"магазин короб бубен лента {name}"
         out.append(Query(text, language=lang, region=home or "", kind="magazine"))
     return out

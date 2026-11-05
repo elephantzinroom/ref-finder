@@ -302,7 +302,13 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
         if _digits(text) <= mine:
             keys.add(normalise(text))
     keys = {k for k in keys if k and (len(k) >= 4 or _digits(k))}
-    return _ppsh_rules(gun, keys)
+    if _digits(gun):  # 0.24.1 (note Y.2): "strzelba sajga" is a type word + a respelled name without the model number: it names every Saiga, not ours
+        keys = {k for k in keys if not (any(w in search_name.TYPE_WORDS for w in k.split()) and not _digits(search_name.strip_type_words(k)))}
+    keys = _ppsh_rules(gun, keys)
+    if entry and entry.get("gunword"):  # short-code guns (KS-23): the bare code needs a gun word or a longer name in the same text (0.24.1, note V.2)
+        keys = KeySet(keys)
+        keys.need_word = True
+    return keys
 
 
 PPSH_WORDS = {"ppsh", "ппш", "ppš", "ppsz", "ppsch", "ppsj"}
@@ -326,6 +332,17 @@ _PPS_BARE = re.compile(r"(?i)(?<![a-zšž])pps(?=[\s\-]?\d)")
 NAME_CLASH = (("rock island", re.compile(r"rock[\s_-]*island[\s_-]*auctions?|rockislandauction", re.I)),)
 
 
+class KeySet(set):
+    """Our naming keys with a flag: `need_word` - a SHORT code (KS-23: a KS 23 licence plate, a KS23 crutch) names our gun only together with a gun word or one of the longer names."""
+
+    need_word = False
+
+
+SHORT_KEY = 6  # letters and digits: "ks 23", "ks23", "ks 23m"
+GUN_WORDS = frozenset({"gun", "guns", "shotgun", "carbine", "rifle", "firearm", "firearms", "pistol", "weapon", "drozd", "strzelba", "karabin", "puska", "flinta", "gewehr", "fusil", "escopeta",
+                       "ружье", "ружьё", "карабин", "дробовик", "дрозд", "оружие", "винтовка", "автомат", "пулемет", "пулемёт", "пистолет", "магазин", "патрон", "ствол"})
+
+
 def names_ours(text: str, keys: set[str]) -> bool:
     """True when `text` (title, page URL, image file name) contains one of our names as whole words."""
     for start, clash in NAME_CLASH:
@@ -335,7 +352,10 @@ def names_ours(text: str, keys: set[str]) -> bool:
         text = _PPS_BARE.sub("ppsx", text)
     padded = f" {normalise(text)} "
     # a longer word that starts with our name still counts (kar 98 in kar 98k), but a longer NUMBER does not: "hk g 3" is not in "hk g 36" (R18a)
-    return any(f" {k} " in padded or (len(k) >= 6 and re.search(re.escape(k) + (r"(?!\d)" if k[-1].isdigit() else ""), padded)) for k in keys)
+    hits = [k for k in keys if f" {k} " in padded or (len(k) >= 6 and re.search(re.escape(k) + (r"(?!\d)" if k[-1].isdigit() else ""), padded))]
+    if hits and getattr(keys, "need_word", False) and all(len(k.replace(" ", "")) <= SHORT_KEY for k in hits):
+        return any(w in GUN_WORDS for w in padded.split())
+    return bool(hits)
 
 
 def candidate_text(c) -> str:

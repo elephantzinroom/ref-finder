@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from wrf import (listings, magazines, subject_clip, documents_clip, accessories, blocklist, game_ui, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
+from wrf import (launchers, listings, magazines, subject_clip, documents_clip, accessories, blocklist, game_ui, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
 from wrf import cache as cache_
 from wrf import recover
@@ -120,9 +120,12 @@ def consensus(scored: list[ImageRecord], report, gun: str, keys: set[str]) -> li
     seeds = [r for r, n in zip(scored, named) if n and r.embedding is not None and r.scores.right_gun >= config.RIGHT_GUN_MIN]
     bank = np.stack([r.embedding for r in seeds]) if len(seeds) >= config.CLUSTER_SEEDS else None
     kept, rival_lost, cluster_lost = [], [], []
+    unspecific = []
     for r, n in zip(scored, named):
         if n or r.scores.attach or r.embedding is None or r.candidate.source != "expand":
             kept.append(r)
+        elif listings.unspecific_page(r.candidate, keys):  # 0.24.1: a search page, a category page or a Pinterest pin that names no gun of ours
+            unspecific.append(r)
         elif (r.scores.rival < config.RIVAL_MARGIN_MIN and r.scores.closeup < config.CLOSEUP_MIN
               and r.scores.disassembled < config.DISASSEMBLED_MIN):
             rival_lost.append(r)
@@ -130,6 +133,7 @@ def consensus(scored: list[ImageRecord], report, gun: str, keys: set[str]) -> li
             cluster_lost.append(r)
         else:
             kept.append(r)
+    cluster_lost += unspecific
     report.rival_lost += len(rival_lost)
     report.cluster_lost += len(cluster_lost)
     _log(report, "rival", rival_lost)
@@ -240,7 +244,7 @@ def expand_pass(
     scored_new = score_fn(fresh, gun) if fresh else []
     trace.current().scores(scored_new)
     disassembled.apply_text(scored_new)
-    magazines.score(scored_new)  # R39
+    magazines.score(scored_new, launcher=launchers.find(gun) is not None)  # R39
     new = image_filters(scored_new, report, off, rivals.gun_type(gun) if gun != "gun" else None, gun, keys, att_type)
     detail("expansion: CLIP")
     return older + new + diagrams

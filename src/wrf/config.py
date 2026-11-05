@@ -142,6 +142,8 @@ from wrf import version as _version  # noqa: E402
 CONTACT_URL = "https://example.invalid/weapon-reference-finder"
 # ... and where the update notifier looks for version.json (updates.py; a small public file: latest version, date, one line "what's new", the download page). Hosting is not decided: set it before the release.
 VERSION_URL = "https://example.invalid/weapon-reference-finder/version.json"
+DOWNLOAD_URL = "https://example.invalid/weapon-reference-finder/download"  # the buyer's library (Gumroad): a placeholder until the launch; version.json may carry the real "url"
+CHANGELOG_URL = "https://example.invalid/weapon-reference-finder/changelog"  # "What's new"; version.json may carry "changelog_url"
 # Wikimedia (and other sites) refuse the old "WeaponRefFinder/0.1": a name with the real version and the contact address
 USER_AGENT = f"WeaponReferenceFinder/{_version.version()} (+{CONTACT_URL}; reference-photo tool for 3D artists)"
 

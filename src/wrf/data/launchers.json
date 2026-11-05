@@ -1,0 +1,19 @@
+{
+ "_about": "0.24.1 (note W.4): launchers and the AMMUNITION they load. A launcher's board keeps the 'Magazines' section, but it shows the rockets, grenades and rounds (single-use tubes: the rocket inside, inert or training rounds, cutaways, museum displays). 'names': how the launcher is written (normalised, lower case); 'ammo': ammunition names that count as the launcher's name for the Magazines section ONLY; 'words': the ammo words for the queries; 'ru': the Russian name for ru queries.",
+ "launchers": [
+  {"names": ["rshg 2", "rshg2", "ршг 2", "ршг2"], "single_use": true, "ru": "РШГ-2", "words": ["rocket", "grenade"], "ammo": ["rshg 2 rocket", "72 5 mm thermobaric rocket", "ршг 2 выстрел", "ршг 2 граната"]},
+  {"names": ["rshg 1", "rshg1", "ршг 1", "ршг1"], "single_use": true, "ru": "РШГ-1", "words": ["rocket", "grenade"], "ammo": ["rshg 1 rocket", "ршг 1 выстрел", "ршг 1 граната"]},
+  {"names": ["rpg 7", "rpg7", "рпг 7", "рпг7"], "ru": "РПГ-7", "words": ["grenade", "rocket", "round"], "ammo": ["pg 7v", "pg 7vl", "pg 7vm", "pg 7vr", "tbg 7v", "og 7v", "пг 7в", "пг 7вл", "тбг 7в", "ог 7в"]},
+  {"names": ["rpg 26", "rpg26", "рпг 26", "рпг26"], "single_use": true, "ru": "РПГ-26", "words": ["rocket", "round"], "ammo": ["rpg 26 rocket", "рпг 26 выстрел"]},
+  {"names": ["rpg 27", "rpg27", "рпг 27", "рпг27"], "single_use": true, "ru": "РПГ-27", "words": ["rocket", "round"], "ammo": ["rpg 27 rocket", "рпг 27 выстрел"]},
+  {"names": ["rpo a", "rpo a shmel", "рпо а", "шмель", "shmel"], "single_use": true, "ru": "РПО-А Шмель", "words": ["rocket", "round"], "ammo": ["rpo a rocket", "рпо а выстрел"]},
+  {"names": ["gp 25", "gp25", "гп 25", "гп25", "gp 34", "gp34", "гп 34", "гп34"], "ru": "ГП-25", "words": ["grenade", "round"], "ammo": ["vog 25", "vog 25p", "vog 17m", "вог 25", "вог 25п", "вог 17м"]},
+  {"names": ["m203", "m 203"], "words": ["grenade", "round"], "ammo": ["m433", "m406", "m576", "40x46 mm grenade", "40 mm grenade"]},
+  {"names": ["m320", "m 320"], "words": ["grenade", "round"], "ammo": ["m433", "m406", "m576", "40x46 mm grenade", "40 mm grenade"]},
+  {"names": ["milkor mgl", "mgl", "milkor m32", "m32 mgl", "m32"], "words": ["grenade", "round"], "ammo": ["m433", "m406", "40x46 mm grenade", "40 mm grenade"]},
+  {"names": ["m72 law", "m72", "law 80"], "single_use": true, "words": ["rocket", "round"], "ammo": ["m72 rocket", "66 mm rocket"]},
+  {"names": ["at4", "at 4", "m136"], "single_use": true, "words": ["rocket", "round"], "ammo": ["at4 round", "at4 rocket"]},
+  {"names": ["panzerfaust", "panzerfaust 3", "panzerfaust 44", "pzf 3"], "single_use": false, "words": ["rocket", "grenade", "round"], "ammo": ["panzerfaust rocket", "panzerfaust 3 rocket", "dm 12", "dm 22"]},
+  {"names": ["carl gustaf", "carl gustav", "m3 maaws", "m2 carl gustaf", "m4 carl gustaf"], "words": ["round", "ammunition", "rocket"], "ammo": ["ffv 551", "ffv 502", "he 441", "heat 551", "84 mm round", "84 mm heat round", "84 mm ammunition"]}
+ ]
+}

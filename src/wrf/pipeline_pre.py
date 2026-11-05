@@ -73,6 +73,7 @@ def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_p
                        on_unnamed=site_drop("site_unnamed", "the page is on the site but its title does not name the gun"))
     for lst in per_query:
         channels.mark(lst)  # the Serbian gun channel DumDum: its thumbnails rank high (note T)
+        channels.resolve(lst, gun_keys, misses_path.with_name("youtube_channels.json") if misses_path else None)  # (0.24.1: the oEmbed answer names the channel; flag dumdum_oembed)
     if not runctl.current().stop_requested():  # (a stopped run saw only part of the queries: no news)
         site_misses.after_run(misses_path, misses, queries, per_query, dropped_by_site)
     return per_query

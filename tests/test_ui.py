@@ -370,3 +370,29 @@ def test_a_run_that_saved_manuals_offers_to_open_manuals_html(app, tmp_path):
     finally:
         launch.open_file = orig
     assert asked == [2] and opened == [html]
+
+
+def test_the_update_check_window_shows_the_table_and_never_a_popup(app, tmp_path, monkeypatch):
+    from wrf import updates
+
+    w = ui.MainWindow(runner=lambda g, p, s: None, settings_path=tmp_path / 'settings.json')
+    w._testing_no_exec = True
+    w._open_update_window()  # the self-test never asks the network: every row says it could not check
+    table = w._update_table
+    assert [table.horizontalHeaderItem(c).text() for c in range(4)] == ["Component", "Status", "Installed", "Available"]
+    assert table.rowCount() == 4 and table.item(0, 0).text() == "Weapon Reference Finder" and table.item(0, 1).text() == updates.OFFLINE
+    assert [b.text() for b in w._update_dialog.findChildren(type(w.go)) if b.text() in ("Download page", "What's new", "Close")] == ["Download page", "What's new", "Close"]
+    # a new version is a notice in the status line, and not while a run is in progress
+    update = updates.Update("0.25.0", "2026-12-01", "More guns", "https://x.example/d")
+    w._busy = True
+    w.status.setText("searching")
+    w._show_update(update)
+    assert w.status.text() == "searching" and "0.25.0" in w._update_notice
+    w._busy = False
+    w._show_update(update)
+    assert "Version 0.25.0 is available" in w.status.text()
+    # at most one automatic check a day
+    w.prefs.last_update_check = time.strftime("%Y-%m-%d")
+    w._testing_no_exec = False
+    w._check_updates()  # (already checked today: nothing is started)
+    assert not w._update_notice.startswith("Version 0.99")

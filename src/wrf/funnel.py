@@ -77,6 +77,9 @@ def build(report) -> list[Step]:
     drop("not the right gun", _n(report, "wrong_gun"))
     cut = _n(report, "board_cut")
     drop("over the board size (saved in the extra folder)", cut)
+    placed = getattr(report, "placed", None)
+    if isinstance(placed, int) and placed > 0 and left > placed:  # 0.24.1 (note W.2): the arithmetic above said 78, the board had 9 - what the later steps left out gets its own line, and the last line is what is really placed
+        drop("not placed on the board (its text does not name the gun, or no section took it)", left - placed)
     steps.append(Step("on the board", left))
     return steps
 

@@ -84,7 +84,7 @@ def test_the_user_agent_contact_is_one_constant_and_the_developer_tools_use_it()
     for tool in ROOT.joinpath("tools").glob("*.py"):
         assert "example.invalid" not in tool.read_text(encoding="utf-8") or tool.name == "_ua.py", tool.name  # (the address lives in config.py only)
     src = "".join(p.read_text(encoding="utf-8") for p in ROOT.joinpath("src", "wrf").glob("*.py"))
-    assert src.count("example.invalid") == 2  # the project address and the update file next to it (VERSION_URL)
+    assert src.count("example.invalid") == 4  # the project address and the update file, download page and changelog next to it (VERSION_URL, DOWNLOAD_URL, CHANGELOG_URL)
 
 
 def test_the_pacing_values_cannot_be_set_by_the_user():

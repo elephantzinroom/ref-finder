@@ -10,6 +10,9 @@ from wrf.regions_base import Query
 _CYR_NUMBER = re.compile(r"([А-Яа-яЁё]{2,})(\d)")
 
 
+_STRIP = re.compile(r"(?i)strip|разбор|rozeb|zerleg|demont|démont|desmont|smontaggio|rozbi")
+
+
 def hyphenated(text: str) -> str | None:
     """'АК74' -> 'АК-74' (a Cyrillic model name written without its hyphen); None when there is nothing to change."""
     if not has_cyrillic(text):
@@ -66,6 +69,10 @@ def region_candidates(
             text = sr_latin(text)
     lang = region["langs"][0] if region.get("langs") else None
     terms = list(forum_terms or [])
+    from wrf import launchers
+
+    if launchers.find(gun, list(getattr(origin, "names", None) or [])) is not None:  # a launcher is not field-stripped (0.24.1, note W.4)
+        terms = [t for t in terms if not _STRIP.search(t)]
     # The engines ignore the language setting, so the query TEXT carries the language: every local-engine query is the local
     # name plus one of the language's detail words (a bare name would often repeat the English query, e.g. Glock 17 in German).
     # Site-restricted seed queries stay bare (the site already narrows them); forum queries get the words left over.

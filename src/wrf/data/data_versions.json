@@ -1,0 +1,6 @@
+{
+ "_about": "Z: the version of each data file that can change between releases (the update check window compares them with version.json). A date; raise it when the file's content changes.",
+ "gun_table": "2026-11-06",
+ "site_list": "2026-11-06",
+ "blocklist": "2026-11-06"
+}

@@ -112,9 +112,37 @@ def strip_display(name: str) -> str:
     return cut if len(cut.split()) >= 2 and any(c.isdigit() for c in cut) else name
 
 
+# Words for the TYPE of gun in the languages of the variant queries ("Strzelba KS-23", "Pistolet CZ 75", "Пистолет ТТ"): they are never part of a gun's name (0.24.1, notes V.1 / Y.2)
+TYPE_WORDS = frozenset({
+    "strzelba", "pistolet", "karabin", "karabinek", "rewolwer", "bron", "pistole", "gewehr", "flinte", "revolver", "carabine", "fusil", "fucile", "pistola", "escopeta", "rifle", "pistol", "shotgun",
+    "carbine", "zbran", "puska", "pistole", "brokovnice", "kulomet", "samopal", "пистолет", "ружье", "ружьё", "винтовка", "карабин", "автомат", "дробовик", "пулемет", "пулемёт", "револьвер",
+    "пушка", "зброя", "рушниця", "пістолет", "кулемет",
+})
+
+
+def strip_type_words(text: str) -> str:
+    """`text` without the words for a type of gun ("Strzelba Sajga" -> "sajga")."""
+    return " ".join(w for w in normalise(text).split() if w not in TYPE_WORDS)
+
+
+def _alike(a: str, b: str, level: float = 0.7) -> bool:
+    from difflib import SequenceMatcher
+
+    return len(a) >= 3 and len(b) >= 3 and SequenceMatcher(None, a, b).ratio() >= level
+
+
+def respelling(variant: str, gun: str) -> bool:
+    """A variant that only spells the gun's name another way (Azerbaijani "Sayqa-12" for "Saiga-12"): it also names a common word of its language, so it needs a gun word in the query."""
+    v, g = [w for w in normalise(variant).split() if not w.isdigit()], [w for w in normalise(gun).split() if not w.isdigit()]
+    return bool(v) and v != g and all(any(_alike(x, y, 0.55) for y in g) for x in v) and not set(v) <= set(g)
+
+
 def lost_model(variant: str, gun: str) -> bool:
     """A variant name without any number while the gun's name has one is a maker + series only ("howa type" for "Howa Type 20"): it finds other products."""
-    return any(c.isdigit() for c in gun) and not any(c.isdigit() for c in variant) and set(normalise(variant).split()) <= set(normalise(gun).split())  # (only the gun's own words cut short: "SIG MCX Spear" for the M7 is another name, not a lost number)
+    if not (any(c.isdigit() for c in gun) and not any(c.isdigit() for c in variant)):
+        return False
+    rest = strip_type_words(variant).split()  # the words that are left after the type word ("sajga"): still the gun's name, cut short, when they are alike the gun's words
+    return set(normalise(variant).split()) <= set(normalise(gun).split()) or (bool(rest) and all(any(_alike(w, g) for g in normalise(gun).split() if not g.isdigit()) for w in rest))
 
 
 def for_origin(typed: str, origin: Origin | None) -> str:

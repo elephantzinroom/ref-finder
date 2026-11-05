@@ -395,6 +395,8 @@ stock_domains = [
   "seekpng.com", "pngwing.com", "pngtree.com", "kindpng.com", "pngitem.com", "cleanpng.com", "pngegg.com", "freepng.com", "pngfind.com",
   # more clip-art PNG sites (0.20.6)
   "favpng.com", "pngaaa.com", "pngkey.com", "pngmart.com", "pngimg.com", "pngkit.com", "purepng.com",
+  # 0.24.1 (note X.6): Photoshop cut-out and clip-art asset sites
+  "officialpsds.com", "stickpng.com", "pngall.com", "psdgraphics.com",
 ]
 # CDN hosts that serve stock images from a domain that does not carry the brand name.
 stock_cdn_domains = ["picdn.net", "shutterstock.net"]
@@ -437,6 +439,8 @@ en = [
   "wadsn", "sotac", "night evolution", "night-evolution",
   # airsoft gun brands that sell nothing else (R18c): E&L (Yahoo Auctions "E&L T-191")
   "e&l",
+  # 0.24.1 (note V.5): airsoft brand and gas words (NOVRITSCH SSX-23, "green gas 6mm")
+  "novritsch", "ssx", "green gas", "6mm bb",
   # replica / blank-firing-only makers (makers.json kind "replica", D1): blocked by name alone
   "ekol", "zoraki", "atak arms", "kuzey arms", "kimar", "bruni",
   "apfg", "gbbr", "airsoft", "replica", "replicas", "softair", "soft air", "gel blaster", "gel blasters",
@@ -448,7 +452,7 @@ en = [
   "air pistol", "air pistols", "air rifle", "air rifles", "airgun", "airguns", "air gun", "air guns", "pellet gun", "pellet guns", "pellet pistol", "pellet rifle", "bb pistol", "bb rifle", ".177", ".22 pellet", "4.5 mm", "4.5mm", "co2 pistol", "co2 pistols", "co2 rifle", "co2 gun", "co2 blowback", "gas blowback", "gbb", "gbbr", "pcp rifle", "spring piston rifle",
 ]
 ru = [
-  "страйкбол", "страйкбола", "миниатюра", "миниатюры", "миниатюрная", "масштабная модель", "модель автомата", "модель пистолета", "модель винтовки", "модель оружия", "модель пистолета-пулемета", "страйкболе", "страйкбольный", "страйкбольная", "страйкбольное",
+  "страйкарт", "strikeart", "страйкбол", "страйкбола", "миниатюра", "миниатюры", "миниатюрная", "масштабная модель", "модель автомата", "модель пистолета", "модель винтовки", "модель оружия", "модель пистолета-пулемета", "страйкболе", "страйкбольный", "страйкбольная", "страйкбольное",
   "страйкбольные", "реплика", "реплики", "муляж", "муляжи", "игрушечный", "игрушечная",
   "игрушечное", "игрушечные", "косплей", "нерф", "резиновый пистолет",
   # miniatures, souvenirs, rubber toys and "макет" (a mock-up: blocked unless the title also says ММГ / массо-габаритный / охолощённый / СХП / деактивированный, see [blocked.allow]) (R7)
@@ -570,6 +574,8 @@ terms = [
   "транзистор", "транзисторы", "микросхема", "конденсатор", "духовой шкаф", "духовка", "духовые шкафы", "варочная панель", "холодильник",
   "стиральная машина", "duhovoy", "duhovka", "backofen", "einbaubackofen", "herd", "kochfeld", "halbleiter", "tranzistor", "trouba",
   "four encastrable", "horno", "forno",
+  # 0.24.1 (note X.7): name clashes of short model names (RPD = the Rapid7 stock ticker, a radio transmitter; Saiga = an antelope, a knife, a scythe; Valday = trucks, monitors)
+  "rapid7", "nasdaq", "stock ticker", "saiga antelope", "антилопа сайга", "gaz valdai", "газ валдай",
   # toys, brick sets and scale models (B4, 2026-10-23): a LEGO "Kolibri" gun and a scale-model tank passed as pictures of the real gun
   "lego", "legos", "brickmania", "playmobil", "toy", "toys", "model kit", "model kits", "scale model", "scale models", "plastic model",
   "diorama", "dioramas", "revell", "tamiya", "airfix", "italeri", "zvezda", "trumpeter", "dragon models", "figurine", "figurines",
@@ -706,6 +712,8 @@ domains = [
   # game / wiki / esports sites and AI-art generators (R7): never photos of the real gun
   "gta5-mods.com", "enlisted.net", "liquipedia.net",
   "3dmodels.org", "mgs5.ru", "deviantart.com", "deviantart.net",
+  # 0.24.1 (note V.4): asset stores for game / render models (Unity Asset Store "Realistic Shotgun KS-23 3D")
+  "assetstore.unity.com", "unrealengine.com", "fab.com",
   "pixai.art", "shedevrum.ai", "civitai.com", "midjourney.com", "nightcafe.studio", "lexica.art", "openart.ai", "tensor.art", "seaart.ai", "playgroundai.com", "playground.com",
 ]
 partial = ["imfdb.org"]

@@ -10,13 +10,14 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
 
 from wrf import config, version
 
-TIMEOUT = 4.0
+TIMEOUT = 5.0
 MAX_BYTES = 8192
 
 
@@ -74,3 +75,82 @@ def newer(skipped: str = "", current: str | None = None, raw: str | None = None)
 
 def message(update: Update) -> str:
     return f"Version {update.version} is available: {update.whats_new}." if update.whats_new else f"Version {update.version} is available."
+
+
+# ---- the update check window (0.24.1, note Z) ----------------------------------------------------------------------------------------------------------------
+
+DATA_FILE = Path(__file__).parent / "data" / "data_versions.json"
+COMPONENTS = (("gun_table", "Gun table"), ("site_list", "Site list"), ("blocklist", "Blocklist"))
+UP_TO_DATE, NEW, OFFLINE = "Up to date", "New version available!", "Couldn't check (no connection)"
+
+
+@dataclass(frozen=True)
+class Row:
+    component: str
+    status: str
+    installed: str
+    available: str
+
+
+@dataclass(frozen=True)
+class Check:
+    rows: tuple
+    download_url: str
+    changelog_url: str
+    whats_new: str
+    reached: bool  # False: nothing could be read (offline, a bad file, a slow server)
+
+    @property
+    def new_anywhere(self) -> bool:
+        return any(r.status == NEW for r in self.rows)
+
+
+def installed_versions() -> dict[str, str]:
+    """{"app": "0.24.1", "gun_table": "2026-11-06", ...} of this installation."""
+    try:
+        data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    return {"app": version.version(), **{key: str(data.get(key, "-")) for key, _ in COMPONENTS}}
+
+
+def _newer(available: str, installed: str) -> bool:
+    a, i = as_tuple(available), as_tuple(installed)
+    if a is not None and i is not None:
+        return a > i
+    return bool(available) and available != "-" and available > installed  # (the data files: dates, YYYY-MM-DD, compare as text)
+
+
+def compare(raw: str | None, installed: dict[str, str] | None = None) -> Check:
+    """The window's table from the text of version.json (None / not JSON / no version: every row says it could not check). An older or equal version is "Up to date" (a developer build
+    that is ahead of the published file too); a missing data entry in the file means nothing new for that file."""
+    have = installed or installed_versions()
+    try:
+        data = json.loads(raw) if raw else None
+        published = str(data["version"]).strip().lstrip("v")
+        if as_tuple(published) is None:
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        rows = [Row("Weapon Reference Finder", OFFLINE, have["app"], "-")] + [Row(label, OFFLINE, have[key], "-") for key, label in COMPONENTS]
+        return Check(tuple(rows), config.DOWNLOAD_URL, config.CHANGELOG_URL, "", False)
+    rows = [Row("Weapon Reference Finder", NEW if _newer(published, have["app"]) else UP_TO_DATE, have["app"], published)]
+    published_data = data.get("data") if isinstance(data.get("data"), dict) else {}
+    for key, label in COMPONENTS:
+        avail = str(published_data.get(key) or have[key])
+        rows.append(Row(label, NEW if _newer(avail, have[key]) else UP_TO_DATE, have[key], avail))
+
+    def link(name: str, fallback: str) -> str:
+        url = str(data.get(name) or "")
+        return url if urlparse(url).scheme in ("http", "https") else fallback
+
+    return Check(tuple(rows), link("url", config.DOWNLOAD_URL), link("changelog_url", config.CHANGELOG_URL), " ".join(str(data.get("whats_new") or "").split())[:200], True)
+
+
+def check_now(transport: httpx.BaseTransport | None = None, installed: dict[str, str] | None = None, url: str | None = None) -> Check:
+    """One GET of version.json (honest User-Agent, TIMEOUT seconds, nothing sent but the request itself) and the table for it. Never raises."""
+    return compare(fetch(url=url, transport=transport), installed)
+
+
+def due_today(last: str, today: str) -> bool:
+    """The automatic check runs at most once a day."""
+    return str(last or "")[:10] != str(today)[:10]

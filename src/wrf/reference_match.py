@@ -11,8 +11,10 @@ that the run already has.
 from __future__ import annotations
 
 import numpy as np
+from urllib.parse import unquote
 
 from wrf import config, trace
+from wrf.listings import _SEARCHY
 
 
 def find_similar(records: list, is_named, *, seeds: int | None = None, minimum: float | None = None, limit: int | None = None) -> tuple[list[tuple[object, float]], int]:
@@ -28,6 +30,8 @@ def find_similar(records: list, is_named, *, seeds: int | None = None, minimum: 
     for r in records:
         if r.embedding is None or r.candidate.source == "pdf-diagram" or is_named(r):
             continue
+        if _SEARCHY.search(unquote((r.candidate.page_url or "") + " " + (r.candidate.title or ""))):
+            continue  # 0.24.1 (note W.5): a shop's search page ("Поиск ... СтрайкАрт") is never "a picture of the same gun"
         s = float(np.sort(bank @ r.embedding)[::-1][:3].mean())
         if s >= minimum:
             found.append((r, s))

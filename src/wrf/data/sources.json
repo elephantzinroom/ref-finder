@@ -4,6 +4,7 @@
   "query_exact": false,
   "query_minus": false,
   "commons_categories": true,
-  "met_api": true
+  "met_api": true,
+  "dumdum_oembed": true
  }
 }

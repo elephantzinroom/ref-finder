@@ -1,0 +1,54 @@
+"""Launchers and their ammunition (0.24.1, note W.4).
+
+A rocket or grenade launcher (RShG-2, RPG-7, GP-25, M203, Carl Gustaf ...) is not a pistol / rifle / SMG / shotgun. Its board keeps the "Magazines" section label (user decision
+2026-10-31), but the section shows the AMMUNITION: rockets, grenades and rounds (for a single-use tube the rocket inside: inert or training rounds, cutaways, museum displays).
+data/launchers.json lists, per launcher, the names it is written with and the ammunition names. What changes for a launcher:
+  * the plan has no field-strip query, and the magazine queries are ammunition queries ("RPG-7 grenade", "РПГ-7 выстрел ...", "PG-7V");
+  * ammunition names count as the launcher's name for the Magazines section ONLY (rivals-style name check: the page must name the launcher or its ammunition);
+  * CLIP judges "a rocket / grenade round lying alone" instead of "a detached gun magazine" (magazines.LAUNCHER_PROMPTS)."""
+
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from wrf.origin import normalise
+
+FILE = Path(__file__).parent / "data" / "launchers.json"
+
+
+@lru_cache(maxsize=1)
+def table() -> list[dict]:
+    try:
+        return list(json.loads(FILE.read_text(encoding="utf-8")).get("launchers", []))
+    except (OSError, ValueError):
+        return []
+
+
+def find(gun: str, names: list[str] | None = None) -> dict | None:
+    """The launcher entry of this search (its typed name or any of the table's names for it), or None for every other gun."""
+    have = {normalise(gun), *(normalise(n) for n in (names or []))}
+    for entry in table():
+        if have & set(entry["names"]):
+            return entry
+    return None
+
+
+def ammo_keys(gun: str, names: list[str] | None = None) -> set[str]:
+    """Normalised ammunition names of the launcher (empty for every other gun)."""
+    entry = find(gun, names)
+    return {normalise(a) for a in entry["ammo"]} if entry else set()
+
+
+def queries(gun: str, name_ru: str | None = None, home_ru: bool = False) -> list[tuple[str, str]]:
+    """[(query text, language)] instead of the magazine queries: English ammunition words, and for an eastern gun the Russian ones."""
+    entry = find(gun)
+    if entry is None:
+        return []
+    words = " ".join(entry.get("words", ["ammunition"])[:2])
+    out = [(f"{gun} {words}", "en")]
+    ru = entry.get("ru") or name_ru
+    if ru and home_ru:
+        out.append((f"выстрел к {ru} граната инертный", "ru"))
+    return out

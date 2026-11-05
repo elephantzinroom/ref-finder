@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from wrf import attachments, config, magazines, query_plan, source_flags, regions_direct, regions_home, search_name
+from wrf import attachments, config, launchers, magazines, query_plan, source_flags, regions_direct, regions_home, search_name
 from wrf.config import SiteList
 from wrf.origin import Origin, has_cyrillic, load_regions, normalise, sr_latin  # noqa: F401  (re-exported: tests monkeypatch / import them here)
 from wrf.regions_base import Query, allocate  # noqa: F401  (re-exported: callers and tests use regions.<name>)
@@ -213,6 +213,8 @@ def plan(
             queries.append(Query(f"{gun} -airsoft -страйкбол -макет -replica -toy", kind="minus"))
     left = budget - len(queries)
     detail_terms = attachments.query_terms(att) if att else config.DETAIL_TERMS
+    if launchers.find(gun, list(getattr(origin, "names", None) or [])) is not None:  # a launcher is not field-stripped (0.24.1, note W.4)
+        detail_terms = [t for t in detail_terms if "strip" not in t.lower() and "disassembl" not in t.lower()]
 
     seeds_all = regions.get("global_seeds", [])
     # R18b: no engine "site:" query for a site that has a search page of its own (it is read there) or whose site query only brought other sites' results (`muted`)
@@ -261,7 +263,7 @@ def plan(
     left -= n_global
     variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v) and not search_name.lost_model(v, gun)][:2]  # (never a bare "PPSh": it finds pumps, saws and plasma cutters)
     n_var = min(len(variants), 0 if left < 5 else 1 if left < 8 else 2)  # other names of the same gun, when there is room
-    queries += [Query(v, kind="variant") for v in variants[:n_var]]
+    queries += [Query(f"{v} firearm" if search_name.respelling(v, gun) else v, kind="variant") for v in variants[:n_var]]  # (0.24.1: a mere respelling of the name carries a gun word)
     left -= n_var
 
     # regional slots: reserve the leftover user sites only when they would otherwise be starved

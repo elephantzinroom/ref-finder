@@ -77,3 +77,13 @@ def test_expansion_and_web_archive_rows_add_images_and_the_line_names_the_kept_c
     assert steps[-1].left == 67 + 20 + 2 + 18 - 20  # 20 more found, then 2 + 18 added
     assert funnel.expansion_line(SimpleNamespace(expanded_pages=5, expanded_kept=11)) == "Expanded 5 pages, +11 kept."
     assert funnel.expansion_line(SimpleNamespace()) == ""
+
+
+def test_the_last_funnel_line_is_what_is_really_placed_and_the_difference_has_a_line_of_its_own():
+    from types import SimpleNamespace
+
+    from wrf import funnel
+
+    steps = funnel.build(SimpleNamespace(found=100, wrong_gun=20, placed=9))
+    assert steps[-1].label == "on the board" and steps[-1].left == 9
+    assert steps[-2].label.startswith("not placed") and steps[-2].dropped == 71  # (100 found - 20 wrong gun = 80 "left" by the steps; 9 are placed)

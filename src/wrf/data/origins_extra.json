@@ -290,7 +290,8 @@
   "Q93533",
   "Q949767",
   "Q958738",
-  "Q965500"
+  "Q965500",
+  "MF:rpd-eng"
  ],
  "patch": {
   "Q222891": {
@@ -853,6 +854,131 @@
     "zoraki 925"
    ],
    "names": []
+  },
+  "Q482522": {
+   "names": [
+    "Degtyarov RPD",
+    "Degtyaryov RPD",
+    "Degtyarev RPD",
+    "RPD-44",
+    "RPD44",
+    "RPD 44",
+    "РПД-44",
+    "РПД 44",
+    "Degtyaryov RPD machine gun",
+    "Ручной пулемёт Дегтярёва РПД"
+   ],
+   "m": "Degtyaryov",
+   "l": {
+    "ru": "РПД",
+    "cs": "RPD",
+    "de": "RPD",
+    "pl": "Karabin maszynowy RPD",
+    "zh": "RPD輕機槍",
+    "uk": "РПД",
+    "hu": "RPD",
+    "fi": "RPD",
+    "it": "RPD",
+    "fr": "RPD",
+    "es": "Ametralladora ligera RPD",
+    "pt": "RPD",
+    "tr": "RPD",
+    "he": "מקלע RPD",
+    "ja": "RPD軽機関銃",
+    "ko": "RPD",
+    "az": "RPD"
+   }
+  },
+  "MF:rshg-2-eng": {
+   "names": [
+    "РШГ-2",
+    "РШГ 2",
+    "РШГ2",
+    "RShG 2",
+    "RSHG-2",
+    "Реактивная штурмовая граната РШГ-2",
+    "RShG-2 grenade launcher"
+   ],
+   "l": {
+    "ru": "РШГ-2",
+    "uk": "РШГ-2",
+    "be": "РШГ-2"
+   }
+  },
+  "Q1137650": {
+   "names": [
+    "KS-23M",
+    "KS23M",
+    "KS-23 Drozd",
+    "КС-23 Дрозд",
+    "КС-23М",
+    "Дрозд КС-23"
+   ],
+   "m": "TsNIITochMash",
+   "gunword": true,
+   "l": {
+    "ru": "КС-23 Дрозд",
+    "cs": "KS-23",
+    "pl": "Strzelba KS-23",
+    "zh": "KS-23",
+    "uk": "КС-23",
+    "fr": "KS-23",
+    "es": "KS-23",
+    "pt": "KS-23",
+    "ja": "KS-23",
+    "ko": "KS-23",
+    "hy": "ԿՍ-23",
+    "az": "KS-23"
+   }
+  },
+  "Q1278439": {
+   "remove_names": [
+    "Strzelba Sajga"
+   ],
+   "names": [
+    "Strzelba Saiga-12"
+   ],
+   "rivals": [
+    "Saiga-410",
+    "Saiga 410",
+    "Saiga-410K",
+    "Saiga-20",
+    "Saiga 20",
+    "Saiga-20K",
+    "Saiga MK",
+    "Saiga-MK",
+    "Saiga MK-03",
+    "Saiga-308",
+    "Saiga 308",
+    "Saiga-9",
+    "Saiga-PPK",
+    "Saiga PPK",
+    "Saiga-3",
+    "Saiga-5.45",
+    "Сайга-410",
+    "Сайга-20",
+    "Сайга МК",
+    "Сайга-МК",
+    "Сайга-308",
+    "Сайга-9"
+   ]
+  },
+  "Q817122": {
+   "rivals": [
+    "Benelli M4",
+    "Benelli M1014",
+    "M1014",
+    "Benelli M2",
+    "Benelli Nova",
+    "Benelli Super Nova",
+    "Benelli Supernova",
+    "Super Nova",
+    "Supernova",
+    "Benelli Vinci",
+    "Benelli M1",
+    "Benelli M1 Super 90",
+    "M1 Super 90"
+   ]
   }
  },
  "entries": [

@@ -134,7 +134,7 @@ class PreferencesDialog(QDialog):
         self.update_box.toggled.connect(self.set_check_updates)
         lay.addWidget(self.update_box)
         self.update_now = QPushButton("Check for updates now...")
-        self.update_now.clicked.connect(self._open_update_window)
+        self.update_now.clicked.connect(lambda: getattr(self.parent(), "_open_update_window", lambda: None)())  # (the window's "Check for updates" table)
         lay.addWidget(self.update_now, 0, Qt.AlignLeft)
         self.row_spin = IntBox(2, 30)
         per = QHBoxLayout()

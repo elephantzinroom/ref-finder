@@ -23,7 +23,7 @@ FILTER_TEXT = {
     "graphic": "Filter sensitive content (recommended)",
     "stock": "Hide stock photo sites",
     "blurry": "Hide blurry images",
-    "small": "Hide small pictures",
+    "small": "Hide small pictures and action shots",
     "accessories": "Hide accessories",
     "attachments": "Include attachments",
     "clean": "Re-save pictures as clean copies (recommended)",

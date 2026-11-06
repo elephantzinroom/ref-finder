@@ -118,7 +118,14 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
            sites, seeds, store, store_path, page_fetch, progress: Callable[[str], None], lap: Callable[[str], None], att_board: bool = False, left_hand: bool = False, read_sides: bool = True) -> RunReport:
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
     report.board_size = board_size or None
+    from wrf import action_shots
+
+    action_shots.mark([r for sec in board.values() for r in sec])
+    board, action_extra = action_shots.place(board, "small" in set(getattr(report, "filters_off", ()) or ()))  # (0.24.2) action shots: the end of Other angles, or the extra folder
     board, extras = select_board(board, board_size)
+    for name, recs in action_extra.items():
+        extras.setdefault(name, []).extend(recs)
+    report.action_extra = sum(len(v) for v in action_extra.values())
     report.board_cut = sum(len(v) for v in extras.values())
     if not att_board and read_sides:  # (a test double of the scorer has no real pictures to read)
         report.sides_read = orient_board(board, asked, left_hand, progress)

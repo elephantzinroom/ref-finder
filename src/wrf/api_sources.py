@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from wrf import config, regions_seeds, rivals, runctl, source_flags
+from wrf import config, disassembled, regions_seeds, rivals, runctl, source_flags
 from wrf.models import Candidate
 from wrf.origin import normalise
 
@@ -94,12 +94,18 @@ def commons_categories(api: Api, names: list[str]) -> list[str]:
     return found[:2]
 
 
+FILE_CATEGORY: dict[str, str] = {}  # file title -> the Commons category it was listed in (0.24.2: a category called "... disassembled" is evidence for the Disassembled section)
+
+
 def commons_files(api: Api, category: str, depth: int = 1) -> list[str]:
     """File titles in a category and, one level down, in its first few subcategories."""
     titles: list[str] = []
     data = api.get(COMMONS, action="query", list="categorymembers", cmtitle=category, cmtype="file|subcat", cmlimit=60, format="json")
     members = ((data or {}).get("query") or {}).get("categorymembers", [])
     titles += [m["title"] for m in members if m.get("ns") == 6]
+    for m in members:
+        if m.get("ns") == 6:
+            FILE_CATEGORY.setdefault(m["title"], category)
     if depth:
         for sub in [m["title"] for m in members if m.get("ns") == 14][:4]:
             titles += commons_files(api, sub, depth - 1)[:40]
@@ -115,7 +121,11 @@ def commons_candidates(api: Api, titles: list[str]) -> list[Candidate]:
             if info.get("mime") not in _PICTURE or not info.get("url"):
                 continue
             meta = info.get("extmetadata") or {}
-            title = page.get("title", "").removeprefix("File:").rsplit(".", 1)[0].replace("_", " ")
+            file_title = page.get("title", "")
+            title = file_title.removeprefix("File:").rsplit(".", 1)[0].replace("_", " ")
+            category = FILE_CATEGORY.get(file_title, "").removeprefix("Category:")
+            if category and disassembled.text_hit(Candidate("", None, "", None, None, "", title=category)):
+                title = f"{title} ({category})"  # the category says "field strip" / "disassembled": the words lift a picture CLIP already finds somewhat taken apart (disassembled.apply_text)
             out.append(Candidate(info["url"].split("?")[0], info.get("descriptionurl"), "commons.wikimedia.org", info.get("width"), info.get("height"), TAGS["commons_categories"], title=title,
                                  credit=_plain((meta.get("Artist") or {}).get("value", ""))[:80], licence=_plain((meta.get("LicenseShortName") or {}).get("value", ""))[:40]))
     return out

@@ -115,6 +115,7 @@ def basic(
                 dropped.append(Dropped(rec, "checkerboard"))
                 continue
             rec.scores.blur = laplacian_variance(gray)
+            rec.scores.brightness = float(gray.mean()) / 255.0
         except Exception:  # Pillow / OpenCV raise many different errors on bad files: this picture only (the run goes on)
             dropped.append(Dropped(rec, "broken"))
             continue

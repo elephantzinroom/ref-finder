@@ -3,7 +3,7 @@
 graphic: blood, injury, dead bodies, nudity (CLIP content filter). Allowed images stay on the board.
 stock:   stock-photo sites and watermarked preview URLs. Allowed ones are no longer blocked.
 blurry:  images below the sharpness floor. Allowed ones are kept but rank below every sharp image.
-small:   pictures under 1200 px on the long side. Allowed (filter off): sharp pictures down to 800 px are kept and rank below every full-size one.
+small:   pictures under 1200 px on the long side, and (0.24.2) action shots (people using the gun; action_shots.py). Allowed (filter off): sharp pictures down to 800 px are kept and rank below every full-size one; action shots go at the end of Other angles (dark ones to the extra folder).
 accessories: pouches, holsters, bayonets, slings, cleaning kits, tools, caps / covers, cases (magazines are NOT accessories). Allowed ones are
          kept in the last board section "Accessories".
 patents: an opt-in too (E3): drawing sheets of patents of the gun's maker, from the index that ships with the app, in their own board section.
@@ -20,7 +20,7 @@ LABELS = {
     "graphic": "sensitive content filter",
     "stock": "stock photo filter",
     "blurry": "blurry image filter (blurry ones ranked last)",
-    "small": "small picture filter (sharp pictures down to 800 px allowed, ranked below the full-size ones)",
+    "small": "small pictures and action shots filter (sharp pictures down to 800 px allowed, ranked below the full-size ones; action shots at the end of Other angles)",
     "accessories": "accessories filter (kept in their own last section)",
     "patents": "patent drawings",
     "attachments": "attachments on gun boards",

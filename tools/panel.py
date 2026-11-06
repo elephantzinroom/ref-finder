@@ -28,7 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 GUNS = ["Colt 1911", "SIG MCX Spear", "Zastava M70", "Milkor MGL", "Howa Type 20",  # (the four main fixes first)
         "m7", "SIG Sauer SIG516", "m16", "EOTech EXPS3", "PPSh-41", "SPAS-12", "Glock 17", "AK-74",
         "Taurus PT92", "INSAS", "Daewoo K2", "Howa Type 89", "Lithgow F88", "FEG PA-63", "Pindad SS2", "Canik TP9", "IWI Tavor", "Beretta 92", "Sako TRG", "Vektor R4",
-        "Mosin", "Tikka T3x", "Savage 110", "FN SCAR"]
+        "Mosin", "Tikka T3x", "Savage 110", "FN SCAR",
+        "KS-23", "RShG-2", "Degtyarov RPD", "Saiga-12", "Benelli M3", "Valday PS-320"]  # (0.24.1: the add-on guns V-Y; the 32-entry final list is in FINAL below)
 RUN_ARGS = ["--board", "0", "--allow", "graphic,small,accessories,clean"]
 KEEP = ("_summary.txt", "_debug-log.txt", "_debug.csv", "_sources.csv", "_failed-sites.txt")
 TIMEOUT_MINUTES = 90.0

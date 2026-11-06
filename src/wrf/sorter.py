@@ -101,11 +101,12 @@ def _decide(s: Scores, asked: tuple[str, ...] = (), tube: bool = False) -> tuple
         return "accessories", f"accessory {s.accessory:.2f} >= {config.ACCESSORY_MIN} and ahead of the gun score {s.right_gun:.2f} by {config.ACCESSORY_MARGIN}"  # only reaches the board when the accessories filter is off
     if asked and condition_label(s, asked) != "other":
         return "wear", f"asked condition {condition_label(s, asked)}"
-    if s.disassembled >= config.DISASSEMBLED_MIN:
+    action = s.main_person >= config.ORTHO_PERSON_MAX  # people are the main subject (soldiers in a doorway): never "taken apart" (0.24.2: a Commons photo of the FAMAS in use went to Disassembled)
+    if s.disassembled >= config.DISASSEMBLED_MIN and not action:
         return "disassembled", f"disassembled {s.disassembled:.2f} >= {config.DISASSEMBLED_MIN}"
     if s.closeup >= config.CLOSEUP_MIN and s.whole_gun < config.WHOLE_GUN_MIN:  # (the whole gun in the frame is never a close-up: it goes on to Side profiles / Other angles)
         return "closeups", f"closeup {s.closeup:.2f} >= {config.CLOSEUP_MIN}, not a whole gun ({s.whole_gun:.2f} < {config.WHOLE_GUN_MIN})"
-    if s.taken_apart >= config.TAKEN_APART_MIN:  # a field-stripped gun, a loose frame / receiver, parts laid out: never Side profiles (0.20.5; after the close-up rule: a detail shot stays a close-up)
+    if s.taken_apart >= config.TAKEN_APART_MIN and not action:  # a field-stripped gun, a loose frame / receiver, parts laid out: never Side profiles (0.20.5; after the close-up rule: a detail shot stays a close-up)
         return "disassembled", f"taken apart or frame only {s.taken_apart:.2f} >= {config.TAKEN_APART_MIN}"
     if s.worn >= config.WORN_MIN and s.closeup >= config.WEAR_CLOSEUP_MIN:
         return "wear", f"worn {s.worn:.2f} >= {config.WORN_MIN}"

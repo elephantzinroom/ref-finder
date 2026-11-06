@@ -234,3 +234,77 @@ def test_the_ammunition_names_count_as_the_launchers_name_for_the_magazines_sect
     assert pg in board.get("magazines", []) and other not in board.get("magazines", [])
     board = sorter.sort_records([rec("PG-7V rocket round")], SiteList([]), named=named)  # without the ammunition names the page does not name the launcher
     assert not board.get("magazines")
+
+
+# ---- 0.24.2: Commons sections ---------------------------------------------------------------------------------------------------------------
+
+def test_soldiers_using_the_gun_are_never_disassembled_and_a_commons_category_can_lift_a_field_strip():
+    import httpx
+
+    from wrf import api_sources, config, disassembled, sorter
+    from wrf.models import ImageRecord, Scores
+
+    action = Scores(taken_apart=0.81, main_person=0.99, whole_gun=0.35, right_gun=0.56)  # the FAMAS in a doorway (Commons 13th MEU trains with GIGN)
+    assert sorter.assign_section(action) != "disassembled"
+    assert sorter.assign_section(Scores(disassembled=0.95, main_person=0.99)) != "disassembled"
+    assert sorter.assign_section(Scores(taken_apart=0.85, main_person=0.1, right_gun=0.6)) == "disassembled"  # a real field strip still is
+
+    def answer(request):
+        q = dict(request.url.params)
+        if q.get("list") == "categorymembers":
+            return httpx.Response(200, json={"query": {"categorymembers": [{"ns": 6, "title": "File:M9_DM-ST-86-07450.jpg"}]}})
+        return httpx.Response(200, json={"query": {"pages": {"1": {"title": "File:M9_DM-ST-86-07450.jpg", "imageinfo": [{"url": "https://upload.wikimedia.org/x/M9.jpg", "width": 2820, "height": 1900, "mime": "image/jpeg", "descriptionurl": "https://commons.wikimedia.org/wiki/File:M9.jpg", "extmetadata": {}}]}}}})
+
+    api = api_sources.Api(httpx.MockTransport(answer), 0)
+    titles = api_sources.commons_files(api, "Category:Beretta M9 disassembled", depth=0)
+    cands = api_sources.commons_candidates(api, titles)
+    assert "disassembled" in cands[0].title
+    strip = ImageRecord(cands[0])
+    strip.scores.disassembled = 0.578  # CLIP: somewhat taken apart
+    assert disassembled.apply_text([strip]) == 1 and strip.scores.disassembled >= config.DISASSEMBLED_MIN
+    whole = ImageRecord(cands[0])
+    whole.scores.disassembled = 0.2  # a whole gun in a category of that name: not lifted
+    assert disassembled.apply_text([whole]) == 0
+
+
+# ---- 0.24.2: action shots ride on the small-pictures filter ---------------------------------------------------------------------------------
+
+def _shot(title, person=0.0, closeup=0.0, bright=0.6, whole=0.2):
+    from wrf.models import ImageRecord
+
+    r = ImageRecord(cand(title, f"https://x.example/{title}"))
+    r.scores.main_person, r.scores.closeup, r.scores.brightness, r.scores.whole_gun = person, closeup, bright, whole
+    return r
+
+
+def test_action_shots_go_to_the_extra_folder_with_the_filter_on_and_to_the_end_of_other_angles_with_it_off():
+    from wrf import action_shots
+
+    def board():
+        return {"side": [_shot("side", 0.0)], "angles": [_shot("angle1"), _shot("angle2")], "disassembled": [_shot("soldiers", person=0.9)]}
+
+    b = board()
+    action_shots.mark([r for sec in b.values() for r in sec])
+    out, extra = action_shots.place(b, allowed=False)  # filter ON
+    assert [r.candidate.title for r in out["side"]] == ["side"] and not out["disassembled"] and [r.candidate.title for r in extra["angles"]] == ["soldiers"]
+    b = board()
+    action_shots.mark([r for sec in b.values() for r in sec])
+    out, extra = action_shots.place(b, allowed=True)  # filter OFF
+    assert [r.candidate.title for r in out["angles"]] == ["angle1", "angle2", "soldiers"] and not extra  # (the END of Other angles; not in Side, Orthos or Disassembled)
+    assert [r.candidate.title for r in out["side"]] == ["side"] and not out["disassembled"]
+
+
+def test_a_dark_action_shot_goes_to_the_extra_folder_even_with_the_filter_off_and_a_close_up_in_hands_is_not_one():
+    from wrf import action_shots
+
+    dark, held = _shot("dark", person=0.9, bright=0.1), _shot("hands", person=0.6, closeup=0.9)
+    plain = _shot("plain", person=0.1)
+    assert action_shots.mark([dark, held, plain]) == 1 and dark.scores.dark and not held.scores.action and not plain.scores.action
+    out, extra = action_shots.place({"angles": [plain, dark, held]}, allowed=True)
+    assert [r.candidate.title for r in out["angles"]] == ["plain", "hands"] and [r.candidate.title for r in extra["angles"]] == ["dark"]
+
+
+def test_the_filter_is_called_small_pictures_and_action_shots():
+    from wrf import filters, ui_text
+
+    assert "action shots" in filters.LABELS["small"] and ui_text.FILTER_TEXT["small"] == "Hide small pictures and action shots" if hasattr(ui_text, "FILTER_TEXT") else True

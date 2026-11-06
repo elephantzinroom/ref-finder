@@ -56,6 +56,8 @@ CLOSEUP_MIN = 0.7  # "close-up of part of the gun" probability
 # images for "field strip / disassembled parts" vs 48 for plain gun photos: AUC 0.915; at 0.8 it caught 38 of 48 and took
 # 1 of 48 plain photos, at 0.9 27 of 48 and none. 0.8 filled the section with 257 accessory shots (magazines, cleaning
 # kits) on a 442-picture Swiss gallery, so the threshold is 0.9. Text terms (disassembled.py) raise the score to this value.
+ACTION_PERSON_MIN = 0.5  # action_shots.py: people are the main subject (CLIP) - the gun is then a small part of the frame (the app has no gun detector, so this stands for "the gun covers under about 15 %")
+DARK_MEAN = 0.2  # a picture whose mean grey level is below this is too dark to be a reference
 DISASSEMBLED_MIN = 0.9
 # "worn, scratched gun" probability that puts a whole gun in `wear`. It is a two-way question (worn vs clean), so plain clean product photos
 # score 0.5-0.8 on it and took front / top views away from `orthos` (a top view at 0.89 went to wear on worn 0.79). Only a CLEARLY worn

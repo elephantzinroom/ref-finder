@@ -1,0 +1,52 @@
+"""Action shots (0.24.2): people using the gun, the gun small in the frame. Good reference, but often dark, so they ride on the "small pictures" filter (now "Small pictures and action shots"):
+
+  * filter ON (the default): action shots go to the extra folder, like small pictures;
+  * filter OFF (allowed): they go on the board at the END of Other angles - never in Side, Orthos or Disassembled;
+  * too dark (mean grey level under config.DARK_MEAN): the extra folder, even with the filter off.
+Detection: people are the main subject of the picture (scores.main_person, CLIP) and it is not a close-up. The app has no gun detector, so "the gun covers under about 15 % of the
+frame" is read from that: when people are the main subject the gun cannot be. A close-up held in hands has the gun as its subject (a close-up score) and is NOT an action shot."""
+
+from __future__ import annotations
+
+from wrf import config
+from wrf.models import ImageRecord
+
+KEEP_IN = ("diagrams", "patents", "attachments", "accessories", "magazines", "mounts", "mounted", "markings")  # sections that are never touched
+
+
+def is_action(r: ImageRecord) -> bool:
+    s = r.scores
+    return s.main_person >= config.ACTION_PERSON_MIN and s.closeup < config.CLOSEUP_MIN and s.whole_gun < config.WHOLE_GUN_MIN + 0.4  # (a whole gun alone in the frame is not an action shot)
+
+
+def mark(records: list[ImageRecord]) -> int:
+    """Set scores.action / scores.dark; returns how many action shots."""
+    n = 0
+    for r in records:
+        r.scores.action = is_action(r)
+        r.scores.dark = r.scores.action and r.scores.brightness < config.DARK_MEAN
+        n += r.scores.action
+    return n
+
+
+def place(board: dict[str, list[ImageRecord]], allowed: bool) -> tuple[dict[str, list[ImageRecord]], dict[str, list[ImageRecord]]]:
+    """(the board with the action shots moved, {section: [action shots for the extra folder]}). `allowed`: the small-pictures filter is off."""
+    out: dict[str, list[ImageRecord]] = {}
+    taken: list[ImageRecord] = []
+    for name, recs in board.items():
+        if name in KEEP_IN or name == "angles":
+            out[name] = list(recs)
+            if name == "angles":
+                taken += [r for r in recs if r.scores.action]
+                out[name] = [r for r in recs if not r.scores.action]
+            continue
+        keep = [r for r in recs if not r.scores.action]
+        taken += [r for r in recs if r.scores.action]
+        out[name] = keep
+    extra: dict[str, list[ImageRecord]] = {}
+    for r in taken:
+        if allowed and not r.scores.dark:
+            out.setdefault("angles", []).append(r)  # (the END of Other angles)
+        else:
+            extra.setdefault("angles", []).append(r)
+    return out, extra

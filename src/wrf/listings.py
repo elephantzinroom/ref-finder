@@ -49,8 +49,8 @@ def drop_listing_pages(candidates: list, gun: str, on_drop=None) -> tuple[list, 
     return kept, len(candidates) - len(kept)
 
 
-_SEARCHY = re.compile(r"(?i)(?:/search|/poisk|/suche|[?&](?:q|s|query|text|search|keyword|k)=|поиск)")
-_GENERIC_TITLE = re.compile(r"(?i)^(?:купля[- ]продажа|pin on|pinterest\s*$|other\s*$|log in|перейти на страницу)")  # forum category pages, pins and button texts used as titles
+_SEARCHY = re.compile(r"(?i)(?:/search|/poisk|/suche|[?&](?:q|s|query|text|search|keyword|k)=|поиск)")
+_GENERIC_TITLE = re.compile(r"(?i)^(?:купля[- ]продажа|pin on|pinterest\s*$|other\s*$|log in|перейти на страницу)")  # forum category pages, pins and button texts used as titles
 _GENERIC_PAGE_HOSTS = ("pinterest.", "pinimg.com")
 
 

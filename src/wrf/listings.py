@@ -62,4 +62,4 @@ def unspecific_page(c, keys: set[str]) -> bool:
         return False
     url = unquote(c.page_url or "")
     host = (urlparse(url).hostname or "")
-    return bool(_GENERIC_TITLE.search((c.title or "").strip()) or _SEARCHY.search(url) or _SEARCHY.search(c.title or "") or any(h in host for h in _GENERIC_PAGE_HOSTS) or is_listing(c, keys))
+    return bool(_GENERIC_TITLE.search((c.title or "").strip()) or _SEARCHY.search(url) or _SEARCHY.search(c.title or "") or is_listing(c, keys))

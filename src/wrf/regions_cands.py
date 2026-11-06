@@ -28,7 +28,7 @@ def local_name(gun: str, region: dict, origin: Origin | None) -> str:
         return gun
     label = next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
     words = label.split()
-    if len(words) > 1 and normalise(words[0]) in search_name.TYPE_WORDS and any(c.isdigit() for c in " ".join(words[1:])):  # 0.24.2: "Strzelba KS-23" - the type word finds every shotgun, the code is the name
+    if 1 < len(words) <= 3 and normalise(words[0]) in search_name.TYPE_WORDS and any(c.isdigit() for c in " ".join(words[1:])) and len(" ".join(words[1:])) <= 12:  # 0.24.2: "Strzelba KS-23" - the type word finds every shotgun, the code is the name
         label = " ".join(words[1:])
     if label != gun and normalise(label) == normalise(gun):
         return gun  # (0.21.2, note H) "ČZ 75" in a German search: the same name with a caron is not a local name, the usual spelling is

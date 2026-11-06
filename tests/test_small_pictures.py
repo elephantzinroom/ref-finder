@@ -70,11 +70,11 @@ def test_a_picture_rejected_as_small_is_tried_again_when_the_filter_is_off():
 
 def test_the_filter_is_known_everywhere():
     assert "small" in filters.FILTERS and filters.parse("small,blurry") == {"small", "blurry"}
-    assert filters.off_line(["small"]).startswith("Filters switched off: small picture filter (sharp pictures down to 800 px")
+    assert filters.off_line(["small"]).startswith("Filters switched off: small pictures and action shots filter (sharp pictures down to 800 px")
     from wrf import ui_text
 
     assert set(ui_text.FILTER_TEXT) == set(ui_text.FILTER_HELP) == set(filters.FILTERS) - {"patents", "pdf_link"}  # (the search mode and the PDF dropdown are not tick boxes)
-    assert ui_text.FILTER_TEXT["small"] == "Hide small pictures"
+    assert ui_text.FILTER_TEXT["small"] == "Hide small pictures and action shots"
 
 
 def _run(tmp_path, **kw):
@@ -90,7 +90,7 @@ def test_fixtures_run_with_the_filter_off_lets_the_800_px_picture_in_and_says_so
     assert report.filters_off == ["small"] and report.placed >= base.placed
     assert report.small_kept >= 1  # the 800 px picture is on the board, and the mark survived the scoring
     text = (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
-    assert "small picture filter" in text and "Small pictures:" in text and "ranked below the full-size ones" in text
+    assert "small pictures and action shots filter" in text and "Small pictures:" in text and "ranked below the full-size ones" in text
     assert "Small pictures:" not in (runfiles.find(base.out_dir, "summary")).read_text(encoding="utf-8")
 
 
@@ -102,7 +102,7 @@ def test_cli_allow_small(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(config, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr(cli.launch, "open_board", lambda p: True)
     assert cli.main(["Glock 17", "--provider", "fixtures", "--allow", "small"]) == 0
-    assert "small picture filter" in capsys.readouterr().out
+    assert "small pictures and action shots filter" in capsys.readouterr().out
 
 
 def test_the_window_has_the_checkbox_ticked_by_default_and_remembers_it(tmp_path):
@@ -112,7 +112,7 @@ def test_the_window_has_the_checkbox_ticked_by_default_and_remembers_it(tmp_path
 
     app = QApplication.instance() or QApplication([])
     w = ui.MainWindow(runner=lambda *a: None, open_board=lambda p: True, settings_path=tmp_path / "s.json")
-    assert w.filter_checks["small"].isChecked() and w.filter_checks["small"].text() == "Hide small pictures"
+    assert w.filter_checks["small"].isChecked() and w.filter_checks["small"].text() == "Hide small pictures and action shots"
     w.filter_checks["small"].setChecked(False)
     assert w.prefs.allow == ["small"]
     w2 = ui.MainWindow(runner=lambda *a: None, open_board=lambda p: True, settings_path=tmp_path / "s.json")

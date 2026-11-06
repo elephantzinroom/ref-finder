@@ -39,3 +39,19 @@ def test_inert_rocket_launcher_is_the_whole_tube_not_ammo():
     assert not launchers.ammo_named("M72 LAW", None, "INERT US M72 LAW ROCKET LAUNCHER")
     assert launchers.ammo_named("M72 LAW", None, "M72 LAW rocket")
     assert launchers.ammo_named("M72 LAW", None, "M72 LAW rocket launcher cutaway")
+
+
+def test_another_launchers_ammo_does_not_count_unless_ours_is_named_too():
+    from wrf import launchers
+
+    assert not launchers.ammo_named("RShG-2", None, "Инертный выстрел РПГ-26")
+    assert launchers.ammo_named("RShG-2", None, "Инертный выстрел РПГ-26 и РШГ-2")
+    assert launchers.ammo_named("RPG-7", None, "PG-7VM round")  # the ammunition alone names it
+
+
+def test_rpg7_gets_ammunition_queries_by_name_in_both_languages():
+    from wrf import launchers
+
+    q = launchers.queries("RPG-7", None, True)
+    texts = [t for t, _ in q]
+    assert "PG-7V round" in texts and "TBG-7V" in texts and "ПГ-7В выстрел" in texts and len(q) == 5

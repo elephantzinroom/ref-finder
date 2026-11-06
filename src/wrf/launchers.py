@@ -41,16 +41,30 @@ def ammo_keys(gun: str, names: list[str] | None = None) -> set[str]:
     return {normalise(a) for a in entry["ammo"]} if entry else set()
 
 
+def _spell(name: str) -> str:
+    """"pg 7vl" -> "PG-7VL", "пг 7в" -> "ПГ-7В" (the table keeps the normalised form)."""
+    return name.upper().replace(" ", "-", 1) if name.count(" ") == 1 else name.upper()
+
+
 def queries(gun: str, name_ru: str | None = None, home_ru: bool = False) -> list[tuple[str, str]]:
-    """[(query text, language)] instead of the magazine queries: English ammunition words, and for an eastern gun the Russian ones."""
+    """[(query text, language)] instead of the magazine queries (0.24.4: up to five): the launcher with English ammunition words, then the ammunition by its own name
+    (PG-7V round, TBG-7V ...; for an eastern gun the Cyrillic names too: ПГ-7В выстрел) - pages often name the round and not the launcher."""
     entry = find(gun)
     if entry is None:
         return []
     words = " ".join(entry.get("words", ["ammunition"])[:2])
     out = [(f"{gun} {words}", "en")]
+    latin, seen = [], set()
+    for a in entry.get("ammo", []):  # one name per family (pg 7v, tbg 7v ...), at most two
+        if a.isascii() and "rocket" not in a and "mm" not in a and a.split()[0] not in seen and len(latin) < 2:
+            seen.add(a.split()[0])
+            latin.append(a)
+    out += [(f"{_spell(a)} {entry.get('words', ['round'])[-1] if entry.get('words') else 'round'}", "en") for a in latin[:1]] + [(f"{_spell(a)}", "en") for a in latin[1:]]
     ru = entry.get("ru") or name_ru
     if ru and home_ru:
         out.append((f"выстрел к {ru} граната инертный", "ru"))
+        cyr = [a for a in entry.get("ammo", []) if not a.isascii() and "выстрел" not in a and "граната" not in a][:1]
+        out += [(f"{_spell(a)} выстрел", "ru") for a in cyr]
     return out
 
 
@@ -71,9 +85,11 @@ def ammo_named(gun: str, names: list[str] | None, text: str) -> bool:
     entry = find(gun, names)
     if entry is None:
         return False
+    launcher = {normalise(n) for n in entry["names"]} | ({normalise(entry["ru"])} if entry.get("ru") else set())
+    if not rivals.names_ours(text, launcher) and any(rivals.names_ours(text, {normalise(n) for n in e["names"]}) for e in table() if e is not entry):
+        return False  # it names ANOTHER launcher (RPG-26, RShG-1 ...) and not ours: that launcher's ammunition
     if rivals.names_ours(text, {normalise(a) for a in entry["ammo"]}):
         return True
-    launcher = {normalise(n) for n in entry["names"]} | ({normalise(entry["ru"])} if entry.get("ru") else set())
     if not rivals.names_ours(text, launcher):
         return False
     words = set(normalise(text).split())

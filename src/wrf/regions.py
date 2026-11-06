@@ -107,6 +107,12 @@ def _forum_terms(regions: dict, region: dict) -> list[str]:
 HOME_SHARE = 0.25  # of the regional budget for the gun's home-country region (regions.toml home_share)
 
 
+def _launcher(gun: str, origin) -> bool:
+    from wrf import launchers
+
+    return launchers.find(gun, list(getattr(origin, "names", None) or [])) is not None
+
+
 def home_region(origin: Origin | None, regions: dict) -> str | None:
     """The region whose language is the gun's home country's (regions.toml [country_region])."""
     code = (origin.country if origin else None) or ""
@@ -250,7 +256,8 @@ def plan(
         left -= len(typ)
     n_detail = min(len(detail_terms), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
     if not att and budget >= 10 and left >= 4:  # R39: a magazine query in English and one in the home language, out of the detail queries' share (the rest of the plan stays as it was)
-        mags = magazines.queries(gun, origin, regions, home_region(origin, regions), local_name)[: max(1, n_detail - 1)]
+        mags = magazines.queries(gun, origin, regions, home_region(origin, regions), local_name)
+        mags = mags[: max(1, n_detail - 1)] if not _launcher(gun, origin) else mags[:5]  # (a launcher's ammunition queries - 0.24.4 - get their own allowance)
         queries += mags
         left -= len(mags)
         n_detail = max(1, n_detail - len(mags))

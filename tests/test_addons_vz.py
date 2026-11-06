@@ -329,3 +329,23 @@ def test_the_plan_of_ks_23_never_searches_a_type_word_with_the_code():
 
     plan = regions.plan("KS-23", origin.lookup("KS-23"), config.SiteList(sites=[]), 34, origin.load_regions())
     assert not any("strzelba" in q.text.lower() for q in plan)
+
+
+def test_on_a_launcher_board_only_pictures_that_name_the_ammunition_are_magazines_and_a_tube_stays_a_gun_picture():
+    import numpy as np
+
+    from wrf import sorter
+    from wrf.config import SiteList
+    from wrf.models import ImageRecord
+
+    def rec(title):
+        r = ImageRecord(cand(title))
+        r.embedding = np.ones(4, dtype="float32")
+        r.scores.right_gun, r.scores.magazine, r.scores.whole_gun = 0.9, 0.95, 0.0
+        return r
+
+    named = lambda r: "rshg" in (r.candidate.title or "").lower()  # noqa: E731
+    ammo = lambda r: "rocket" in (r.candidate.title or "").lower()  # noqa: E731
+    tube, rocket = rec("RShG-2 tube deactivated"), rec("RShG-2 rocket inert round")
+    board = sorter.sort_records([tube, rocket], SiteList([]), named=named, ammo_named=ammo, ammo_strict=True)
+    assert rocket in board.get("magazines", []) and tube not in board.get("magazines", []) and any(tube in v for v in board.values())

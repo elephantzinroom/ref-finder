@@ -237,6 +237,7 @@ def sort_records(
     right_gun_min: float = config.RIGHT_GUN_MIN,  # grows with the board size (right_gun_min_for)
     tube: bool = False,  # a tube weapon (RPG-7, Carl Gustaf): front / rear / top needs a much surer score
     name_bonus=None,  # callable(record) -> extra rank score: pictures that name the exact variant (SR-3M) above ones that only name the base gun
+    ammo_strict: bool = False,  # a launcher board: the Magazines section takes only pictures whose text names the ammunition (a whole tube is the launcher, not its "magazine")
     ammo_named=None,  # launchers (launchers.py): callable(record) -> bool: the page names the launcher's AMMUNITION; counts as the name for the Magazines section only
     name_evidence=None,  # unknown gun name: callable(record) -> does its text name the gun? Pictures without it need a high gun score (config.RIGHT_GUN_UNKNOWN)
 ) -> dict[str, list[ImageRecord]]:
@@ -267,9 +268,9 @@ def sort_records(
             section = "attachments"  # an attachment of this gun on its own: not judged as the gun
         elif attachments.exempt(rec):
             section = assign_section(rec.scores, asked, tube)  # mounted on the gun: a gun picture, named by its text
-        elif named is not None and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and (named(rec) or (ammo_named is not None and ammo_named(rec))):
+        elif named is not None and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and ((ammo_named is not None and ammo_named(rec)) if ammo_strict else (named(rec) or (ammo_named is not None and ammo_named(rec)))):
             section = "magazines"  # R39: a magazine of this gun (its page names the gun): not judged as "the gun"
-        elif rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and not attachments_board:  # (a WHOLE gun with its drum in the frame is a gun picture, not a magazine: 0.20.6)
+        elif rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and not attachments_board and not ammo_strict:  # (a WHOLE gun with its drum in the frame is a gun picture, not a magazine: 0.20.6)
             rec.placement = None  # a magazine whose page does not name the gun: never padded in as another section
             continue
         elif name_evidence is not None and not name_evidence(rec) and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN:

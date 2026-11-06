@@ -303,7 +303,7 @@ def _run(
         bonus = rank_bonus.make(bonus, style, typed)  # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
         ammo = launchers.ammo_keys(gun, list(getattr(where, "names", None) or []))
         ammo_named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), ammo)) if ammo else None  # the launcher's ammunition names count for the Magazines section only
-        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named)
+        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
         stop = runctl.current().stop_requested
         if expand_pages and not stop():
             scored = stages.expand_pass(
@@ -316,7 +316,7 @@ def _run(
             evidence = reference_match.extend(named_only, scored, report) if named_only else None
             report.page_capped = len(cap_per_page(scored)[1]) + len(cap_per_domain(scored, board_size))  # (the expanded pages' pictures too; counted again over all)
             ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
-            board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named)
+            board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
         lap("expansion")
     except (precheck.NotAGun, precheck.NoPatents):
         raise

@@ -308,3 +308,17 @@ def test_the_filter_is_called_small_pictures_and_action_shots():
     from wrf import filters, ui_text
 
     assert "action shots" in filters.LABELS["small"] and ui_text.FILTER_TEXT["small"] == "Hide small pictures and action shots" if hasattr(ui_text, "FILTER_TEXT") else True
+
+
+def test_a_short_code_gun_always_needs_named_pictures_and_the_funnel_counts_pictures_added_later():
+    from types import SimpleNamespace
+
+    from wrf import funnel
+    from wrf.models import ImageRecord
+
+    recs = [ImageRecord(cand(f"KS-23 shotgun {i}")) for i in range(40)] + [ImageRecord(cand("AR-15 stripped lower receiver"))]
+    named = rivals.evidence_filter(recs, "KS-23")
+    assert named is not None and named(recs[0]) and not named(recs[-1])  # (40 named pictures would be "enough" for any other gun)
+    assert rivals.evidence_filter([ImageRecord(cand(f"Glock 17 pistol {i}")) for i in range(40)], "Glock 17") is None
+    steps = funnel.build(SimpleNamespace(found=100, wrong_gun=20, placed=95))  # 80 by the steps, 95 really placed
+    assert steps[-1].left == 95 and steps[-2].label.startswith("added:") and steps[-2].dropped == -15

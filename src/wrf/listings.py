@@ -41,9 +41,9 @@ def drop_listing_pages(candidates: list, gun: str, on_drop=None) -> tuple[list, 
         return candidates, 0
     kept = []
     for c in candidates:
-        if is_listing(c, keys):
+        if unspecific_page(c, keys):  # (0.24.2: also a search page, a Pinterest pin or a category page of a forum that names no gun of ours)
             if on_drop is not None:
-                on_drop(c, "a category / listing page: its title names no gun")
+                on_drop(c, "a category / listing / search page or pin: its title names no gun")
         else:
             kept.append(c)
     return kept, len(candidates) - len(kept)

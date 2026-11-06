@@ -117,8 +117,10 @@ def evidence_filter(records: list, gun: str, report=None):
     """None when plenty of the pictures name the gun (config.NAMED_ENOUGH or more): the normal rules apply. Otherwise the web has little on this gun
     (an unknown name, an obscure pistol): a function telling whether a picture's title / address names it, so that unnamed pictures (a S&W revolver on a
     Kolibri board) are not used to fill the board. `report.name_evidence` records which case it was."""
-    keys = set(naming_keys(gun)) | {normalise(gun), *origin_rules.distinctive(normalise(gun).split())}
-    keys = {k for k in keys if k}
+    nk = naming_keys(gun)
+    strict = bool(getattr(nk, "need_word", False))  # a short-code gun (KS-23): only pictures that name it, however many do (0.24.2: the KS-23 board was 86 of 110 unnamed pictures)
+    keys = KeySet(k for k in (set(nk) | {normalise(gun), *origin_rules.distinctive(normalise(gun).split())}) if k)
+    keys.need_word = strict
 
     def named(r) -> bool:
         return names_ours(candidate_text(r.candidate), keys)
@@ -126,7 +128,7 @@ def evidence_filter(records: list, gun: str, report=None):
     count = sum(1 for r in records if named(r))
     if report is not None:
         report.named_pictures = count
-    return None if count >= config.NAMED_ENOUGH else named
+    return None if count >= config.NAMED_ENOUGH and not strict else named
 
 
 # ---- name check ---------------------------------------------------------------------------------------------

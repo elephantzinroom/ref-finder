@@ -80,6 +80,8 @@ def build(report) -> list[Step]:
     placed = getattr(report, "placed", None)
     if isinstance(placed, int) and placed > 0 and left > placed:  # 0.24.1 (note W.2): the arithmetic above said 78, the board had 9 - what the later steps left out gets its own line, and the last line is what is really placed
         drop("not placed on the board (its text does not name the gun, or no section took it)", left - placed)
+    elif isinstance(placed, int) and placed > left:  # (the other way round: pictures added after the steps above - page expansion, full-size originals)
+        drop("added: pictures found later (page expansion, full-size originals)", left - placed)
     steps.append(Step("on the board", left))
     return steps
 

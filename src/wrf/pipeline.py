@@ -302,7 +302,7 @@ def _run(
         tube = rivals.is_tube_weapon(gun)
         bonus = rank_bonus.make(bonus, style, typed)  # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
         ammo = launchers.ammo_keys(gun, list(getattr(where, "names", None) or []))
-        ammo_named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), ammo)) if ammo else None  # the launcher's ammunition names count for the Magazines section only
+        ammo_named = (lambda r: launchers.ammo_named(gun, list(getattr(where, "names", None) or []), gather_page_text(r.candidate))) if ammo else None  # the launcher's ammunition names count for the Magazines section only
         board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
         stop = runctl.current().stop_requested
         if expand_pages and not stop():

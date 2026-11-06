@@ -30,7 +30,7 @@ def find(gun: str, names: list[str] | None = None) -> dict | None:
     """The launcher entry of this search (its typed name or any of the table's names for it), or None for every other gun."""
     have = {normalise(gun), *(normalise(n) for n in (names or []))}
     for entry in table():
-        if have & set(entry["names"]):
+        if have & {normalise(n) for n in entry["names"]}:  # (normalise splits "m72" into "m 72": the table's names are normalised the same way)
             return entry
     return None
 
@@ -52,3 +52,22 @@ def queries(gun: str, name_ru: str | None = None, home_ru: bool = False) -> list
     if ru and home_ru:
         out.append((f"выстрел к {ru} граната инертный", "ru"))
     return out
+
+
+AMMO_WORDS = frozenset(w for w in (
+    "выстрел", "выстрелы", "выстрела", "граната", "гранаты", "гранату", "гранаты", "ракета", "ракеты", "ракету", "боеприпас", "боеприпасы", "боеприпаса",
+    "rocket", "rockets", "round", "rounds", "grenade", "grenades", "warhead", "inert", "cutaway", "training", "ammunition", "ammo"))
+
+
+def ammo_named(gun: str, names: list[str] | None, text: str) -> bool:
+    """(0.24.4) A picture counts for the launcher's Magazines section when its text names the launcher (any of its names, Cyrillic too) AND has a rocket / grenade / round word,
+    or when it names one of the exact ammunition names. False for every other gun."""
+    from wrf import rivals
+
+    entry = find(gun, names)
+    if entry is None:
+        return False
+    if rivals.names_ours(text, {normalise(a) for a in entry["ammo"]}):
+        return True
+    launcher = {normalise(n) for n in entry["names"]} | ({normalise(entry["ru"])} if entry.get("ru") else set())
+    return rivals.names_ours(text, launcher) and any(w in AMMO_WORDS for w in normalise(text).split())

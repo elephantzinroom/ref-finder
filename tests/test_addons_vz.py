@@ -322,3 +322,10 @@ def test_a_short_code_gun_always_needs_named_pictures_and_the_funnel_counts_pict
     assert rivals.evidence_filter([ImageRecord(cand(f"Glock 17 pistol {i}")) for i in range(40)], "Glock 17") is None
     steps = funnel.build(SimpleNamespace(found=100, wrong_gun=20, placed=95))  # 80 by the steps, 95 really placed
     assert steps[-1].left == 95 and steps[-2].label.startswith("added:") and steps[-2].dropped == -15
+
+
+def test_the_plan_of_ks_23_never_searches_a_type_word_with_the_code():
+    from wrf import config, origin, regions
+
+    plan = regions.plan("KS-23", origin.lookup("KS-23"), config.SiteList(sites=[]), 34, origin.load_regions())
+    assert not any("strzelba" in q.text.lower() for q in plan)

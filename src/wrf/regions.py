@@ -261,7 +261,7 @@ def plan(
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
     queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
     left -= n_global
-    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v) and not search_name.lost_model(v, gun)][:2]  # (never a bare "PPSh": it finds pumps, saws and plasma cutters)
+    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v) and not search_name.lost_model(v, gun) and search_name.strip_type_words(v) != search_name.strip_type_words(gun)]  # (0.24.2: "Strzelba KS-23" is the gun's name plus a type word that finds every shotgun)[:2]  # (never a bare "PPSh": it finds pumps, saws and plasma cutters)
     n_var = min(len(variants), 0 if left < 5 else 1 if left < 8 else 2)  # other names of the same gun, when there is room
     queries += [Query(f"{v} firearm" if search_name.respelling(v, gun) else v, kind="variant") for v in variants[:n_var]]  # (0.24.1: a mere respelling of the name carries a gun word)
     left -= n_var

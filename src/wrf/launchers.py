@@ -59,6 +59,10 @@ AMMO_WORDS = frozenset(w for w in (
     "rocket", "rockets", "round", "rounds", "grenade", "grenades", "warhead", "inert", "cutaway", "training", "ammunition", "ammo"))
 
 
+STRONG_AMMO_WORDS = frozenset(("выстрел", "выстрелы", "выстрела", "warhead", "round", "rounds", "cutaway", "grenade", "grenades", "граната", "гранаты", "гранату"))
+TUBE_WORDS = frozenset(("launcher", "launchers", "tube", "tubes", "тубус", "тубусы", "гранатомет", "гранатомёт", "пусковая", "пусковой"))
+
+
 def ammo_named(gun: str, names: list[str] | None, text: str) -> bool:
     """(0.24.4) A picture counts for the launcher's Magazines section when its text names the launcher (any of its names, Cyrillic too) AND has a rocket / grenade / round word,
     or when it names one of the exact ammunition names. False for every other gun."""
@@ -70,4 +74,9 @@ def ammo_named(gun: str, names: list[str] | None, text: str) -> bool:
     if rivals.names_ours(text, {normalise(a) for a in entry["ammo"]}):
         return True
     launcher = {normalise(n) for n in entry["names"]} | ({normalise(entry["ru"])} if entry.get("ru") else set())
-    return rivals.names_ours(text, launcher) and any(w in AMMO_WORDS for w in normalise(text).split())
+    if not rivals.names_ours(text, launcher):
+        return False
+    words = set(normalise(text).split())
+    if words & STRONG_AMMO_WORDS:
+        return True
+    return bool(words & AMMO_WORDS) and not words & TUBE_WORDS  # "inert M72 rocket launcher" is the whole tube, not its ammunition

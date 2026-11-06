@@ -31,3 +31,11 @@ def test_launcher_magazines_need_launcher_name_and_an_ammo_word():
         assert not launchers.ammo_named(gun, None, no), gun
     assert launchers.ammo_named("RShG-2", None, "RShG 2 rocket")
     assert not launchers.ammo_named("Glock 17", None, "Glock 17 round")
+
+
+def test_inert_rocket_launcher_is_the_whole_tube_not_ammo():
+    from wrf import launchers
+
+    assert not launchers.ammo_named("M72 LAW", None, "INERT US M72 LAW ROCKET LAUNCHER")
+    assert launchers.ammo_named("M72 LAW", None, "M72 LAW rocket")
+    assert launchers.ammo_named("M72 LAW", None, "M72 LAW rocket launcher cutaway")

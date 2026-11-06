@@ -575,7 +575,7 @@ terms = [
   "стиральная машина", "duhovoy", "duhovka", "backofen", "einbaubackofen", "herd", "kochfeld", "halbleiter", "tranzistor", "trouba",
   "four encastrable", "horno", "forno",
   # 0.24.1 (note X.7): name clashes of short model names (RPD = the Rapid7 stock ticker, a radio transmitter; Saiga = an antelope, a knife, a scythe; Valday = trucks, monitors)
-  "rapid7", "nasdaq", "stock ticker", "saiga antelope", "антилопа сайга", "gaz valdai", "газ валдай",
+  "37820rshg12", "блок управления двигателем", "блок управления honda", "radiolink", "ecu honda", "rapid7", "nasdaq", "stock ticker", "saiga antelope", "антилопа сайга", "gaz valdai", "газ валдай",
   # toys, brick sets and scale models (B4, 2026-10-23): a LEGO "Kolibri" gun and a scale-model tank passed as pictures of the real gun
   "lego", "legos", "brickmania", "playmobil", "toy", "toys", "model kit", "model kits", "scale model", "scale models", "plastic model",
   "diorama", "dioramas", "revell", "tamiya", "airfix", "italeri", "zvezda", "trumpeter", "dragon models", "figurine", "figurines",

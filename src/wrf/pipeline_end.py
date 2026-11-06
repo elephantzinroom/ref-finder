@@ -118,9 +118,11 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
            sites, seeds, store, store_path, page_fetch, progress: Callable[[str], None], lap: Callable[[str], None], att_board: bool = False, left_hand: bool = False, read_sides: bool = True) -> RunReport:
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
     report.board_size = board_size or None
-    from wrf import action_shots
+    from wrf import action_shots, source_flags
 
     action_shots.mark([r for sec in board.values() for r in sec])
+    if source_flags.enabled("action_shots_commons_only"):
+        report.action_dropped = action_shots.drop_not_commons(board)
     board, action_extra = action_shots.place(board, "small" in set(getattr(report, "filters_off", ()) or ()))  # (0.24.2) action shots: the end of Other angles, or the extra folder
     board, extras = select_board(board, board_size)
     for name, recs in action_extra.items():

@@ -2160,19 +2160,21 @@
    "mc": [
     "US"
    ],
-   "m": "Colt",
-   "v": "0.25 final list (the table had no Gatling gun); the Model 1874 of the Gatling Gun Company / Colt, the later M1893 / M1895 and the M134 Minigun are siblings",
+   "m": "Colt's Manufacturing Company",
+   "v": "0.25 final list (the table had no Gatling gun); the Model 1874 (Colt's Manufacturing Company, inventor Richard Gatling); the other Gatling models and the Camel gun are siblings, other makers' rotary / crank guns are rivals",
    "common": false,
    "rivals": [
-    "Gatling M1893",
-    "Gatling Model 1893",
-    "Gatling M1895",
-    "Gatling Model 1895",
+    "Gardner gun",
+    "Nordenfelt gun",
+    "Hotchkiss revolving cannon",
+    "Maxim gun",
     "M134 Minigun",
     "M134",
     "Minigun",
-    "Gardner gun",
-    "Nordenfelt gun"
+    "M61 Vulcan",
+    "GAU-8",
+    "GAU-8 Avenger",
+    "GAU-19"
    ]
   }
  ],

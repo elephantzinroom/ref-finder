@@ -356,3 +356,28 @@ def test_forum_category_titles_and_pin_titles_are_unspecific():
     for title in ("купля-продажа - ружья", "Pin on Shotguns", "Pinterest", "other", "Перейти на страницу с картинкой"):
         assert listings.unspecific_page(cand(title, "https://forum.guns.ru/forummessage/1.html"), keys), title
     assert not listings.unspecific_page(cand("Benelli M3 Super 90 купля-продажа", "https://forum.guns.ru/forummessage/1.html"), keys)
+
+
+def test_action_shots_commons_only_flag_both_ways(monkeypatch):
+    from wrf import action_shots, source_flags
+
+    def board():
+        a, c = _shot("web", person=0.9), _shot("commons", person=0.9)
+        c.candidate.provider = "commons-api"
+        return {"side": [_shot("side")], "angles": [a, c]}
+
+    assert source_flags.enabled("action_shots_commons_only") is False  # default OFF
+    b = board()
+    action_shots.mark([r for s in b.values() for r in s])
+    assert action_shots.drop_not_commons(b) == 1
+    assert [r.candidate.title for r in b["angles"]] == ["commons"] and [r.candidate.title for r in b["side"]] == ["side"]
+    monkeypatch.setenv("WRF_FLAGS", "action_shots_commons_only")
+    assert source_flags.enabled("action_shots_commons_only") is True
+
+
+def test_gatling_other_models_are_not_rivals_and_other_makers_guns_are():
+    from wrf import rivals
+
+    assert not rivals.names_other_gun("Gatling M1893 on display", "Gatling gun (Model 1874)")
+    for t in ("Gardner gun", "Nordenfelt gun", "Maxim gun", "M61 Vulcan", "Hotchkiss revolving cannon"):
+        assert rivals.names_other_gun(t, "Gatling gun (Model 1874)"), t

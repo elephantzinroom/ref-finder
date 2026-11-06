@@ -50,3 +50,18 @@ def place(board: dict[str, list[ImageRecord]], allowed: bool) -> tuple[dict[str,
         else:
             extra.setdefault("angles", []).append(r)
     return out, extra
+
+
+COMMONS_TAG = "commons-api"  # the source tag of pictures found through a Commons CATEGORY (api_sources.TAGS): the category confirms the gun
+
+
+def drop_not_commons(board: dict[str, list[ImageRecord]]) -> int:
+    """(0.24.4) Flag `action_shots_commons_only` (default OFF): action shots stay only when they come from a Wikimedia Commons category; the others leave the board. Returns how many."""
+    n = 0
+    for name, recs in board.items():
+        if name in KEEP_IN:
+            continue
+        keep = [r for r in recs if not (r.scores.action and getattr(r.candidate, "provider", "") != COMMONS_TAG)]
+        n += len(recs) - len(keep)
+        board[name] = keep
+    return n

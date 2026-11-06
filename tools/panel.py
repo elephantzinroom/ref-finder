@@ -30,6 +30,9 @@ GUNS = ["Colt 1911", "SIG MCX Spear", "Zastava M70", "Milkor MGL", "Howa Type 20
         "Taurus PT92", "INSAS", "Daewoo K2", "Howa Type 89", "Lithgow F88", "FEG PA-63", "Pindad SS2", "Canik TP9", "IWI Tavor", "Beretta 92", "Sako TRG", "Vektor R4",
         "Mosin", "Tikka T3x", "Savage 110", "FN SCAR",
         "KS-23", "RShG-2", "Degtyarov RPD", "Saiga-12", "Benelli M3", "Valday PS-320"]  # (0.24.1: the add-on guns V-Y; the 32-entry final list is in FINAL below)
+FINAL = ["Glock 19 Gen 5", "SIG MCX Spear", "HK416 A5", "CZ Bren 2", "CZ 75 Compact", "CZ 75 (all models)", "Zastava M19", "Howa Type 20", "IWI Tavor X95", "AK-12", "FN SCAR-H", "Beretta APX",
+         "EOTech EXPS3", "Aimpoint CompM4", "Trijicon ACOG TA31", "PSO-1", "SilencerCo Omega 36M", "AKM", "M16A1", "FN FAL", "Vz. 58", "Makarov PM", "Zastava M70",
+         "Karabiner 98k", "M1 Garand", "PPSh-41", "MP 40", "Arisaka Type 99", "Lee-Enfield No. 4", "Colt Single Action Army", "Gatling gun (Model 1874)", "Mauser C96"]  # the 32-entry final list (0.25)
 RUN_ARGS = ["--board", "0", "--allow", "graphic,small,accessories,clean"]
 KEEP = ("_summary.txt", "_debug-log.txt", "_debug.csv", "_sources.csv", "_failed-sites.txt")
 TIMEOUT_MINUTES = 90.0
@@ -156,6 +159,7 @@ def main(argv=None) -> int:
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--only", default="")
+    ap.add_argument("--list", default="panel", choices=("panel", "final"), help="final = the 32-entry final list of 0.25")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--minutes", type=float, default=TIMEOUT_MINUTES)
     ap.add_argument("--old", default="0.21.0", help="the version whose files in tests/panel/baseline-<old> are the 'before'")
@@ -166,7 +170,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     new = version.version()
     base = ROOT / "tests" / "panel" / new
-    chosen = [g for g in GUNS if not args.only or g.lower() in {x.strip().lower() for x in args.only.split(",")}]
+    chosen = [g for g in (FINAL if args.list == "final" else GUNS) if not args.only or g.lower() in {x.strip().lower() for x in args.only.split(",")}]
     stats = {}
     if not args.compare_only:
         import json

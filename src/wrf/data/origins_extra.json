@@ -2092,6 +2092,36 @@
    "m": "FN Herstal",
    "v": "split from Wikidata's Browning Buck Mark (R29 follow-up): the Belgian .22 sporting pistol, not the later American Buck Mark",
    "common": false
+  },
+  {
+   "q": "X201",
+   "n": [
+    "Gatling gun (Model 1874)",
+    "Gatling gun",
+    "Gatling Model 1874",
+    "Gatling M1874",
+    "Gatling 1874"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "m": "Colt",
+   "v": "0.25 final list (the table had no Gatling gun); the Model 1874 of the Gatling Gun Company / Colt, the later M1893 / M1895 and the M134 Minigun are siblings",
+   "common": false,
+   "rivals": [
+    "Gatling M1893",
+    "Gatling Model 1893",
+    "Gatling M1895",
+    "Gatling Model 1895",
+    "M134 Minigun",
+    "M134",
+    "Minigun",
+    "Gardner gun",
+    "Nordenfelt gun"
+   ]
   }
  ],
  "drop_name_patterns": [

@@ -349,3 +349,10 @@ def test_on_a_launcher_board_only_pictures_that_name_the_ammunition_are_magazine
     tube, rocket = rec("RShG-2 tube deactivated"), rec("RShG-2 rocket inert round")
     board = sorter.sort_records([tube, rocket], SiteList([]), named=named, ammo_named=ammo, ammo_strict=True)
     assert rocket in board.get("magazines", []) and tube not in board.get("magazines", []) and any(tube in v for v in board.values())
+
+
+def test_forum_category_titles_and_pin_titles_are_unspecific():
+    keys = rivals.naming_keys("Benelli M3")
+    for title in ("купля-продажа - ружья", "Pin on Shotguns", "Pinterest", "other", "Перейти на страницу с картинкой"):
+        assert listings.unspecific_page(cand(title, "https://forum.guns.ru/forummessage/1.html"), keys), title
+    assert not listings.unspecific_page(cand("Benelli M3 Super 90 купля-продажа", "https://forum.guns.ru/forummessage/1.html"), keys)

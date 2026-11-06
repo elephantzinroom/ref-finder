@@ -50,6 +50,7 @@ def drop_listing_pages(candidates: list, gun: str, on_drop=None) -> tuple[list, 
 
 
 _SEARCHY = re.compile(r"(?i)(?:/search|/poisk|/suche|[?&](?:q|s|query|text|search|keyword|k)=|поиск)")
+_GENERIC_TITLE = re.compile(r"(?i)^(?:купля[- ]продажа|pin on|pinterest\s*$|other\s*$|log in|перейти на страницу)")  # forum category pages, pins and button texts used as titles
 _GENERIC_PAGE_HOSTS = ("pinterest.", "pinimg.com")
 
 
@@ -61,4 +62,4 @@ def unspecific_page(c, keys: set[str]) -> bool:
         return False
     url = unquote(c.page_url or "")
     host = (urlparse(url).hostname or "")
-    return bool(_SEARCHY.search(url) or _SEARCHY.search(c.title or "") or any(h in host for h in _GENERIC_PAGE_HOSTS) or is_listing(c, keys))
+    return bool(_GENERIC_TITLE.search((c.title or "").strip()) or _SEARCHY.search(url) or _SEARCHY.search(c.title or "") or any(h in host for h in _GENERIC_PAGE_HOSTS) or is_listing(c, keys))

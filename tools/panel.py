@@ -29,7 +29,7 @@ GUNS = ["Colt 1911", "SIG MCX Spear", "Zastava M70", "Milkor MGL", "Howa Type 20
         "m7", "SIG Sauer SIG516", "m16", "EOTech EXPS3", "PPSh-41", "SPAS-12", "Glock 17", "AK-74",
         "Taurus PT92", "INSAS", "Daewoo K2", "Howa Type 89", "Lithgow F88", "FEG PA-63", "Pindad SS2", "Canik TP9", "IWI Tavor", "Beretta 92", "Sako TRG", "Vektor R4",
         "Mosin", "Tikka T3x", "Savage 110", "FN SCAR",
-        "KS-23", "RShG-2", "Degtyarov RPD", "Saiga-12", "Benelli M3", "Valday PS-320"]  # (0.24.1: the add-on guns V-Y; the 32-entry final list is in FINAL below)
+        "KS-23", "RShG-2", "Degtyarov RPD", "Saiga-12", "Benelli M3", "Valday PS-320", "RPG-7", "M72 LAW"]  # (0.24.1: the add-on guns V-Y; the 32-entry final list is in FINAL below)
 FINAL = ["Glock 19 Gen 5", "SIG MCX Spear", "HK416 A5", "CZ Bren 2", "CZ 75 Compact", "CZ 75 (all models)", "Zastava M19", "Howa Type 20", "IWI Tavor X95", "AK-12", "FN SCAR-H", "Beretta APX",
          "EOTech EXPS3", "Aimpoint CompM4", "Trijicon ACOG TA31", "PSO-1", "SilencerCo Omega 36M", "AKM", "M16A1", "FN FAL", "Vz. 58", "Makarov PM", "Zastava M70",
          "Karabiner 98k", "M1 Garand", "PPSh-41", "MP 40", "Arisaka Type 99", "Lee-Enfield No. 4", "Colt Single Action Army", "Gatling gun (Model 1874)", "Mauser C96"]  # the 32-entry final list (0.25)

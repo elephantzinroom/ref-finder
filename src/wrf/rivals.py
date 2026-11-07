@@ -313,7 +313,7 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     if _digits(gun):  # 0.24.1 (note Y.2): "strzelba sajga" is a type word + a respelled name without the model number: it names every Saiga, not ours
         keys = {k for k in keys if not (any(w in search_name.TYPE_WORDS for w in k.split()) and not _digits(search_name.strip_type_words(k)))}
     keys = _ppsh_rules(gun, keys)
-    if (weak := frozenset(k for k in keys if k in own3)):
+    if (weak := frozenset(k for k in keys if k in own3 and k not in PPSH_WORDS | PPSH_DESIGNER)):  # (ППШ is the whole name of the PPSh-41, not a bare code)
         keys = KeySet(keys)
         keys.weak = weak
     if entry and entry.get("gunword"):  # short-code guns (KS-23): the bare code needs a gun word or a longer name in the same text (0.24.1, note V.2)

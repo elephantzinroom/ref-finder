@@ -342,6 +342,11 @@
     "Heckler & Koch HK416A5",
     "HK416A7",
     "HK 416A7"
+   ],
+   "remove_names": [
+    "HK MR556",
+    "HK418",
+    "H&K HK418"
    ]
   },
   "Q852414": {
@@ -404,7 +409,12 @@
   "Q696172": {
    "family": "mp18",
    "pick": "Bergmann MP 18, the 1918 German submachine gun",
-   "run_as": "MP 18 Bergmann"
+   "run_as": "MP 18 Bergmann",
+   "remove_names": [
+    "Mp28",
+    "MP-28",
+    "MP 28"
+   ]
   },
   "Q151877": {
    "family": "mp43",
@@ -1104,6 +1114,17 @@
     "MP 38",
     "MP38",
     "MP 41"
+   ],
+   "remove_names": [
+    "МП-38",
+    "MP 38",
+    "MP-38",
+    "Мп 38",
+    "MP38",
+    "MP38冲锋枪",
+    "MP41",
+    "MP-36",
+    "MP36"
    ]
   },
   "Q35882466": {
@@ -1130,6 +1151,516 @@
     "20式小銃",
     "タイプ20",
     "Howa Type 20"
+   ]
+  },
+  "MF:qlz-87-w87-eng": {
+   "names": [
+    "W87"
+   ]
+  },
+  "MF:gp-25-i-gp-30-eng": {
+   "names": [
+    "GP-30"
+   ]
+  },
+  "MF:qlb-06-qlz-87b-eng": {
+   "names": [
+    "QLZ-87B"
+   ]
+  },
+  "MF:nar-10-cslr-14-eng": {
+   "names": [
+    "LR-14"
+   ]
+  },
+  "MF:baryshev-ab-762-avb-762-eng": {
+   "names": [
+    "AB-7"
+   ]
+  },
+  "MF:csls-5-eng": {
+   "names": [
+    "LS-5"
+   ]
+  },
+  "MF:rex-akb-15-2": {
+   "names": [
+    "AKB-15"
+   ]
+  },
+  "MF:chang-feng-eng": {
+   "names": [
+    "LS6"
+   ]
+  },
+  "MF:ems-121-em-12b-2": {
+   "names": [
+    "EM-12B"
+   ]
+  },
+  "MF:aek-971-eng": {
+   "names": []
+  },
+  "MF:kalashnikov-tr3-saiga-ak-12": {
+   "names": [
+    "TR3"
+   ]
+  },
+  "MF:rgs-50m-eng": {
+   "names": [
+    "RGS-50M"
+   ]
+  },
+  "MF:norinco-lg5-qlu-11-eng": {
+   "names": [
+    "LG5",
+    "LG5s",
+    "QLU-11"
+   ]
+  },
+  "MF:tip-05-eng": {
+   "names": [
+    "QCQ-05",
+    "LS2"
+   ]
+  },
+  "MF:sr-2-veresk-eng": {
+   "names": [
+    "SR-2"
+   ]
+  },
+  "MF:kalashnikov-tr9-paradox-2": {
+   "names": [
+    "TR9"
+   ]
+  },
+  "MF:konstantinov-sa-006": {
+   "names": [
+    "SA-006"
+   ]
+  },
+  "MF:a545-kord-5-45-6p67-2": {
+   "names": []
+  },
+  "MF:kalashnikov-akv-521-2": {
+   "names": [
+    "AKV-521"
+   ]
+  },
+  "MF:mts-569-mts-570": {
+   "names": [
+    "MTs-570"
+   ]
+  },
+  "MF:cs-ls7-2": {
+   "names": [
+    "LS7"
+   ]
+  },
+  "MF:pu-pu-2-pu-21-2": {
+   "names": [
+    "PU-2"
+   ]
+  },
+  "MF:bulkin-ab-46-tkb-415-2": {
+   "names": [
+    "TKB-452"
+   ]
+  },
+  "MF:nikitin-pn": {
+   "names": [
+    "TKB-521"
+   ]
+  },
+  "MF:39m-43m-eng": {
+   "names": [
+    "39M",
+    "43M"
+   ]
+  },
+  "MF:cgnl-nl-545-2": {
+   "names": [
+    "NL-545"
+   ]
+  },
+  "MF:stm-545-stm-415-2": {
+   "names": [
+    "STM-415"
+   ]
+  },
+  "MF:rpg-7-eng": {
+   "names": [
+    "RPG-7",
+    "RPG7",
+    "РПГ-7",
+    "РПГ-7В",
+    "РПГ-7Д"
+   ],
+   "label": "RPG-7"
+  },
+  "Q135956": {
+   "remove_names": [
+    "ZB vz. 37",
+    "Karabin maszynowy ZB vz. 37",
+    "ZB37式重機槍"
+   ]
+  },
+  "Q153279": {
+   "remove_names": [
+    "МГ-39"
+   ]
+  },
+  "Q153596": {
+   "remove_names": [
+    "MG74"
+   ]
+  },
+  "Q161170": {
+   "remove_names": [
+    "Gewehr 41"
+   ]
+  },
+  "Q172172": {
+   "remove_names": [
+    "Glock 22",
+    "Glock 23",
+    "Glock 20",
+    "Glock 30",
+    "Glock 21",
+    "Glock 31",
+    "Glock 32",
+    "Glock 33"
+   ]
+  },
+  "Q172509": {
+   "remove_names": [
+    "Smith & Wesson .38 Hand Ejector"
+   ]
+  },
+  "Q211333": {
+   "remove_names": [
+    "Beretta 96",
+    "Beretta 98"
+   ]
+  },
+  "Q290942": {
+   "remove_names": [
+    "QBZ-97/Type-97"
+   ]
+  },
+  "Q294028": {
+   "remove_names": [
+    "AK-100 rifle series",
+    "AK-100",
+    "AK100 series",
+    "AK100",
+    "AK100 rifle series",
+    "АК-103",
+    "АК 103",
+    "AK-103",
+    "AK 103",
+    "АК-104",
+    "АК-102",
+    "АК-105",
+    "AK-104",
+    "AK-102",
+    "AK-103 et 104"
+   ]
+  },
+  "Q294041": {
+   "remove_names": [
+    "AK-108",
+    "AK-108突击步枪"
+   ]
+  },
+  "Q294043": {
+   "remove_names": [
+    "AK-104"
+   ]
+  },
+  "Q294057": {
+   "remove_names": [
+    "AK–320"
+   ]
+  },
+  "Q431634": {
+   "remove_names": [
+    "АЕК-972",
+    "АЕК-973",
+    "AEK-972",
+    "AEK-973",
+    "AEK-973S",
+    "AEK972",
+    "AEK973",
+    "AEK973S",
+    "AEK 972",
+    "AEK 973",
+    "AEK 973S"
+   ]
+  },
+  "Q432906": {
+   "remove_names": [
+    "AMD-63"
+   ]
+  },
+  "Q495087": {
+   "remove_names": [
+    "ZB-30",
+    "ZB-30J"
+   ]
+  },
+  "Q505226": {
+   "remove_names": [
+    "Barrett .50cal"
+   ]
+  },
+  "Q644981": {
+   "remove_names": [
+    "MP 35"
+   ]
+  },
+  "Q705211": {
+   "remove_names": [
+    "Panzerbüchse 38"
+   ]
+  },
+  "Q750289": {
+   "remove_names": [
+    "Astra Mod.600"
+   ]
+  },
+  "Q797850": {
+   "remove_names": [
+    "Jericho 945"
+   ]
+  },
+  "Q857324": {
+   "remove_names": [
+    "Type 51"
+   ]
+  },
+  "Q863494": {
+   "remove_names": [
+    "ППД-34",
+    "Пистолет-пулемёт Дегтярёва ППД-34",
+    "PPD-34",
+    "PPD-38"
+   ]
+  },
+  "Q864465": {
+   "remove_names": [
+    "MAC-11",
+    "MAC 11",
+    "MAC M11"
+   ]
+  },
+  "Q866367": {
+   "remove_names": [
+    "SIG Sauer P228",
+    "SIG Sauer P229",
+    "SIG P228"
+   ]
+  },
+  "Q866485": {
+   "remove_names": [
+    "AEK-918 カシュタン"
+   ]
+  },
+  "Q1142081": {
+   "remove_names": [
+    "HK53"
+   ]
+  },
+  "Q1149944": {
+   "remove_names": [
+    "HK 11",
+    "HK23E",
+    "HK23",
+    "HK13E",
+    "HK11E",
+    "HK11",
+    "HK13"
+   ]
+  },
+  "Q1246485": {
+   "remove_names": [
+    "Sa 24",
+    "Sa 25",
+    "Sa vz. 24",
+    "Sa vz. 25",
+    "Pistolet maszynowy Sa vz. 48"
+   ]
+  },
+  "Q1322733": {
+   "remove_names": [
+    "Mini 30",
+    "Ruger Mini 30"
+   ]
+  },
+  "Q1323550": {
+   "remove_names": [
+    "PP-90"
+   ]
+  },
+  "Q1478819": {
+   "remove_names": [
+    "CZ 83"
+   ]
+  },
+  "Q1484934": {
+   "remove_names": [
+    "Pistolet SIG-Sauer P232"
+   ]
+  },
+  "Q1499748": {
+   "remove_names": [
+    "MR556",
+    "HK MR556"
+   ]
+  },
+  "Q1661640": {
+   "remove_names": [
+    "S&T Motiv K12"
+   ]
+  },
+  "Q1776056": {
+   "remove_names": [
+    "Smith & Wesson 40",
+    "Smith & Wesson Model 37",
+    "Smith & Wesson 60"
+   ]
+  },
+  "Q1949466": {
+   "remove_names": [
+    "Mossberg 590",
+    "Mossberg 590 Compact Mariner"
+   ]
+  },
+  "Q1968584": {
+   "remove_names": [
+    "СГ-542",
+    "SIG 542",
+    "SIG 543",
+    "SIG SG543",
+    "SIG SG 543",
+    "SIG SG 542",
+    "SIG SG542",
+    "SG 543",
+    "SG 542"
+   ]
+  },
+  "Q2036376": {
+   "remove_names": [
+    "Type 68",
+    "Type 68 automatic rifle"
+   ]
+  },
+  "Q2206398": {
+   "remove_names": [
+    "SIG-551",
+    "SIG-552",
+    "Swiss Arms SG 553",
+    "SIG SG-552",
+    "SIG 552",
+    "SIG SG 552",
+    "SIG 551"
+   ]
+  },
+  "Q2252249": {
+   "remove_names": [
+    "Ho-104"
+   ]
+  },
+  "Q2430396": {
+   "remove_names": [
+    "Astra A-90"
+   ]
+  },
+  "Q2553389": {
+   "remove_names": [
+    "Breda M38",
+    "Breda 38"
+   ]
+  },
+  "Q2618239": {
+   "remove_names": [
+    "PM-06",
+    "PM-98"
+   ]
+  },
+  "Q2896367": {
+   "remove_names": [
+    "IMI MG251"
+   ]
+  },
+  "Q2932175": {
+   "remove_names": [
+    "CZ 110"
+   ]
+  },
+  "Q3063169": {
+   "remove_names": [
+    "FEG Tokagypt 58",
+    "Tokagypt 58",
+    "Pistolet FEG Tokagypt 58"
+   ]
+  },
+  "Q3437211": {
+   "remove_names": [
+    "Carl Gustaf Pvg m/42"
+   ]
+  },
+  "Q3841303": {
+   "remove_names": [
+    "Subfusil MGP-84"
+   ]
+  },
+  "Q4548026": {
+   "remove_names": [
+    ".43 Mauser"
+   ]
+  },
+  "Q4787748": {
+   "remove_names": [
+    "Pistolet Arcus 98 DA"
+   ]
+  },
+  "Q5696426": {
+   "remove_names": [
+    "HK 91"
+   ]
+  },
+  "Q6713708": {
+   "remove_names": [
+    "FN Mauser Model 30",
+    "FN Mauser Model 46",
+    "FN Mauser Model 50"
+   ]
+  },
+  "Q7600711": {
+   "remove_names": [
+    "Firestar M45",
+    "Firestar M-45",
+    "Firestar M-40",
+    "Star M-40",
+    "Star M-45",
+    "Firestar M40"
+   ]
+  },
+  "Q9307757": {
+   "remove_names": [
+    "Nagant NG wz.32",
+    "Rewolwer Nagant wz. 32"
+   ]
+  },
+  "Q58323577": {
+   "remove_names": [
+    "SM61"
+   ]
+  },
+  "Q99341069": {
+   "remove_names": [
+    "Haenel CR223"
    ]
   }
  },

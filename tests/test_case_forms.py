@@ -55,3 +55,29 @@ def test_rpg7_gets_ammunition_queries_by_name_in_both_languages():
     q = launchers.queries("RPG-7", None, True)
     texts = [t for t, _ in q]
     assert "PG-7V round" in texts and "TBG-7V" in texts and "ПГ-7В выстрел" in texts and len(q) == 5
+
+
+def test_three_letter_own_name_counts_akm():
+    keys = rivals.naming_keys("AKM")
+    assert rivals.names_ours("Тюнинг на АК и АКМ", keys) and rivals.names_ours("ММГ АКМ деактив", keys)
+    assert not rivals.names_ours("AK-74 rifle", keys)
+
+
+def test_zastava_m19_bare_name_counts_and_the_other_zastavas_are_rivals():
+    keys = rivals.naming_keys("Zastava M19")
+    assert rivals.names_ours("M19 modular assault rifle", keys) and not rivals.names_ours("Zastava M70AB2 rifle", keys)
+    for t in ("Zastava M70AB2 rifle", "Zastava ZPAP M85 pistol", "Zastava M92 SBR"):
+        assert rivals.names_other_gun(t, "Zastava M19"), t
+
+
+def test_listed_rivals_are_judged_as_written_not_as_name_plus_suffix():
+    assert rivals.names_other_gun("Springfield M1A rifle", "M1 Garand")
+    assert not rivals.names_other_gun("M1 Garand vs M1A", "M1 Garand")  # ours is named too
+    assert rivals.names_other_gun("Tavor SAR rifle", "IWI Tavor X95") and rivals.names_other_gun("Arisaka Type 38", "Arisaka Type 99")
+
+
+def test_rpg7_gets_russian_ammunition_queries_even_when_its_home_region_is_not_ru():
+    from wrf import magazines, origin
+
+    q = magazines.queries("RPG-7", origin.lookup("RPG-7"), origin.load_regions(), "us", lambda gun, reg, o: gun)
+    assert any(x.language == "ru" and "ПГ-7В" in x.text for x in q) and len(q) == 5

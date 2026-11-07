@@ -414,7 +414,15 @@
   "Q204046": {
    "family": "m1",
    "pick": "M1 Garand, the US rifle",
-   "run_as": "M1 Garand"
+   "run_as": "M1 Garand",
+   "rivals": [
+    "M1A",
+    "Springfield M1A",
+    "M14",
+    "M1 Carbine",
+    "M1A1 Carbine",
+    "M1 Carbine Paratrooper"
+   ]
   },
   "Q695988": {
    "family": "m1",
@@ -1031,6 +1039,98 @@
     "ru": "РШГ-1",
     "uk": "РШГ-1"
    }
+  },
+  "Q61130793": {
+   "names": [
+    "M19",
+    "Zastava M19",
+    "Zastava M19 MCS",
+    "M19 MCS",
+    "M19 modular assault rifle",
+    "Застава М19",
+    "Застава M19",
+    "Застава М-19",
+    "Застава М19 МЦС"
+   ],
+   "remove_names": [
+    "Застава М17"
+   ],
+   "gunword": true,
+   "rivals": [
+    "Zastava M70",
+    "Zastava M70AB2",
+    "Zastava M92",
+    "Zastava M21",
+    "Zastava M90",
+    "Zastava M91",
+    "Zastava M93",
+    "Zastava M88",
+    "Zastava M57",
+    "Zastava M77",
+    "Zastava M76",
+    "Zastava M05",
+    "Zastava M85",
+    "Zastava ZPAP",
+    "ZPAP M70",
+    "ZPAP M85",
+    "ZPAP M92",
+    "Zastava PAP",
+    "Zastava CZ 999",
+    "Zastava M99",
+    "Zastava M72",
+    "Zastava M80"
+   ]
+  },
+  "Q15895847": {
+   "rivals": [
+    "Tavor 7",
+    "Tavor SAR",
+    "Tavor TAR-21",
+    "TAR-21",
+    "Tavor TS12",
+    "Tavor CTAR-21"
+   ]
+  },
+  "Q663647": {
+   "rivals": [
+    "Arisaka Type 38",
+    "Type 38 rifle",
+    "Arisaka Type 44",
+    "Arisaka Type 30"
+   ]
+  },
+  "Q151044": {
+   "rivals": [
+    "MP 38",
+    "MP38",
+    "MP 41"
+   ]
+  },
+  "Q35882466": {
+   "rivals": [
+    "Bren Mk II",
+    "Bren Mk2",
+    "Bren Mk 1",
+    "Bren Mk1",
+    "Bren gun",
+    "Bren LMG"
+   ]
+  },
+  "Q75910768": {
+   "names": [
+    "JGSDF Type 20",
+    "Type 20 rifle",
+    "Type 20 assault rifle",
+    "Type 20 5.56mm rifle",
+    "20式",
+    "20 式",
+    "20式5.56mm小銃",
+    "20 式 5.56 ミ リ 小 銃",
+    "20式5.56mm小銃",
+    "20式小銃",
+    "タイプ20",
+    "Howa Type 20"
+   ]
   }
  },
  "entries": [

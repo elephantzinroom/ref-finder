@@ -253,6 +253,11 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
             if g in ctx.other_keys:
                 return g
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
+    plain = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)}
+    if (explicit := {normalise(r) for r in (entry.get("rivals") or [])}) and not any(g in specific for g in plain):  # (0.24.4) a listed rival is judged on the words as written: "M1A" is not "M1" + suffix A
+        for g in sorted(plain, key=len, reverse=True):
+            if g in explicit:
+                return g
     if any(g in specific or any(o in g for o in specific if len(o) >= 4) for g in grams):
         return None  # ours is named too
     maker = normalise(entry.get("m") or "")
@@ -303,7 +308,8 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     for text in list(where.labels.values()) + list(where.variants) + [search_name.for_origin(where.corrected or gun, where)]:  # (the search name: "HK G3")
         if _digits(text) <= mine:
             keys.add(normalise(text))
-    keys = {k for k in keys if k and (len(k) >= 4 or _digits(k))}
+    own3 = {k for k in _own_keys(entry, gun) if len(k) == 3 and " " not in k}  # (0.24.4) a 3-letter name of the gun itself (AKM, FAL, АКМ) counts; other 3-letter bits of labels still do not
+    keys = {k for k in keys if k and (len(k) >= 4 or _digits(k) or k in own3)}
     if _digits(gun):  # 0.24.1 (note Y.2): "strzelba sajga" is a type word + a respelled name without the model number: it names every Saiga, not ours
         keys = {k for k in keys if not (any(w in search_name.TYPE_WORDS for w in k.split()) and not _digits(search_name.strip_type_words(k)))}
     keys = _ppsh_rules(gun, keys)

@@ -381,3 +381,21 @@ def test_gatling_other_models_are_not_rivals_and_other_makers_guns_are():
     assert not rivals.names_other_gun("Gatling M1893 on display", "Gatling gun (Model 1874)")
     for t in ("Gardner gun", "Nordenfelt gun", "Maxim gun", "M61 Vulcan", "Hotchkiss revolving cannon"):
         assert rivals.names_other_gun(t, "Gatling gun (Model 1874)"), t
+
+
+def test_reproductions_of_antique_guns_go_to_the_extra_folder():
+    from wrf import repro
+    from wrf.models import ImageRecord
+
+    def rec(title):
+        return ImageRecord(cand(title, f"https://x.example/{title.replace(' ', '_')}"))
+
+    board = {"side": [rec("Colt SAA 1873 Peacemaker"), rec("Uberti 1873 Cattleman"), rec("Cimarron Thunderer")], "angles": [rec("Colt Single Action Army original")]}
+    out, extra = repro.split(board, "Colt Single Action Army")
+    assert [r.candidate.title for r in out["side"]] == ["Colt SAA 1873 Peacemaker"] and len(extra["side"]) == 2 and "angles" not in extra
+    out, extra = repro.split({"side": [rec("Thunder Valley Gatling reproduction"), rec("Gatling gun 1874 museum")]}, "Gatling gun (Model 1874)")
+    assert len(out["side"]) == 1 and len(extra["side"]) == 1
+    out, extra = repro.split({"side": [rec("Shanxi Type 80 Mauser copy"), rec("Mauser C96 Red 9")]}, "Mauser C96")
+    assert [r.candidate.title for r in out["side"]] == ["Mauser C96 Red 9"]
+    same, none = repro.split({"side": [rec("Glock 17 replica")]}, "Glock 17")  # other guns: untouched
+    assert len(same["side"]) == 1 and not none

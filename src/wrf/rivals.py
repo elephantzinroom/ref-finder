@@ -313,8 +313,13 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     if _digits(gun):  # 0.24.1 (note Y.2): "strzelba sajga" is a type word + a respelled name without the model number: it names every Saiga, not ours
         keys = {k for k in keys if not (any(w in search_name.TYPE_WORDS for w in k.split()) and not _digits(search_name.strip_type_words(k)))}
     keys = _ppsh_rules(gun, keys)
-    if entry and entry.get("gunword"):  # short-code guns (KS-23): the bare code needs a gun word or a longer name in the same text (0.24.1, note V.2)
+    if (weak := frozenset(k for k in keys if k in own3)):
         keys = KeySet(keys)
+        keys.weak = weak
+    if entry and entry.get("gunword"):  # short-code guns (KS-23): the bare code needs a gun word or a longer name in the same text (0.24.1, note V.2)
+        weak = getattr(keys, "weak", frozenset())
+        keys = KeySet(keys)
+        keys.weak = weak
         keys.need_word = True
     return keys
 
@@ -368,6 +373,7 @@ class KeySet(set):
     """Our naming keys with a flag: `need_word` - a SHORT code (KS-23: a KS 23 licence plate, a KS23 crutch) names our gun only together with a gun word or one of the longer names."""
 
     need_word = False
+    weak: frozenset = frozenset()  # (0.24.4) 3-letter names of the gun itself (AKM, RPD): they name it only together with a gun word or a longer name
 
 
 SHORT_KEY = 6  # letters and digits: "ks 23", "ks23", "ks 23m"
@@ -389,6 +395,8 @@ def names_ours(text: str, keys: set[str]) -> bool:
         hits = [k for k in keys if any(f" {f} " in padded for f in case_forms(k))]  # Russian case endings: "Сайги-12", "ружья Сайга-12К"
     if not hits:
         hits = [k for k in keys if any(f" {f} " in padded for f in case_forms(k))]  # Russian case endings: "Сайги-12", "ружья Сайга-12К"
+    if hits and (weak := getattr(keys, "weak", None)) and all(h in weak for h in hits):
+        return any(w in GUN_WORDS for w in padded.split())
     if hits and getattr(keys, "need_word", False) and all(len(k.replace(" ", "")) <= SHORT_KEY for k in hits):
         return any(w in GUN_WORDS for w in padded.split())
     return bool(hits)

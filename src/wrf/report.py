@@ -84,6 +84,7 @@ class RunReport:
     cluster_lost: int = 0  # dropped: text does not name the gun and the picture is unlike the ones that do (stages.consensus)
     other_type: int = 0  # a clearly different gun TYPE (pistol / rifle / SMG / shotgun) than the searched gun's (gun_type.py)
     action_extra: int = 0  # action shots (people using the gun, action_shots.py) that went to the extra folder
+    repro_extra: int = 0  # reproductions of an antique gun that went to the extra folder (repro.py)
     action_dropped: int = 0  # action shots removed by the flag action_shots_commons_only (not from a Commons category)
     game_ocr: int = 0  # renders dropped because the text read in the picture names a game or studio (ocr_games.py)
     game_ui: int = 0  # dropped: text read in the picture has 2+ game-UI signs (ammo counter, +N upgrade, stat words, category header; game_ui.py)

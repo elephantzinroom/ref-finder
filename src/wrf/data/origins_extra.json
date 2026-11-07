@@ -2276,6 +2276,50 @@
     "GAU-8 Avenger",
     "GAU-19"
    ]
+  },
+  {
+   "q": "X202",
+   "n": [
+    "SilencerCo Omega 36M",
+    "Omega 36M",
+    "SilencerCo Omega 36",
+    "Omega 36M suppressor",
+    "Omega 36M silencer"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "m": "SilencerCo",
+   "v": "0.25 final list (the table had no Omega 36M); a SilencerCo suppressor, the other SilencerCo suppressors are rivals",
+   "common": false,
+   "rivals": [
+    "Omega 300",
+    "SilencerCo Omega 300",
+    "Omega 9K",
+    "SilencerCo Omega 9K",
+    "Omega 45K",
+    "SilencerCo Omega 45K",
+    "Omega K",
+    "Bravo",
+    "SilencerCo Bravo",
+    "Hybrid 46",
+    "SilencerCo Hybrid 46",
+    "Harvester",
+    "SilencerCo Harvester",
+    "Saker",
+    "SilencerCo Saker",
+    "Octane",
+    "SilencerCo Octane",
+    "Salvo",
+    "SilencerCo Salvo",
+    "Osprey",
+    "SilencerCo Osprey",
+    "Sparrow",
+    "SilencerCo Sparrow"
+   ]
   }
  ],
  "drop_name_patterns": [

@@ -59,8 +59,16 @@ def test_rpg7_gets_ammunition_queries_by_name_in_both_languages():
 
 def test_three_letter_own_name_counts_akm():
     keys = rivals.naming_keys("AKM")
-    assert rivals.names_ours("Тюнинг на АК и АКМ", keys) and rivals.names_ours("ММГ АКМ деактив", keys)
+    assert rivals.names_ours("Тюнинг АКМ автомат", keys) and rivals.names_ours("AKM rifle", keys) and rivals.names_ours("AKMS photo", keys)
+    assert not rivals.names_ours("ММГ АКМ деактив", keys)  # a bare 3-letter code needs a gun word (the KS-23 rule)
     assert not rivals.names_ours("AK-74 rifle", keys)
+
+
+def test_short_names_did_not_come_back():
+    for gun, bad in [("Degtyarov RPD", ["Rapid7 RPD scan", "RPD police department"]), ("Makarov PM", ["PM pistol", "PM"]), ("FN FAL", ["FAL"])]:
+        keys = rivals.naming_keys(gun)
+        assert not any(rivals.names_ours(t, keys) for t in bad), gun
+    assert rivals.names_ours("RPD light machine gun", rivals.naming_keys("Degtyarov RPD")) and rivals.names_ours("FN FAL", rivals.naming_keys("FN FAL"))
 
 
 def test_zastava_m19_bare_name_counts_and_the_other_zastavas_are_rivals():

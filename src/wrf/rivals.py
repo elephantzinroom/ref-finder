@@ -297,6 +297,9 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
 
 # ---- naming: does the text name OUR gun? ---------------------------------------------------------------------
 
+_CYRILLIC = re.compile(r"[а-яё ]+")
+
+
 def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     """Normalised names that count as naming OUR gun in a title or URL: the typed name, the aliases of this model (own numbers only),
     and its names in the other languages (origins labels / variants)."""
@@ -309,11 +312,12 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
         if _digits(text) <= mine:
             keys.add(normalise(text))
     own3 = {k for k in _own_keys(entry, gun) if len(k) == 3 and " " not in k}  # (0.24.4) a 3-letter name of the gun itself (AKM, FAL, АКМ) counts; other 3-letter bits of labels still do not
-    keys = {k for k in keys if k and (len(k) >= 4 or _digits(k) or k in own3)}
+    own2 = {k for k in (normalise(n) for n in ([*(entry.get("n") or [])[:40], *((entry.get("l") or {}).values())] if entry else [])) if re.fullmatch(r"[а-яё]{2}", k)}  # ПМ: a Cyrillic 2-letter name
+    keys = {k for k in keys | own2 if k and (len(k) >= 4 or _digits(k) or k in own3 or k in own2)}
     if _digits(gun):  # 0.24.1 (note Y.2): "strzelba sajga" is a type word + a respelled name without the model number: it names every Saiga, not ours
         keys = {k for k in keys if not (any(w in search_name.TYPE_WORDS for w in k.split()) and not _digits(search_name.strip_type_words(k)))}
     keys = _ppsh_rules(gun, keys)
-    if (weak := frozenset(k for k in keys if k in own3 and k not in PPSH_WORDS | PPSH_DESIGNER)):  # (ППШ is the whole name of the PPSh-41, not a bare code)
+    if (weak := frozenset(k for k in keys if (k in own2 or (k in own3 and not _CYRILLIC.fullmatch(k))) and k not in PPSH_WORDS | PPSH_DESIGNER)):  # Latin short codes (AKM, RPD, FAL) and the 2-letter ПМ need a gun word; a 3-letter Cyrillic name (АКМ, РПД, ППШ) is the gun's usual name
         keys = KeySet(keys)
         keys.weak = weak
     if entry and entry.get("gunword"):  # short-code guns (KS-23): the bare code needs a gun word or a longer name in the same text (0.24.1, note V.2)
@@ -378,7 +382,8 @@ class KeySet(set):
 
 SHORT_KEY = 6  # letters and digits: "ks 23", "ks23", "ks 23m"
 GUN_WORDS = frozenset({"gun", "guns", "shotgun", "carbine", "rifle", "firearm", "firearms", "pistol", "weapon", "drozd", "strzelba", "karabin", "puska", "flinta", "gewehr", "fusil", "escopeta",
-                       "ружье", "ружьё", "карабин", "дробовик", "дрозд", "оружие", "винтовка", "автомат", "пулемет", "пулемёт", "пистолет", "магазин", "патрон", "ствол"})
+                       "ружье", "ружьё", "карабин", "дробовик", "дрозд", "оружие", "винтовка", "автомат", "пулемет", "пулемёт", "пистолет", "магазин", "патрон", "ствол",
+                       "ммг", "схп", "охолощенныи", "охолощеныи", "деактив", "деактивированныи"})  # (as normalise() writes them: й -> и, ё -> е)
 
 
 def names_ours(text: str, keys: set[str]) -> bool:

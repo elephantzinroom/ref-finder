@@ -60,7 +60,8 @@ def test_rpg7_gets_ammunition_queries_by_name_in_both_languages():
 def test_three_letter_own_name_counts_akm():
     keys = rivals.naming_keys("AKM")
     assert rivals.names_ours("Тюнинг АКМ автомат", keys) and rivals.names_ours("AKM rifle", keys) and rivals.names_ours("AKMS photo", keys)
-    assert not rivals.names_ours("ММГ АКМ деактив", keys)  # a bare 3-letter code needs a gun word (the KS-23 rule)
+    assert rivals.names_ours("ММГ АКМ", keys) and rivals.names_ours("АКМ", keys)  # a Cyrillic 3-letter name is the gun's usual name; ММГ is a gun word
+    assert not rivals.names_ours("AKM", keys) and rivals.names_ours("AKM rifle", keys)  # a Latin short code needs a gun word (the KS-23 rule)
     assert not rivals.names_ours("AK-74 rifle", keys)
 
 
@@ -89,3 +90,10 @@ def test_rpg7_gets_russian_ammunition_queries_even_when_its_home_region_is_not_r
 
     q = magazines.queries("RPG-7", origin.lookup("RPG-7"), origin.load_regions(), "us", lambda gun, reg, o: gun)
     assert any(x.language == "ru" and "ПГ-7В" in x.text for x in q) and len(q) == 5
+
+
+def test_cyrillic_short_names_count_and_latin_ones_do_not_without_a_gun_word():
+    rpd, pm = rivals.naming_keys("Degtyarov RPD"), rivals.naming_keys("Makarov PM")
+    assert rivals.names_ours("РПД", rpd) and rivals.names_ours("СХП ПМ", pm) and rivals.names_ours("охолощенный ПМ", pm)
+    assert not rivals.names_ours("ПМ", pm) and not rivals.names_ours("RPD police department", rpd) and not rivals.names_ours("PM", pm)
+    assert rivals.names_ours("РПК", rivals.naming_keys("RPK")) and rivals.names_ours("СВД", rivals.naming_keys("SVD"))

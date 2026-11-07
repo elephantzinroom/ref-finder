@@ -97,3 +97,20 @@ def test_cyrillic_short_names_count_and_latin_ones_do_not_without_a_gun_word():
     assert rivals.names_ours("РПД", rpd) and rivals.names_ours("СХП ПМ", pm) and rivals.names_ours("охолощенный ПМ", pm)
     assert not rivals.names_ours("ПМ", pm) and not rivals.names_ours("RPD police department", rpd) and not rivals.names_ours("PM", pm)
     assert rivals.names_ours("РПК", rivals.naming_keys("RPK")) and rivals.names_ours("СВД", rivals.naming_keys("SVD"))
+
+
+def test_omega_36m_listed_rivals_win_on_the_accessory_path():
+    g = "SilencerCo Omega 36M"
+    assert rivals.listed_rival("SilencerCo Omega 9K Review", g) == "silencerco omega 9k"
+    assert rivals.listed_rival("Omega 300 Silencer Online", g) == "omega 300"
+    assert rivals.listed_rival("Часы Omega 300M Автоподзавод", g)
+    assert rivals.listed_rival("SilencerCo Omega 36M suppressor", g) is None
+    assert rivals.listed_rival("SilencerCo Omega 36M vs Omega 9K", g) is None
+
+
+def test_zastava_m19_other_zastava_models_are_rivals():
+    g = "Zastava M19"
+    for t in ["Zastava M70B1 ak akm 7,62x39", "Zastava M66 Images", "Zastava Z-10 10mm pistol", "File:M09 zastava.jpg", "Застава M64 M70 M77 M92", "Файл:M70AB2.jpg - Википедия", "PAPM77 Furniture Set"]:
+        assert rivals.names_other_gun(t, g), t
+    for t in ["Zastava M19 MCS rifle", "M19 vs Zastava M70", "Zastava Developing New Modular Assault Rifle"]:
+        assert rivals.names_other_gun(t, g) is None, t

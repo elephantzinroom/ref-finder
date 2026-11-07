@@ -231,6 +231,35 @@ _ZASTAVA_CZ = re.compile(r"(?<![a-z0-9])(?:(?:crvena\s+)?zastava\s+cz[\s-]?\d+|c
 _CESKA = re.compile(r"(?<![a-z0-9])(?:cz[\s-]?(?:75|82|83|85|52|50|2000|550|452|455|557|805|bren)\w*|ceska\s+zbrojovka|česká\s+zbrojovka|(?:sa\s)?vz\.?\s?58|(?:š|s)korpion)(?![a-z0-9])", re.I)
 
 
+def _brand_rival(flat: str, entry: dict, own: set[str]) -> str | None:
+    """(0.25) A new gun with few photos (Zastava M19): the maker's name plus ANOTHER model number (M70, M66, Z 10) names another gun of that maker. The entry's
+    "brand_rivals" lists the maker words; text that names our own number is left alone."""
+    brands = [normalise(b) for b in (entry.get("brand_rivals") or [])]
+    padded = f" {flat} "
+    if not entry.get("brand_models_alone") and not any(f" {b} " in padded for b in brands):  # (a new gun nobody else numbers like: "M70AB2.jpg" alone is another Zastava)
+        return None
+    if any(f" {o} " in padded for o in own if len(o) >= 4):
+        return None  # ours is named too
+    mine = {d for o in own for d in re.findall(r"\d+", o)}
+    for m in re.finditer(r"(?<![a-z0-9])((?:[mz]|pap|papm|zpap|zpapm)) (\d{2,3})(?![0-9])", padded):
+        if m.group(2) not in mine:
+            return m.group(0)
+    return None
+
+
+def _listed_rival(plain: set[str], entry: dict, specific: set[str]) -> str | None:
+    """(0.25) A rival the entry lists by name, found in the text. It wins when ours is not named, or when ours is only named by a shorter key INSIDE the rival
+    ("silencerco omega" inside "silencerco omega 9k" on an Omega 36M board); a text naming our own model as well as the rival is kept."""
+    explicit = {normalise(r) for r in (entry.get("rivals") or [])}
+    found = sorted((g for g in plain if g in explicit), key=len, reverse=True)
+    if not found:
+        return None
+    own_hits = [g for g in plain if g in specific]
+    if not own_hits or all(any(o in h for h in found) for o in own_hits):
+        return found[0]
+    return None
+
+
 def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, glued: bool = False) -> str | None:
     """The name of another gun if `text` (title + URL words) names one and does NOT name ours; else None. `glued`: a picture's file name (see _glued)."""
     table = table or origin.bundled_table()
@@ -254,10 +283,10 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
                 return g
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
     plain = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)}
-    if (explicit := {normalise(r) for r in (entry.get("rivals") or [])}) and not any(g in specific for g in plain):  # (0.24.4) a listed rival is judged on the words as written: "M1A" is not "M1" + suffix A
-        for g in sorted(plain, key=len, reverse=True):
-            if g in explicit:
-                return g
+    if hit := _listed_rival(plain, entry, specific):  # (0.24.4) a listed rival is judged on the words as written: "M1A" is not "M1" + suffix A
+        return hit
+    if hit := _brand_rival(normalise(text), entry, own):
+        return hit
     if any(g in specific or any(o in g for o in specific if len(o) >= 4) for g in grams):
         return None  # ours is named too
     maker = normalise(entry.get("m") or "")
@@ -459,7 +488,7 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
         kept = []
         for c in candidates:
             text = candidate_text(c)
-            other = sibling_named(text, keys) or sibling_named(file_text(c), keys)
+            other = sibling_named(text, keys) or sibling_named(file_text(c), keys) or listed_rival(candidate_text(c), gun)
             if other is None and not names_ours(text, keys) and MAGNIFIER.search(text) and not att.get("type") == "magnifier":
                 other = "magnifier"
             if other is None:
@@ -479,3 +508,13 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
         elif on_drop is not None:
             on_drop(c, other)
     return kept, len(candidates) - len(kept)
+
+
+def listed_rival(text: str, gun: str, table: origin.Table | None = None) -> str | None:
+    """(0.25) The rival named in `text` from the gun's own table entry list ("Omega 9K" on an Omega 36M board); None when the entry lists none or ours is named."""
+    entry = (table or origin.bundled_table()).find(gun)
+    if entry is None or not entry.get("rivals"):
+        return None
+    toks = normalise(text).split()
+    plain = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)} | set(_suffixed(toks))
+    return _listed_rival(plain, entry, {o for o in _own_keys(entry, gun) if _digits(o) or " " in o})

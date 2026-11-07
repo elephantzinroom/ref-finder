@@ -399,3 +399,13 @@ def test_reproductions_of_antique_guns_go_to_the_extra_folder():
     assert [r.candidate.title for r in out["side"]] == ["Mauser C96 Red 9"]
     same, none = repro.split({"side": [rec("Glock 17 replica")]}, "Glock 17")  # other guns: untouched
     assert len(same["side"]) == 1 and not none
+
+
+def test_mauser_c96_chinese_copies_are_marked_as_reproductions():
+    from wrf import repro
+
+    marks = repro.markers("Mauser C96")
+    for t in ["Chinese Mauser C96 Owned By One Of America's First", "Копии и прототипы пистолетов Маузер К-96 китайского производства"]:
+        padded = f" {repro.normalise(t)} "
+        assert any(f" {m} " in padded for m in marks), t
+    assert not any(f" {m} " in " mauser c96 broomhandle wwi " for m in marks)

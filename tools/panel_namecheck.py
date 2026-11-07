@@ -32,7 +32,7 @@ def stats(folder: Path, gun: str) -> dict | None:
     keys = rivals.naming_keys(gun)
     bl = blocklist.load()
     n = named = rival = fake = nameless = 0
-    with open(files[0], encoding="utf-8-sig", newline="") as fh:
+    with open(files[-1], encoding="utf-8-sig", newline="") as fh:
         for r in csv.DictReader(fh):
             if r.get("kept") != "board":
                 continue

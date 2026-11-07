@@ -26,7 +26,7 @@ def main() -> int:
     folder = ROOT / "tests" / "panel" / version / re.sub(r"[^a-z0-9]+", "-", gun.lower()).strip("-")
     keys = rivals.naming_keys(gun)
     board, unplaced_high, unnamed = Counter(), [], []
-    with open(next(folder.glob("*_debug.csv")), encoding="utf-8-sig", newline="") as fh:
+    with open(sorted(folder.glob("*_debug.csv"))[-1], encoding="utf-8-sig", newline="") as fh:
         for r in csv.DictReader(fh):
             c = Candidate(r["image_url"], r.get("page_url") or None, r.get("domain") or "", None, None, r.get("provider") or "", title=r.get("title") or "")
             if r.get("kept") == "board":
@@ -40,7 +40,7 @@ def main() -> int:
                 except ValueError:
                     pass
     print(f"{gun}: board {sum(board.values())}  {dict(board)}")
-    summary = next(folder.glob("*_summary.txt"), None)
+    summary = next(iter(sorted(folder.glob("*_summary.txt"))[-1:]), None)
     if summary:
         for line in summary.read_text(encoding="utf-8", errors="replace").splitlines():
             if "on the board" in line or line.startswith("Time:"):

@@ -1089,7 +1089,12 @@
     "Zastava M99",
     "Zastava M72",
     "Zastava M80"
-   ]
+   ],
+   "brand_rivals": [
+    "Zastava",
+    "Застава"
+   ],
+   "brand_models_alone": true
   },
   "Q15895847": {
    "rivals": [

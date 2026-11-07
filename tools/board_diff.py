@@ -17,7 +17,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 def rows(version: str, gun: str) -> list[dict]:
     folder = ROOT / "tests" / "panel" / version / re.sub(r"[^a-z0-9]+", "-", gun.lower()).strip("-")
-    with open(next(folder.glob("*_debug.csv")), encoding="utf-8-sig", newline="") as fh:
+    with open(sorted(folder.glob("*_debug.csv"))[-1], encoding="utf-8-sig", newline="") as fh:
         return list(csv.DictReader(fh))
 
 

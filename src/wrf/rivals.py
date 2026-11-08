@@ -252,6 +252,8 @@ def _listed_rival(plain: set[str], entry: dict, specific: set[str]) -> str | Non
     ("silencerco omega" inside "silencerco omega 9k" on an Omega 36M board); a text naming our own model as well as the rival is kept."""
     explicit = {normalise(r) for r in (entry.get("rivals") or [])}
     found = sorted((g for g in plain if g in explicit), key=len, reverse=True)
+    glued = [r for r in explicit if len(r) >= 7 and " " not in r and not _digits(r) and any(g.endswith(r) and g != r for g in plain if " " not in g)]
+    found = sorted(set(found) | set(glued), key=len, reverse=True)  # (0.25.1) a one-word rival glued to a prefix: "DGTAMinigun.jpg"
     if not found:
         return None
     own_hits = [g for g in plain if g in specific]

@@ -363,3 +363,8 @@ def test_a_bare_model_name_finds_the_gun_whose_label_ends_with_it_and_an_exact_l
     for typed, label in cases.items():
         assert first(typed) == label, (typed, first(typed))
     assert origin.lookup("G36").country == "DE" and origin.lookup("Glock 36").country == "AT"
+
+
+def test_the_lee_enfield_is_british_first_with_australia_as_a_second_country():
+    o = origin.lookup("Lee-Enfield No. 4")
+    assert o.country == "GB" and o.wikidata_id == "Q723346"

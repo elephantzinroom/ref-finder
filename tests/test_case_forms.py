@@ -120,3 +120,8 @@ def test_gatling_1874_modern_miniguns_are_rivals_but_the_camel_gun_stays():
     g = "Gatling gun (Model 1874)"
     assert rivals.names_other_gun("Monstrously Powerful Machine Gun, M134 GAU-17 Gatling Gun", g)
     assert rivals.names_other_gun("Colt Model 1874 Camel Gatling Gun", g) is None
+
+
+def test_a_minigun_glued_to_a_prefix_is_a_rival_of_the_gatling_gun():
+    assert rivals.names_other_gun("File:DGTAMinigun.jpg", "Gatling gun")
+    assert not rivals.names_other_gun("Colt Model 1877 Bulldog Gatling gun", "Gatling gun")

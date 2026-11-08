@@ -20,3 +20,5 @@ tools/side_labels/user_halves.npz
 # panel run folders and boards stay on this PC; only the comparison reports are kept in git
 tests/panel/*
 !tests/panel/compare_*.md
+
+site_cooldown.json

@@ -1,5 +1,7 @@
 """One running copy at a time: the lock file, the command line message, and the window being raised by a second launch."""
 
+import subprocess
+import sys
 import time
 
 from wrf import __main__ as cli
@@ -66,3 +68,34 @@ def test_with_no_window_listening_the_second_launch_finds_nobody(monkeypatch):
     QCoreApplication.instance() or QCoreApplication([])
     monkeypatch.setattr(single, "PIPE_NAME", f"WRF-nobody-{time.time_ns()}")
     assert ui_single.raise_running_window(300) is False
+
+
+def test_a_killed_copy_never_blocks_the_next_start(tmp_path):
+    lock_file = tmp_path / "i.lock"
+    code = ("import sys, time; from pathlib import Path; from wrf import single; l = single.InstanceLock(Path(sys.argv[1])); "
+            "print(l.acquire(), flush=True); time.sleep(60)")
+    child = subprocess.Popen([sys.executable, "-c", code, str(lock_file)], stdout=subprocess.PIPE, text=True)
+    try:
+        assert child.stdout.readline().strip() == "True"
+        assert not single.InstanceLock(lock_file).acquire()  # alive: refused
+    finally:
+        child.kill()
+        child.wait()
+    again = single.InstanceLock(lock_file)
+    assert lock_file.exists() and again.acquire()
+    again.release()
+
+
+def test_a_lock_still_held_by_a_leftover_handle_is_stale_when_its_process_is_dead(tmp_path):
+    lock_file = tmp_path / "i.lock"
+    leftover = single.InstanceLock(lock_file)  # stands for a child that kept the file open after the window was killed
+    assert leftover.acquire()
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    leftover._fh.seek(single.PID_AT)
+    leftover._fh.write(str(dead.pid).encode().ljust(16, b"\x00"))
+    leftover._fh.flush()
+    new = single.InstanceLock(lock_file)
+    assert new.acquire() and single.holder_pid(lock_file) == __import__("os").getpid()
+    new.release()
+    leftover.release()

@@ -114,3 +114,9 @@ def test_zastava_m19_other_zastava_models_are_rivals():
         assert rivals.names_other_gun(t, g), t
     for t in ["Zastava M19 MCS rifle", "M19 vs Zastava M70", "Zastava Developing New Modular Assault Rifle"]:
         assert rivals.names_other_gun(t, g) is None, t
+
+
+def test_gatling_1874_modern_miniguns_are_rivals_but_the_camel_gun_stays():
+    g = "Gatling gun (Model 1874)"
+    assert rivals.names_other_gun("Monstrously Powerful Machine Gun, M134 GAU-17 Gatling Gun", g)
+    assert rivals.names_other_gun("Colt Model 1874 Camel Gatling Gun", g) is None

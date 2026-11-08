@@ -2810,8 +2810,12 @@
     "M61 Vulcan",
     "GAU-8",
     "GAU-8 Avenger",
-    "GAU-19"
-   ]
+    "GAU-19",
+    "GAU-17",
+    "GAU 17",
+    "Dillon Aero"
+   ],
+   "model_only_protects": true
   },
   {
    "q": "X202",

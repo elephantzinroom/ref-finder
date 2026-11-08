@@ -255,6 +255,8 @@ def _listed_rival(plain: set[str], entry: dict, specific: set[str]) -> str | Non
     if not found:
         return None
     own_hits = [g for g in plain if g in specific]
+    if entry.get("model_only_protects"):  # (Gatling 1874) a model number is part of our name: the bare words ("gatling gun") do not protect a text that names a listed rival
+        own_hits = [g for g in own_hits if _digits(g)]
     if not own_hits or all(any(o in h for h in found) for o in own_hits):
         return found[0]
     return None

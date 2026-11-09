@@ -1741,7 +1741,18 @@
     "MP9 submachine gun",
     "B&T TP9",
     "BT TP9",
-    "B+T TP9"
+    "B+T TP9",
+    "MP9",
+    "MP-9",
+    "B&T MP-9",
+    "Brugger & Thomet MP-9",
+    "Brugger Thomet MP9",
+    "Brügger & Thomet MP-9",
+    "Steyr MP9",
+    "МП-9",
+    "Брюгер энд Томет МП-9",
+    "Brügger+Thomet MP9",
+    "Brugger+Thomet MP9"
    ],
    "m": "Brügger & Thomet",
    "c": [
@@ -1771,6 +1782,13 @@
     "Steyr TMP",
     "Steyr Tactical Machine Pistol",
     "TMP"
+   ],
+   "twin": [
+    "MP9",
+    "MP-9",
+    "МП-9",
+    "B&T TP9",
+    "Brugger Thomet TP9"
    ]
   }
  },

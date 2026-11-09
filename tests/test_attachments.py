@@ -211,7 +211,7 @@ def test_the_matcher_takes_maker_plus_name_and_letter_variants_but_never_another
     assert entry["n"][0] == "AN/PEQ-15" and variant == "A"  # a letter variant keeps its letter
     assert origin.lookup("PEQ-15A").variant == "A"
     for unknown in ("Aimpoint Micro T-3", "Trijicon ACOG 99", "Harris tripod"):
-        assert attachments.find(unknown) is None, unknown  # an unknown model is not given the neighbour's names
+        assert (attachments.find(unknown) or {"n": [None]})["n"] in ([None], [unknown]), unknown  # an unknown model is not given the neighbour's names (a known maker makes it an unlisted attachment with only its own name)
     assert attachments.find("Trijicon ACOG TA31")["n"][0] == "Trijicon ACOG TA31" and attachments.find("Trijicon ACOG")["n"][0] == "Trijicon ACOG"
 
 

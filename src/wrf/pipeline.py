@@ -287,7 +287,8 @@ def _run(
         if expand_pages:  # priority photographers' Commons files: read the credit on the file page
             report.priority_credits = credits.mark(scored, fetch_pages)
         reject_added = lambda r: bool(rivals.names_other_gun(rivals.candidate_text(r.candidate), gun) or rivals.names_other_gun(rivals.file_text(r.candidate), gun, glued=True)  # noqa: E731 (0.26, A6)
-                                       or blocklist.check(r.candidate, bl) or (gun_keys and listings.unspecific_page(r.candidate, gun_keys)))
+                                       or blocklist.check(r.candidate, bl)
+                                       or (gun_keys and (listings.unspecific_page(r.candidate, gun_keys) or (any(h in (r.candidate.domain or "") for h in listings._GENERIC_PAGE_HOSTS) and not rivals.names_ours(rivals.candidate_text(r.candidate), gun_keys)))))
         named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
         evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None  # ... and the pictures that look like them
         bonus = None

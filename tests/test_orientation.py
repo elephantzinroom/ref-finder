@@ -18,7 +18,7 @@ def rec(tmp_path, n, title="AR-15", section="side"):
 
 
 def test_the_convention_is_muzzle_right_equals_the_right_side():
-    assert orientation.TEXT["right"] == "Right side" and orientation.TEXT["left"] == "Left side" and orientation.TEXT["other"] == "No side"
+    assert orientation.TEXT["right"] == "Right side" and orientation.TEXT["left"] == "Left side" and orientation.TEXT["other"] == "Side (direction unclear)"
     assert orientation.LABELS == ("left", "right", "other", "left_hand")  # the order: muzzle left first, then muzzle right, then no clear side
     assert orientation.result_for(0.9).label == "left" and "muzzle left" in orientation.result_for(0.9).why  # score > 0: the muzzle points left
     minimum = orientation.model()[1]
@@ -65,15 +65,15 @@ def test_the_board_gets_rows_in_the_sections_that_have_a_side_and_none_where_not
     angles = [rec(tmp_path, "a1", section="angles"), rec(tmp_path, "a2", section="angles")]
     closeups = [rec(tmp_path, "c1", section="closeups"), rec(tmp_path, "c2", section="closeups")]
     board = {"side": side, "angles": angles, "closeups": closeups, "orthos": [rec(tmp_path, "o1", section="orthos")], "wear": []}
-    assert pipeline_end.orient_board(board, (), False) == 6
-    assert [r.candidate.image_url[2:] for r in board["side"]] == ["s3", "s2", "s1", "s4"]  # left (muzzle left), then right (muzzle right); ranks 1..4
-    assert [r.placement.rank for r in board["side"]] == [1, 2, 3, 4] and [r.placement.label for r in board["side"]] == ["side:left", "side:left", "side:right", "side:right"]  # (s3 scores 0.05: a Side profile ALWAYS gets the more likely side)
+    assert pipeline_end.orient_board(board, (), False) == 5
+    assert [r.candidate.image_url[2:] for r in board["side"]] == ["s2", "s1", "s4", "s3"]  # left (muzzle left), right (muzzle right), then the one whose direction is unclear; ranks 1..4
+    assert [r.placement.rank for r in board["side"]] == [1, 2, 3, 4] and [r.placement.label for r in board["side"]] == ["side:left", "side:right", "side:right", "side:other"]  # (s3 scores 0.05: under 0.5, the direction is not stated)
     assert [r.placement.label for r in board["angles"]] == ["side:left", "side:left"]
     assert all(r.placement.label == "" and r.scores.orient == "" for r in board["closeups"])  # nothing decided: no rows, the pictures stay as they were
     assert board["orthos"][0].scores.orient == ""  # Front, rear, top are not split
     images, labels, _ = pur.layout(board)
     heads = [lb.text for lb in labels if "side" in lb.text.lower()]
-    assert heads == ["Side profiles (4)", "Left side (2)", "Right side (2)"]  # the only side sub-headings; Other angles has none, and there is no "No side" heading anywhere
+    assert heads == ["Side profiles (4)", "Left side (1)", "Right side (2)", "Side (direction unclear) (1)"]  # the only side sub-headings; Other angles has none
 
 
 def test_wear_keeps_its_condition_rows_in_a_condition_search(monkeypatch, tmp_path):
@@ -88,13 +88,13 @@ def test_wear_keeps_its_condition_rows_in_a_condition_search(monkeypatch, tmp_pa
 def test_close_ups_may_need_a_stricter_score_than_whole_guns(monkeypatch):
     monkeypatch.setattr(orientation, "section_minimums", lambda: {"closeups": 0.55})
     monkeypatch.setattr(orientation, "model", lambda: (None, 0.25))
-    assert orientation.result_for(0.4, "side").label == "left" and orientation.result_for(0.4, "closeups").label == "other"  # the same score: a side for a whole gun, "No side" for a close-up
+    assert orientation.result_for(0.52, "side").label == "left" and orientation.result_for(0.52, "closeups").label == "other"  # the same score: a side for a whole gun, unclear for a close-up
     assert orientation.result_for(0.6, "closeups").label == "left" and orientation.result_for(-0.6).label == "right"
 
 
-def test_a_side_profile_always_gets_a_side_but_the_other_sections_keep_the_limit(monkeypatch):
+def test_below_half_confidence_no_direction_is_stated_in_any_section(monkeypatch):
     monkeypatch.setattr(orientation, "section_minimums", lambda: {"closeups": 0.55})
     monkeypatch.setattr(orientation, "model", lambda: (None, 0.25))
-    assert orientation.result_for(0.01, "side").label == "left" and orientation.result_for(-0.01, "side").label == "right"
-    for section in ("angles", "closeups", "wear", "disassembled", None):
-        assert orientation.result_for(0.1, section).label == "other"
+    for section in ("side", "angles", "closeups", "wear", "disassembled", None):
+        assert orientation.result_for(0.49, section).label == "other" and orientation.result_for(-0.49, section).label == "other"
+    assert orientation.result_for(0.5, "side").label == "left" and orientation.result_for(-0.5, "side").label == "right"

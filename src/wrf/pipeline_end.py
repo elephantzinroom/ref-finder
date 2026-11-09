@@ -31,7 +31,7 @@ def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) ->
         if report.pdf_link_only:  # R27 "Link only, don't save": the page lists the links, no PDF is copied (the board's drawing pages are pictures the app made)
             saved = [m for m in report.manuals if m.path is not None and m.relevant and (placed is None or m.pdf_url in placed)]
         else:
-            saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR, placed)
+            saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR, placed, item=report.gun)
         report.manuals_html = documents.write_manuals_html(saved, out_dir, export.MANUALS_DIR, report.stem)
     except OSError:
         report.manuals_html = None
@@ -165,6 +165,8 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.patents_html = patents.write_log(board, out_dir, report.stem)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
+    if not report.stopped_early and ctl.time_left() <= 0:
+        report.stopped_early = "time budget used up"  # (0.26) the time limit is always said in the finish block, even when the stop was not noted on the control
     report.slow_sites = ctl.slowest()
     report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites, report.stem)
     all_on_board = [r for sec in board.values() for r in sec]

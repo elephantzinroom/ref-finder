@@ -57,14 +57,14 @@ def test_only_the_side_profiles_have_side_headings_left_first_and_the_rest_come_
     recs = [rec(tmp_path, 1, "side", "side:left"), rec(tmp_path, 2, "side", "side:left"), rec(tmp_path, 3, "side", "side:right"), rec(tmp_path, 4, "side", "side:other")]
     images, labels, _ = pur.layout({"side": recs}, 8)
     assert [round(i.y) for i in images].count(round(images[0].y)) == 2 and len({round(i.y) for i in images}) == 3  # left (2) / right (1) / the rest (1): three rows
-    assert [l.text for l in labels][1:] == ["Left side (2)", "Right side (1)"]  # no heading for the rest, no "No side" anywhere
+    assert [l.text for l in labels][1:] == ["Left side (2)", "Right side (1)", "Side (direction unclear) (1)"]  # (0.26) the third group says so
     ys = [l.y for l in labels]
     assert ys == sorted(ys)
     other = [rec(tmp_path, n, "angles", tag) for n, tag in ((11, "side:left"), (12, "side:right"), (13, "side:other"))]
     images, labels, _ = pur.layout({"angles": other}, 8)
     assert [l.text for l in labels] == ["Other angles (3)"] and len({round(i.y) for i in images}) == 1  # one block, one row, no sub-headings (the order is the sides')
     images, labels, _ = pur_columns.layout({"side": recs}, 8)
-    assert [l.text for l in labels][1:] == ["Left side (2)", "Right side (1)"] and len({round(i.x) for i in images}) == 3  # columns: left, right, the rest
+    assert [l.text for l in labels][1:] == ["Left side (2)", "Right side (1)", "Side (direction unclear) (1)"] and len({round(i.x) for i in images}) == 3  # columns: left, right, the rest
 
 
 def test_the_picture_count_per_row_is_remembered_and_repaired():

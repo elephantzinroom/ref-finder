@@ -235,6 +235,13 @@ class BuiltinProvider:
         out = self._ask(chosen, q, query, limit, language, pages, judge=site is None)
         if not out and engines:  # the hinted engines gave nothing (blocked): ask the other working engines instead
             out = self._ask([n for n in self._selected(None) if n not in chosen], q, query, limit, language, pages, judge=site is None)
+        if not out and site is None and chosen and not any(self._health[n].get("unrelated", 0) for n in chosen):  # (0.26) a plain query that returned nothing is logged with the reason and asked once more
+            states = {n: self._health[n]["status"] for n in chosen}
+            log.info("query %r returned 0 results (engines: %s); asking once more", query, states)
+            time.sleep(1.5)
+            out = self._ask(chosen, q, query, limit, language, pages, judge=True)
+            if not out:
+                log.info("query %r returned 0 results again", query)
         return out
 
     def _ask(self, names: list[str], q: str, query: str, limit: int, language: str | None, pages: int | None, judge: bool = True) -> list[Candidate]:

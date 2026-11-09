@@ -102,3 +102,13 @@ def real_sources(monkeypatch):
     monkeypatch.setattr(site_index, "INDEX", Path(site_index.__file__).parent / "data" / "site_indexes.json")
     extra_sites.load.cache_clear()
     site_index.load.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_mirror_clip(monkeypatch, request):
+    """(0.26, A10) The mirror test of the side direction reads CLIP twice; tests that fake the side scores must not start the real model (a test marked real_mirror may)."""
+    if "real_mirror" in request.keywords:
+        return
+    from wrf import orientation
+
+    monkeypatch.setattr(orientation, "mirror_scores", lambda paths, scores: list(scores))

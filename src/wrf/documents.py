@@ -76,6 +76,19 @@ def file_name_for(title: str, taken: set[str]) -> str:
     return name
 
 
+_HASHY = re.compile(r"^(?:[0-9a-f]{5,}[\s_\-]*){1,}$", re.I)
+
+
+def readable_title(title: str, item: str) -> str:
+    """(0.26) A saved PDF is named "<item> - <type>.pdf", never by hash codes ("f8fed2 17d13..."): a title that is only hex groups, or that does not hold a word of the item, becomes
+    "<item> - manual"."""
+    words = [w for w in re.findall(r"[^\W_]+", title) if w]
+    hashy = not words or all(_HASHY.match(w) or (len(w) >= 8 and any(c.isdigit() for c in w) and not re.search(r"[aeiou]{1}[^aeiou]{0,3}[aeiou]", w, re.I)) for w in words)
+    if item and (hashy or not any(w.casefold() in title.casefold() for w in re.findall(r"[^\W_]{3,}", item))):
+        return f"{item} - {'manual' if hashy else title}"
+    return title
+
+
 def page_ink(image) -> float:
     """Share of the page that is not (near) white: a blank page is ~0, a full drawing page 5-30 %, a photo cover 60 %+."""
     import numpy as np
@@ -130,12 +143,14 @@ def looks_like_manual(title: str, url: str, text: str) -> bool:
     return not (PRICE_WORDS.search(head) or PRICE_WORDS.search(text[:1500]))
 
 
-def text_names_gun(text: str, keys: set[str]) -> bool:
+def text_names_gun(text: str, keys: set[str], strict: bool = False) -> bool:
     """R5: the document is about this gun or about firearms: its text names the gun (whole words, any of its names) or holds enough firearm words."""
     from wrf import rivals
 
     if keys and rivals.names_ours(text, keys):
         return True
+    if strict:
+        return False  # (0.26) an attachment or an unlisted name: the document must name the item, firearm words alone are not enough
     words = re.findall(r"[^\W\d_]+", text.casefold())
     return sum(1 for w in words if w in FIREARM_WORDS) >= FIREARM_HITS_MIN
 
@@ -249,7 +264,7 @@ def drawing_pages(pdf: Path, dest: Path, limit: int = MAX_RENDERED, stats: dict 
 
 
 def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[str, str] | None = None, manuals: list[Manual] | None = None,
-                    page_judge=None, gun_keys: set[str] | None = None) -> list[tuple[Candidate, Path]]:
+                    page_judge=None, gun_keys: set[str] | None = None, strict: bool = False) -> list[tuple[Candidate, Path]]:
     """(candidate, file) pairs for photos and drawing pages; the files are already on disk.
 
     `sources` maps a PDF address to the page it was found on; `manuals` (when given) gets one Manual per PDF with its page counts; `page_judge(paths)` may
@@ -261,7 +276,7 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
         host = urlparse(url).hostname or ""
         title = title_of(pdf, url)
         doc_text = pdf_text(pdf)
-        if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys)):  # (a scanned manual has no text: its name and address decide)
+        if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys, strict)):  # (a scanned manual has no text: its name and address decide)
             if manuals is not None:
                 manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))
             continue
@@ -289,7 +304,7 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
     return out
 
 
-def save_manuals(manuals: list[Manual], folder: Path, placed: set[str] | None = None) -> list[Manual]:
+def save_manuals(manuals: list[Manual], folder: Path, placed: set[str] | None = None, item: str = "") -> list[Manual]:
     """Copy each downloaded PDF into `folder` (named after its title); returns the manuals that were saved. Never fails the run.
     R5: only a manual of which at least one drawing page is on the board (`placed`: PDF addresses) is saved; with `placed` None every relevant one is."""
     import shutil
@@ -301,7 +316,7 @@ def save_manuals(manuals: list[Manual], folder: Path, placed: set[str] | None = 
             continue
         try:
             folder.mkdir(parents=True, exist_ok=True)
-            name = file_name_for(m.title, taken)
+            name = file_name_for(readable_title(m.title, item), taken)
             shutil.copyfile(m.path, folder / name)
         except OSError:
             continue

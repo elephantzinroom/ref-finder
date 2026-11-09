@@ -218,7 +218,7 @@ def expand_pass(
         report.pdfs = len(pdfs)
         judge = documents_clip.drawing_probability if getattr(report, "real_scorer", False) else None
         manuals: list[documents.Manual] = []
-        for cand, path in documents.candidates_from(pdfs, images_dir, pdf_sources, manuals, judge, rivals.naming_keys(gun) if gun != "gun" else None):
+        for cand, path in documents.candidates_from(pdfs, images_dir, pdf_sources, manuals, judge, rivals.naming_keys(gun) if gun != "gun" else None, strict=att_type is not None or not getattr(report, "name_known", True)):
             rec = ImageRecord(candidate=cand, path=path)
             (diagrams if cand.source == "pdf-diagram" else kept).append(rec)
         photos = [r for r in kept if r.candidate.source == "pdf-photo"]

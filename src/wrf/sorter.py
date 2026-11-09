@@ -284,6 +284,9 @@ def sort_records(
             if named is not None and section in ("accessories", "wear") and not named(rec):  # (R7) an accessory or a worn gun is only believed when its page names the gun
                 rec.placement = None
                 continue
+            if named is not None and section in ("closeups", "disassembled") and not named(rec) and candidate_is_mainstream(rec.candidate, sites):  # (0.26.1) a video, a pin or an encyclopedia page that names no gun of ours (AR180 field strip, a missile) is not believed on a CLIP score alone
+                rec.placement = None
+                continue
         site = domain_score(rec.candidate.domain, sites, learned)
         size = size_score(rec.width, rec.height) if rec.width and rec.height else 0.5
         prio = credits.is_priority(rec.candidate)  # a priority photographer is never ranked down as mainstream

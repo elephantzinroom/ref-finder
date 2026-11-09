@@ -199,6 +199,16 @@ def origin_line(report) -> str:
     return f"Origin: {report.bloc} ({note})." if note else ""
 
 
+def archive_line(report) -> str:
+    """(0.26.1, add-on AA) 'Archive documents: 2 offered (archive.org/x: rights not stated), 1 Wayback copy.' for the run summary and Details; "" when the add-on found nothing."""
+    docs = getattr(report, "archive_docs", None) or []
+    way = getattr(report, "archive_wayback", 0)
+    if not docs and not way:
+        return ""
+    rights = "; ".join(f"{title} [{rights}]" for title, _, rights in docs[:6])
+    return f"Archive documents: {len(docs)} offered ({rights})" + (f", {way} Wayback copies of dead addresses" if way else "") + "."
+
+
 def manuals_line(report) -> str:
     """'Manuals: 2 saved (Diagrams & manuals), 2 drawing pages on the board, 1 left out (text names neither the gun nor firearms), 31 pages skipped.' for the run summary."""
     manuals = getattr(report, "manuals", None) or []

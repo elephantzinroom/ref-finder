@@ -667,7 +667,7 @@ airsoft_domains = [
 ]
 # 3D prints, fan renders, asset stores, game-mod sites: video-game / render look by address.
 game_domains = [
-  "makerworld.com", "printables.com", "thingiverse.com", "cults3d.com", "libertycity.ru", "libertycity.net", "gtavicecity.ru", "gamemodding.com", "modgames.net", "top-mods.ru",
+  "joyreactor.cc", "reactor.cc", "anime.reactor.cc", "makerworld.com", "printables.com", "thingiverse.com", "cults3d.com", "libertycity.ru", "libertycity.net", "gtavicecity.ru", "gamemodding.com", "modgames.net", "top-mods.ru",
   "novamods.net", "gamer-mods.ru", "p3dm.ru", "3dhunt.co", "3dmdb.com", "imgbin.com", "gun.rodeo", "assetstore.unity.com", "fab.com", "cgtrader.com", "unrealengine.com",
 ]
 # Big marketplaces and their language subdomains (russian.alibaba.com, ru.dhgate.com): blocked on EVERY board (user decision). Ozon, Wildberries and Yandex Market are not here.
@@ -678,6 +678,7 @@ market_block = [
 # Words that mean a picture is about something else (an attachment name shared with a pump, a boat, a helicopter ...). Never the bare words "pump" or "boat" (pump-action).
 not_gun_terms = [
   "насос", "помпа", "pumpe", "boat pump", "bilge pump", "water pump", "stirrup pump", "scoprega", "mbar", "лодка", "лодочный", "kayak", "kite surf", "stand up paddle",
+  "air to air missile", "air-to-air", "adder missile", "r-77", "rvv-ae", "рвв-ае", "pl-12", "ракета воздух-воздух", "ракета воздух воздух", "girls frontline", "girls' frontline",
   "huey", "iroquois", "bell uh 1", "bell 205", "вертолёт uh-1", "airliners.net", "jetphotos", "planespotters", "dcs world",
 ]
 

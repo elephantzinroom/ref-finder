@@ -246,7 +246,7 @@ def keep_maker(queries: list, entry: dict) -> list:
     return out
 
 
-def name_rule(text: str, domain: str, entry: dict) -> bool:
+def name_rule(text: str, domain: str, entry: dict, title: str | None = None) -> bool:
     """(0.26, A4) The title (or address) of a picture that names the model of an attachment must also name the MAKER (or an article number of it) and a TYPE word
     (sight, scope, prism, red dot, thermal, прицел ...), unless the page is on a known gun / optics site; a magnification range after the model
     ("Bravo 4-16x44") is another product. True when the text passes (or does not name the model at all: other stages judge those)."""
@@ -257,12 +257,15 @@ def name_rule(text: str, domain: str, entry: dict) -> bool:
         return True
     flat = f" {normalise(text)} "
     maker = {w for w in _maker_words(entry) if len(w) >= 3}
-    if not (any(f" {w} " in flat for w in maker) or SKU.search(text.casefold())):
-        return False
-    if re.search(r"\d\s?-\s?\d{1,2}\s?x\s?\d{2}", text.casefold()):  # "4-16x44" after the model: a different product
-        return False
+    maker_hit = any(f" {w} " in flat for w in maker) or bool(SKU.search(text.casefold()))
+    for lo, hi in re.findall(r"(?<!\d)(\d{1,2})\s?-\s?(\d{1,2})\s?x\s?\d{2}", (title if title is not None else text).casefold()):
+        if int(lo) < int(hi):  # "4-16x44" in the TITLE: a variable-power product, not this one (a slug like "bravo4-4x30" in the address is not a range)
+            return False
     anchors = ANCHOR_WORDS.get(entry.get("type", ""), ())
-    return any(f" {normalise(a)} " in flat for a in anchors if a) or site_lists.is_known_gun_site(domain)
+    type_hit = any(f" {normalise(a)} " in flat for a in anchors if a)
+    if site_lists.is_known_gun_site(domain) or site_lists.is_optics_site(domain):
+        return maker_hit or type_hit  # (0.26.1) a known gun / optics site: the model plus the maker OR a type word
+    return type_hit  # (any other site: the model plus a word for what it is; the maker alone is not enough: "Bravo4 review" may be a pump)
 
 
 def anchor(entry: dict) -> str:

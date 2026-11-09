@@ -10,6 +10,7 @@ import numpy as np
 
 from wrf import (launchers, listings, magazines, subject_clip, documents_clip, accessories, blocklist, game_ui, gun_type, ocr_games, relevance, trace, checks, config, dedupe, disassembled, documents, download, expand, failures, fakes, fullsize, games, guard, layout,
                  museums, rivals, safety)
+from wrf import source_flags
 from wrf import cache as cache_
 from wrf import recover
 from wrf.config import SiteList
@@ -215,6 +216,17 @@ def expand_pass(
     if pdf_urls and out_dir is not None:
         progress(f"reading {min(len(pdf_urls), documents.MAX_PDFS)} PDF documents")
         pdfs = documents.download_pdfs(pdf_urls, out_dir, limit=documents.MAX_SAVED_PDFS if extra_pdfs else documents.MAX_PDFS, **polite)
+        if source_flags.enabled("archive_docs") and not att_type:  # (0.26.1) a known manual address that is GONE (404 / 410), on a site that has not blocked us: its newest Wayback capture
+            from wrf import archive_docs, cooldown
+
+            for dead in archive_docs.dead_known({u: s for u, s in documents.FAILED.items() if u in pdf_urls}, set(report.skipped_sites or {}), set(cooldown.active())):
+                copy = archive_docs.wayback_copy(dead)
+                if copy:
+                    documents.VIA[copy] = "wayback"
+                    documents.RIGHTS[copy] = f"copy of {dead} from the Wayback Machine (the original page's rights apply)"
+                    got = documents.download_pdfs([copy], out_dir, limit=1, **polite)
+                    pdfs += got
+                    report.archive_wayback += len(got)
         report.pdfs = len(pdfs)
         judge = documents_clip.drawing_probability if getattr(report, "real_scorer", False) else None
         manuals: list[documents.Manual] = []

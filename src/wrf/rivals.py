@@ -515,7 +515,7 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
         for c in candidates:
             text = candidate_text(c)
             other = sibling_named(text, keys) or sibling_named(file_text(c), keys) or listed_rival(candidate_text(c), gun)
-            if other is None and not attachments.name_rule(text, c.domain or "", entry):
+            if other is None and not attachments.name_rule(text, c.domain or "", entry, c.title or ""):
                 other = "no maker / type word with the model"  # (0.26, A4)
             if other is None and not names_ours(text, keys) and MAGNIFIER.search(text) and not att.get("type") == "magnifier":
                 other = "magnifier"

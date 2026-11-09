@@ -12,6 +12,9 @@ class RunReport:
     out_dir: Path
     queries: int = 0
     bloc: str = ""  # eastern | western | both (internal routing)
+    archive_docs: list = field(default_factory=list)  # (0.26.1, add-on AA) [(title, address, rights)] of the Internet Archive documents offered to the PDF stage
+    archive_wayback: int = 0  # PDFs of known dead addresses read from the Wayback Machine
+    small_auto: int = 0  # (0.26.1) sharp 800-1199 px pictures added on their own because fewer than 30 full-size ones were found (the small-pictures filter is on)
     not_listed: str = ""  # (0.26, A5) the typed name is in none of the app's lists: the finish message says so (with the closest names)
     origin_source: str = ""  # table | alias | maker | cyrillic | default
     origin_note: str = ""  # "from maker Canik (TR)" when the maker, not the gun, decided the origin

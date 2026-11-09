@@ -117,6 +117,15 @@ def versions_of(entry: dict) -> list[str]:
     return sorted(out, key=len)[:MAX_VERSIONS]  # the short names are the real versions (G3A3, G3K), the long ones are other spellings
 
 
+def _common_spelling(short: str, names: list[str]) -> str:
+    """(0.26.1) The spelling of the short name that the gun's own names use most like the usual one: hyphenated when a name has the hyphen ("AA-12", not "AA12")."""
+    if not short:
+        return short
+    same = [n for n in names if n.isascii() and origin.normalise(n) == origin.normalise(short)]
+    hyphen = [n for n in same if "-" in n]
+    return hyphen[0] if hyphen else (same[0] if same else short)
+
+
 def _initials_of(short: str, label: str) -> bool:
     """The short name ("AA-12") is the label's initials plus a number ("Atchisson Assault Shotgun"), and not already inside the label."""
     s = origin.normalise(short).replace(" ", "")
@@ -135,7 +144,7 @@ def _lines(entry: dict, attachment: bool, tier: int, typed: tuple[str, ...]) -> 
         shown = fam["variants"] if tier == EXACT else [v for v in fam["variants"] if any(_match(typed, tuple(origin.normalise(n).split())) is not None for n in [v["name"], *v.get("aliases", [])])]
         return out + [Suggestion(f"    {v['name']} - {kind}", v["name"], "version", entry.get("q", "")) for v in shown]
     versions = [] if attachment else versions_of(entry)
-    short = entry.get("short", "")
+    short = _common_spelling(entry.get("short", ""), [*entry.get("n", [])[:NAMES_PER_ENTRY], *entry.get("syn", [])])
     shown_label = f"{short} ({label})" if short and _initials_of(short, label) else label  # (0.26, A1) "AA-12 (Atchisson Assault Shotgun)"
     out = [Suggestion(f"{shown_label} (all models) - {kind}" if versions else f"{shown_label} - {kind}", label, "attachment" if attachment else "gun", entry.get("q", ""))]
     shown = versions if tier == EXACT else [v for v in versions if _match(typed, tuple(origin.normalise(v).split())) is not None]

@@ -114,6 +114,27 @@ def orient_board(board: dict, asked: tuple, left_hand: bool, progress: Callable[
     return decided
 
 
+FEW_FULL_SIZE = 30  # (0.26.1) fewer full-size pictures than this on the board: the sharp 800-1199 px ones stay (ranked below), and the finish block says so
+
+
+def trim_small(board: dict, report: RunReport) -> dict:
+    """The small-pictures filter is ON (the default) but every run looked down to 800 px: with FEW_FULL_SIZE or more full-size pictures the small ones are cut again; with fewer they stay."""
+    full = sum(1 for sec in board.values() for r in sec if not r.scores.small)
+    small = sum(1 for sec in board.values() for r in sec if r.scores.small)
+    if not small:
+        return board
+    if full < FEW_FULL_SIZE:
+        report.small_auto = small
+        return board
+    out = {}
+    for name, sec in board.items():
+        out[name] = [r for r in sec if not r.scores.small]
+        for rank, r in enumerate(out[name], start=1):
+            if r.placement is not None:
+                r.placement.rank = rank
+    return out
+
+
 def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tuple, board_size: int | None, out_dir: Path, images_dir: Path,
            sites, seeds, store, store_path, page_fetch, progress: Callable[[str], None], lap: Callable[[str], None], att_board: bool = False, left_hand: bool = False, read_sides: bool = True) -> RunReport:
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
@@ -177,7 +198,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.small_kept = sum(1 for sec in board.values() for r in sec if r.scores.small)
     report.funnel = funnel.build(report)
-    notes = [n for n in (notices.PARTIAL if getattr(report, "partial", False) else "", version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.native_line(report), funnel.yield_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
+    notes = [n for n in (notices.PARTIAL if getattr(report, "partial", False) else "", version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), funnel.archive_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.native_line(report), funnel.yield_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir, report.stem)
 
     lap("export")

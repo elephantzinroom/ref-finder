@@ -41,6 +41,24 @@ class Api:
         self.gap, self._last = gap, {}
         self.requests = 0
 
+    def get_list(self, endpoint: str, params: dict) -> list | None:
+        """Like get, for an answer that is a JSON list and a query that has a parameter called "url" (the Wayback CDX)."""
+        host = urlparse(endpoint).hostname or ""
+        if runctl.current().stop_requested():
+            return None
+        wait = self._last.get(host, 0.0) + self.gap - time.monotonic()
+        if wait > 0 and self.gap and not runctl.current().sleep(wait, f"site {host}"):
+            return None
+        self._last[host] = time.monotonic()
+        self.requests += 1
+        try:
+            r = self.client.get(endpoint, params=params)
+            r.raise_for_status()
+            data = r.json()
+            return data if isinstance(data, list) else None
+        except (httpx.HTTPError, ValueError):
+            return None
+
     def get(self, url: str, **params) -> dict | None:
         host = urlparse(url).hostname or ""
         if runctl.current().stop_requested():

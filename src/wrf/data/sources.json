@@ -6,6 +6,7 @@
   "commons_categories": true,
   "met_api": true,
   "dumdum_oembed": true,
-  "action_shots_commons_only": false
+  "action_shots_commons_only": false,
+  "archive_docs": false
  }
 }

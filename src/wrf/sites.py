@@ -82,6 +82,16 @@ def is_known_gun_site(domain: str) -> bool:
         return False
 
 
+OPTICS_SITES = ("opticsplanet.com", "midwayusa.com", "sigsauer.com", "teplovizory.su", "for-gun.ru", "srmarston.com", "armsvault.com", "gearexpert.com", "brownells.com", "optics-trade.eu", "gunwatcher.com",
+                "vortexoptics.com", "eotechinc.com", "aimpoint.com", "trijicon.com", "leupold.com", "thefirearmblog.com", "defensereview.com", "thearmorylife.com", "line-f.ru")
+
+
+def is_optics_site(domain: str) -> bool:
+    """(0.26.1) Shops and reviews of optics that the app knows by name: an attachment picture found there needs the model plus the maker OR a type word."""
+    d = normalise(domain or "")
+    return bool(d) and any(_matches(d, s) for s in OPTICS_SITES)
+
+
 def domain_score(
     domain: str, sites: SiteList, learned: dict[str, float] | None = None
 ) -> float:

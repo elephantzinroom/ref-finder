@@ -29,6 +29,9 @@ from wrf import (
     config,
     reference_match,
     listings,
+    archive_docs,
+    documents,
+    source_flags,
     runctl,
     dedupe,
     download,
@@ -165,9 +168,11 @@ def _run(
                                      board_size=board_size, progress=progress, lap=lap, seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch)
     bl = blocklist.load().with_blocked(d for d, why in store.blocked.items() if not learned.is_seed(d, seeds) and not str(why).startswith("hijacked"))
     bl = bl.with_hijacked(d for d, why in store.blocked.items() if str(why).startswith("hijacked"))  # a hijacked domain is blocked even when it is a seed
-    off = frozenset(allow or ())  # filters the user switched off
+    user_off = frozenset(allow or ())  # filters the user switched off
+    auto_small = "small" not in user_off and getattr(provider, "name", "") != "fixtures"  # (the offline fixtures keep the plain rules)
+    off = user_off | {"small"} if auto_small else user_off  # (0.26.1) every run looks down to 800 px; with the filter on, the small ones are cut again at the end unless few full-size pictures passed
     floor = checks.floor_for(off)  # 1200 px, or 800 px with the small-pictures filter off
-    report.filters_off = filters.off_names(off)
+    report.filters_off = filters.off_names(user_off)
     report.pdf_link_only = "pdf_link" in off
     if "stock" in off:
         bl = bl.without_stock()
@@ -215,6 +220,15 @@ def _run(
             progress(note)
     pipeline_pre.own_pages(per_query, searched, where, provider, bl, report, seed_pages, regions_data, page_fetch, progress)
     saved_pdfs = pipeline_pre.saved_and_archived(per_query, gun, where, provider, saved_pages, report)
+    if not att_board and gun != "gun" and real_scorer and getattr(provider, "name", "") != "fixtures" and source_flags.enabled("archive_docs"):  # Add-on AA (0.26.1): Internet Archive drawings and manuals
+        try:
+            found_docs = archive_docs.find(gun, where)
+        except Exception:  # a source never stops a run
+            found_docs = []
+        for d in found_docs:
+            documents.VIA[d.url] = archive_docs.TAG
+        report.archive_docs = [(d.title, d.url, d.rights) for d in found_docs]
+        saved_pdfs = [*(saved_pdfs or []), *[d.url for d in found_docs]]
     report.found = sum(len(lst) for lst in per_query) + report.site_other + report.site_unnamed
     for lst in per_query:
         tr.found(lst)
@@ -337,6 +351,8 @@ def _run(
             board, scored = {}, salvage
         scored = scored or salvage
         lap("expansion")
+    if auto_small:
+        board = pipeline_end.trim_small(board, report)
     return pipeline_end.finish(
         report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,
         seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch, progress=progress, lap=lap,

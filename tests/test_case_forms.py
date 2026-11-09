@@ -211,3 +211,23 @@ def test_the_video_game_note_is_not_shown_when_many_real_pictures_were_only_drop
     assert any("video games" in text for _, text in ui_text.finish_rows(r)[1])  # nothing else was found: the note is right
     r.wrong_gun, r.skipped_small = 44, 30
     assert not any("video games" in text for _, text in ui_text.finish_rows(r)[1])
+
+
+def test_few_full_size_pictures_keep_the_small_sharp_ones_and_say_so_many_cut_them_again():
+    from wrf import pipeline_end, ui_text
+    from wrf.models import Candidate, ImageRecord, Placement
+    from wrf.report import RunReport
+
+    def rec(n, small):
+        r = ImageRecord(Candidate(f"u/{n}", "p", "d", None, None, "t"))
+        r.scores.small = small
+        r.placement = Placement("side", n, 0.5)
+        return r
+
+    few = {"side": [rec(i, False) for i in range(5)] + [rec(9, True), rec(10, True)]}
+    report = RunReport(gun="AA-12", out_dir=None)
+    assert len(pipeline_end.trim_small(few, report)["side"]) == 7 and report.small_auto == 2
+    assert ("Small pictures", "Few full-size pictures were found, so smaller sharp ones were added.") in ui_text.finish_rows(report)[1]
+    many = {"side": [rec(i, False) for i in range(40)] + [rec(99, True)]}
+    report2 = RunReport(gun="Glock 17", out_dir=None)
+    assert len(pipeline_end.trim_small(many, report2)["side"]) == 40 and report2.small_auto == 0

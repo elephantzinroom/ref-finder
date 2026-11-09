@@ -71,6 +71,8 @@ def summary(report: RunReport) -> str:
         text += f" Origin {report.origin_note}."
     if getattr(report, "not_listed", ""):
         text += " " + report.not_listed
+    if getattr(report, "small_auto", 0):
+        text += " Few full-size pictures were found, so smaller sharp ones were added."
     if report.corrected_name:
         text += f" Searched for \"{report.corrected_name}\" (a typo in the name was repaired)."
     if report.unsafe:
@@ -126,6 +128,10 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
         rows.append(("Origin", report.origin_note))
     if report.patent_note:
         rows.append(("Patents", report.patent_note))
+    if getattr(report, "archive_docs", None):
+        rows.append(("Archive", f"{len(report.archive_docs)} documents from the Internet Archive were offered (rights: " + "; ".join(sorted({r.split(': ', 1)[-1] for _, _, r in report.archive_docs}))[:160] + ")."))
+    if getattr(report, "small_auto", 0):
+        rows.append(("Small pictures", "Few full-size pictures were found, so smaller sharp ones were added."))
     if report.board_cut:
         rows.append(("Extra", f"{report.board_cut} more good pictures are in the extra folder."))
     games = report.blocked_games + report.game_ocr + report.game_ui + report.game_image

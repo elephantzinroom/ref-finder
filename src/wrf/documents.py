@@ -27,6 +27,9 @@ from wrf.models import Candidate
 MAX_PDFS = 3  # per run
 MAX_SAVED_PDFS = 8  # per run when the PDFs are linked from a page the user saved
 MAX_BYTES = 50 * 1024 * 1024
+from wrf.archive_docs import RIGHTS, TITLES  # noqa: E402  (the rights and names of Internet Archive documents)
+VIA: dict[str, str] = {}  # document address -> how it was fetched ("archive.org" / "wayback")
+FAILED: dict[str, int] = {}  # (0.26.1) PDF address -> HTTP status of this run's failed downloads (0 = no answer): the Wayback Machine is asked only about 404 / 410
 MAX_PAGES = 40  # pages looked at per PDF
 MAX_RENDERED = 10  # drawing pages rendered per PDF
 MAX_PHOTOS = 12  # embedded photos taken per PDF
@@ -179,6 +182,7 @@ def download_pdfs(urls: list[str], out_dir: Path, *, delay: float = config.DOMAI
             try:
                 with client.stream("GET", url) as r:
                     if r.status_code >= 400 or "pdf" not in r.headers.get("content-type", "pdf").lower():
+                        FAILED[url] = r.status_code
                         continue
                     size = int(r.headers.get("content-length") or 0)
                     if size > MAX_BYTES:
@@ -189,6 +193,7 @@ def download_pdfs(urls: list[str], out_dir: Path, *, delay: float = config.DOMAI
                         if len(body) > MAX_BYTES:
                             raise ValueError("pdf too large")
             except (httpx.HTTPError, ValueError):
+                FAILED.setdefault(url, 0)
                 continue
             if not bytes(body[:5]).startswith(b"%PDF"):
                 continue
@@ -274,7 +279,7 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
     out: list[tuple[Candidate, Path]] = []
     for url, pdf in pdfs:
         host = urlparse(url).hostname or ""
-        title = title_of(pdf, url)
+        title = TITLES.get(url) or title_of(pdf, url)  # (an Internet Archive document is named "<gun> - <type>")
         doc_text = pdf_text(pdf)
         if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys, strict)):  # (a scanned manual has no text: its name and address decide)
             if manuals is not None:
@@ -300,7 +305,7 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
             manuals.append(Manual(title, url, (sources or {}).get(url, ""), pdf, "", len(pages), sum(skipped.values())))
         for source, paths in (("pdf-photo", embedded_photos(pdf, work_dir)), ("pdf-diagram", pages)):
             for path in paths:
-                out.append((Candidate(f"{url}#{path.name}", url, host, None, None, source, title=title), path))
+                out.append((Candidate(f"{url}#{path.name}", url, host, None, None, source, title=title, licence=RIGHTS.get(url, ""), via=VIA.get(url, "")), path))
     return out
 
 

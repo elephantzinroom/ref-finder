@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 V26 = ["AA-12", "Atchisson Assault Shotgun", "B+T MP 9", "SIG Bravo4", "Vortex UH-1", "steiner cqt", "Mossberg 500", "RPG-7", "M1 Garand", "PPSh-41", "Vortex Zzz-9"]  # (0.26, part D)
+V261 = ["AA-12", "SIG Bravo4", "M1 Garand", "AK-47", "Colt 1911"]  # (0.26.1: the reruns and the add-on AA on / off)
 GUNS = ["Colt 1911", "SIG MCX Spear", "Zastava M70", "Milkor MGL", "Howa Type 20",  # (the four main fixes first)
         "m7", "SIG Sauer SIG516", "m16", "EOTech EXPS3", "PPSh-41", "SPAS-12", "Glock 17", "AK-74",
         "Taurus PT92", "INSAS", "Daewoo K2", "Howa Type 89", "Lithgow F88", "FEG PA-63", "Pindad SS2", "Canik TP9", "IWI Tavor", "Beretta 92", "Sako TRG", "Vektor R4",
@@ -159,7 +160,7 @@ def main(argv=None) -> int:
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--only", default="")
-    ap.add_argument("--list", default="panel", choices=("panel", "final", "v26"), help="final = the 32-entry final list of 0.25; v26 = the ten runs of the 0.26 fix round")
+    ap.add_argument("--list", default="panel", choices=("panel", "final", "v26", "v261"), help="final = the 32-entry final list of 0.25; v26 = the ten runs of the 0.26 fix round")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--minutes", type=float, default=TIMEOUT_MINUTES)
     ap.add_argument("--old", default="0.21.0", help="the version whose files in tests/panel/baseline-<old> are the 'before'")
@@ -170,7 +171,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     new = version.version()
     base = ROOT / "tests" / "panel" / new
-    chosen = [g for g in (FINAL if args.list == "final" else V26 if args.list == "v26" else GUNS) if not args.only or g.lower() in {x.strip().lower() for x in args.only.split(",")}]
+    chosen = [g for g in (FINAL if args.list == "final" else V26 if args.list == "v26" else V261 if args.list == "v261" else GUNS) if not args.only or g.lower() in {x.strip().lower() for x in args.only.split(",")}]
     stats = {}
     if not args.compare_only:
         import json

@@ -199,3 +199,15 @@ def test_an_unlisted_name_says_so_in_the_finish_block_with_the_closest_names():
     known = RunReport(gun="Glock 17", out_dir=None)
     pipeline_pre.resolve_origin("Glock 17", "Glock 17", False, None, False, lambda m: None, known)
     assert known.not_listed == ""
+
+
+def test_the_video_game_note_is_not_shown_when_many_real_pictures_were_only_dropped_as_small_or_not_the_right_gun():
+    from wrf import ui_text
+    from wrf.report import RunReport
+
+    r = RunReport(gun="AA-12", out_dir=None)
+    r.sections = {"side": 6}
+    r.board_size, r.blocked_games = 60, 120
+    assert any("video games" in text for _, text in ui_text.finish_rows(r)[1])  # nothing else was found: the note is right
+    r.wrong_gun, r.skipped_small = 44, 30
+    assert not any("video games" in text for _, text in ui_text.finish_rows(r)[1])

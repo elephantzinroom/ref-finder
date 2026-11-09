@@ -129,7 +129,8 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
     if report.board_cut:
         rows.append(("Extra", f"{report.board_cut} more good pictures are in the extra folder."))
     games = report.blocked_games + report.game_ocr + report.game_ui + report.game_image
-    if report.placed <= GAME_ONLY_PLACED and games >= GAME_ONLY_MIN and games >= GAME_ONLY_RATIO * max(1, report.placed):  # 0.24.1 (note Y.4c): an item that is nearly all video-game pages
+    real_like = report.placed + report.board_cut + report.wrong_gun + report.skipped_small + report.peek_small  # (0.26) pictures that were not games: the ones dropped as too small or as "not the right gun" count too, not only the placed ones
+    if report.placed <= GAME_ONLY_PLACED and games >= GAME_ONLY_MIN and games >= GAME_ONLY_RATIO * max(1, real_like):  # 0.24.1 (note Y.4c): an item that is nearly all video-game pages
         rows.append(("Note", "This item appears mostly in video games; few real photos were found."))
     if report.board_size and 0 < report.placed < report.board_size:
         rows.append(("Matches", f"Only {report.placed} confident matches found (of the {report.board_size} asked for; weak matches are never added)."))

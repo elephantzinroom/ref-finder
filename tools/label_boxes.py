@@ -230,7 +230,7 @@ class Store:
 
 
 def board_of(name: str) -> tuple[str, str]:
-    """(the board's folder name, the section) of a label's original path (...\output\<board>\[extra\]<section>\file)."""
+    """(the board's folder name, the section) of a label's original path (.../output/<board>/[extra/]<section>/file)."""
     parts = name.replace(chr(92), "/").split("/")
     if "output" in parts:
         rest = parts[parts.index("output") + 1:]

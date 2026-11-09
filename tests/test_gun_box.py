@@ -99,6 +99,7 @@ def test_the_training_tool_learns_drawn_rectangles_and_exports_a_matching_onnx(t
 def test_the_muzzle_direction_reads_the_box_only_when_the_model_was_trained_that_way(monkeypatch):
     from wrf import orientation
 
+    monkeypatch.setenv("WRF_FLAGS", "gun_detector")
     monkeypatch.setattr(gun_box, "_session", lambda: object())
     monkeypatch.setattr(orientation, "CROP_FORCE", None)
     monkeypatch.setattr(orientation, "_model_crops", lambda: False)

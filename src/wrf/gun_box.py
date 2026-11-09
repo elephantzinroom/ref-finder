@@ -63,7 +63,10 @@ def _session():
 
 
 def available() -> bool:
-    return _session() is not None
+    """The detector is used only when its flag `gun_detector` is on (data/sources.json; off = the app behaves as 0.26.x) and its model file loads."""
+    from wrf import source_flags
+
+    return source_flags.enabled("gun_detector") and _session() is not None
 
 
 def min_score() -> float:

@@ -1,0 +1,2075 @@
+{
+ "labels": {
+  "23f8f34f533024b502e29a0e02983359d0e45dd9": {
+   "v": "B",
+   "box": [
+    0.0008,
+    0.2931,
+    0.9344,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\24_no-side_youtube.com.jpg"
+  },
+  "d939289f0b5a80128f0a454ef36e8d8ae81f228d": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\23_no-side_dic.academic.ru.png"
+  },
+  "a97f0561df9d142960c53937e9e5404716d40802": {
+   "v": "B",
+   "box": [
+    0.2835,
+    0.2498,
+    0.9986,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\38_right-side_warhistoryonline.com.jpg"
+  },
+  "35078501d414e8aa55adfea370a70928b0ed7748": {
+   "v": "B",
+   "box": [
+    0.0156,
+    0.0649,
+    0.9875,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\211_right-side_imfdb.org.jpg"
+  },
+  "e34a5ff764ac2c371b26a2a2622027877bb2d8c1": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0833,
+    1.0,
+    0.9792
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\wear\\01_left-side_egun.de.jpg"
+  },
+  "addb27c03a413d972918e6f4c617e83077359799": {
+   "v": "B",
+   "box": [
+    0.3701,
+    0.2428,
+    0.8526,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\16_no-side_osob.store.jpg"
+  },
+  "08d4505f05661367c342b395fc510f395512a757": {
+   "v": "B",
+   "box": [
+    0.4158,
+    0.129,
+    0.6217,
+    0.4938
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\21_left-side_forummg.info.jpg"
+  },
+  "49313c091dc4a5f03c5a99ff081a7fba34d783e0": {
+   "v": "B",
+   "box": [
+    0.0625,
+    0.0818,
+    0.9844,
+    0.9727
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\55_no-side_www.bularmas.com.png"
+  },
+  "a4e410bdaa7f4396a3b22aa964db1e61120fd9a7": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\26_right-side_forum.guns.ru.jpg"
+  },
+  "067c88b8ec1661233b879d18b1a87a1af053bbfe": {
+   "v": "B",
+   "box": [
+    0.0196,
+    0.039,
+    0.9567,
+    0.7101
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\43_no-side_yaplakal.com.jpg"
+  },
+  "fd47d33fc5507a44c18800cf293e3269650e89fe": {
+   "v": "B",
+   "box": [
+    0.0596,
+    0.1772,
+    0.877,
+    0.8023
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\wear\\49_no-side_flickr.com.jpg"
+  },
+  "8427d3fbe1228aaa6075bfa6e166fc3b5adfac79": {
+   "v": "B",
+   "box": [
+    0.0188,
+    0.0944,
+    1.0,
+    1.0
+   ],
+   "why": "unclear",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\aa-12\\side\\11_no-side_yaplakal.com.jpg"
+  },
+  "2d33706a1dec4ac4213fbf8b6154a4f9a97abd6b": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\19_no-side_osob.store.jpg"
+  },
+  "c33fadb98fa43830fa9137ba5ce593f8f4ca6d2e": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\51_no-side_antikvariat.ru.jpg"
+  },
+  "a9971679885609750417bc65a33dd8623148d08b": {
+   "v": "B",
+   "box": [
+    0.0431,
+    0.0436,
+    0.9993,
+    0.7859
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\02_left-side_forum.guns.ru.jpg"
+  },
+  "895f3ec0c888dff777261769de3bbd8094daaaa9": {
+   "v": "B",
+   "box": [
+    0.002,
+    0.3667,
+    0.9931,
+    0.6046
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\15_right-side_ohotnik-shop.kz.jpg"
+  },
+  "4ad5becafd0801fd522a90e3bf91f8c36df110dd": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\49_no-side_ww1.ru.jpg"
+  },
+  "61f602a8bd450fbc3db4820459ef3a872ad73365": {
+   "v": "B",
+   "box": [
+    0.0017,
+    0.3092,
+    1.0,
+    0.8444
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\201_right-side_mafia-guns.ru.jpg"
+  },
+  "3e3c3f1053314e2bc3e10c20dfbb2bee7ef79c45": {
+   "v": "B",
+   "box": [
+    0.1654,
+    0.4123,
+    0.9216,
+    0.7304
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\57_no-side_thearmorylife.com.webp"
+  },
+  "6427b8426a9d67a321fd1329d7efc5ed018f5a98": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.4014,
+    1.0,
+    0.8593
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\37_right-side_engineering-channel.com.jpg"
+  },
+  "ab33aba49275e21c0b912ed451f9b6706352ee6c": {
+   "v": "B",
+   "box": [
+    0.025,
+    0.0833,
+    0.975,
+    0.8229
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\12_left-side_armforc.su.jpg"
+  },
+  "4fe666c6fb72e80d480fd6f3ac523a4ed6a41bcc": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\23_right-side_zhurnal.lib.ru.jpg"
+  },
+  "bdb9929a8288caf0b74cd13a5aed2b4816080791": {
+   "v": "B",
+   "box": [
+    0.1514,
+    0.1467,
+    0.8559,
+    0.893
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\glock-17\\side\\25_right-side_militariazone.com.jpg"
+  },
+  "da52fbaab634a7fcf8497de66fe6ab7556eda579": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\17_right-side_gunszip.org.jpg"
+  },
+  "093af0ee717ae732282ff9e52627e045a49a9c50": {
+   "v": "B",
+   "box": [
+    0.0778,
+    0.0264,
+    0.97,
+    0.9969
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\zastava-m19\\angles\\06_no-side_oruzjeonline.com.jpg"
+  },
+  "dc60b82cd49e855152e6baca7a813efa8367dedd": {
+   "v": "B",
+   "box": [
+    0.1859,
+    0.3915,
+    0.9616,
+    0.5857
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\14_left-side_forummg.info.jpg"
+  },
+  "673310f794dbac01a254414f786020cf0de90abe": {
+   "v": "B",
+   "box": [
+    0.238,
+    0.1536,
+    0.8512,
+    0.3568
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\28_right-side_thearmorylife.com.jpg"
+  },
+  "7c43deef422f0a74e8f6357c7d2435b5665f84b7": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\disassembled\\26_right-side_recoilweb.com.jpg"
+  },
+  "8c4aab6430000e250e1270b1ed0e4062a8834b44": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\11_no-side_osob.store.jpg"
+  },
+  "791cefaebb7bdf15f4b8aa19008cbb0f3df168e2": {
+   "v": "B",
+   "box": [
+    0.0182,
+    0.2311,
+    0.9317,
+    0.6072
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\17_left-side_victorymuseum.ru.png"
+  },
+  "413a30119081efd0dac246b011900b0aa8cda15c": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\14_right-side_kalashnikov.ru.jpg"
+  },
+  "bc2490a4671116bf49754e7f1496e58e5d129a65": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\09_right-side_gunszip.org.jpg"
+  },
+  "466df54ef2904c55407e3bb065624160d3bcdc78": {
+   "v": "B",
+   "box": [
+    0.0312,
+    0.221,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\04_left-side_history.ru.jpg"
+  },
+  "8dd2d3337e8a76fa8df650459afc82bf6362e005": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\09_left-side_news.israelinfo.co.il.webp"
+  },
+  "8d5495c855359b279266ac4cb1fc66e23d8cb87e": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\46_no-side_dzen.ru.png"
+  },
+  "58386090bef582b8b4781ab994f25d6e5df20b0d": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\disassembled\\21_no-side_ru.pinterest.com.jpg"
+  },
+  "b31c42b171a22319d1e8b02be2aeaf46b63c58bb": {
+   "v": "B",
+   "box": [
+    0.0417,
+    0.0911,
+    0.9436,
+    0.8898
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\245_right-side_forum.guns.ru.jpg"
+  },
+  "98440323dbc7357aee4213d31ae46be60e265cf1": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\15_no-side_armforc.su.jpg"
+  },
+  "06320543de2295be0e80436206e72ca8f26f775f": {
+   "v": "B",
+   "box": [
+    0.0813,
+    0.1306,
+    0.9523,
+    0.9181
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\208_right-side_youtube.com.jpg"
+  },
+  "986c1dfc9fb61c8965e28a5c183154cff079ef90": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\34_no-side_forummg.info.jpg"
+  },
+  "17e4514d4dccb46064e6243e60f200658eb2ad38": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\03_left-side_icollector.com.jpg"
+  },
+  "dac4306d927821c70227b5a6dede34251fdac5ea": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\27_right-side_forum.guns.ru.jpg"
+  },
+  "c6e33cae35ec444b10248e645f714eb697c037b8": {
+   "v": "B",
+   "box": [
+    0.3312,
+    0.5833,
+    0.6461,
+    0.8306
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\atchisson-assault-shotgun\\extra\\angles\\04_youtube.com.jpg"
+  },
+  "6205850ffbbcb941f8e86bb67ffd1cb77d9af32f": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.3449,
+    0.8718,
+    0.8949
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\185_right-side_mafia-guns.ru.jpg"
+  },
+  "4dca3f3b7f7058d27655e067488efcec4800960b": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\16_right-side_osob.store.jpg"
+  },
+  "22f5e1b276ec71e69734c34cb797c7e8b7d8ced0": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\05_left-side_kalashnikov.ru.jpg"
+  },
+  "32b8c7156fb6f6916bfd03b8cbbd10475a764b4f": {
+   "v": "B",
+   "box": [
+    0.293,
+    0.3444,
+    0.6805,
+    0.5903
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\aa-12\\extra\\angles\\03_youtube.com.jpg"
+  },
+  "64fce4faf76a4de070c6180ab90ff5eabce5be8d": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\20_no-side_fondsk.ru.jpg"
+  },
+  "0931122d210c4ba18d521d0081a0d255e7b34b51": {
+   "v": "N",
+   "box": null,
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\20_left-side_victorymuseum.ru.png"
+  },
+  "08e936f084ccad6fe3d05834194835cf3d3ac663": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.2868,
+    1.0,
+    0.8333
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\side\\177_right-side_ru.pinterest.com.jpg"
+  },
+  "62a5ffd8f6c3b4db60fbaee20a7c71860b21262a": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\39_no-side_rogueadventurer.com.jpg"
+  },
+  "ca807d0d0b23aeb405e68426eac7681336bcdb9c": {
+   "v": "B",
+   "box": [
+    0.225,
+    0.4676,
+    0.91,
+    0.7381
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\36_right-side_europeana.eu.jpg"
+  },
+  "ff530861a6bf19cc755eb794dc27bdeba58d7093": {
+   "v": "B",
+   "box": [
+    0.0125,
+    0.0069,
+    0.9758,
+    0.8722
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\wear\\08_right-side_youtube.com.jpg"
+  },
+  "f1bc29dc180f5e6b70116696fc2f4da1780ec837": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.2622,
+    1.0,
+    0.8785
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\wear\\09_left-side_mjlmilitaria.com.jpg"
+  },
+  "f3460699d4aa86f662e92783ef389048b7914403": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\04_right-side_gunszip.org.jpg"
+  },
+  "52a1cbe5eedfd14a165bb5800a35ee63ca9d8aef": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\wear\\32_no-side_youtube.com.jpg"
+  },
+  "ba2810bcceadfd961351f9d299b19ac0170be013": {
+   "v": "B",
+   "box": [
+    0.0414,
+    0.4292,
+    0.9609,
+    0.8361
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\30_right-side_youtube.com.jpg"
+  },
+  "a7d148f7a87928189e536338f2758a4da660e4dc": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\disassembled\\04_left-side_youtube.com.jpg"
+  },
+  "c2d855e03eee35d558248dd90d226efcc7327137": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.3766,
+    1.0,
+    0.7594
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\19_right-side_oelmag.com.jpg"
+  },
+  "693ea45109cbabdb3cdb40ae14034177a8ab9524": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\22_right-side_ww1.ru.jpg"
+  },
+  "297b0b288aad3af39dd83c804dedcf73fc20b8e4": {
+   "v": "B",
+   "box": [
+    0.0714,
+    0.3584,
+    0.9344,
+    0.7691
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\04_left-side_mavink.com.jpg"
+  },
+  "203365866df0bbeec491871ef9114f8d728b3042": {
+   "v": "B",
+   "box": [
+    0.1867,
+    0.2708,
+    0.7766,
+    0.5542
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\16_left-side_youtube.com.jpg"
+  },
+  "7d5f1d606447abed0f1aa53f41967893a08b80d4": {
+   "v": "B",
+   "box": [
+    0.19,
+    0.3711,
+    0.7825,
+    0.5356
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\50_right-side_arsenal-otechestva.ru.jpg"
+  },
+  "908e86ff10c91961dda292fde1a6096812612b1d": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\wear\\25_right-side_mavink.com.jpg"
+  },
+  "c1a72fd03551ad6d41f671182570239c42ade814": {
+   "v": "B",
+   "box": [
+    0.0914,
+    0.423,
+    0.9961,
+    0.7976
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\40_right-side_victorymuseum.ru.png"
+  },
+  "61fcc737660b670ed5fb533437ba400ed2bedad3": {
+   "v": "B",
+   "box": [
+    0.2836,
+    0.4639,
+    0.6148,
+    0.7403
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\atchisson-assault-shotgun\\extra\\angles\\03_youtube.com.jpg"
+  },
+  "1dfee267add2a702d2b597d6c12a16d7a5d27e04": {
+   "v": "B",
+   "box": [
+    0.0094,
+    0.0,
+    0.9812,
+    0.9388
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\216_right-side_commons.wikimedia.org.png"
+  },
+  "4988192987c833aaf08c06b394eccf177eb1442f": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\10_right-side_forum.guns.ru.jpg"
+  },
+  "433800ac019781493df4fe850eb49f9a342afc77": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\32_no-side_thearmorylife.com.jpg"
+  },
+  "8d2238f3ab44df02a2f2f7797fb7f68b77997513": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\02_left-side_youtube.com.jpg"
+  },
+  "69484540f793fcb4aebe9c71f8e4dc065b02ef9c": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\19_right-side_forum.guns.ru.jpg"
+  },
+  "472e25fa1c5597a8b834dcf961d8018000571779": {
+   "v": "B",
+   "box": [
+    0.2726,
+    0.1557,
+    0.7459,
+    0.8082
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\b-t-mp-9\\angles\\01_left-side_athlonoutdoors.com.jpg"
+  },
+  "ad2a59b1d8c3cfb37265545b2f7fa81782e0f83a": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\16_no-side_icollector.com.jpg"
+  },
+  "809ae37d17357d44983336f23c3bccbcb71b6168": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\26_no-side_xn--54-mlctto6c.xn--p1ai.jpg"
+  },
+  "dab9e0f2c17e56a315bcc162832caacd02146eff": {
+   "v": "B",
+   "box": [
+    0.1115,
+    0.4113,
+    0.6862,
+    0.5253
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\55_no-side_thearmorylife.com.jpg"
+  },
+  "7bbc485f0ac512ca6d39ad2c2bea8ff640b11c87": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\17_no-side_typo.org.jpg"
+  },
+  "3b632edc3fb1c57e66d3a0e652a770719940b739": {
+   "v": "B",
+   "box": [
+    0.3353,
+    0.3231,
+    0.7524,
+    0.5045
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\33_right-side_gunmart.net.jpg"
+  },
+  "73d19851bceba7e692ce5cb4c5dd77485fe92013": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0028,
+    0.6672,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\43_no-side_youtube.com.jpg"
+  },
+  "168d9b143dc3683d907ac30ec74a8fa383141115": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\19_right-side_rogueadventurer.com.jpg"
+  },
+  "b8d89d82b852f0f92bf52ed47a1c7130f43e021f": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\disassembled\\18_right-side_youtube.com.jpg"
+  },
+  "0adb4181455d51e64dfb247640c6c5283fbcdc32": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\36_no-side_osob.store.jpg"
+  },
+  "228a2028826a324f015fd2196e4adfa58776caf6": {
+   "v": "B",
+   "box": [
+    0.0742,
+    0.0431,
+    0.8758,
+    0.7444
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\disassembled\\01_left-side_youtube.com.jpg"
+  },
+  "ef94c0b6f0a099307f05373ae3805af821e56b77": {
+   "v": "B",
+   "box": [
+    0.2172,
+    0.3806,
+    0.9172,
+    0.7764
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\56_no-side_youtube.com.jpg"
+  },
+  "1fe9e6eb7df967672b5dd548c78ba33be7e80f70": {
+   "v": "B",
+   "box": [
+    0.2146,
+    0.1229,
+    0.8583,
+    0.4004
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\19_no-side_thearmorylife.com.jpg"
+  },
+  "b203ce96198236f25a01815fc1ab81215eb412af": {
+   "v": "N",
+   "box": null,
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\41_no-side_eadaily.com.jpg"
+  },
+  "d246854842e1945183eb6410c276b2aa6bddc65e": {
+   "v": "B",
+   "box": [
+    0.055,
+    0.512,
+    0.5143,
+    0.7062
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\12_left-side_thearmorylife.com.jpg"
+  },
+  "86d95bb8f528910e6c0792456fa94b4ab41e5cb3": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\14_no-side_armforc.su.jpg"
+  },
+  "1abfe1f99c02cd78c184e4a13f1b4c43f52287eb": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\20_right-side_military-art.ru.jpg"
+  },
+  "105e4d1621ae2948d3d04a7b24d4d7bc956232a3": {
+   "v": "B",
+   "box": [
+    0.091,
+    0.2259,
+    0.865,
+    0.5791
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\34_right-side_gundigest.com.jpg"
+  },
+  "45061ca3b78fe082bd963ec67077c5046337e3c1": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\40_no-side_osob.store.jpg"
+  },
+  "57cf230038399219b60c863713d4c91f8d44b2a1": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.1167,
+    1.0,
+    0.8972
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\24_right-side_youtube.com.jpg"
+  },
+  "31e211a838a8298087a52d0679ccc3045a5b2938": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.3597,
+    1.0,
+    0.9944
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\53_left-side_youtube.com.jpg"
+  },
+  "ee97127a5cbf6bf2c9e8689abf1250f8fe1a21d3": {
+   "v": "B",
+   "box": [
+    0.0699,
+    0.2993,
+    0.9963,
+    0.662
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\disassembled\\09_right-side_egun.de.jpg"
+  },
+  "11e751df1ec4cbae697f2bff9404fca1d32cbc6f": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\06_left-side_rogueadventurer.com.jpg"
+  },
+  "1b6be4c0f9f449ef60dda8c28f5d0c76586170b9": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\31_no-side_antikvariat.ru.jpg"
+  },
+  "f6c233c97b4bee41585e63a1e3e0c488e94d686e": {
+   "v": "B",
+   "box": [
+    0.432,
+    0.0139,
+    0.7773,
+    0.9458
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\aa-12\\extra\\angles\\07_fighterjetsworld.com.jpg"
+  },
+  "f0b089ca68fc53c0d660b3c8c17def639481ac04": {
+   "v": "B",
+   "box": [
+    0.0521,
+    0.1457,
+    0.5756,
+    0.6482
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\59_no-side_thearmorylife.com.jpg"
+  },
+  "04dc537121b323aba0159bdadb7b3610adf17e40": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\16_right-side_storage.googleapis.com.jpg"
+  },
+  "ad112210283f838c670bcdedb1ae9372736183fe": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\39_no-side_egun.de.jpg"
+  },
+  "f807c3178f16d4db5ee9e4de75767d512c7c42e7": {
+   "v": "B",
+   "box": [
+    0.1594,
+    0.1042,
+    0.8344,
+    0.8229
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\wear\\04_no-side_armforc.su.jpg"
+  },
+  "b0c3782ea11b231928b6ca189fe11f159d131724": {
+   "v": "B",
+   "box": [
+    0.2787,
+    0.3767,
+    0.8213,
+    0.6156
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\74_no-side_thearmorylife.com.jpg"
+  },
+  "74b1dd34389281f7de6849cf3866b1111add5092": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\23_no-side_aliexpress.ru.webp"
+  },
+  "98408cd13ceaa710bb06f4f7713f1158bfe5b4fd": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\17_no-side_osob.store.jpg"
+  },
+  "54ddcc693444980e1a01feabb022baedab3196c1": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.1625,
+    1.0,
+    0.9925
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\13_left-side_forummg.info.jpg"
+  },
+  "ff7850ee66789dbd93a9e8211e07058dbbee09f9": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\53_no-side_500maketov.ru.jpg"
+  },
+  "f49ebbc979d1192f56b3317cd0b91bf66d5692e8": {
+   "v": "B",
+   "box": [
+    0.1271,
+    0.3691,
+    0.6964,
+    0.4606
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\61_no-side_thearmorylife.com.jpg"
+  },
+  "217e3c7b750c866170636c53d288bb220757e7bf": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\wear\\15_right-side_sberatelskezbrane.cz.jpg"
+  },
+  "e3269183897cc0632dce4ce68ca149651f155c33": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\01_left-side_typo.org.jpg"
+  },
+  "67f4aae3827402defc275fec62cc064a6d8c822f": {
+   "v": "B",
+   "box": [
+    0.1777,
+    0.1475,
+    0.6399,
+    0.9437
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\14_left-side_ferra.ru.jpg"
+  },
+  "420f1f17c3599315fa257f07818bfe36d27b90d2": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\wear\\03_left-side_gunszip.org.jpg"
+  },
+  "b3a5d834a8a99b4a25cfca7649dae13d49c80207": {
+   "v": "B",
+   "box": [
+    0.4243,
+    0.6539,
+    0.8929,
+    0.8162
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\43_right-side_thearmorylife.com.jpg"
+  },
+  "cd5795a237ad3a5cd1a1c7f9536ca15312b8f1a3": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\25_no-side_xn--54-mlctto6c.xn--p1ai.jpg"
+  },
+  "d62c292be3231edcd839823dab766235aecec0e9": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\35_no-side_anna-news.info.jpg"
+  },
+  "3813f11c988984686c1b06cfd3594aea30fb8fc1": {
+   "v": "B",
+   "box": [
+    0.0273,
+    0.4985,
+    0.9889,
+    0.7711
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\48_right-side_imfdb.org.jpg"
+  },
+  "30c25941406452f26776b861a7ff8cd8c9a42404": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\23_no-side_gunszip.org.jpg"
+  },
+  "aa9f7d85f72fad0d3bf3ad9147eec9216c99bdaa": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\59_no-side_osob.store.jpg"
+  },
+  "cd3aaa70fa59d76543d5e8e63fddc2fbfd340c31": {
+   "v": "B",
+   "box": [
+    0.3038,
+    0.0641,
+    0.8163,
+    0.8487
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\35_right-side_armedman.ru.jpg"
+  },
+  "c941d2f0d8ee4fbcd23e54248490255bb14d0626": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\41_right-side_icollector.com.jpg"
+  },
+  "ead6762ec5e3383abfb1fe396e3a2730f24508fb": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\b-t-mp-9\\angles\\03_left-side_pewpewpew.work.jpg"
+  },
+  "9c582a28629d103bb7fd2f9b65108b6dd369b664": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\15_right-side_icollector.com.jpg"
+  },
+  "8c75a39f5f64a4aeaf784312ec4237d62d421cac": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\16_no-side_gunszip.org.jpg"
+  },
+  "54a1cef04e23e7f09dce14f892fcd4b2bb6ef7bc": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\22_right-side_forum.ww2.ru.jpg"
+  },
+  "e573027cd4ef1377bd8bc52202e09f807d3fcd66": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0417,
+    0.975,
+    0.9458
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\wear\\33_right-side_antikvariat.ru.jpg"
+  },
+  "b68544c3a457f59721277cfd8ea073e833027618": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.3317,
+    1.0,
+    0.6317
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\35_right-side_fggmedia.com.jpg"
+  },
+  "278bea093184219954b6abff864e9889deb6d231": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\13_left-side_flickr.com.jpg"
+  },
+  "8990c7aad83c22382385ba90c692b5a807779eac": {
+   "v": "N",
+   "box": null,
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\11_left-side_forummg.info.jpg"
+  },
+  "6e0ced162347e6a6bc9bfa7be4d8a56bbddf194c": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\disassembled\\37_right-side_gunszip.org.jpg"
+  },
+  "e1e22644a3e185f9fe3ba03623cf021075d96134": {
+   "v": "B",
+   "box": [
+    0.0549,
+    0.1425,
+    0.9945,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\aa-12\\wear\\01_right-side_sadefensejournal.com.jpg"
+  },
+  "42e482177deaaa8ef5b2accf5d624b4eaed09859": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0991,
+    0.9625,
+    0.8919
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\205_right-side_forum.guns.ru.jpg"
+  },
+  "683920414b03df2b08a290b8930aafca0f4a2633": {
+   "v": "B",
+   "box": [
+    0.0992,
+    0.2607,
+    1.0,
+    0.7889
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\wear\\07_right-side_mafia-guns.ru.jpg"
+  },
+  "445d5939f942108bd992f783175a6767f9e655b3": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\50_no-side_kalashnikov.ru.jpg"
+  },
+  "e7cb364a7d028915dee2f22d908270bbe5e3894f": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\wear\\31_right-side_vkvideo.ru.jpg"
+  },
+  "0f0be02fe8c343c2152f2a3812ebe1006c9ff3e4": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\12_right-side_ontargetmagazine.com.jpg"
+  },
+  "c05f3257995361c1a4b049cfd0143f02aae6520e": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\03_left-side_osob.store.jpg"
+  },
+  "fddcd998ee49177d23ef7e318d8241d7ed0115a1": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\09_right-side_xn--54-mlctto6c.xn--p1ai.jpg"
+  },
+  "aebc270b7477e6e41c2417848f9bb23bdb706ee6": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\29_right-side_dzen.ru.png"
+  },
+  "97396918dda9a8827aa3dc52706bdfbb18e10a07": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.1972,
+    1.0,
+    0.4833
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\disassembled\\16_right-side_youtube.com.jpg"
+  },
+  "4e6c26a20f73dfa92e91740d2308f186e91cfc7f": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\25_no-side_za.pinterest.com.jpg"
+  },
+  "633042758d54bdd17eaceb3da3663a55cca391c5": {
+   "v": "B",
+   "box": [
+    0.3398,
+    0.0,
+    0.6578,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\44_no-side_youtube.com.jpg"
+  },
+  "fac58dbb44f306578f67b62009edd8c7fe26753d": {
+   "v": "B",
+   "box": [
+    0.1888,
+    0.2298,
+    0.932,
+    0.411
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\51_right-side_yaplakal.com.jpg"
+  },
+  "e01cd2e0ef5626241d4d90341dcfe441ebdb6c0b": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\19_right-side_50bmg.ru.jpg"
+  },
+  "d7a48adfaa6eb0a5ffc39cc2f29ca2424e4af39c": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\wear\\02_left-side_forum.guns.ru.jpg"
+  },
+  "34ab4ed89500cbeea8e344c3dfe900ecce5a644e": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\47_no-side_kalashnikov.ru.jpg"
+  },
+  "749536e78ba377e807df45d7e03d838bbf00c468": {
+   "v": "B",
+   "box": [
+    0.0141,
+    0.3125,
+    0.9875,
+    0.6972
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\wear\\31_no-side_youtube.com.jpg"
+  },
+  "1a2dbe7824f5b12d657d8fdcb9a7b1a28a9c7b8b": {
+   "v": "B",
+   "box": [
+    0.0775,
+    0.3551,
+    0.9042,
+    0.6465
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\43_right-side_pikabu.ru.jpg"
+  },
+  "e5e38f01e138850a248075ebbeafe5e3394824e1": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\18_no-side_osob.store.jpg"
+  },
+  "7931251fccd1f950be17bc373c6338b94a27ac00": {
+   "v": "B",
+   "box": [
+    0.055,
+    0.0467,
+    1.0,
+    0.9032
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\side\\167_right-side_forum.guns.ru.jpg"
+  },
+  "e259b07a055095dd5e821866a0bc27ec28dcb49a": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\01_left-side_forum.guns.ru.jpg"
+  },
+  "b2e66c92a35f5b7070c3867b265eb2b5ac04823d": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.1385,
+    0.8953,
+    0.8279
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\16_right-side_egun.de.jpg"
+  },
+  "8640d90fab07c96be37b41ea4b31763f087a1b2d": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0201,
+    0.9906,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\side\\09_left-side_rusmilitary.com.jpg"
+  },
+  "0ed4fcc8b8f414431b341456f6629c6a5cf6f927": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\19_no-side_osob.store.jpg"
+  },
+  "7258294d0e7eda8806d2b5a4eac6d85369bc52aa": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    0.5094,
+    0.9648
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\08_right-side_rogueadventurer.com.jpg"
+  },
+  "50232abdf7039fd2bb685cabbeb947f884b894c3": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\aa-12\\angles\\08_imgur.com.jpg"
+  },
+  "25a458fd098aa2cd6a676ae5962949691709f943": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\aa-12\\wear\\02_right-side_forums.splashdamage.com.jpg"
+  },
+  "36a446a578009f0ad5e66382514cfaa4fb320277": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\wear\\37_no-side_forum.guns.ru.jpg"
+  },
+  "909b96c635fd5da26b094a59c1367b72b4ac718f": {
+   "v": "B",
+   "box": [
+    0.1703,
+    0.4722,
+    1.0,
+    0.9944
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\42_no-side_youtube.com.jpg"
+  },
+  "6633aaae9eb0d70155d602ba67743df1c374a98e": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\wear\\01_left-side_wearethemighty.com.jpg"
+  },
+  "848ca80d70f5af144268c6105907bf51bf61b511": {
+   "v": "B",
+   "box": [
+    0.0182,
+    0.0517,
+    0.9827,
+    0.9761
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\17_left-side_cont.ws.webp"
+  },
+  "ba7d9863efbc7ddda7e0a4b191fc0db711878e70": {
+   "v": "B",
+   "box": [
+    0.007,
+    0.5083,
+    1.0,
+    0.9986
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\disassembled\\18_no-side_youtube.com.jpg"
+  },
+  "92eeec7fd70642361c42e8189574740486ccca1e": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\07_right-side_gunsmagazine.com.jpg"
+  },
+  "199892441ef7e8c6a7624829df3666bf10c9c4b9": {
+   "v": "B",
+   "box": [
+    0.0053,
+    0.6898,
+    1.0,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\12_left-side_forummg.info.jpg"
+  },
+  "193824dc4c95eb6a6569a3984d760c5ef18ee7b3": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\23_no-side_mafia-guns.ru.jpg"
+  },
+  "63b8adf801f082660e4dd81a328a99906c211ded": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\42_right-side_dic.academic.ru.png"
+  },
+  "6961cbba3456a8054ec54420cb08844db5ce0ca9": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\06_left-side_antikvariat.ru.jpg"
+  },
+  "c7aea6ac56479b5338f3cdfb751bec53c349d8d4": {
+   "v": "B",
+   "box": [
+    0.1188,
+    0.557,
+    0.9906,
+    0.962
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\36_left-side_forum.guns.ru.jpg"
+  },
+  "a51191215a3cc32f03da869d710b3037a7056385": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\glock-17\\closeups\\02_left-side_4range.ru.jpg"
+  },
+  "19c2b4ef195241a48ba74e20a5afdde46352b9ca": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\28_right-side_forummg.info.jpg"
+  },
+  "1aa860baeaa6d19e729bec7c27e05fca89837031": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\15_right-side_osob.store.jpg"
+  },
+  "6d3a9bf41df691729aad15364ae21e2778bf4b78": {
+   "v": "B",
+   "box": [
+    0.1156,
+    0.0855,
+    0.9188,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\49_right-side_stvgroup.cz.jpg"
+  },
+  "c2a240286881642ceaa2ca7ce7cdf5522a91ebde": {
+   "v": "B",
+   "box": [
+    0.182,
+    0.2417,
+    0.7969,
+    0.9222
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\glock-17\\extra\\side\\10_youtube.com.jpg"
+  },
+  "01a467d3dd6ff6551dfc926396d6c81a5fddeab4": {
+   "v": "B",
+   "box": [
+    0.1719,
+    0.4528,
+    0.6664,
+    0.6542
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\30_right-side_youtube.com.jpg"
+  },
+  "8acc23d60fe0d2bd22d398e19511c3e357c013c8": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\wear\\22_right-side_forummg.info.jpg"
+  },
+  "7cb7d04d697c314d604912465f3574fa23d0b471": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\37_no-side_gunszip.org.jpg"
+  },
+  "4aa18eb0b739394c2d37eab0387a1983689cab1e": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.6422,
+    0.9617,
+    0.9544
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\62_no-side_thearmorylife.com.jpg"
+  },
+  "f0e47df461e4b23a3f3e553d6d743b5dedbb6676": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\b-t-mp-9\\closeups\\03_no-side_impactguns.com.jpg"
+  },
+  "2fa1dc51f2b551dbe5e6504ff4495e5aedb778b6": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\24_no-side_kalashnikov.ru.jpg"
+  },
+  "ce6f1ff4d5f2cbb077a9d4ec69463c53edd49f70": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\28_no-side_resources.mossberg.com.png"
+  },
+  "054d9a2f4893b74d62bfc10d691e7b8478bada3b": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\32_no-side_kalashnikov.ru.jpg"
+  },
+  "e37498d0f094fe1273d1c4aaca8aa43e8ef18f80": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\side\\30_left-side_pikabu.ru.jpg"
+  },
+  "c4ce3ccd3c0e130a5204d5f0e6c55449d5e6a8ad": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\17_no-side_icollector.com.jpg"
+  },
+  "87f228f349e838ecde5f8bbae3f8d4454dfc073f": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\13_right-side_youtube.com.jpg"
+  },
+  "24e2a89bb98db3da24089bf9ccdeea85832578b5": {
+   "v": "B",
+   "box": [
+    0.0273,
+    0.3875,
+    1.0,
+    0.6778
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\angles\\19_right-side_youtube.com.jpg"
+  },
+  "52db642292b00d6cc7c06e75b5e0dfed4db9f875": {
+   "v": "B",
+   "box": [
+    0.3132,
+    0.2032,
+    0.4465,
+    0.6829
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\angles\\60_no-side_thearmorylife.com.jpg"
+  },
+  "ed78f36c648e51fa852db84adebab8332e70da75": {
+   "v": "B",
+   "box": [
+    0.0951,
+    0.1275,
+    0.8153,
+    0.945
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\closeups\\33_no-side_mhm-shop.de.jpg"
+  },
+  "17963f663714e9de50e396524f1e0e094baca3c5": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\206_right-side_ebay.com.jpg"
+  },
+  "ab8a712410c5bc460a3f7c1d762aea3b6384da39": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\b-t-mp-9\\closeups\\02_right-side_hical.ca.jpg"
+  },
+  "d9be316ba1f78ccd6f2b8571e5006ee1537c6ccd": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\198_right-side_clipartfiliberto.blogspot.com.jpg"
+  },
+  "d676b31fc3b67c295bfd3d5233751b91d693f97e": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\disassembled\\20_no-side_youtube.com.jpg"
+  },
+  "72f2febb0493573d81c482395268fd29dcd8efd6": {
+   "v": "B",
+   "box": [
+    0.4586,
+    0.1792,
+    0.9125,
+    0.8333
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\side\\204_right-side_youtube.com.jpg"
+  },
+  "31344998ae6a8ee8850e0a53b2a18b5d3b0a1b26": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\closeups\\08_right-side_za.pinterest.com.jpg"
+  },
+  "9a0b107550591c2de23e06f45e0b9d4fe71626ac": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\disassembled\\38_no-side_forum.guns.ru.jpg"
+  },
+  "361de97475b5cbee021b88f48b338ec384ba1a18": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\26_no-side_ebay.com.jpg"
+  },
+  "29a14016dc671953ea2cb56307d2869ae0275962": {
+   "v": "B",
+   "box": [
+    0.0642,
+    0.5271,
+    0.935,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\32_right-side_pikabu.ru.jpg"
+  },
+  "99337f38eea299825c448d554c1ad42a52a1ced5": {
+   "v": "N",
+   "box": null,
+   "why": "closeup",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\11_right-side_ru.pinterest.com.jpg"
+  },
+  "462fb5b01d7a6fdf2f69be9b26b50cbe97dc53f2": {
+   "v": "B",
+   "box": [
+    0.3414,
+    0.3597,
+    0.8289,
+    0.6556
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\22_right-side_youtube.com.jpg"
+  },
+  "f386d892ff5ff15afc67b0aba27bc98738ff5368": {
+   "v": "N",
+   "box": null,
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\56_no-side_egun.de.jpg"
+  },
+  "4e90a9fa190ddcf86c42206308b0a44dfcbd319c": {
+   "v": "B",
+   "box": [
+    0.0094,
+    0.0606,
+    0.9906,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\m1-garand\\side\\110_right-side_powderandlead.net.jpg"
+  },
+  "48beaab9f7a9fbabe42dc1f7da315ce33a95b143": {
+   "v": "B",
+   "box": [
+    0.0875,
+    0.2111,
+    0.9641,
+    0.9875
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\23_left-side_youtube.com.jpg"
+  },
+  "f4e786fab1a8b3d832c59ca103c1d56eca09bbe2": {
+   "v": "B",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "why": "small",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\wear\\24_right-side_icollector.com.jpg"
+  },
+  "b92af75509b12489dc88fee1bbed78106a695be5": {
+   "v": "B",
+   "box": [
+    0.0285,
+    0.1048,
+    0.4878,
+    1.0
+   ],
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\61_no-side_forummg.info.jpg"
+  },
+  "a78398c5347e67aa92b7318f60849ce3f9a553e2": {
+   "v": "N",
+   "box": null,
+   "why": "people",
+   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\27_left-side_forum.guns.ru.jpg"
+  }
+ }
+}

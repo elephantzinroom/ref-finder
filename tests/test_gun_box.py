@@ -133,3 +133,19 @@ def test_attachment_boards_and_sections_are_not_offered():
     assert lb.is_attachment_board(Path("sig-bravo4")) and lb.is_attachment_board(Path("steiner-cqt"))
     assert not lb.is_attachment_board(Path("aa-12"))
     assert {"attachments", "mounts", "mounted"} <= lb.NOT_GUN_SECTIONS
+
+
+def test_with_the_flag_off_the_detector_is_never_used_even_when_its_model_loads(monkeypatch):
+    from wrf import orientation
+
+    monkeypatch.delenv("WRF_FLAGS", raising=False)
+    monkeypatch.setattr(gun_box, "_session", lambda: object())
+    monkeypatch.setattr(orientation, "CROP_FORCE", None)
+    monkeypatch.setattr(orientation, "_model_crops", lambda: True)
+    assert not gun_box.available() and not orientation.crop_on()  # data/sources.json: gun_detector is off
+    r = record(config.ACTION_PERSON_MIN + 0.1)
+    assert action_shots.mark([r]) == 1 and r.scores.gun_area == -1.0  # the CLIP rule of 0.26.x, nothing measured
+    monkeypatch.setenv("WRF_FLAGS", "gun_detector")
+    assert gun_box.available() and orientation.crop_on()
+    monkeypatch.setenv("WRF_FLAGS", "gun_detector,-gun_detector")
+    assert not gun_box.available()

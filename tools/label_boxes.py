@@ -1,6 +1,7 @@
 """DEVELOPER-ONLY (0.27): draw a box around the gun for the HARD pictures only, for training the gun-size detector (tools/train_gun_box.py). CLIP keeps the easy ones.
 
     python tools/label_boxes.py [FOLDER ...]     # default: your output folder (Documents\\WeaponReferenceFinder\\output)
+    python tools/label_boxes.py --review-launchers   # the pictures of launcher boards (RPG-7 ...) and Magazines sections again, to fix
     python tools/label_boxes.py --list           # only count: how many hard pictures the boards hold, by reason
 
 Offered (from the boards' own files: <board>_sources.csv joined with <board>_debug.csv, so the CLIP scores of the run are used, nothing is scored again):
@@ -228,6 +229,27 @@ class Store:
         self.path.write_text(json.dumps({"labels": self.labels}, indent=1), encoding="utf-8", newline="\n")
 
 
+def board_of(name: str) -> tuple[str, str]:
+    """(the board's folder name, the section) of a label's original path (...\output\<board>\[extra\]<section>\file)."""
+    parts = name.replace(chr(92), "/").split("/")
+    if "output" in parts:
+        rest = parts[parts.index("output") + 1:]
+        return (rest[0] if rest else "", next((s for s in rest[1:-1] if s != "extra"), ""))
+    return (parts[-3] if len(parts) > 2 else "", parts[-2] if len(parts) > 1 else "")
+
+
+def launcher_labels(store: "Store") -> list[tuple[str, dict]]:
+    """[(key, label)] of the labelled pictures from a launcher board (RPG-7, RShG-2 ...: a tube weapon, its rockets and grenades look like guns) or from a Magazines section."""
+    from wrf import rivals
+
+    out = []
+    for key, v in store.labels.items():
+        board, section = board_of(v.get("name", ""))
+        if section.lower() == "magazines" or (board and rivals.is_tube_weapon(board.replace("-", " ").replace("_", " "))):
+            out.append((key, v))
+    return out
+
+
 def count_by_reason(folders: list[Path]) -> dict[str, int]:
     out: dict[str, int] = {}
     for _, why in hard_pictures(folders):
@@ -235,18 +257,22 @@ def count_by_reason(folders: list[Path]) -> dict[str, int]:
     return out
 
 
-def run(folders: list[Path]) -> int:
+def run(folders: list[Path], review: bool = False) -> int:
     import tkinter as tk
 
     from PIL import Image, ImageTk
 
     store = Store()
-    todo = [(p, why) for p, why in hard_pictures(folders) if not store.has(file_key(p))]
-    made = make_easy(folders)
+    if review:  # the launcher / Magazines pictures labelled before, again: the old box is the suggestion
+        todo = [(PICTURES / f"{k}.jpg", "review: " + ("rocket alone = N, launcher with the rocket = box all of it"), k, v.get("box")) for k, v in launcher_labels(store)]
+        print(f"{len(todo)} launcher / Magazines pictures to look at again. A loose rocket or round alone = N; a launcher with its rocket loaded = the whole launcher including the rocket.")
+    else:
+        todo = [(p, why, None, None) for p, why in hard_pictures(folders) if not store.has(file_key(p))]
+        made = make_easy(folders)
+        print(f"{len(todo)} hard pictures to go ({len(store.labels)} done; target {HARD_TARGET}); {made} clean whole-gun pictures boxed automatically.")
     if not todo:
-        print("Nothing to label: every hard picture of these boards is already labelled.")
+        print("Nothing to label.")
         return 0
-    print(f"{len(todo)} hard pictures to go ({len(store.labels)} done; target {HARD_TARGET}); {made} clean whole-gun pictures boxed automatically.")
     root = tk.Tk()
     root.state("zoomed")
     canvas = tk.Canvas(root, bg="#222", highlightthickness=0, cursor="crosshair")
@@ -280,8 +306,8 @@ def run(folders: list[Path]) -> int:
         else:
             canvas.create_text(40, 40, anchor="nw", fill="white", font=("Segoe UI", 20), text="All hard pictures labelled. Press Esc.")
             return
-        path, state["why"] = todo[state["i"]]
-        state["box"], state["from"] = suggest_box(path, state["why"])
+        path, state["why"], _key, old = todo[state["i"]]
+        state["box"], state["from"] = (old, "your earlier box") if old else suggest_box(path, state["why"])
         w, h = max(canvas.winfo_width(), 200), max(canvas.winfo_height(), 200)
         im.thumbnail((w, h))
         state["photo"] = ImageTk.PhotoImage(im)
@@ -312,15 +338,17 @@ def run(folders: list[Path]) -> int:
     def save(box: list[float] | None) -> None:
         if state["i"] >= len(todo):
             return
-        path = todo[state["i"]][0]
-        key = file_key(path)
-        try:
-            keep_copy(path, key, PICTURES)
-        except Exception:
-            state["i"] += 1
-            show()
-            return
-        store.add(key, box, str(path), state["why"])
+        path, _why, known, _old = todo[state["i"]]
+        key = known or file_key(path)
+        if known is None:
+            try:
+                keep_copy(path, key, PICTURES)
+            except Exception:
+                state["i"] += 1
+                show()
+                return
+        old = store.labels.get(key, {})
+        store.add(key, box, old.get("name") or str(path), old.get("why") or state["why"])
         state["history"].append(state["i"])
         state["i"] += 1
         show()
@@ -349,9 +377,10 @@ def run(folders: list[Path]) -> int:
 if __name__ == "__main__":
     argv = sys.argv[1:]
     listing = "--list" in argv
+    review = "--review-launchers" in argv
     paths = [Path(a) for a in argv if not a.startswith("--")] or [default_folder()]
     if listing:
         counts = count_by_reason(paths)
         print(f"hard pictures: {sum(counts.values())} {counts}; clean whole-gun pictures: {len(easy_pictures(paths))}; target {HARD_TARGET}")
         sys.exit(0)
-    sys.exit(run(paths))
+    sys.exit(run(paths, review))

@@ -8,22 +8,38 @@ frame" is read from that: when people are the main subject the gun cannot be. A 
 
 from __future__ import annotations
 
-from wrf import config
+from pathlib import Path
+
+from wrf import config, gun_box
 from wrf.models import ImageRecord
 
 KEEP_IN = ("diagrams", "patents", "attachments", "accessories", "magazines", "mounts", "mounted", "markings")  # sections that are never touched
 
 
-def is_action(r: ImageRecord) -> bool:
+def is_action(r: ImageRecord, box: gun_box.Box | None = None) -> bool:
+    """The CLIP rule; with the gun-size detector (data/gun_box.onnx, 0.27) and a box: a gun covering a third of the frame or more is never an action shot, and a gun under 15 % of it
+    is one when people are even half as clearly the subject as the CLIP rule asks. Between the two the CLIP rule decides."""
     s = r.scores
-    return s.main_person >= config.ACTION_PERSON_MIN and s.closeup < config.CLOSEUP_MIN and s.whole_gun < config.WHOLE_GUN_MIN + 0.4  # (a whole gun alone in the frame is not an action shot)
+    clip = s.main_person >= config.ACTION_PERSON_MIN and s.closeup < config.CLOSEUP_MIN and s.whole_gun < config.WHOLE_GUN_MIN + 0.4  # (a whole gun alone in the frame is not an action shot)
+    if box is None:
+        return clip
+    if box.area >= gun_box.NOT_ACTION_GUN_MIN:
+        return False
+    if box.area < gun_box.ACTION_GUN_MAX:
+        return s.main_person >= config.ACTION_PERSON_MIN / 2 and s.closeup < config.CLOSEUP_MIN
+    return clip
 
 
 def mark(records: list[ImageRecord]) -> int:
     """Set scores.action / scores.dark; returns how many action shots."""
     n = 0
-    for r in records:
-        r.scores.action = is_action(r)
+    boxes: dict[int, gun_box.Box | None] = {}
+    if gun_box.available():  # (0.27) the gun-size detector, when its file is there
+        idx = [i for i, r in enumerate(records) if r.path]
+        boxes = dict(zip(idx, gun_box.detect([Path(records[i].path) for i in idx])))
+    for i, r in enumerate(records):
+        r.scores.gun_area = boxes[i].area if boxes.get(i) else -1.0  # (-1: no detector, or no gun found)
+        r.scores.action = is_action(r, boxes.get(i))
         r.scores.dark = r.scores.action and r.scores.brightness < config.DARK_MEAN
         n += r.scores.action
     return n

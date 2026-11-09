@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 V26 = ["AA-12", "Atchisson Assault Shotgun", "B+T MP 9", "SIG Bravo4", "Vortex UH-1", "steiner cqt", "Mossberg 500", "RPG-7", "M1 Garand", "PPSh-41", "Vortex Zzz-9"]  # (0.26, part D)
+V27 = ["Colt 1911", "M1 Garand", "Kar98k", "Mosin", "AK-47", "Mauser C96", "Gatling M1874"]  # (0.27: the Internet Archive add-on on / off)
 V261 = ["AA-12", "SIG Bravo4", "M1 Garand", "AK-47", "Colt 1911"]  # (0.26.1: the reruns and the add-on AA on / off)
 GUNS = ["Colt 1911", "SIG MCX Spear", "Zastava M70", "Milkor MGL", "Howa Type 20",  # (the four main fixes first)
         "m7", "SIG Sauer SIG516", "m16", "EOTech EXPS3", "PPSh-41", "SPAS-12", "Glock 17", "AK-74",
@@ -160,7 +161,8 @@ def main(argv=None) -> int:
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--only", default="")
-    ap.add_argument("--list", default="panel", choices=("panel", "final", "v26", "v261"), help="final = the 32-entry final list of 0.25; v26 = the ten runs of the 0.26 fix round")
+    ap.add_argument("--list", default="panel", choices=("panel", "final", "v26", "v261", "v27"), help="final = the 32-entry final list of 0.25; v26 = the ten runs of the 0.26 fix round")
+    ap.add_argument("--tag", default="", help="a suffix for the output folder (an on / off comparison: --tag off)")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--minutes", type=float, default=TIMEOUT_MINUTES)
     ap.add_argument("--old", default="0.21.0", help="the version whose files in tests/panel/baseline-<old> are the 'before'")
@@ -170,8 +172,8 @@ def main(argv=None) -> int:
     ap.add_argument("--resume", action="store_true", help="skip the guns that already have a result in run_stats.json")
     args = ap.parse_args(argv)
     new = version.version()
-    base = ROOT / "tests" / "panel" / new
-    chosen = [g for g in (FINAL if args.list == "final" else V26 if args.list == "v26" else V261 if args.list == "v261" else GUNS) if not args.only or g.lower() in {x.strip().lower() for x in args.only.split(",")}]
+    base = ROOT / "tests" / "panel" / (new + ("-" + args.tag if args.tag else ""))
+    chosen = [g for g in (FINAL if args.list == "final" else V26 if args.list == "v26" else V261 if args.list == "v261" else V27 if args.list == "v27" else GUNS) if not args.only or g.lower() in {x.strip().lower() for x in args.only.split(",")}]
     stats = {}
     if not args.compare_only:
         import json

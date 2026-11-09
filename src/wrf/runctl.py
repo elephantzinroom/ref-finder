@@ -67,6 +67,16 @@ class RunControl:
             return True
         return False
 
+    def grace(self, seconds: float) -> bool:
+        """(0.27) The time budget was used up: give `seconds` more for the last must-do step (reading the Internet Archive documents already downloaded). Not after Stop."""
+        with self._lock:
+            if not (self._cancel.is_set() and self.reason == "time budget used up"):
+                return False
+            self._cancel.clear()
+            self.reason = ""
+            self.budget = self.elapsed() + seconds
+            return True
+
     def site_budget(self) -> float:
         """Seconds of polite waiting one site may use in this run."""
         return max(0.0, min(self.time_left(), self.budget * SITE_WAIT_SHARE))

@@ -75,6 +75,11 @@ def _child(conn, gun: str, provider_name: str, options: dict, folders: dict, att
 
             threading.Timer(float(os.environ.get("WRF_TEST_CRASH_AFTER", "0.2")), crash).start()
         provider, score_fn = make_provider(provider_name)
+        if provider_name == "builtin" and prefs.searxng_on:  # (0.27, Advanced) the user's own SearXNG as an extra engine; the built-in search carries on alone if it stops answering
+            from wrf.providers.combined import CombinedProvider
+            from wrf.providers.searxng import SearXNGProvider
+
+            provider = CombinedProvider(provider, SearXNGProvider(base_url=prefs.searxng_url))
         provider = ResumeProvider(provider, file_for(cache, run_id))  # a restarted worker is answered from the file
 
         def listen() -> None:

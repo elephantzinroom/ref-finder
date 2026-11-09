@@ -150,6 +150,15 @@ class PreferencesDialog(QDialog):
             tiles.addWidget(tile)
         tiles.addStretch(1)
         lay.addLayout(tiles)
+        self.advanced_button = QPushButton("Advanced...")  # (0.27) a SearXNG the user has set up: a warning the first time, then the page
+        self.advanced_button.clicked.connect(self.open_advanced)
+        hint = QLabel("More results, risk of being blocked.")
+        hint.setStyleSheet("color: #777; font-size: 11px;")
+        adv = QHBoxLayout()
+        adv.addWidget(self.advanced_button)
+        adv.addWidget(hint)
+        adv.addStretch(1)
+        lay.addLayout(adv)
         done = QPushButton("Done")
         done.clicked.connect(self.accept)
         self.about_link = QLabel('<a href="about">About</a>')  # plain text link, bottom-left: opens the About window (R17)
@@ -167,6 +176,11 @@ class PreferencesDialog(QDialog):
         self.unit.currentTextChanged.connect(self.set_unit)
         self.row_spin.valueChanged.connect(self.set_per_row)
         self.refresh()
+
+    def open_advanced(self) -> None:
+        from wrf import ui_advanced
+
+        ui_advanced.open_advanced(self.prefs, self._save, self, execute=not getattr(self, "_testing_no_exec", False))
 
     def _open_about(self, *_) -> None:
         opener = getattr(self.parent(), "_open_about", None)

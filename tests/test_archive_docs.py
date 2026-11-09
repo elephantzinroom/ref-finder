@@ -53,3 +53,41 @@ def test_the_flag_is_off_by_default_and_a_failing_source_changes_nothing():
 
     assert not source_flags.enabled("archive_docs")
     assert archive_docs.find("Colt 1911", origin.lookup("Colt 1911"), _api(lambda r: httpx.Response(500))) == []
+
+
+def test_every_name_the_manual_numbers_and_the_home_languages_are_searched():
+    qs = archive_docs.queries("M1 Garand", origin.lookup("M1 Garand"))
+    assert 2 <= len(qs) <= archive_docs.MAX_QUERIES
+    assert all("M1 Garand" in q or "TM 9-1005-222" in q for q in qs)
+    assert any('title:("Garand")' in q or 'title:("M1 rifle")' in q for q in qs)  # more than the first two names
+    assert any(q.startswith('(title:("TM 9-1005-222")') for q in qs)  # the official numbers stand alone
+    ak = archive_docs.queries("AK-47", origin.lookup("AK-47"))
+    assert any("наставление" in q for q in ak)  # the gun's own language
+
+
+def test_us_government_manuals_are_public_domain_and_others_say_what_the_item_says():
+    gov = {"creator": "United States. Department of the Army"}
+    assert "public domain" in archive_docs.rights_of(gov, "TM9-1005-222-12", "TM 9-1005-222-12 Rifle")
+    assert archive_docs.rights_of({"licenseurl": "https://x/y"}, "abc", "Some manual") == "archive.org/abc: https://x/y"
+    assert archive_docs.rights_of({}, "abc", "Some manual") == "archive.org/abc: rights not stated"
+
+
+def test_file_name_titles_other_makes_and_manual_numbers():
+    keys = archive_docs.rivals.naming_keys("Colt 1911")
+    ok = lambda t, **kw: archive_docs.accepted({"identifier": "i", "title": t, **kw}, "Colt 1911", keys, ["FM 23-35"], "colt 1911 colt")  # noqa: E731
+    assert ok("FM 23-35 Automatic Pistol, Caliber .45 M1911 And M1911A1 1940")
+    assert not ok("User's Manual: Dan Wesson 1911")
+    assert not ok("Colt Wwi Reproduction Pistol Model M1911")
+    assert not ok("hitachi_chassis-1911_manual")
+    assert not ok("Colt 1911 price list 1930")
+    assert ok("Parts and drawings", subject=["Colt 1911", "blueprint"])
+
+
+def test_a_run_whose_time_limit_came_first_gets_a_short_grace_for_the_documents():
+    from wrf import runctl
+
+    c = runctl.RunControl(budget=0.0)
+    assert c.stop_requested() and c.reason == "time budget used up"
+    assert c.grace(30) and not c.stop_requested()
+    c.cancel("stopped by the user")
+    assert not c.grace(30)  # Stop is final

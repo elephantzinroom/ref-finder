@@ -90,15 +90,19 @@ def drop(sections: set[str], boards: set[str]) -> int:
     return len(labels) - len(keep)
 
 
-def embeddings() -> tuple[np.ndarray, np.ndarray, list[str], list[str]]:
-    """(d, y, section per picture, board per picture): the 146 first pictures (no section known: "whole") then the user's."""
-    z = np.load(LAB / "halves.npz")
-    first = json.loads((LAB / "labels.json").read_text(encoding="utf-8"))["labels"]
-    d = [z["left"] - z["right"]]
-    y = [np.array([{"L": 1.0, "R": -1.0, "N": 0.0}[v] for v in first])]
-    sections, boards = [""] * len(first), [""] * len(first)
+def embeddings(use_box: bool = False) -> tuple[np.ndarray, np.ndarray, list[str], list[str]]:
+    """(d, y, section per picture, board per picture): the 146 first pictures (no section known: "whole") then the user's. `use_box` (0.27): the halves of the gun's box (gun_box.py), from the
+    user's pictures only (the first 146 exist only as whole-frame halves), cached apart."""
+    if use_box:
+        d, y, sections, boards = [], [], [], []
+    else:
+        z = np.load(LAB / "halves.npz")
+        first = json.loads((LAB / "labels.json").read_text(encoding="utf-8"))["labels"]
+        d = [z["left"] - z["right"]]
+        y = [np.array([{"L": 1.0, "R": -1.0, "N": 0.0}[v] for v in first])]
+        sections, boards = [""] * len(first), [""] * len(first)
     labels = user_labels()
-    cache_file = LAB / "user_halves.npz"
+    cache_file = LAB / ("user_halves_box.npz" if use_box else "user_halves.npz")
     cache = {k: v for k, v in np.load(cache_file).items()} if cache_file.exists() else {}
     todo = [k for k in labels if k not in cache and (LAB / "pictures" / f"{k}.jpg").exists()]
     if todo:
@@ -162,6 +166,7 @@ def main() -> int:
     parser.add_argument("--drop-section", default="")
     parser.add_argument("--drop-board", default="")
     parser.add_argument("--target", type=float, default=TARGET)
+    parser.add_argument("--use-box", action="store_true", help="train on the gun's box (needs src/wrf/data/gun_box.onnx), and mark the model \"crop\"")
     args = parser.parse_args()
     if args.rollback:
         return rollback()
@@ -170,7 +175,14 @@ def main() -> int:
     if args.drop_section or args.drop_board:
         n = drop({s.strip().lower() for s in args.drop_section.split(",") if s.strip()}, {b.strip() for b in args.drop_board.split(",") if b.strip()})
         print(f"dropped {n} labels from {USER.name} (the backup has them)")
-    d, y, sections, boards = embeddings()
+    if args.use_box:
+        from wrf import gun_box, orientation
+
+        if not gun_box.available():
+            print("No gun-size detector (src/wrf/data/gun_box.onnx): train it first with tools/train_gun_box.py --write.")
+            return 1
+        orientation.CROP_FORCE = True
+    d, y, sections, boards = embeddings(args.use_box)
     score = held_out_scores(d, y)
     close = np.array([s == CLOSEUPS for s in sections])
     t_whole = threshold_for(score[~close], y[~close], args.target)
@@ -186,6 +198,8 @@ def main() -> int:
         print(line(name, stats(score[pick], y[pick], t_whole), t_whole))
     w = fit(d, y)
     model = {"min_score": t_whole, "lambda": LAM, "trained_on": int((y != 0).sum()), "target": args.target, "w": [round(float(v), 5) for v in w]}
+    if args.use_box:
+        model["crop"] = True
     if t_close > t_whole:
         model["section_min"] = {CLOSEUPS: t_close}
     OUT.write_text(json.dumps(model), encoding="utf-8", newline="\n")

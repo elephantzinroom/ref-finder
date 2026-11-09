@@ -219,6 +219,7 @@ def _run(
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
             progress(note)
     pipeline_pre.own_pages(per_query, searched, where, provider, bl, report, seed_pages, regions_data, page_fetch, progress)
+    pre_pdfs: list = []  # Internet Archive documents already downloaded (add-on AA)
     saved_pdfs = pipeline_pre.saved_and_archived(per_query, gun, where, provider, saved_pages, report)
     if not att_board and gun != "gun" and real_scorer and getattr(provider, "name", "") != "fixtures" and source_flags.enabled("archive_docs"):  # Add-on AA (0.26.1): Internet Archive drawings and manuals
         try:
@@ -227,8 +228,10 @@ def _run(
             found_docs = []
         for d in found_docs:
             documents.VIA[d.url] = archive_docs.TAG
+        if found_docs:  # (0.27) read at once, before the long steps: the time limit can no longer cut them off
+            pre_pdfs = documents.download_pdfs([d.url for d in found_docs], out_dir, limit=documents.MAX_SAVED_PDFS, **{k: v for k, v in (download_kwargs or {}).items() if k in ("delay", "transport")})
+            documents.VIA.update({u: archive_docs.TAG for u, _ in pre_pdfs})
         report.archive_docs = [(d.title, d.url, d.rights) for d in found_docs]
-        saved_pdfs = [*(saved_pdfs or []), *[d.url for d in found_docs]]
     report.found = sum(len(lst) for lst in per_query) + report.site_other + report.site_unnamed
     for lst in per_query:
         tr.found(lst)
@@ -323,12 +326,15 @@ def _run(
         ammo_named = (lambda r: launchers.ammo_named(gun, list(getattr(where, "names", None) or []), gather_page_text(r.candidate))) if ammo else None  # the launcher's ammunition names count for the Magazines section only
         board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
         stop = runctl.current().stop_requested
-        if expand_pages and not stop():
+        docs_only = False
+        if pre_pdfs and stop() and runctl.current().grace(archive_docs.GRACE):  # (0.27) the documents are always read, even when the time limit came first (then only they)
+            docs_only = True
+        if (expand_pages or pre_pdfs) and not stop():
             scored = stages.expand_pass(
                 scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
                 score_fn=score_fn, fetch=fetch_pages,
                 keys=gun_keys, att_type=att_board.get("type") if att_board else None,
-                effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
+                effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, pre_pdfs=pre_pdfs, docs_only=docs_only, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
             )
             scored = stages.consensus(scored, report, gun, gun_keys)
             evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None

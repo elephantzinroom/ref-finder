@@ -14,9 +14,10 @@ BOARD_TIP = "Tip: select any picture and press Ctrl+Shift+O to open the page it 
 DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it often can get you temporarily limited by search engines."
 LARGE_WARNING = "⚠ Large boards take longer and can use several hundred MB of disk space."
 LARGE_BOARD = 120  # a board size above this (or Max) gets the large-board warning
-ENGINE_NAMES = {"yandex": "Yandex", "bing": "Bing", "startpage": "Startpage", "brave": "Brave"}
+ENGINE_NAMES = {"searxng": "SearXNG", "yandex": "Yandex", "bing": "Bing", "startpage": "Startpage", "brave": "Brave"}
 ENGINE_EMPTY = "{engine} returned nothing for the first searches and was left out of this one."
 ENGINE_LIMITING = "{engine} {verb} limiting searches from your connection. Results may be thinner for a while, so try again later."
+SEARXNG_LOST = "SearXNG stopped answering during this search, so the rest of it used only the built-in search."
 PARTIAL = "Some pictures could not be processed; the board was built from the rest."
 NO_ENGINE = ("No search engine answered this time, so this board comes only from the sites the app reads directly and is much thinner than usual. "
              "Try again later; nothing is wrong with your copy of the app.")
@@ -54,6 +55,8 @@ def engine_notices(health: dict | None) -> list[str]:
         elif s.startswith("skipped") and "no results" in s:
             empty.append(ENGINE_NAMES.get(engine, engine.title()))
     out = []
+    lost = "stopped answering" in str((health or {}).get("searxng", "")).lower()
+    health = {e: s for e, s in (health or {}).items() if e != "searxng"}  # (0.27) the extra engine is not one of the built-in ones: it never makes "no engine answered"
     skipped = [e for e, s in (health or {}).items() if str(s).lower().startswith("skipped")]
     if health and len(skipped) == len(health):  # every engine is out (H2): say plainly why the board is thin
         out.append(NO_ENGINE)
@@ -61,6 +64,8 @@ def engine_notices(health: dict | None) -> list[str]:
         out.append(ENGINE_LIMITING.format(engine=_who(limiting), verb="is" if len(limiting) == 1 else "are"))
     if empty:
         out.append(ENGINE_EMPTY.format(engine=_who(empty)))
+    if lost:
+        out.append(SEARXNG_LOST)
     return out
 
 

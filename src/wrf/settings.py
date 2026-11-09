@@ -38,6 +38,9 @@ class Settings:
     check_updates: bool = True  # ask for a newer version at start (updates.py); the checkbox in Preferences
     last_update_check: str = ""  # the day (YYYY-MM-DD) of the last automatic update check: at most one a day
     skipped_version: str = ""  # "Skip this version": the version the user does not want to hear about again
+    searxng_on: bool = False  # (0.27, Advanced) use a SearXNG the user has set up as an extra engine next to the built-in search
+    searxng_url: str = "http://localhost:8888"  # ... and where it answers (an address on the user's own computer by default)
+    advanced_warned: bool = False  # the warning before the Advanced page has been confirmed once
     patents: str = "both"  # R21 search mode: "both" = Photos + patents, "photos" = Photos only, "only" = Patents only
 
     def clamp(self) -> "Settings":
@@ -63,6 +66,8 @@ class Settings:
         self.history = [h for h in (self.history if isinstance(self.history, list) else []) if isinstance(h, dict)][-12:]
         self.pdf = self.pdf if self.pdf in ("save", "link") else "save"
         self.patents = self.patents if self.patents in PATENT_MODES else "both"
+        self.searxng_on, self.advanced_warned = bool(self.searxng_on), bool(self.advanced_warned)
+        self.searxng_url = str(self.searxng_url or "").strip()[:200] or "http://localhost:8888"
         self.allow = [f for f in filters.FILTERS if f in set(self.allow or ())]
         return self
 

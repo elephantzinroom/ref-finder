@@ -60,6 +60,24 @@ def section_minimums() -> dict[str, float]:
         return {}
 
 
+CROP_FORCE: bool | None = None  # tools/train_side_model.py --use-box sets it: the model is trained on the gun's box instead of the whole frame
+
+
+@lru_cache(maxsize=1)
+def _model_crops() -> bool:
+    try:
+        return bool(json.loads(MODEL.read_text(encoding="utf-8")).get("crop"))
+    except (OSError, ValueError):
+        return False
+
+
+def crop_on() -> bool:
+    """(0.27) The halves are read from the gun's box (gun_box.py), not from the whole frame: when the side model was trained that way ("crop" in data/side_model.json) and the detector is there."""
+    from wrf import gun_box
+
+    return bool(CROP_FORCE if CROP_FORCE is not None else _model_crops()) and gun_box.available()
+
+
 def asked_left_hand(gun_query: str) -> bool:
     return bool(LEFT_HAND.search(gun_query or ""))
 
@@ -109,8 +127,9 @@ def half_embeddings(paths: list[Path], flip: bool = False) -> list[tuple[np.ndar
     """CLIP embeddings of the left and right half of each picture (None for a file that cannot be read); one CLIP pass for all. `flip`: of the picture's mirror image."""
     from PIL import Image, ImageOps
 
-    from wrf import classify
+    from wrf import classify, gun_box
 
+    crop = crop_on()
     out: list[tuple[np.ndarray, np.ndarray] | None] = [None] * len(paths)
     with tempfile.TemporaryDirectory() as tmp:
         crops, owners = [], []
@@ -118,6 +137,8 @@ def half_embeddings(paths: list[Path], flip: bool = False) -> list[tuple[np.ndar
             try:
                 with Image.open(path) as im:
                     im = im.convert("RGB")
+                    if crop:
+                        im = gun_box.crop(im, gun_box.detect_image(im))
                     if flip:
                         im = ImageOps.mirror(im)
                     width, height = im.size

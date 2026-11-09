@@ -161,6 +161,8 @@ def expand_pass(
     effort=None,
     yandex=None,
     extra_pdfs: list[str] | None = None,
+    pre_pdfs: list | None = None,
+    docs_only: bool = False,
     download_kwargs: dict | None = None,
     progress: Callable[[str], None] = lambda msg: None,
     keys: set[str] | None = None,
@@ -171,8 +173,8 @@ def expand_pass(
     New pictures are filtered, downloaded, checked, de-duplicated against everything already
     scored, scored, and put through the same image filters. Counters on `report` add up.
     """
-    pages = expand.choose_pages(board, sites, bl, **({"limit": effort.expand_pages, "per_domain": effort.per_domain} if effort else {}))
-    if not pages and not extra_pdfs:
+    pages = [] if docs_only else expand.choose_pages(board, sites, bl, **({"limit": effort.expand_pages, "per_domain": effort.per_domain} if effort else {}))
+    if not pages and not extra_pdfs and not pre_pdfs:
         return scored
     t0 = time.monotonic()
 
@@ -213,9 +215,9 @@ def expand_pass(
         remember(report, [(d.record, d.reason) for d in dropped_ if d.reason in ("small", "blurry", "broken")])
     detail("expansion: download + checks")
     diagrams: list[ImageRecord] = []
-    if pdf_urls and out_dir is not None:
-        progress(f"reading {min(len(pdf_urls), documents.MAX_PDFS)} PDF documents")
-        pdfs = documents.download_pdfs(pdf_urls, out_dir, limit=documents.MAX_SAVED_PDFS if extra_pdfs else documents.MAX_PDFS, **polite)
+    if (pdf_urls or pre_pdfs) and out_dir is not None:
+        progress(f"reading {min(len(pdf_urls), documents.MAX_PDFS) + len(pre_pdfs or [])} PDF documents")
+        pdfs = [*(pre_pdfs or []), *documents.download_pdfs(pdf_urls, out_dir, limit=documents.MAX_SAVED_PDFS if extra_pdfs else documents.MAX_PDFS, **polite)]
         if source_flags.enabled("archive_docs") and not att_type:  # (0.26.1) a known manual address that is GONE (404 / 410), on a site that has not blocked us: its newest Wayback capture
             from wrf import archive_docs, cooldown
 

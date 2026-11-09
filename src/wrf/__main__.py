@@ -190,6 +190,11 @@ def _run_cli(args) -> int:
     try:
         provider, score_fn = make_provider(args.provider)
         prefs = settings_mod.load()
+        if args.provider == "builtin" and prefs.searxng_on:  # (0.27, Advanced) the user's own SearXNG as an extra engine
+            from wrf.providers.combined import CombinedProvider
+            from wrf.providers.searxng import SearXNGProvider
+
+            provider = CombinedProvider(provider, SearXNGProvider(base_url=prefs.searxng_url))
         paths.configure(prefs)  # the folders chosen in Preferences ...
         paths.override(args.output, args.cache, args.layout, args.per_row)  # ... unless this run says otherwise
         low = paths.low_space(paths.output_dir(), board_size_for_space(args, prefs))

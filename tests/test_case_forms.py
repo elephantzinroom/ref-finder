@@ -125,3 +125,27 @@ def test_gatling_1874_modern_miniguns_are_rivals_but_the_camel_gun_stays():
 def test_a_minigun_glued_to_a_prefix_is_a_rival_of_the_gatling_gun():
     assert rivals.names_other_gun("File:DGTAMinigun.jpg", "Gatling gun")
     assert not rivals.names_other_gun("Colt Model 1877 Bulldog Gatling gun", "Gatling gun")
+
+
+def test_hyphen_space_none_and_cyrillic_lookalikes_are_one_model_code():
+    from wrf.origin import normalise
+
+    assert normalise("AA-12") == normalise("AA 12") == normalise("AA12") == normalise("АА-12")  # Cyrillic А А
+    assert normalise("B&T MP9") == normalise("B+T MP 9") == normalise("BT MP9")
+    assert normalise("АК-74") == normalise("AK-74")  # the same code, the script only matters for local-language queries (fold=False)
+    assert normalise("АК-74", False) != normalise("AK-74", False)
+    assert normalise("сайга01") != normalise("caira01")  # a real word keeps its Cyrillic letters
+
+
+def test_type_words_are_never_part_of_a_name_in_any_language():
+    keys = rivals.naming_keys("Mossberg 500")
+    assert not any("strzelba" in k for k in keys)
+    assert rivals.names_ours("Strzelba Mossberg 500", keys) and not rivals.names_ours("Strzelba pump action", keys)
+    pps = rivals.naming_keys("PPSh-41")
+    assert rivals.names_ours("PPSh-41 samopal", pps) and not rivals.names_ours("samopal vz. 24", pps)
+
+
+def test_the_aa12_is_found_under_every_one_of_its_names():
+    keys = rivals.naming_keys("Atchisson Assault Shotgun")
+    for title in ("AA-12 full auto", "AA12 drum", "АА-12 дробовик", "Atchisson AA-12"):
+        assert rivals.names_ours(title, keys), title

@@ -114,7 +114,7 @@ def strip_display(name: str) -> str:
 
 # Words for the TYPE of gun in the languages of the variant queries ("Strzelba KS-23", "Pistolet CZ 75", "Пистолет ТТ"): they are never part of a gun's name (0.24.1, notes V.1 / Y.2)
 TYPE_WORDS = frozenset({
-    "strzelba", "pistolet", "karabin", "karabinek", "rewolwer", "bron", "pistole", "gewehr", "flinte", "revolver", "carabine", "fusil", "fucile", "pistola", "escopeta", "rifle", "pistol", "shotgun",
+    "strzelba", "waffe", "pistolet", "karabin", "karabinek", "rewolwer", "bron", "pistole", "gewehr", "flinte", "revolver", "carabine", "fusil", "fucile", "pistola", "escopeta", "rifle", "pistol", "shotgun",
     "carbine", "zbran", "puska", "pistole", "brokovnice", "kulomet", "samopal", "пистолет", "ружье", "ружьё", "винтовка", "карабин", "автомат", "дробовик", "пулемет", "пулемёт", "револьвер",
     "пушка", "зброя", "рушниця", "пістолет", "кулемет",
 })

@@ -60,6 +60,9 @@ def _own_keys(entry: dict | None, gun: str) -> set[str]:
     if entry:
         keys |= {normalise(n) for n in (entry.get("twin") or [])}  # the gun's other official names count whatever their numbers (M7 = MCX Spear)
         mine = _digits(gun)
+        sets = {frozenset(_digits(n)) for n in entry.get("n", [])[:40] if _digits(n)}
+        if len(sets) == 1:  # (0.26, A1) a single-model entry (AA-12 / AA12 / Auto Assault-12): typing its words-only name still counts its numbered names
+            mine = mine | set(next(iter(sets)))
         for n in entry.get("n", [])[:30]:
             if _digits(n) <= mine and (mine or True):
                 keys.add(normalise(n))
@@ -333,6 +336,24 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
 _CYRILLIC = re.compile(r"[а-яё ]+")
 
 
+def _without_type_words(keys: set[str], gun: str = "") -> set[str]:
+    """Keys without the words for a TYPE of gun in any language ("strzelba mossberg 500" -> "mossberg 500", "pps 41 samopal" -> "pps 41"). What is left must still be a name:
+    a model number, two or more words, or one long word that is not itself generic; otherwise the key goes ("samopal" alone, "pistole")."""
+    out = set()
+    for k in keys:
+        words = k.split()
+        if not any(w in search_name.TYPE_WORDS for w in words):
+            out.add(k)
+            continue
+        rest = [w for w in words if w not in search_name.TYPE_WORDS]
+        left = " ".join(rest)
+        if _digits(gun) and not _digits(left):  # "strzelba sajga" names every Saiga, not the Saiga-12 (0.24.1, note Y.2)
+            continue
+        if left and (_digits(left) or len(rest) >= 2 or (len(left) >= 5 and left not in origin.GENERIC)):
+            out.add(left)
+    return out
+
+
 def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     """Normalised names that count as naming OUR gun in a title or URL: the typed name, the aliases of this model (own numbers only),
     and its names in the other languages (origins labels / variants)."""
@@ -347,8 +368,7 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     own3 = {k for k in _own_keys(entry, gun) if len(k) == 3 and " " not in k}  # (0.24.4) a 3-letter name of the gun itself (AKM, FAL, АКМ) counts; other 3-letter bits of labels still do not
     own2 = {k for k in (normalise(n) for n in ([*(entry.get("n") or [])[:40], *((entry.get("l") or {}).values())] if entry else [])) if re.fullmatch(r"[а-яё]{2}", k)}  # ПМ: a Cyrillic 2-letter name
     keys = {k for k in keys | own2 if k and (len(k) >= 4 or _digits(k) or k in own3 or k in own2)}
-    if _digits(gun):  # 0.24.1 (note Y.2): "strzelba sajga" is a type word + a respelled name without the model number: it names every Saiga, not ours
-        keys = {k for k in keys if not (any(w in search_name.TYPE_WORDS for w in k.split()) and not _digits(search_name.strip_type_words(k)))}
+    keys = _without_type_words(keys, gun)  # (0.26, A3) type words are never part of a name, with or without a model number
     keys = _ppsh_rules(gun, keys)
     if (weak := frozenset(k for k in keys if (k in own2 or (k in own3 and not _CYRILLIC.fullmatch(k))) and k not in PPSH_WORDS | PPSH_DESIGNER)):  # Latin short codes (AKM, RPD, FAL) and the 2-letter ПМ need a gun word; a 3-letter Cyrillic name (АКМ, РПД, ППШ) is the gun's usual name
         keys = KeySet(keys)

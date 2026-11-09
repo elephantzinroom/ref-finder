@@ -54,8 +54,8 @@ def seed_applies(seed: dict, gun: str, origin: Origin | None, old: bool) -> bool
     terms = seed.get("only_for")
     if not terms:
         return True
-    text = " ".join(normalise(x) for x in [gun, *(origin.variants if origin else []), *((origin.labels or {}).values() if origin else [])])
-    return any(normalise(t) in text for t in terms)
+    text = " ".join(normalise(x, False) for x in [gun, *(origin.variants if origin else []), *((origin.labels or {}).values() if origin else [])])
+    return any(normalise(t, False) in text for t in terms)
 
 
 DEEP_QUERIES = 24  # seeds that only an engine can reach (no search page of their own) cost queries and gave no pictures at 12: only from this budget

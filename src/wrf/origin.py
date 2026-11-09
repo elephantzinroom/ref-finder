@@ -76,12 +76,33 @@ def has_cyrillic(text: str) -> bool:
     return bool(_CYRILLIC.search(text))
 
 
-def normalise(text: str) -> str:
+_AMPERSAND = re.compile(r"(?<![^\W_])([^\W\d_])\s*[&+]\s*([^\W\d_])(?![^\W_])", re.UNICODE)  # one letter, & or +, one letter
+_LOOKALIKE = str.maketrans("авсекмнортх", "abcekmhoptx")  # Cyrillic letters that look like Latin ones (А В С Е К М Н О Р Т Х)
+
+
+def _lookalike(token: str, before: str = "", after: str = "") -> str:
+    """(0.26) In a model CODE (a word with a digit: АА-12 written with Cyrillic letters, "МР9") the look-alike Cyrillic letters are the Latin ones; a word whose Cyrillic letters
+    are not all look-alikes ("сайга12") stays as it is."""
+    if token.isascii():
+        return token
+    if not any(c.isdigit() for c in token) and not (len(token) <= 4 and token.isalpha() and (any(c.isdigit() for c in after) or before.isdigit())):
+        return token
+    letters = [c for c in token if c.isalpha()]
+    if all(c in "abcdefghijklmnopqrstuvwxyz" or c in "авсекмнортх" for c in letters):
+        return token.translate(_LOOKALIKE)
+    return token
+
+
+def normalise(text: str, fold: bool = True) -> str:
     """casefold, accents folded, punctuation -> single spaces, a space between letters and a following number: 'AK-74M' and 'ak74m' -> 'ak 74m'."""
     folded = unicodedata.normalize("NFKD", text.casefold())
     folded = "".join(c for c in folded if not unicodedata.combining(c))
     # a letter run joined to a number is the same name with or without the separator: ar15 = ar-15 = ar 15, ak74m = ak-74m, mp5 = mp-5, g36 = g-36
-    return " ".join(_LETTER_DIGIT.sub(" ", t) for t in _TOKEN.findall(folded))
+    folded = _AMPERSAND.sub(r'\1\2', folded)  # B&T = B+T = BT, H&K = HK
+    toks = _TOKEN.findall(folded)
+    if not fold:  # the script-sensitive form: Cyrillic АК-74 and Latin AK-74 stay two different spellings (the local-language queries)
+        return " ".join(_LETTER_DIGIT.sub(" ", t) for t in toks)
+    return " ".join(_LETTER_DIGIT.sub(" ", _lookalike(t, toks[i - 1] if i else "", toks[i + 1] if i + 1 < len(toks) else "")) for i, t in enumerate(toks))
 
 
 def load_regions(path: Path | None = None) -> dict:

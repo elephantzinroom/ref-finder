@@ -20,14 +20,14 @@ def query_pattern(q: "Query", base: str) -> str:
     'site|-|-|site:livebid.cz'. `base` is the plain query (the search name). The same pattern in two runs is the same kind of query, whatever the gun."""
     from wrf.origin import normalise
 
-    base_n, words = normalise(base).split(), q.text.split()
+    base_n, words = normalise(base, False).split(), q.text.split()
     k = len(base_n)
-    if k and normalise(" ".join(words[:k])).split() == base_n:
+    if k and normalise(" ".join(words[:k]), False).split() == base_n:
         rest = words[k:]  # the name first, then what the query adds
-    elif k and normalise(" ".join(words[-k:])).split() == base_n:
+    elif k and normalise(" ".join(words[-k:]), False).split() == base_n:
         rest = words[:-k]
     else:
-        rest = [w for w in words if normalise(w) not in set(base_n)] or ["(local name)"]  # a local name for the gun, the words around it
+        rest = [w for w in words if normalise(w, False) not in set(base_n)] or ["(local name)"]  # a local name for the gun, the words around it
     if q.site:
         rest.append(f"site:{q.site}")
     return f"{q.kind}|{q.region or '-'}|{q.language or '-'}|{' '.join(rest)}"

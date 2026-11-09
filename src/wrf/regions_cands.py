@@ -28,17 +28,17 @@ def local_name(gun: str, region: dict, origin: Origin | None) -> str:
         return gun
     label = next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
     words = label.split()
-    if 1 < len(words) <= 3 and normalise(words[0]) in search_name.TYPE_WORDS and any(c.isdigit() for c in " ".join(words[1:])) and len(" ".join(words[1:])) <= 12:  # 0.24.2: "Strzelba KS-23" - the type word finds every shotgun, the code is the name
+    if 1 < len(words) <= 3 and normalise(words[0], False) in search_name.TYPE_WORDS and any(c.isdigit() for c in " ".join(words[1:])) and len(" ".join(words[1:])) <= 12:  # 0.24.2: "Strzelba KS-23" - the type word finds every shotgun, the code is the name
         label = " ".join(words[1:])
-    if label != gun and normalise(label) == normalise(gun):
+    if label != gun and normalise(label, False) == normalise(gun, False):
         return gun  # (0.21.2, note H) "ČZ 75" in a German search: the same name with a caron is not a local name, the usual spelling is
-    if set(normalise(label).split()) < set(normalise(gun).split()):
+    if set(normalise(label, False).split()) < set(normalise(gun, False).split()):
         return gun  # the local name is only a part of the search name ("SPAS-12" for "Franchi SPAS-12"): the bare model finds other things
-    label_words, gun_words = normalise(label).split(), normalise(gun).split()
+    label_words, gun_words = normalise(label, False).split(), normalise(gun, False).split()
     latin = [w for w in label_words if w.isascii()]
     if (latin and latin != label_words and set(latin) <= set(gun_words) and len(latin) <= 2 and any(w.isalpha() for w in latin)
             and any(w.isalpha() and not w.isascii() and not has_cyrillic(w) for w in label_words)):  # a local label that is a short code with a local word ("K2 소총"): the maker in front, as in the search name
-        lead = [w for w in gun.split() if normalise(w) and not set(normalise(w).split()) <= set(label_words)]
+        lead = [w for w in gun.split() if normalise(w, False) and not set(normalise(w, False).split()) <= set(label_words)]
         if lead and gun.split()[0] == lead[0]:
             return " ".join(lead[:1]) + " " + label
     return label

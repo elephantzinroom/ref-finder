@@ -49,6 +49,9 @@ def merge_extra(data: dict, path: Path | None = None) -> dict:
                 if key not in ("names", "label", "remove_names"):  # m, c, mc, and the picker fields family / pick / run_as
                     e[key] = value
     entries += extra.get("entries", [])
+    from wrf import synonyms
+
+    synonyms.apply(entries)  # (0.26, A1) the gun's other common names, as its own names
     return {**data, "entries": fold_label_twins(entries)}
 
 

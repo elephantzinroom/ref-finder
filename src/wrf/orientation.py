@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 LABELS = ("left", "right", "other", "left_hand")  # the order of the rows: muzzle left first, then muzzle right, then no clear side
-TEXT = {"right": "Right side", "left": "Left side", "other": "No side", "left_hand": "Other: left-hand models"}
+TEXT = {"right": "Right side", "left": "Left side", "other": "Side (direction unclear)", "left_hand": "Other: left-hand models"}  # (0.26, A10: "other" is headed only in the Side section)
 SECTIONS = ("side", "angles", "closeups", "disassembled", "wear")  # sections whose pictures are read for the side rows (wear: not in a condition search)
 MODEL = Path(__file__).parent / "data" / "side_model.json"
 LEFT_HAND = re.compile(
@@ -105,9 +105,9 @@ def silhouette(path: Path) -> tuple[np.ndarray | None, str]:
     return mask, ""
 
 
-def half_embeddings(paths: list[Path]) -> list[tuple[np.ndarray, np.ndarray] | None]:
-    """CLIP embeddings of the left and right half of each picture (None for a file that cannot be read); one CLIP pass for all."""
-    from PIL import Image
+def half_embeddings(paths: list[Path], flip: bool = False) -> list[tuple[np.ndarray, np.ndarray] | None]:
+    """CLIP embeddings of the left and right half of each picture (None for a file that cannot be read); one CLIP pass for all. `flip`: of the picture's mirror image."""
+    from PIL import Image, ImageOps
 
     from wrf import classify
 
@@ -118,6 +118,8 @@ def half_embeddings(paths: list[Path]) -> list[tuple[np.ndarray, np.ndarray] | N
             try:
                 with Image.open(path) as im:
                     im = im.convert("RGB")
+                    if flip:
+                        im = ImageOps.mirror(im)
                     width, height = im.size
                     for side, box in (("l", (0, 0, width // 2, height)), ("r", (width // 2, 0, width, height))):
                         f = Path(tmp) / f"{n}{side}.jpg"
@@ -141,9 +143,32 @@ def scores_for(paths: list[Path]) -> list[float]:
     return [0.0 if h is None else float((h[0] - h[1]) @ w) for h in half_embeddings(paths)]
 
 
+MIRROR_BELOW = 1.2  # a picture the plain score reads this clearly needs no second look; weaker ones are read mirrored too
+MIN_DIRECTION = 0.5  # (0.26, A10) below this the direction is not stated: the picture goes after Left and Right as "Side (direction unclear)"
+
+
+def mirror_scores(paths: list[Path], scores: list[float]) -> list[float]:
+    """(0.26, A10) The mirror test: the picture and its horizontal flip are both scored (the flip must read the opposite way); the score is the mean of the two, and 0.0 when
+    they disagree on the side. A picture the plain score reads clearly (|score| >= MIRROR_BELOW) is not looked at twice."""
+    w, _ = model()
+    weak = [i for i, s in enumerate(scores) if abs(s) < MIRROR_BELOW]
+    if w is None or not weak:
+        return list(scores)
+    out = list(scores)
+    flipped = half_embeddings([paths[i] for i in weak], flip=True)
+    for i, h in zip(weak, flipped):
+        if h is None:
+            out[i] = 0.0
+            continue
+        mirror = -float((h[0] - h[1]) @ w)  # the flip should read the opposite way, so its negative is this picture's score again
+        out[i] = 0.0 if (scores[i] > 0) != (mirror > 0) else (scores[i] + mirror) / 2
+    return out
+
+
 def result_for(score: float, section: str | None = None) -> Result:
     _, minimum = model()
-    minimum = 0.0 if section == "side" else max(minimum, section_minimums().get(section or "", 0.0))  # 0.20.5: a picture the view check calls a side view ALWAYS gets the more likely side; the limit is for angled shots, close-ups and the other sections
+    minimum = max(minimum, MIN_DIRECTION)
+    minimum = max(minimum, section_minimums().get(section or "", 0.0))  # (0.26: also in Side; a profile whose direction is not clear is said so)  # 0.20.5: the limit is for angled shots, close-ups and the other sections
     if abs(score) < minimum:
         return Result("other", score, 0.0, 0.0, f"no clear muzzle direction (score {score:+.2f}, needs {minimum:.2f})")
     label = "left" if score > 0 else "right"
@@ -168,6 +193,8 @@ def label_records(recs: list, asked_left: bool = False) -> list[Result]:
         recs[n].scores.side_score, recs[n].scores.side_read = sc, True
     for n in todo:  # (a picture already read by the sorter keeps its score: no second CLIP pass)
         got.setdefault(n, recs[n].scores.side_score)
+    mirrored = mirror_scores([Path(recs[n].path) for n in todo], [got[n] for n in todo])  # (0.26, A10) the direction is stated only when the picture and its mirror image agree
+    got.update(dict(zip(todo, mirrored)))
     for n, sc in ((n, got[n]) for n in todo):
         out[n] = result_for(sc, recs[n].placement.section if recs[n].placement is not None else None)
     return out  # type: ignore[return-value]

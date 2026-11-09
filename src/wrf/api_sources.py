@@ -23,6 +23,7 @@ from wrf.models import Candidate
 from wrf.origin import normalise
 
 COMMONS = "https://commons.wikimedia.org/w/api.php"
+THUMB_WIDTH = 2560  # one of the standard thumbnail widths of Wikimedia (0.26, A8)
 MET = "https://collectionapi.metmuseum.org/public/collection/v1.1"
 TAGS = {"commons_categories": "commons-api", "met_api": "met-api"}
 GAP = 1.0  # seconds between two requests to one host
@@ -115,7 +116,7 @@ def commons_files(api: Api, category: str, depth: int = 1) -> list[str]:
 def commons_candidates(api: Api, titles: list[str]) -> list[Candidate]:
     out: list[Candidate] = []
     for i in range(0, len(titles), 25):
-        data = api.get(COMMONS, action="query", titles="|".join(titles[i:i + 25]), prop="imageinfo", iiprop="url|size|mime|extmetadata", format="json")
+        data = api.get(COMMONS, action="query", titles="|".join(titles[i:i + 25]), prop="imageinfo", iiprop="url|size|mime|extmetadata", iiurlwidth=THUMB_WIDTH, format="json")
         for page in (((data or {}).get("query") or {}).get("pages") or {}).values():
             info = (page.get("imageinfo") or [{}])[0]
             if info.get("mime") not in _PICTURE or not info.get("url"):
@@ -126,7 +127,8 @@ def commons_candidates(api: Api, titles: list[str]) -> list[Candidate]:
             category = FILE_CATEGORY.get(file_title, "").removeprefix("Category:")
             if category and disassembled.text_hit(Candidate("", None, "", None, None, "", title=category)):
                 title = f"{title} ({category})"  # the category says "field strip" / "disassembled": the words lift a picture CLIP already finds somewhat taken apart (disassembled.apply_text)
-            out.append(Candidate(info["url"].split("?")[0], info.get("descriptionurl"), "commons.wikimedia.org", info.get("width"), info.get("height"), TAGS["commons_categories"], title=title,
+            big = (info.get("width") or 0) > THUMB_WIDTH and info.get("thumburl")  # (0.26, A8: Wikimedia asks for a standard thumbnail width, not the huge original)
+            out.append(Candidate((info["thumburl"] if big else info["url"]).split("?")[0], info.get("descriptionurl"), "commons.wikimedia.org", min(info.get("width") or THUMB_WIDTH, THUMB_WIDTH) if big else info.get("width"), info.get("thumbheight") if big else info.get("height"), TAGS["commons_categories"], title=title,
                                  credit=_plain((meta.get("Artist") or {}).get("value", ""))[:80], licence=_plain((meta.get("LicenseShortName") or {}).get("value", ""))[:40]))
     return out
 

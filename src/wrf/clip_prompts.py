@@ -248,5 +248,19 @@ NEVER_EXEMPT = (
 FIREARM_SIDE = tuple(p for p in FIREARM_ANY_PROMPTS if "bayonet" not in p) + ("a gun magazine, a holster or a gun sling", "a bayonet fixed on a rifle")
 
 
+# (0.26, A4) On an attachment board "is it a gun?" is asked as "is it a gun OR this kind of attachment?": the unrelated check must not throw out a thermal scope or a red dot sight.
+ATTACHMENT_SIDE = {
+    "optic": ("a rifle scope", "a red dot sight", "a holographic sight", "a thermal imaging scope or a night vision scope", "an optical sight, a prism sight or a magnifier", "a product photo of a riflescope"),
+    "suppressor": ("a firearm suppressor or silencer", "a muzzle device, a flash hider or a muzzle brake"),
+    "light": ("a weapon light or a tactical flashlight", "a laser sight or an aiming laser"),
+    "laser": ("a laser sight or an aiming laser", "a weapon light or a tactical flashlight"),
+    "mount": ("a scope mount, a picatinny rail or a sight mount", "a rail section for a rifle"),
+    "muzzle": ("a muzzle device, a flash hider or a muzzle brake", "a firearm suppressor or silencer"),
+    "stock": ("a rifle stock or a pistol grip", "a handguard or a forend"),
+    "grip": ("a vertical foregrip or a pistol grip", "a bipod"),
+    "bipod": ("a bipod for a rifle", "a vertical foregrip"),
+}
+
+
 def gun_prompts(gun: str) -> tuple[str, ...]:
     return (f"a photo of a real {gun} firearm",) + NEGATIVE_GUN_PROMPTS

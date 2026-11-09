@@ -15,6 +15,7 @@ from wrf import config, rivals
 LISTING_FOLDERS = {
     "catalog", "catalogue", "katalog", "category", "categories", "kategoriya", "kategorie", "kategorien", "product-category", "product_category", "collections",
     "collection", "tag", "tags", "brand", "brands", "razdel", "section", "rubrika", "shop", "store", "market", "offers", "listing", "listings", "browse",
+    "firearms", "handguns", "rifles", "shotguns", "pistols", "guns", "weapons", "oruzhie", "orujie", "assortiment", "cennik", "price", "prices", "pricing", "prays", "preise", "ceny",  # (0.26, A6: shop category and price pages)
 }
 
 
@@ -52,6 +53,8 @@ def drop_listing_pages(candidates: list, gun: str, on_drop=None) -> tuple[list, 
 _SEARCHY = re.compile(r"(?i)(?:/search|/poisk|/suche|[?&](?:q|s|query|text|search|keyword|k)=|поиск)")
 _GENERIC_TITLE = re.compile(r"(?i)^(?:купля[- ]продажа|pin on|pinterest\s*$|other\s*$|log in|перейти на страницу)")  # forum category pages, pins and button texts used as titles
 _GENERIC_PAGE_HOSTS = ("pinterest.", "pinimg.com")
+# (0.26, A6) a list of guns, not a page about one: "50 Most Popular Guns", "Top 10 ...", "Топ-35 ...", "The best 12 ..."
+_LISTICLE = re.compile(r"(?i)(?:\b\d{1,3}\s+(?:most|best|greatest|top|popular|famous|coolest)\b|\b(?:top|best)[\s-]*\d{1,3}\b|топ[\s-]*\d{1,3}|\b\d{1,3}\s+(?:лучших|самых))")
 
 
 def unspecific_page(c, keys: set[str]) -> bool:
@@ -62,4 +65,5 @@ def unspecific_page(c, keys: set[str]) -> bool:
         return False
     url = unquote(c.page_url or "")
     host = (urlparse(url).hostname or "")
-    return bool(_GENERIC_TITLE.search((c.title or "").strip()) or _SEARCHY.search(url) or _SEARCHY.search(c.title or "") or is_listing(c, keys))
+    return bool(_GENERIC_TITLE.search((c.title or "").strip()) or _SEARCHY.search(url) or _SEARCHY.search(c.title or "") or is_listing(c, keys)
+                or _LISTICLE.search(c.title or "") or any(h in host for h in _GENERIC_PAGE_HOSTS))

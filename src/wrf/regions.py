@@ -327,4 +327,6 @@ def plan(
             break
         queries.append(Query(gun, site=s.domain, kind="site"))
     queries = one_per_site(queries)
+    if att:
+        queries = attachments.keep_maker(queries, att)
     return assign_engines(query_plan.trim(queries[:budget], deep=budget >= DEEP_QUERIES), origin.bloc if origin else "both")

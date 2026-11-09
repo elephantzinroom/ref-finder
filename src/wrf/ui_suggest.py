@@ -58,7 +58,11 @@ class SuggestMixin:
             item.setData(ROLE, line)
             self.suggest_list.addItem(item)
         rows = self.suggest_list.count()
-        width = self.box.width()
+        from PySide6.QtGui import QFontMetrics
+
+        fm = QFontMetrics(self.suggest_list.font())
+        longest = max((fm.horizontalAdvance(self.suggest_list.item(i).text()) for i in range(rows)), default=0) + 28
+        width = min(max(self.box.width(), longest), max(self.box.width(), self.width() - 16))  # (0.26) as wide as the longest line, at most the window
         self.suggest_list.setFixedSize(width, min(rows, 10) * (self.suggest_list.sizeHintForRow(0) + 2) + 6)
         self.suggest_list.move(self.box.mapToGlobal(self.box.rect().bottomLeft()))
         if self.isVisible():

@@ -2,8 +2,20 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+
+_PERCENT_RUN = re.compile(r"%(?:25)+(?=[0-9A-Fa-f]{2})")
+_PERCENT_TAIL = re.compile(r"%(?:25){2,}")
+
+
+def collapse_percent(url):
+    """(0.26) An address that was percent-encoded again and again ("%252525...": a link that is encoded once more by every page it passes through) is decoded back to one level, once."""
+    if not url or "%2525" not in url:
+        return url
+    return _PERCENT_TAIL.sub("%25", _PERCENT_RUN.sub("%", url))
 
 
 @dataclass
@@ -27,6 +39,9 @@ class Candidate:
     pattern: str = ""  # the planner's query pattern that found it first (regions_base.query_pattern), for yield learning and the query-budget test (0.22)
     also_found: list = field(default_factory=list)  # the patterns of the other queries that returned the SAME picture (they are not counted as new results)
     alt: str = ""  # the picture's own alt / title text and caption on its page (expand_page.py): says which gun it shows when the page names two
+
+    def __post_init__(self) -> None:
+        self.image_url, self.page_url = collapse_percent(self.image_url), collapse_percent(self.page_url)
 
 
 @dataclass

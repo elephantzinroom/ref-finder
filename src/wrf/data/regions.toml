@@ -649,6 +649,38 @@ hints = [
   "zielfernrohr", "visier", "leuchte", "laserpointer", "griff", "schalldämpfer",
 ]
 
+[blocked.v26]
+# 0.26 (A4 / A7, user tests on 0.25.1). Read by blocklist.build next to the sections above.
+# Airsoft makers that are plain airsoft words (counted like "airsoft"; a deactivated / training word still rescues a real gun).
+terms = [
+  "kj works", "kjworks", "gk tactical", "tokyo marui", "cyma", "double bell", "krytac", "classic army", "g&g armament", "g&g airsoft", "specna arms", "lancer tactical", "jing gong",
+  "snow wolf", "novritsch", "arcturus", "e&l airsoft", "arcturus airsoft", "лазертаг", "laser tag", "lasertag", "модель для 3d-печати", "модель для 3d печати", "for 3d printing", "3d printable",
+  "1:1 scale model", "k'nex", "knex", "lego", "brick built", "brick-built", "копия", "состаренная", "макет",
+  "в масштабе 1/6", "масштаб 1/6", "1:6 scale", "1/6 scale", "1:6", "1/35", "1:35", "масштаб 1/35", "scale model",
+]
+# Short or shared names (WE, ICS, KWA, LCT, VFC, ASG, APS, Ares, S&T): block only together with an air-gun / airsoft word (an APS is also the Stechkin pistol).
+air_brands = ["we tech", "ics", "kwa", "lct", "vfc", "asg", "aps", "ares", "s&t", "wei-e tech", "gamo", "umarex", "crosman", "daisy"]
+air_hints = ["cal 4.5", "cal. 4.5", "4.5 cal", "aria compressa", "druckluft", "airsoft", "gbb", "aeg", "6mm bb", "6 mm bb", "bb gun", "пневматический", "пневматика"]
+airsoft_domains = [
+  "ehobbyasia.com", "paradiseonlinestorehk.com", "actionsportgames.ru", "tsubomi-arms.com", "shop-pro.jp", "laserwar.ru", "laserwar.us",
+  "kitana.ru", "denix.es", "denix.com", "denix-replicas.com",
+]
+# 3D prints, fan renders, asset stores, game-mod sites: video-game / render look by address.
+game_domains = [
+  "makerworld.com", "printables.com", "thingiverse.com", "cults3d.com", "libertycity.ru", "libertycity.net", "gtavicecity.ru", "gamemodding.com", "modgames.net", "top-mods.ru",
+  "novamods.net", "gamer-mods.ru", "p3dm.ru", "3dhunt.co", "3dmdb.com", "imgbin.com", "gun.rodeo", "assetstore.unity.com", "fab.com", "cgtrader.com", "unrealengine.com",
+]
+# Big marketplaces and their language subdomains (russian.alibaba.com, ru.dhgate.com): blocked on EVERY board (user decision). Ozon, Wildberries and Yandex Market are not here.
+market_block = [
+  "alibaba.com", "aliexpress.com", "aliexpress.ru", "temu.com", "shein.com", "wish.com", "dhgate.com", "made-in-china.com", "banggood.com", "joom.com", "lightinthebox.com",
+  "1688.com", "taobao.com", "tmall.com",
+]
+# Words that mean a picture is about something else (an attachment name shared with a pump, a boat, a helicopter ...). Never the bare words "pump" or "boat" (pump-action).
+not_gun_terms = [
+  "насос", "помпа", "pumpe", "boat pump", "bilge pump", "water pump", "stirrup pump", "scoprega", "mbar", "лодка", "лодочный", "kayak", "kite surf", "stand up paddle",
+  "huey", "iroquois", "bell uh 1", "bell 205", "вертолёт uh-1", "airliners.net", "jetphotos", "planespotters", "dcs world",
+]
+
 [blocked.allow]
 # Deactivated, training and cutaway guns are REAL guns (often the best reference photos), so
 # these words override the airsoft/replica/toy TEXT rule above (not stock sites, watermarks

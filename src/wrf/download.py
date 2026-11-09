@@ -155,10 +155,19 @@ async def _get_polite(client, url, cache_dir, max_bytes, throttle, floor=None) -
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code not in cooldown.SLOW_DOWN:
             raise
-        wait = min(30.0, float(exc.response.headers.get("retry-after", "") or 0) or 5.0)
+        wiki = (urlparse(url).hostname or "").endswith("wikimedia.org")  # (0.26, A8) Wikimedia's rule: back off by Retry-After, a few times, before leaving the site alone
+        wait = min(120.0 if wiki else 30.0, float(exc.response.headers.get("retry-after", "") or 0) or (15.0 if wiki else 5.0))
         if throttle.delay and not await runctl.current().asleep(wait, "the site's rate limit"):
             raise asyncio.CancelledError("stopped")
         try:
+            for _ in range(2 if wiki else 0):
+                try:
+                    return await _fetch_http(client, url, cache_dir, max_bytes, floor)
+                except httpx.HTTPStatusError as more:
+                    if more.response.status_code not in cooldown.SLOW_DOWN:
+                        raise
+                    if throttle.delay and not await runctl.current().asleep(min(120.0, float(more.response.headers.get("retry-after", "") or 0) or 30.0), "the site's rate limit"):
+                        raise asyncio.CancelledError("stopped")
             return await _fetch_http(client, url, cache_dir, max_bytes, floor)
         except httpx.HTTPStatusError as again:
             if again.response.status_code in cooldown.SLOW_DOWN and throttle.delay:

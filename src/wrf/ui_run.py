@@ -118,6 +118,7 @@ class RunMixin:
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy  # (the update notice waits for the end of a run)
+        self._refresh_update_bar()
         self.go.setText("Cancel" if busy else "Search")
         self.go.setEnabled(True)
         self.bar.set_running(busy)

@@ -86,7 +86,34 @@ def find_with_variant(query: str) -> tuple[dict | None, str]:
             suffix = origin_rules.variant_suffix(tokens, entry)
             if suffix and origin_rules.digits_explained(tokens, entry):
                 return entry, suffix
+    if unlisted := _unlisted_by_maker(tokens, query):
+        return unlisted, ""
     return None, ""
+
+
+# (0.26, A5) Makers of optics / lights / suppressors: a name that starts with one of them and is not in any table is an UNLISTED attachment of that maker, never an unknown gun.
+OPTIC_MAKERS = {"steiner", "vortex", "eotech", "aimpoint", "trijicon", "leupold", "holosun", "primary", "nightforce", "schmidt", "zeiss", "swarovski", "pulsar", "atn", "silencerco",
+                "surefire", "streamlight", "burris", "bushnell", "hensoldt", "sightmark", "sig electro", "elcan", "meopta", "athlon", "nikon", "kahles", "swampfox", "american defense",
+                "insight", "crimson", "cloud defensive", "modlite", "olight", "inforce", "viridian", "lasermax", "dnt", "tango", "daniel", "hawke", "yukon", "pard", "agm", "guide", "infiray", "hikmicro"}
+MAKER_TYPE = {"silencerco": "suppressor", "surefire": "light", "streamlight": "light", "modlite": "light", "olight": "light", "inforce": "light", "insight": "light", "cloud": "light",
+              "crimson": "laser", "viridian": "laser", "lasermax": "laser"}
+MAKER_COUNTRY = {"zeiss": "DE", "schmidt": "DE", "hensoldt": "DE", "swarovski": "AT", "kahles": "AT", "meopta": "CZ", "pulsar": "LT", "yukon": "LT", "atn": "US", "guide": "CN", "infiray": "CN", "hikmicro": "CN", "pard": "CN", "agm": "CN"}
+TYPE_GUESS = (("suppressor", ("suppressor", "silencer", "moderator")), ("light", ("flashlight", "light", "torch")), ("laser", ("laser",)), ("mount", ("mount", "rail")),
+              ("bipod", ("bipod",)), ("grip", ("grip", "foregrip")), ("stock", ("stock", "brace")))
+
+
+def _unlisted_by_maker(tokens: list[str], query: str) -> dict | None:
+    if len(tokens) < 2 or tokens[0] not in OPTIC_MAKERS:
+        return None
+    from wrf import origin
+
+    if origin.bundled_table().find(query) is not None:
+        return None  # a gun the table knows is a gun
+    if tokens[0] in {"sig", "heckler", "colt", "glock", "ruger", "mossberg"}:
+        return None
+    kind = next((t for t, words in TYPE_GUESS if any(w in tokens for w in words)), MAKER_TYPE.get(tokens[0], "optic"))
+    return {"q": "U000", "n": [" ".join(query.split())], "type": kind, "m": tokens[0].title(), "c": [MAKER_COUNTRY.get(tokens[0], "US")], "fits": [], "need_maker": True, "unlisted": True,
+            "v": "a name that starts with an optics / attachment maker and is in no table (0.26, A5)"}
 
 
 _CODE_NOT_A_MODEL = {"gen", "mk", "mod", "type", "model", "version", "ver", "no", "mark"}
@@ -190,6 +217,52 @@ def is_weak(typed: str, entry: dict | None = None) -> bool:
 def bare_model(key: str) -> bool:
     """0.24.1 (note Y.4): a model code with no maker ("ps 320": speakers, a turntable and a UV dryer carry it) counts only with the maker's name or a word of the attachment's type."""
     return bool(re.fullmatch(r"[a-zа-я]{1,4} ?\d{3,4}[a-zа-я]?", key))
+
+
+def needs_maker(entry: dict) -> bool:
+    """A name other things carry too (Bravo4, UH-1: pumps, a helicopter): the entry says so ("need_maker"), or its main name is weak (one word without a number)."""
+    return bool(entry.get("need_maker")) or is_weak(entry["n"][0], entry)
+
+
+SKU = re.compile(r"(?<![a-z0-9])[a-z]{2,4}\d{4,}[a-z]?(?![a-z0-9])")  # a maker's article number (SOB44001)
+
+
+def keep_maker(queries: list, entry: dict) -> list:
+    """(0.26, A4) Every query of an attachment search keeps the maker's name: "Bravo4" alone found boat pumps."""
+    from dataclasses import replace
+
+    if not needs_maker(entry):
+        return queries
+    maker = " ".join(entry.get("m", "").split()[:1])
+    words = {w for w in normalise(maker).split() if len(w) >= 3}
+    if not words:
+        return queries
+    out = []
+    for q in queries:
+        if q.kind == "site" or words & set(normalise(q.text).split()):
+            out.append(q)
+        else:
+            out.append(replace(q, text=f"{maker} {q.text}"))
+    return out
+
+
+def name_rule(text: str, domain: str, entry: dict) -> bool:
+    """(0.26, A4) The title (or address) of a picture that names the model of an attachment must also name the MAKER (or an article number of it) and a TYPE word
+    (sight, scope, prism, red dot, thermal, прицел ...), unless the page is on a known gun / optics site; a magnification range after the model
+    ("Bravo 4-16x44") is another product. True when the text passes (or does not name the model at all: other stages judge those)."""
+    from wrf import rivals, sites as site_lists
+
+    k = keys(entry)
+    if not needs_maker(entry) or not rivals.names_ours(text, k):
+        return True
+    flat = f" {normalise(text)} "
+    maker = {w for w in _maker_words(entry) if len(w) >= 3}
+    if not (any(f" {w} " in flat for w in maker) or SKU.search(text.casefold())):
+        return False
+    if re.search(r"\d\s?-\s?\d{1,2}\s?x\s?\d{2}", text.casefold()):  # "4-16x44" after the model: a different product
+        return False
+    anchors = ANCHOR_WORDS.get(entry.get("type", ""), ())
+    return any(f" {normalise(a)} " in flat for a in anchors if a) or site_lists.is_known_gun_site(domain)
 
 
 def anchor(entry: dict) -> str:

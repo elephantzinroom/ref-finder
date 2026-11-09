@@ -29,7 +29,7 @@ def pair_scores(records: list[ImageRecord], gun: str, small_arms: bool = False, 
         v = classify._encode_text(tuple(group)).mean(axis=0)
         return v / np.linalg.norm(v)
 
-    fire = unit(clip_prompts.FIREARM_SIDE)
+    fire = unit(clip_prompts.FIREARM_SIDE + clip_prompts.ATTACHMENT_SIDE.get(att_type or "", ()))  # (0.26, A4) an attachment board: a gun OR this kind of attachment
     scale = classify.text_bank(gun).logit_scale
     feats = np.stack([r.embedding for r in judged])
     best = np.zeros(len(judged))
@@ -38,6 +38,10 @@ def pair_scores(records: list[ImageRecord], gun: str, small_arms: bool = False, 
         best = np.maximum(best, p)
     for r, v in zip(judged, best):
         r.scores.unrelated_max = float(v)
+    if att_type in clip_prompts.ATTACHMENT_SIDE:  # the mean-of-all-prompts score again, against firearm-or-attachment
+        rows = np.stack([unit(clip_prompts.UNRELATED_PROMPTS), unit(clip_prompts.FIREARM_ANY_PROMPTS + clip_prompts.ATTACHMENT_SIDE[att_type])]).astype(np.float32)
+        for r, v in zip(judged, classify.softmax(scale * feats @ rows.T)[:, 0]):
+            r.scores.unrelated = float(v)
     never = np.zeros(len(judged))
     for prompt in clip_prompts.NEVER_EXEMPT:  # R2: on every board, attachment boards included (0.20.6: a holographic sight / scope / light looks like a camera lens: not on the board of an optic)
         if att_type in OPTICAL and prompt in CAMERA_CASE:
@@ -59,7 +63,13 @@ def split(records: list[ImageRecord], keys: set[str] | None = None) -> tuple[lis
     def named(r) -> bool:
         return bool(keys) and rivals.names_ours(rivals.candidate_text(r.candidate), keys)
 
+    def magazine(r) -> bool:  # (0.26, A9) a drum / box magazine named for the gun is never "unrelated", however much a drum looks like a bucket or a barrel
+        from wrf import magazines
+
+        return r.scores.magazine >= config.MAGAZINE_MIN and named(r) and magazines.magazine_text(rivals.candidate_text(r.candidate))
+
     gone = [r for r in records if not accessories.rifle_grenade(r.candidate)
+            and not magazine(r)
             and ((is_unrelated(r) and not r.scores.attach and not named(r))  # (an attachment named by its text is not unrelated ...)
                  or r.scores.never_max >= config.UNRELATED_SURE)]  # ... but a helicopter, tank, ship, camera, case or car is, whatever its text says (R2)
     ids = {id(r) for r in gone}

@@ -90,12 +90,13 @@ def signs(text: str) -> list[str]:
     return found
 
 
-def split(records: list[ImageRecord], read=ocr_games.read_text) -> tuple[list[ImageRecord], list[ImageRecord]]:
+def split(records: list[ImageRecord], read=ocr_games.read_text, attachment: bool = False) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(kept, dropped): pictures with at least MIN_SIGNS game-UI signs in their text are dropped."""
-    sure = [r for r in records if r.scores.ui >= config.UI_SURE]  # a game HUD / inventory look: no reading needed
+    sure = [] if attachment else [r for r in records if r.scores.ui >= config.UI_SURE]  # (0.26, A4: on an attachment board the look alone never drops a product photo: it needs game words / UI text read in the picture)
+    # a game HUD / inventory look: no reading needed
     for r in sure:
         r.scores.ui_signs = f"looks like a game HUD / inventory screen (CLIP {r.scores.ui:.2f})"
-    todo = sorted((r for r in records if r.path is not None and r.scores.ui < config.UI_SURE and (r.scores.ui >= config.UI_READ_MIN or r.scores.game >= config.UI_READ_GAME_MIN)), key=lambda r: -max(r.scores.ui, r.scores.game))
+    todo = sorted((r for r in records if r.path is not None and (attachment or r.scores.ui < config.UI_SURE) and (r.scores.ui >= config.UI_READ_MIN or r.scores.game >= config.UI_READ_GAME_MIN)), key=lambda r: -max(r.scores.ui, r.scores.game))
     if len(records) >= config.UI_READ_ALL:
         todo = todo[: config.UI_READ_ALL]
     gone: list[ImageRecord] = list(sure)

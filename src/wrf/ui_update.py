@@ -5,8 +5,7 @@ from __future__ import annotations
 import time
 
 from PySide6.QtCore import QThread, Qt, Signal
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout
 
 from wrf import launch, updates
 
@@ -53,60 +52,77 @@ class UpdateMixin:
         asker.start()
 
     def _show_update(self, update: updates.Update) -> None:
-        """A small notice in the main window's status line (Check for updates... in About opens the table); nothing is shown over a run in progress."""
-        self._update_notice = updates.message(update) + " Check for updates (in About) shows what changed."
-        if not getattr(self, "_busy", False):
-            self.status.setText(self._update_notice)
+        """(0.26) A bar at the bottom of the main window: "An update is available!" (a click opens the question). No popup, and nothing over a run in progress."""
+        self._update_notice = updates.message(update)
+        self._pending_update = update
+        self._refresh_update_bar()
 
-    # -- the window ("Check for updates..." in About and Preferences) -----------------------------------------------------------------
-    def _open_update_window(self) -> None:
+    def _refresh_update_bar(self) -> None:
+        bar = getattr(self, "update_bar", None)
+        if bar is not None:
+            bar.setVisible(getattr(self, "_pending_update", None) is not None and not getattr(self, "_busy", False))
+
+    def _update_bar_clicked(self) -> None:
+        update = getattr(self, "_pending_update", None)
+        if update is not None:
+            self._ask_download(update.version, update.url or "", "")
+
+    # -- the dialogs ----------------------------------------------------------------------------------------------------------------------
+    def _ask_download(self, latest: str, download_url: str, changelog_url: str) -> None:
+        """"Update is available": current and latest version, a changelog link, Yes opens the download page (0.26)."""
+        from wrf import config, version
+
         dialog = QDialog(self)
-        dialog.setWindowTitle("Check for updates")
-        dialog.resize(640, 300)
+        dialog.setWindowTitle("Update is available")
         layout = QVBoxLayout(dialog)
-        table = QTableWidget(0, 4)
-        table.setHorizontalHeaderLabels(["Component", "Status", "Installed", "Available"])
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        table.verticalHeader().setVisible(False)
-        table.setEditTriggers(QTableWidget.NoEditTriggers)
-        table.setSelectionMode(QTableWidget.NoSelection)
-        note = QLabel("Checking ...")
-        note.setWordWrap(True)
-        layout.addWidget(table)
-        layout.addWidget(note)
+        head = QLabel("Weapon Reference Finder update is available")
+        head.setStyleSheet("font-size: 14pt;")
+        head.setWordWrap(True)
+        layout.addWidget(head)
+        layout.addWidget(QLabel("Would you like to download it?"))
+        layout.addWidget(QLabel(f"Current version: {version.version()}    Latest version: {latest}"))
+        link = QLabel(f'<a href="x">View changelog</a>')
+        link.setTextFormat(Qt.RichText)
+        link.linkActivated.connect(lambda _: launch.open_url(changelog_url or config.CHANGELOG_URL))
+        layout.addWidget(link)
         buttons = QHBoxLayout()
-        download, changelog, close = QPushButton("Download page"), QPushButton("What's new"), QPushButton("Close")
-        for b in (download, changelog):
-            b.setEnabled(False)
-            buttons.addWidget(b)
+        yes, no = QPushButton("Yes"), QPushButton("No")
         buttons.addStretch(1)
-        buttons.addWidget(close)
+        buttons.addWidget(yes)
+        buttons.addWidget(no)
         layout.addLayout(buttons)
-        close.clicked.connect(dialog.accept)
-        state: dict = {}
+        yes.clicked.connect(lambda: (launch.open_url(download_url or config.DOWNLOAD_URL), dialog.accept()))
+        no.clicked.connect(dialog.reject)
+        yes.setDefault(True)
+        self._update_dialog = dialog
+        if not getattr(self, "_testing_no_exec", False):
+            dialog.exec()
 
-        def show(check: updates.Check) -> None:
-            state["check"] = check
-            table.setRowCount(len(check.rows))
-            for r, row in enumerate(check.rows):
-                for c, text in enumerate((row.component, row.status, row.installed, row.available)):
-                    item = QTableWidgetItem(text)
-                    if c == 1 and row.status == updates.NEW:
-                        item.setForeground(QColor("#3fb950"))
-                    table.setItem(r, c, item)
-            note.setText(check.whats_new if check.reached and check.whats_new else ("" if check.reached else "Nothing was sent or changed. Try again when you are online."))
-            download.setEnabled(True)
-            changelog.setEnabled(True)
+    def _open_update_window(self) -> None:
+        """The manual check (Preferences): the question when a newer version exists, else one plain sentence."""
+        from wrf import version
 
-        download.clicked.connect(lambda: launch.open_url(state["check"].download_url))
-        changelog.clicked.connect(lambda: launch.open_url(state["check"].changelog_url))
+        if getattr(self, "_testing_no_exec", False):
+            self._finish_manual_check(updates.compare(None))  # (the self-test never asks the network)
+            return
         checker = _Checker()
-        checker.done.connect(show)
+        checker.done.connect(self._finish_manual_check)
         checker.finished.connect(lambda: _RUNNING.discard(checker))
         _RUNNING.add(checker)
-        self._update_dialog, self._update_table = dialog, table
-        if getattr(self, "_testing_no_exec", False):
-            show(updates.compare(None))  # (the self-test never asks the network)
-            return
         checker.start()
-        dialog.exec()
+
+    def _finish_manual_check(self, check: updates.Check) -> None:
+        from wrf import version
+
+        self._update_check = check
+        app = check.rows[0]
+        if not check.reached:
+            text = "Couldn't check for updates. Try again when you're online."
+        elif check.new_anywhere and app.status == updates.NEW:
+            self._ask_download(app.available, check.download_url, check.changelog_url)
+            return
+        else:
+            text = f"You're using the latest version ({version.version()})."
+        self._update_message = text
+        if not getattr(self, "_testing_no_exec", False):
+            QMessageBox.information(self, "Check for updates", text)

@@ -267,9 +267,9 @@ def names(typed):
 
 def test_g3_shows_the_g3_and_its_versions_and_never_the_g43_and_mp5_never_the_mp40():
     got = names("g3")
-    assert got[0] == "Heckler & Koch G3 (all versions)" and "G3/SG-1" in got and "G43" not in " ".join(got) and not any(n.startswith("G 43") for n in got)
+    assert got[0] == "Heckler & Koch G3 (all models)" and "G3/SG-1" in got and "G43" not in " ".join(got) and not any(n.startswith("G 43") for n in got)
     mp5 = names("mp5")
-    assert mp5[0] == "Heckler & Koch MP5 (all versions)" and "MP5K" in mp5 and "MP40" not in " ".join(mp5) and not any("MP 40" in n or "MP-40" in n for n in mp5)
+    assert mp5[0] == "Heckler & Koch MP5 (all models)" and "MP5K" in mp5 and "MP40" not in " ".join(mp5) and not any("MP 40" in n or "MP-40" in n for n in mp5)
 
 
 def test_the_order_is_exact_then_starts_with_then_whole_word_and_the_better_known_gun_first():
@@ -287,7 +287,7 @@ def test_the_order_is_exact_then_starts_with_then_whole_word_and_the_better_know
 
 def test_a_gun_with_versions_lists_all_versions_and_each_version_and_every_line_says_what_it_is():
     lines = suggest.suggestions("g3")
-    assert lines[0].text == "Heckler & Koch G3 (all versions) - firearm, Germany" and lines[0].kind == "gun"
+    assert lines[0].text == "Heckler & Koch G3 (all models) - firearm, Germany" and lines[0].kind == "gun"
     assert any(s.kind == "version" and s.text.startswith("    ") for s in lines)
     assert suggest.suggestions("pso-1")[0].text == "PSO-1 - optic, Russia" and suggest.suggestions("pso-1")[0].kind == "attachment"
     assert suggest.suggestions("glock 17")[0].text.endswith("pistol, Austria")
@@ -722,7 +722,7 @@ def test_the_left_to_right_side_profiles_have_one_column_each(tmp_path):
     recs = [rec(1, "side:left"), rec(2, "side:left"), rec(3, "side:right"), rec(4, "side:other")]
     images, labels, _ = pur_columns.layout({"side": recs}, 2)
     xs = sorted({round(i.x) for i in images})
-    assert len(xs) == 3 and [l.text for l in labels][1:] == ["Left side (2)", "Right side (1)"]
+    assert len(xs) == 3 and [l.text for l in labels][1:] == ["Left side (2)", "Right side (1)", "Side (direction unclear) (1)"]
 
 
 def test_the_percentage_and_the_time_left_are_a_label_right_of_the_bar(app, tmp_path):

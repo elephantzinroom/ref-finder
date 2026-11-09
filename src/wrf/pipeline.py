@@ -28,6 +28,7 @@ from wrf import (
     attachments,
     config,
     reference_match,
+    listings,
     runctl,
     dedupe,
     download,
@@ -285,8 +286,10 @@ def _run(
         fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
         if expand_pages:  # priority photographers' Commons files: read the credit on the file page
             report.priority_credits = credits.mark(scored, fetch_pages)
+        reject_added = lambda r: bool(rivals.names_other_gun(rivals.candidate_text(r.candidate), gun) or rivals.names_other_gun(rivals.file_text(r.candidate), gun, glued=True)  # noqa: E731 (0.26, A6)
+                                       or blocklist.check(r.candidate, bl) or (gun_keys and listings.unspecific_page(r.candidate, gun_keys)))
         named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
-        evidence = reference_match.extend(named_only, scored, report) if named_only else None  # ... and the pictures that look like them
+        evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None  # ... and the pictures that look like them
         bonus = None
         ctx = variants.resolve(gun)
         if ctx is not None and ctx.variant:  # a version of a family was typed (CZ 75 Compact, 0.24): pictures naming exactly that version rank above ones that name only the family
@@ -313,7 +316,7 @@ def _run(
                 effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
             )
             scored = stages.consensus(scored, report, gun, gun_keys)
-            evidence = reference_match.extend(named_only, scored, report) if named_only else None
+            evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None
             report.page_capped = len(cap_per_page(scored)[1]) + len(cap_per_domain(scored, board_size))  # (the expanded pages' pictures too; counted again over all)
             ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
             board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))

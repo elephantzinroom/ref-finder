@@ -149,3 +149,27 @@ def test_the_aa12_is_found_under_every_one_of_its_names():
     keys = rivals.naming_keys("Atchisson Assault Shotgun")
     for title in ("AA-12 full auto", "AA12 drum", "АА-12 дробовик", "Atchisson AA-12"):
         assert rivals.names_ours(title, keys), title
+
+
+def test_a_percent_encoded_again_and_again_address_is_decoded_back_once():
+    from wrf.models import Candidate
+
+    c = Candidate("https://gun.rodeo/a/%252525252525e4/x.jpg", "https://gun.rodeo/p/%2525", "gun.rodeo", None, None, "t")
+    assert "%2525" not in c.image_url and c.page_url.endswith("%25")
+    assert Candidate("https://a.com/b%20c.jpg", None, "a.com", None, None, "t").image_url == "https://a.com/b%20c.jpg"
+
+
+def test_a_link_with_one_slash_after_the_scheme_is_the_sites_own_path():
+    from wrf.expand_page import join_url
+
+    assert join_url("https://gunszip.org/gallery/p.html", "http:/images/a.jpg") == "https://gunszip.org/images/a.jpg"
+    assert join_url("gunszip.org/p", "/images/a.jpg") == "https://gunszip.org/images/a.jpg"
+
+
+def test_the_mp9_family_and_the_mossberg_family_are_rivals_but_pages_naming_both_stay():
+    assert rivals.names_other_gun("B&T APC9 PRO sub machine gun", "B&T MP9")
+    assert rivals.names_other_gun("tmp7052.jpg", "B&T MP9", glued=True)
+    assert not rivals.names_other_gun("B&T MP9 and TP9", "B&T MP9")
+    assert rivals.names_other_gun("Mossberg 590A1 shotgun", "Mossberg 500") and rivals.names_other_gun("Maverick 88", "Mossberg 500")
+    assert not rivals.names_other_gun("Mossberg 500/590 pump", "Mossberg 500")
+    assert rivals.names_other_gun("RPG-29 Vampir", "RPG-7") and rivals.names_other_gun("РПГ-26 Аглен", "RPG-7")

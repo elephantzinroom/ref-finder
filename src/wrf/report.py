@@ -12,6 +12,7 @@ class RunReport:
     out_dir: Path
     queries: int = 0
     bloc: str = ""  # eastern | western | both (internal routing)
+    not_listed: str = ""  # (0.26, A5) the typed name is in none of the app's lists: the finish message says so (with the closest names)
     origin_source: str = ""  # table | alias | maker | cyrillic | default
     origin_note: str = ""  # "from maker Canik (TR)" when the maker, not the gun, decided the origin
     queries_by_region: dict[str, int] = field(default_factory=dict)

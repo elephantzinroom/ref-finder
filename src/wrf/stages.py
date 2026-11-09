@@ -38,7 +38,7 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     report.unrelated += len(unrelated_)
     _log(report, "unrelated", unrelated_)
     remember(report, [(r, "unrelated") for r in unrelated_])
-    scored, militaria_ = accessories.drop_militaria(scored)  # medals, swords, grenades, uniforms ...: not gun accessories, dropped in both modes
+    scored, militaria_ = accessories.drop_militaria(scored) if launchers.find(gun) is None else (scored, [])  # (0.26, A9: grenade / rocket words are a launcher's own subject)  # medals, swords, grenades, uniforms ...: not gun accessories, dropped in both modes
     report.militaria += len(militaria_)
     trace.current().drop(militaria_, "accessory", "general militaria (not a gun accessory)")
     _log(report, "militaria", militaria_)
@@ -66,7 +66,7 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     t_ocr = time.monotonic()
     scored, ocr_ = ocr_games.split(scored)  # a render whose logo bar names a game or studio
     report.game_ocr += len(ocr_)
-    scored, ui_ = game_ui.split(scored)  # an inventory / stats screen without a game name: 2+ UI signs in its text
+    scored, ui_ = game_ui.split(scored, attachment=att_type is not None)  # an inventory / stats screen without a game name: 2+ UI signs in its text
     report.game_ui += len(ui_)
     report.timing_detail["clip: reading text in pictures"] = report.timing_detail.get("clip: reading text in pictures", 0.0) + time.monotonic() - t_ocr
     _log(report, "game_ui", ui_)

@@ -295,8 +295,14 @@
  ],
  "patch": {
   "Q723346": {
-   "c": ["GB", "AU"],
-   "mc": ["GB", "AU"]
+   "c": [
+    "GB",
+    "AU"
+   ],
+   "mc": [
+    "GB",
+    "AU"
+   ]
   },
   "Q222891": {
    "names": [
@@ -1305,7 +1311,29 @@
     "РПГ-7В",
     "РПГ-7Д"
    ],
-   "label": "RPG-7"
+   "label": "RPG-7",
+   "rivals": [
+    "RPG-2",
+    "RPG-16",
+    "RPG-18",
+    "RPG-22",
+    "RPG-26",
+    "RPG-27",
+    "RPG-29",
+    "RShG-1",
+    "RShG-2",
+    "РШГ-1",
+    "РШГ-2",
+    "РПГ-2",
+    "РПГ-16",
+    "РПГ-18",
+    "РПГ-22",
+    "РПГ-26",
+    "РПГ-27",
+    "РПГ-29",
+    "Type 69",
+    "PSRL-1"
+   ]
   },
   "Q135956": {
    "remove_names": [
@@ -1543,6 +1571,18 @@
    "remove_names": [
     "Mossberg 590",
     "Mossberg 590 Compact Mariner"
+   ],
+   "rivals": [
+    "Mossberg 590",
+    "590A1",
+    "590 Shockwave",
+    "Mossberg 590M",
+    "Shockwave",
+    "Maverick 88",
+    "Mossberg 535",
+    "Mossberg 835",
+    "Mossberg 930",
+    "Mossberg 940"
    ]
   },
   "Q1968584": {
@@ -1670,6 +1710,49 @@
   "Q99341069": {
    "remove_names": [
     "Haenel CR223"
+   ]
+  },
+  "MF:bt-mp-9-eng": {
+   "label": "B&T MP9",
+   "names": [
+    "B&T MP9",
+    "BT MP9",
+    "B+T MP9",
+    "Brugger & Thomet MP9",
+    "Brügger & Thomet MP9",
+    "MP9 submachine gun",
+    "B&T TP9",
+    "BT TP9",
+    "B+T TP9"
+   ],
+   "m": "Brügger & Thomet",
+   "c": [
+    "CH"
+   ],
+   "mc": [
+    "CH"
+   ],
+   "search": "B&T MP9",
+   "rivals": [
+    "APC9",
+    "APC9K",
+    "APC9 PRO",
+    "APC9 SD",
+    "APC45",
+    "APC45 SD",
+    "APC10",
+    "APC223",
+    "APC300",
+    "APC308",
+    "GHM9",
+    "GHM45",
+    "SPC9",
+    "KH9",
+    "P26",
+    "Steyr SPP",
+    "Steyr TMP",
+    "Steyr Tactical Machine Pistol",
+    "TMP"
    ]
   }
  },

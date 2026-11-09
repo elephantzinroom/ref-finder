@@ -55,6 +55,7 @@ class Blocklist:
     hijacked_domains: tuple[str, ...] = ()  # domains that now serve spam (static list + found at run time)
     market_domains: tuple[str, ...] = ()  # big general shops: a model / toy / souvenir word in the title there is a toy ([blocked.marketplace])
     market_terms: tuple[re.Pattern, ...] = ()
+    market_block: tuple[str, ...] = ()  # (0.26) big marketplaces: blocked on every board, language subdomains too
     genuine_ok: bool = False  # an attachment board (0.23, note O.3): a Yahoo! Auctions Japan title with 実物 ("genuine") and no airsoft word is let through
 
     def for_attachments(self) -> "Blocklist":
@@ -75,6 +76,7 @@ class Blocklist:
 
 
 # Denix replica article numbers ("артикул DE-130", "article DE 1021", "art. DE-1011"): never rescued by an ММГ word (0.20.6)
+SPAM_PAGE = re.compile(r"^storage\.googleapis\.com/[^/]+/[^/]+\.html?$", re.I)
 GENUINE_HOSTS = re.compile(r"(?:^|\.)(?:auctions\.yahoo\.co\.jp|buyee\.jp)$")
 DENIX_ARTICLE = re.compile(r"(?:артикул|article|art\.?|арт\.?|ref\.?|item)\s*[:#№-]?\s*de[-\s]?1\d{2,3}", re.I)
 # an imfdb.org "File:" page whose name starts with a game code (File:BO6 PPSh-41, BO3, BOCW, BF4 ...): a game picture
@@ -121,8 +123,10 @@ def build(data: dict) -> Blocklist:
     blocked = data.get("blocked", {})
     stock = tuple(d.lower() for d in blocked.get("stock_domains", []) + blocked.get("stock_cdn_domains", []))
     terms: list[str] = []
-    for words in blocked.get("terms", {}).values():
+    for key, words in blocked.get("terms", {}).items():
         terms += words
+    v26 = blocked.get("v26", {})
+    terms += v26.get("terms", [])
     patterns = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in terms))
     allowed: list[str] = []
     for words in blocked.get("allow", {}).values():
@@ -131,12 +135,14 @@ def build(data: dict) -> Blocklist:
     games = blocked.get("games", {})
     game_words = games.get("terms", []) + games.get("titles", []) + games.get("ai_art", [])
     game_terms = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in game_words))
+    game_domains = tuple(d.lower() for d in games.get("domains", [])) + tuple(d.lower() for d in v26.get("game_domains", []))
     game_terms += tuple(re.compile(r, re.IGNORECASE) for r in games.get("regex", []))
     unlawful = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("unlawful", {}).get("terms", [])))
     return Blocklist(
         unlawful=unlawful,
         hijacked_domains=tuple(d.lower() for d in blocked.get("hijacked", {}).get("domains", [])),
-        game_domains=tuple(d.lower() for d in games.get("domains", [])),
+        game_domains=game_domains,
+        market_block=tuple(d.lower() for d in v26.get("market_block", [])),
         game_partial=tuple(d.lower() for d in games.get("partial", [])),
         game_terms=game_terms,
         game_partial_terms=tuple(_term_pattern(t) for t in games.get("partial_terms", [])),
@@ -144,18 +150,18 @@ def build(data: dict) -> Blocklist:
         ocr_words=tuple(squash(w) for w in games.get("ocr_words", [])),
         always=tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("always", {}).get("terms", []))),
         stock_domains=stock,
-        airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])) + tuple(learned_blocks()),
+        airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])) + tuple(d.lower() for d in v26.get("airsoft_domains", [])) + tuple(learned_blocks()),
         domain_stems=tuple(s.lower() for s in blocked.get("airsoft_domain_stems", [])),
         watermark=tuple(re.compile(p, re.IGNORECASE) for p in blocked.get("watermark_patterns", [])),
         terms=patterns,
         allow=allow,
-        air_brands=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("brands", [])),
-        air_hints=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("hints", [])),
+        air_brands=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("brands", []) + v26.get("air_brands", [])),
+        air_hints=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("hints", []) + v26.get("air_hints", [])),
         clone_brands=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("brands", [])),
         clone_hints=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("hints", [])),
         market_domains=tuple(d.lower() for d in blocked.get("marketplace", {}).get("domains", [])),
         market_terms=tuple(_term_pattern(t) for t in blocked.get("marketplace", {}).get("terms", [])),
-        not_gun=tuple(_term_pattern(t) for t in blocked.get("not_gun", {}).get("terms", []))
+        not_gun=tuple(_term_pattern(t) for t in blocked.get("not_gun", {}).get("terms", []) + v26.get("not_gun_terms", []))
         + tuple(re.compile(r, re.IGNORECASE) for r in blocked.get("not_gun", {}).get("regex", [])),
     )
 
@@ -188,7 +194,11 @@ def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     text0 = tidy(" ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])).casefold()
     if any(p.search(text0) for p in bl.unlawful):
         return UNLAWFUL  # safety rule: first, whatever else matches
+    if SPAM_PAGE.search(host_of(cand.page_url) + (urlparse(cand.page_url or "").path or "")):
+        return HIJACKED  # (0.26, A7) storage.googleapis.com/<random>/<keyword>.html: a spam page; the host stays allowed as an IMAGE host
     for host in hosts:
+        if any(domain_matches(host, d) for d in bl.market_block):
+            return AIRSOFT_DOMAIN
         if any(domain_matches(host, d) for d in bl.hijacked_domains):
             return HIJACKED
         if any(domain_matches(host, d) for d in bl.stock_domains):

@@ -17,7 +17,7 @@ from wrf import config, trace
 from wrf.listings import _SEARCHY
 
 
-def find_similar(records: list, is_named, *, seeds: int | None = None, minimum: float | None = None, limit: int | None = None) -> tuple[list[tuple[object, float]], int]:
+def find_similar(records: list, is_named, *, seeds: int | None = None, minimum: float | None = None, limit: int | None = None, reject=None) -> tuple[list[tuple[object, float]], int]:
     """([(record, similarity)] best first, number of references). Empty when there are too few references."""
     seeds = config.SIMILAR_SEEDS if seeds is None else seeds
     minimum = config.SIMILAR_MIN if minimum is None else minimum
@@ -30,6 +30,8 @@ def find_similar(records: list, is_named, *, seeds: int | None = None, minimum: 
     for r in records:
         if r.embedding is None or r.candidate.source == "pdf-diagram" or is_named(r):
             continue
+        if reject is not None and reject(r):
+            continue  # (0.26, A6) the same name / rival / airsoft / listing checks as for a search result: look alone never decides
         if _SEARCHY.search(unquote((r.candidate.page_url or "") + " " + (r.candidate.title or ""))):
             continue  # 0.24.1 (note W.5): a shop's search page ("Поиск ... СтрайкАрт") is never "a picture of the same gun"
         s = float(np.sort(bank @ r.embedding)[::-1][:3].mean())
@@ -39,9 +41,9 @@ def find_similar(records: list, is_named, *, seeds: int | None = None, minimum: 
     return found[:limit], len(refs)
 
 
-def extend(is_named, records: list, report=None):
+def extend(is_named, records: list, report=None, reject=None):
     """`is_named` plus the pictures that look clearly like the named ones. Returns `is_named` itself when nothing is added."""
-    found, refs = find_similar(records, is_named)
+    found, refs = find_similar(records, is_named, reject=reject)
     tr = trace.current()
     tr.log(f"reference match: {refs} named pictures as references, {len(found)} similar pictures added")
     for r, s in found:

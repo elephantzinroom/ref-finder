@@ -45,6 +45,19 @@ _VOID_TAGS = {"img", "br", "hr", "input", "meta", "link", "source", "area", "bas
 _NEXT_TEXT = {"next", "next page", "next »", "›", "»", "→", ">", "следующая", "далее", "вперед", "weiter",
               "další", "dalsi", "dalej", "następna", "nastepna"}
 
+_HALF_SCHEME = re.compile(r"^https?:/(?!/)", re.I)
+
+
+def join_url(base_url: str, raw: str) -> str:
+    """(0.26) urljoin, but a link written "http:/images/a.jpg" (one slash: gunszip.org) is the site's own path /images/a.jpg, and a base without a scheme gets https."""
+    raw = raw.strip()
+    if _HALF_SCHEME.match(raw):
+        raw = raw.split(":", 1)[1]
+    if base_url and "://" not in base_url:
+        base_url = "https://" + base_url.lstrip("/")
+    return urljoin(base_url, raw)
+
+
 def is_image_url(url: str) -> bool:
     return urlparse(url).path.lower().endswith(IMAGE_EXT)
 
@@ -180,10 +193,10 @@ def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[lis
         stats["skipped"] = stats.get("skipped", 0) + parser.skipped
     out: list[str] = []
     for raw in parser.images:
-        url = wix_original(urljoin(base_url, raw))
+        url = wix_original(join_url(base_url, raw))
         if urlparse(url).scheme in ("http", "https") and url not in out and not _JUNK.search(url):
             out.append(url)
             if stats is not None and parser.alts.get(raw.strip()):
                 stats.setdefault("alts", {})[url] = parser.alts[raw.strip()]
-    nxt = urljoin(base_url, parser.next) if parser.next else None
+    nxt = join_url(base_url, parser.next) if parser.next else None
     return out[:PER_PAGE], nxt, parser.title.strip()

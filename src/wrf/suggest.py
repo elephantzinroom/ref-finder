@@ -3,7 +3,7 @@
 Order: an exact match, then names that START with what was typed, then names that contain it as whole words; inside a tier the better-known gun first (R28 popularity).
 Matching is by whole words, the last typed word may be unfinished: "g3" shows the HK G3 and G3A3 but never the G43; "mp5" shows MP5 and MP5K but never the MP40.
 A typo is repaired only when NOTHING matches (at most 2 suggestions); a closest guess is never added next to real matches. No match at all: NOT_IN_LIST.
-A gun with versions gets a line "<gun> (all versions)" and one line per version (G3A3, G3SG/1, G3K, HK91 ...), taken from the gun's own list of names.
+A gun with versions gets a line "<gun> (all models)" and one line per version (G3A3, G3SG/1, G3K, HK91 ...), taken from the gun's own list of names.
 Each line says what it is: "Heckler & Koch G3 - rifle, Germany", "Aimpoint T-1 - optic, United States".
 Picking a line searches its `run_as` name: the exact gun (and its maker, when the name carries it).
 """
@@ -59,7 +59,7 @@ def _index(attachment: bool):
     table = attachments.table() if attachment else origin.bundled_table()
     names: list[_Name] = []
     for i, entry in enumerate(table.entries):
-        for rank, name in enumerate((entry.get("n") or [])[:NAMES_PER_ENTRY]):
+        for rank, name in enumerate([*(entry.get("n") or [])[:NAMES_PER_ENTRY], *(entry.get("syn") or [])]):
             tokens = tuple(origin.normalise(name).split())
             if tokens:
                 names.append(_Name(tokens, i, 0 if rank == 0 else 1))
@@ -117,6 +117,15 @@ def versions_of(entry: dict) -> list[str]:
     return sorted(out, key=len)[:MAX_VERSIONS]  # the short names are the real versions (G3A3, G3K), the long ones are other spellings
 
 
+def _initials_of(short: str, label: str) -> bool:
+    """The short name ("AA-12") is the label's initials plus a number ("Atchisson Assault Shotgun"), and not already inside the label."""
+    s = origin.normalise(short).replace(" ", "")
+    letters = "".join(c for c in s if c.isalpha())
+    words = [w for w in origin.normalise(label).split() if w.isalpha() and w not in ("the", "of", "and")]
+    initials = "".join(w[0] for w in words)
+    return len(letters) >= 2 and initials.startswith(letters) and s not in origin.normalise(label).replace(" ", "")
+
+
 def _lines(entry: dict, attachment: bool, tier: int, typed: tuple[str, ...]) -> list[Suggestion]:
     label = entry["n"][0]
     kind = _kind_text(entry, attachment)
@@ -126,7 +135,9 @@ def _lines(entry: dict, attachment: bool, tier: int, typed: tuple[str, ...]) -> 
         shown = fam["variants"] if tier == EXACT else [v for v in fam["variants"] if any(_match(typed, tuple(origin.normalise(n).split())) is not None for n in [v["name"], *v.get("aliases", [])])]
         return out + [Suggestion(f"    {v['name']} - {kind}", v["name"], "version", entry.get("q", "")) for v in shown]
     versions = [] if attachment else versions_of(entry)
-    out = [Suggestion(f"{label} (all versions) - {kind}" if versions else f"{label} - {kind}", label, "attachment" if attachment else "gun", entry.get("q", ""))]
+    short = entry.get("short", "")
+    shown_label = f"{short} ({label})" if short and _initials_of(short, label) else label  # (0.26, A1) "AA-12 (Atchisson Assault Shotgun)"
+    out = [Suggestion(f"{shown_label} (all models) - {kind}" if versions else f"{shown_label} - {kind}", label, "attachment" if attachment else "gun", entry.get("q", ""))]
     shown = versions if tier == EXACT else [v for v in versions if _match(typed, tuple(origin.normalise(v).split())) is not None]
     out += [Suggestion(f"    {v} - {kind}", v, "version", entry.get("q", "")) for v in shown]
     return out

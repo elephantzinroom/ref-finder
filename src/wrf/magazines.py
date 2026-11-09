@@ -41,6 +41,16 @@ NOT_LAUNCHER_AMMO = ("a soldier firing a grenade launcher", "a photo of a rifle"
                      "a hand holding a launcher", "a person in a uniform", "a vehicle or a tank")
 
 
+# (0.26, A9) Words that make a text a magazine's: drums and boxes too, in the languages of the boards.
+MAGAZINE_WORDS = re.compile(r"(?i)(?<![^\W_])(?:magazines?|mags?|drums?|trommel\w*|box\s+mag\w*|clips?|магазин\w*|бубен\w*|диск\w*|короб\w*|рожок\w*|zásobník\w*|magazyn\w*|ładownik\w*|tár\w*|şarjör\w*|cargador\w*|caricatore|chargeur\w*)(?![^\W_])")
+# ... and words of parts that are NOT magazines (a tube-fed shotgun has stocks, forends and heat shields, not magazines).
+NOT_MAGAZINE_PARTS = re.compile(r"(?i)(?<![^\W_])(?:stocks?|butt\s?stocks?|fore-?ends?|fore-?arms?|handguards?|heat\s+shields?|grips?|приклад\w*|цевь\w*|накладк\w*|schaft|vorderschaft|kolba|předpažbí)(?![^\W_])")
+
+
+def magazine_text(text: str) -> bool:
+    return bool(MAGAZINE_WORDS.search(text))
+
+
 def score(records: list[ImageRecord], launcher: bool = False) -> None:
     """`scores.magazine`: a magazine is the subject of the picture (0..1), for the records that have an embedding. `launcher`: the rocket / grenade / round of a launcher is."""
     judged = [r for r in records if r.embedding is not None]
@@ -52,6 +62,10 @@ def score(records: list[ImageRecord], launcher: bool = False) -> None:
     e = np.exp(z)
     for r, p in zip(judged, (e / e.sum(axis=1, keepdims=True))[:, 0]):
         r.scores.magazine = float(p)
+        if not launcher:
+            text = f"{r.candidate.title or ''} {r.candidate.page_url or ''}"
+            if NOT_MAGAZINE_PARTS.search(text) and not MAGAZINE_WORDS.search(text):
+                r.scores.magazine = 0.0  # (0.26, A9) a stock, a forend or a heat shield is not a magazine
 
 
 def is_magazine(r: ImageRecord) -> bool:

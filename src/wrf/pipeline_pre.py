@@ -37,6 +37,11 @@ def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: R
         elif pre.country:
             where = origin_lookup.Origin(gun, origin_lookup.bloc_for_country(pre.country, regions_data), pre.country, None, {}, "precheck")
             report.origin_note = f"from a quick search of the name ({pre.country})"
+    if not asked and gun != "gun" and (where.source in ("default", "precheck") or (where.attachment or {}).get("unlisted")):
+        from wrf import suggest
+
+        close = [s.run_as for s in suggest.suggestions(gun, 3) if s.run_as and s.run_as.casefold() != gun.casefold()]
+        report.not_listed = "This name isn't in the app's list, so results may be less accurate." + (f" Did you mean: {', '.join(close)}?" if close else "")
     return where, gun, regions_data
 
 

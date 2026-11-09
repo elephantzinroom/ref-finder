@@ -69,6 +69,8 @@ def summary(report: RunReport) -> str:
         text += f" Only {report.placed} confident matches found for {report.gun} (of the {report.board_size} asked for; weak matches are never added)."
     if report.origin_note:
         text += f" Origin {report.origin_note}."
+    if getattr(report, "not_listed", ""):
+        rows.append(("Name", report.not_listed))
     if report.corrected_name:
         text += f" Searched for \"{report.corrected_name}\" (a typo in the name was repaired)."
     if report.unsafe:

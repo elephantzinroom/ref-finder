@@ -2234,7 +2234,8 @@
     "HK416",
     "SCAR"
    ],
-   "v": "well-known maker (country not searched separately)"
+   "v": "well-known maker (country not searched separately)",
+   "need_maker": true
   },
   {
    "q": "A106",
@@ -2276,7 +2277,8 @@
     "HK416",
     "SCAR"
    ],
-   "v": "well-known maker (country not searched separately)"
+   "v": "well-known maker (country not searched separately)",
+   "need_maker": true
   },
   {
    "q": "A108",
@@ -3750,6 +3752,30 @@
    "l": {
     "ru": "1ПН93"
    }
+  },
+  {
+   "q": "A182",
+   "need_maker": true,
+   "n": [
+    "Steiner CQT",
+    "Steiner Close Quarters Thermal",
+    "Steiner CQT thermal"
+   ],
+   "search": "Steiner CQT thermal",
+   "type": "optic",
+   "m": "Steiner eOptics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "clip-on Close Quarters Thermal by Steiner Optics (user test 0.25.1)"
   }
  ]
 }

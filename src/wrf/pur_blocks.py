@@ -30,7 +30,7 @@ def sub_tag(name: str, rec: ImageRecord) -> tuple[str, bool]:
     if tag.startswith("side:"):
         if name != "side":
             return "", False
-        return tag, tag in ("side:left", "side:right")  # "no clear side" and left-hand models: at the end, no heading
+        return tag, tag in ("side:left", "side:right", "side:other")  # (0.26) a profile whose direction is unclear: a small third group "Side (direction unclear)"; left-hand models: at the end, no heading
     return tag, bool(tag)
 
 

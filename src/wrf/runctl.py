@@ -25,6 +25,7 @@ def budget_for(deep: bool) -> int:
     """The whole-run time limit: about 20 minutes (a normal board and Max), 45 for the Deeper search. When it is hit the board is built from what is done."""
     return LONG_BUDGET if deep else NORMAL_BUDGET
 SITE_WAIT_SHARE = 0.4  # one site may use at most this share of the budget in polite waiting
+SAY_EVERY = 20.0  # seconds before the same site's wait is announced again
 ANNOUNCE_AFTER = 3.0  # waits shorter than this are not announced
 
 
@@ -107,12 +108,21 @@ class RunControl:
         """[(host, seconds waited)] of the sites this run waited for longest (at least 10 s)."""
         return [(h, round(s)) for h, s in sorted(self.waited.items(), key=lambda kv: -kv[1])[:n] if s >= 10]
 
+    def _first_say(self, what: str) -> bool:
+        """(0.26) One line per site per wait: the same wait of the same site is not announced again within SAY_EVERY seconds, however many downloads wait for it at once."""
+        now = time.monotonic()
+        said = self.__dict__.setdefault("_said", {})
+        if now - said.get(what, -1e9) < SAY_EVERY:
+            return False
+        said[what] = now
+        return True
+
     async def asleep(self, seconds: float, what: str = "") -> bool:
         left, announced = max(0.0, seconds), 0
         while left > 0:
             if self._cancel.is_set():
                 return False
-            if seconds >= ANNOUNCE_AFTER and what and announced % 20 == 0:
+            if seconds >= ANNOUNCE_AFTER and what and announced % 20 == 0 and self._first_say(what):
                 self.say(f"waiting for {what}, {left:.0f} s")
             announced += 1
             step = min(0.25, left)

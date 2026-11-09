@@ -67,6 +67,21 @@ def known_sites() -> tuple[str, ...]:
         return ()
 
 
+def is_known_gun_site(domain: str) -> bool:
+    """(0.26, A4) A site the app knows as a gun / optics site: the promoted learned sites or a site of the bundled list (config/sites.toml, maker and shop lists)."""
+    from wrf import config
+
+    d = normalise(domain or "")
+    if not d:
+        return False
+    if any(_matches(d, k) for k in known_sites()):
+        return True
+    try:
+        return any(_matches(d, s.domain) for s in config.load_sites().sites)
+    except Exception:  # noqa: BLE001 - a missing list must never stop a run
+        return False
+
+
 def domain_score(
     domain: str, sites: SiteList, learned: dict[str, float] | None = None
 ) -> float:

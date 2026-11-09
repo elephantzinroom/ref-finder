@@ -63,7 +63,7 @@ def _own_keys(entry: dict | None, gun: str) -> set[str]:
         sets = {frozenset(_digits(n)) for n in entry.get("n", [])[:40] if _digits(n)}
         if len(sets) == 1:  # (0.26, A1) a single-model entry (AA-12 / AA12 / Auto Assault-12): typing its words-only name still counts its numbered names
             mine = mine | set(next(iter(sets)))
-        for n in entry.get("n", [])[:30]:
+        for n in [*entry.get("n", [])[:30], *entry.get("syn", [])]:  # (0.26: the synonyms of data/synonyms.json)
             if _digits(n) <= mine and (mine or True):
                 keys.add(normalise(n))
         keys |= {normalise(v) for v in (entry.get("l") or {}).values() if _digits(v) <= mine}
@@ -110,6 +110,8 @@ def gun_type(gun: str, table: origin.Table | None = None) -> str | None:
     table = table or origin.bundled_table()
     entry = table.find(gun)
     hay = normalise(" ".join([gun] + (entry.get("n", [])[:6] if entry else [])))
+    if any(w in hay for w in ("cz 805", "bren 2")):
+        return "rifle"  # (0.26: "CZ 805 BREN" holds the machine-gun word bren, but it is a rifle)
     kinds = {COARSE[k] for k, (words, _) in TYPES.items() if k in COARSE and any(w in hay for w in words)}
     if any(w in hay for w in TYPES["mg"][0]):
         return None
@@ -143,7 +145,7 @@ def _index() -> dict[str, int]:
     entries = origin.bundled_table().entries
     for labels_first in (True, False):  # a name is first given to the entry that has it as its main name (Glock 19 -> the Glock 19 entry)
         for i, e in enumerate(entries):
-            names = e.get("n", [])[:40]
+            names = e.get("n", [])[:40] + e.get("syn", [])
             for n in (names[:1] if labels_first else names):
                 k = normalise(n)
                 if len(k) >= 5 and (" " in k or any(c.isdigit() for c in k)) and k not in origin.GENERIC and not k.isdigit():
@@ -513,6 +515,8 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
         for c in candidates:
             text = candidate_text(c)
             other = sibling_named(text, keys) or sibling_named(file_text(c), keys) or listed_rival(candidate_text(c), gun)
+            if other is None and not attachments.name_rule(text, c.domain or "", entry):
+                other = "no maker / type word with the model"  # (0.26, A4)
             if other is None and not names_ours(text, keys) and MAGNIFIER.search(text) and not att.get("type") == "magnifier":
                 other = "magnifier"
             if other is None:

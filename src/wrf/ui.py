@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QFrame,
+    QScrollArea,
     QSpinBox,
     QHBoxLayout,
     QLabel,
@@ -66,10 +68,11 @@ class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, Sto
         self._worker: Worker | None = None
         self.on_finished = None  # optional callback(report, error): used by the --selftest of an installed build
         self.setWindowTitle(version.title())
-        self.setMinimumWidth(520)
+        self.setMinimumSize(640, 480)  # (0.26) nothing is cut off from here up: the content scrolls below this size
 
         self.box = QLineEdit()
         self.box.setPlaceholderText("Type a gun name, e.g. Glock 17 Gen 4")
+        self.box.setMinimumWidth(120)  # the box stretches with the window (stretch 1 below); the gun name shows in full while there is room
         self.patents_box = QComboBox()  # search mode (R21), instead of the "Include patent drawings" tick
         for mode, text in zip(settings.PATENT_MODES, PATENT_TEXT):
             self.patents_box.addItem(text, mode)
@@ -152,14 +155,16 @@ class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, Sto
         self.intro_label.setTextFormat(Qt.RichText)
         self.intro_label.setStyleSheet("color: #777; font-size: 11px;")
         self.intro_label.linkActivated.connect(lambda _: self._open_prefs())
-        layout = QVBoxLayout(self)
+        self._body = QWidget()  # (0.26) everything above the update bar lives in a scroll area: a small window scrolls instead of cutting off
+        layout = QVBoxLayout(self._body)
         layout.addLayout(row)
         layout.addWidget(self.tip_label)
         layout.addWidget(self.intro_label)
         self._show_intro()
+        self.slider_label.setWordWrap(True)
+        layout.addWidget(self.slider_label)  # (0.26) the label stands above the slider, so a narrow window keeps the slider usable
         size_row = QHBoxLayout()
         size_row.addWidget(self.patents_box)
-        size_row.addWidget(self.slider_label)
         size_row.addWidget(self.slider, 1)
         size_row.addWidget(self.spin)
         size_row.addWidget(self.max_box)
@@ -173,6 +178,21 @@ class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, Sto
         layout.addWidget(self.debug_box)
         layout.addWidget(self.details)
         layout.addStretch(1)  # spare height collects at the bottom: the status line stays right under the progress bar
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.NoFrame)
+        self._scroll.setWidget(self._body)
+        self.update_bar = QPushButton("An update is available!")  # (0.26) a bar at the bottom of the window, never a popup; hidden during a run
+        self.update_bar.setFlat(True)
+        self.update_bar.setCursor(Qt.PointingHandCursor)
+        self.update_bar.setStyleSheet("background: #1f6feb; color: white; padding: 6px; border: none;")
+        self.update_bar.setVisible(False)
+        self.update_bar.clicked.connect(self._update_bar_clicked)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        outer.addWidget(self._scroll, 1)
+        outer.addWidget(self.update_bar)
         self.slider.valueChanged.connect(self._slider_moved)
         self.slider.sliderReleased.connect(self._save_prefs)
         self.spin.valueChanged.connect(self._spin_changed)
@@ -196,10 +216,10 @@ class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, Sto
         widget.setVisible(on)
         for extra in more:
             extra.setVisible(on)
-        self.layout().activate()
+        self._body.layout().activate()
         if self.isMaximized() or self.isFullScreen():
             return
-        wanted = self.sizeHint().height()
+        wanted = self._body.sizeHint().height() + (self.update_bar.sizeHint().height() if self.update_bar.isVisible() else 0)
         self.resize(self.width(), max(self.height(), wanted) if on else wanted)
     def _save_prefs(self, *_) -> None:
         self.prefs.board_size = self._count()

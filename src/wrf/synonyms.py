@@ -14,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 FILE = Path(__file__).parent / "data" / "synonyms.json"
-MAX_ADDED = 24  # per gun: the first ones (the short, common names) are searched first
+MAX_ADDED = 24  # per gun
 
 
 @lru_cache(maxsize=1)
@@ -38,6 +38,12 @@ def fits(synonym: str, names: list[str]) -> bool:
     return bool(mine) and mine in numbered
 
 
+def extends(synonym: str, names: list[str]) -> bool:
+    """The synonym only adds words around one of the gun's own names ("Armalite M16", "M14 carbine", "AK-47 variants"): the name inside it already matches, so it adds nothing."""
+    s = f" {re.sub(r'[\W_]+', ' ', synonym.casefold()).strip()} "
+    return any(len(n) >= 3 and f" {re.sub(r'[\W_]+', ' ', n.casefold()).strip()} " in s and s.strip() != re.sub(r'[\W_]+', ' ', n.casefold()).strip() for n in names if re.sub(r"\W+", "", n))
+
+
 def apply(entries: list[dict], data: dict | None = None) -> None:
     """Add the synonyms of `data` (default: the bundled file) to the entries (in place) and mark each gun's short name (entry["short"])."""
     data = load() if data is None else data
@@ -50,9 +56,11 @@ def apply(entries: list[dict], data: dict | None = None) -> None:
             add = []
             for s in syn[q]:
                 key = re.sub(r"\W+", "", s.casefold())
-                if key and key not in have and fits(s, names[:40]):
+                if key and key not in have and fits(s, names[:40]) and not extends(s, names[:40]):
                     have.add(key)
                     add.append(s)
-            e["n"] = names[:1] + add[:MAX_ADDED] + names[1:]
+            add = add[:MAX_ADDED]
+            e["n"] = names + add  # (found by every name lookup; the windows that read only the first names get `syn` instead)
+            e["syn"] = add
         if q in short and fits(short[q], names[:40]):
             e["short"] = short[q]

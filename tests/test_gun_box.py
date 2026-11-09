@@ -107,3 +107,17 @@ def test_the_muzzle_direction_reads_the_box_only_when_the_model_was_trained_that
     assert orientation.crop_on()
     monkeypatch.setattr(gun_box, "_session", lambda: None)
     assert not orientation.crop_on()  # no detector file: the whole frame, whatever the model says
+
+
+def test_only_hard_pictures_are_offered_and_clean_ones_become_easy_cases():
+    import sys
+
+    sys.path.insert(0, "tools")
+    import label_boxes as lb
+
+    row = lambda **k: {"s_main_person": 0, "s_closeup": 0, "s_whole_gun": 0.95, "s_side_read": "True", "s_side_score": 1.5, "s_action": "False", **k}  # noqa: E731
+    assert lb.hard_reason(row(), "side") == "" and lb.is_easy(row(), "side")  # a clean full profile: not offered
+    assert lb.hard_reason(row(s_main_person=0.4), "angles") == "people" and not lb.is_easy(row(s_main_person=0.4), "side")
+    assert lb.hard_reason(row(s_closeup=0.9), "angles") == "closeup" and lb.hard_reason(row(), "closeups") == "closeup"
+    assert lb.hard_reason(row(s_side_score=0.2), "side") == "unclear" and lb.hard_reason(row(), "side", "unclear") == "unclear"
+    assert lb.hard_reason(row(s_whole_gun=0.2), "angles") == "small"

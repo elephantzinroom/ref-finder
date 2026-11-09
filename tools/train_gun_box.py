@@ -28,14 +28,16 @@ sys.path.insert(0, str(ROOT / "src"))
 LAB = ROOT / "tools" / "box_labels"
 CANDIDATE = LAB / "candidate"
 DATA = ROOT / "src" / "wrf" / "data"
+MIN_HARD = 100  # fewer hand-boxed hard pictures than this: the held-out check (a fifth of them) is too small to trust
 TARGET_PRESENCE = 0.85
 TARGET_SMALL_CALL = 0.85
 
 
-def load_labels() -> list[tuple[Path, list[float] | None]]:
-    """[(picture, box or None)] of every label whose picture copy exists."""
+def load_labels(name: str = "user_labels.json") -> list[tuple[Path, list[float] | None]]:
+    """[(picture, box or None)] of every label of the file whose picture copy exists: user_labels.json = the hard pictures boxed by hand, easy.json = the clean whole-gun
+    pictures boxed automatically as full frame (tools/label_boxes.py)."""
     try:
-        labels = json.loads((LAB / "user_labels.json").read_text(encoding="utf-8")).get("labels", {})
+        labels = json.loads((LAB / name).read_text(encoding="utf-8")).get("labels", {})
     except (OSError, ValueError):
         return []
     return [(LAB / "pictures" / f"{k}.jpg", v.get("box")) for k, v in labels.items() if (LAB / "pictures" / f"{k}.jpg").exists()]
@@ -257,16 +259,19 @@ def main() -> int:
     import tempfile
 
     tmp = Path(tempfile.mkdtemp())
-    items = make_synthetic(args.synthetic, tmp, args.seed) if args.synthetic else load_labels()
-    if len(items) < (20 if args.synthetic else 60):
-        print(f"Only {len(items)} labelled pictures: draw more boxes with `python tools/label_boxes.py` (about 300 are wanted).")
+    hard = make_synthetic(args.synthetic, tmp, args.seed) if args.synthetic else load_labels()
+    easy = [] if args.synthetic else load_labels("easy.json")
+    if len(hard) < (20 if args.synthetic else MIN_HARD):
+        print(f"Only {len(hard)} hard pictures labelled: label more with `python tools/label_boxes.py` (at least {MIN_HARD}; 150 is the aim).")
         return 1
     rng = random.Random(args.seed)
-    order = list(range(len(items)))
+    order = list(range(len(hard)))
     rng.shuffle(order)
-    cut = max(1, len(items) // 5)
-    held, rest = [items[i] for i in order[:cut]], [items[i] for i in order[cut:]]
-    print(f"{len(items)} pictures ({sum(1 for _, b in items if b)} with a gun); training on {len(rest)}, checking on {len(held)}")
+    cut = max(1, len(hard) // 5)
+    held = [hard[i] for i in order[:cut]]  # only hand-drawn hard pictures are checked: the automatic easy ones would flatter the numbers
+    rest = [hard[i] for i in order[cut:]] + easy
+    items = hard + easy
+    print(f"{len(hard)} hard pictures by hand ({sum(1 for _, b in hard if b)} with a gun) + {len(easy)} easy ones boxed as full frame; training on {len(rest)}, checking on {len(held)} hard ones")
     model, torch = train(rest, args.epochs, args.seed, not args.no_pretrained)
     held_numbers = evaluate(predict(model, torch, held), held)
     print("held-out:", json.dumps(held_numbers))

@@ -121,3 +121,15 @@ def test_only_hard_pictures_are_offered_and_clean_ones_become_easy_cases():
     assert lb.hard_reason(row(s_closeup=0.9), "angles") == "closeup" and lb.hard_reason(row(), "closeups") == "closeup"
     assert lb.hard_reason(row(s_side_score=0.2), "side") == "unclear" and lb.hard_reason(row(), "side", "unclear") == "unclear"
     assert lb.hard_reason(row(s_whole_gun=0.2), "angles") == "small"
+
+
+def test_attachment_boards_and_sections_are_not_offered():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, "tools")
+    import label_boxes as lb
+
+    assert lb.is_attachment_board(Path("sig-bravo4")) and lb.is_attachment_board(Path("steiner-cqt"))
+    assert not lb.is_attachment_board(Path("aa-12"))
+    assert {"attachments", "mounts", "mounted"} <= lb.NOT_GUN_SECTIONS

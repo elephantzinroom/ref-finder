@@ -8,7 +8,7 @@ Offered (from the boards' own files: <board>_sources.csv joined with <board>_deb
     small       the gun does not look like a whole gun filling the frame (whole-gun score under 0.5, not a close-up)
     closeup     close-ups and partial guns
     unclear     profiles whose muzzle direction was "unclear" (score under 0.5)
-NOT offered: clean product shots and full side profiles (they are boxed automatically as full frame when the detector is trained; see `easy_items`).
+NOT offered: attachment boards (optics, suppressors ...) and the sections Attachments, Mounts, Mounted, Accessories; clean product shots and full side profiles (they are boxed automatically as full frame when the detector is trained; see `easy_items`).
 A suggested box is already drawn (the detector's, once it exists; else the outline found on a plain background; else the whole frame for close-ups and a centred guess), so most
 pictures need only Enter. Keys:
     Enter / Space = save the box shown (drag a new one first to change it)      F = the gun fills the frame      N = no gun in the picture
@@ -38,6 +38,7 @@ EASY_MAX = 150  # clean whole-gun pictures boxed automatically as full frame
 FULL = [0.0, 0.0, 1.0, 1.0]
 EASY_BOX = [0.02, 0.02, 0.98, 0.98]
 UNCLEAR_BELOW = 0.5
+NOT_GUN_SECTIONS = SKIP_FOLDERS | {"attachments", "mounts", "mounted", "accessories"}  # sections that hold attachments, not guns
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 
 
@@ -91,19 +92,30 @@ def board_rows(board: Path) -> list[tuple[Path, str, str, dict]]:
     for r in rows:
         path = board / r.get("file", "")
         top = (r.get("file", "").split("/")[0] or "").lower()
-        if path.suffix.lower() in IMAGE_SUFFIXES and path.is_file() and top not in SKIP_FOLDERS and r.get("image_url") in debug:
+        if path.suffix.lower() in IMAGE_SUFFIXES and path.is_file() and top not in NOT_GUN_SECTIONS and (r.get("section") or top).lower() not in NOT_GUN_SECTIONS and r.get("image_url") in debug:
             out.append((path, r.get("section") or top, r.get("label") or "", debug[r["image_url"]]))
     return out
 
 
+def is_attachment_board(board: Path) -> bool:
+    """A board of an attachment (Bravo4, UH-1, Steiner CQT, EOTech ...): the app reads the folder's name as a typed name and says whether it is an attachment."""
+    try:
+        from wrf import origin
+
+        return bool(origin.lookup(board.name.replace("-", " ").replace("_", " ")).attachment)
+    except Exception:
+        return False
+
+
 def boards_in(folders: list[Path]) -> list[Path]:
+    """The gun boards under the folders (a folder with a *_sources.csv); attachment boards are left out."""
     seen: set[Path] = set()
     for f in folders:
         f = Path(f)
         for d in [f, *[p for p in f.rglob("*") if p.is_dir()]]:
             if next(d.glob("*_sources.csv"), None) is not None:
                 seen.add(d)
-    return sorted(seen)
+    return sorted(b for b in seen if not is_attachment_board(b))
 
 
 def hard_pictures(folders: list[Path], seed: int = 7) -> list[tuple[Path, str]]:

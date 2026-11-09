@@ -173,3 +173,29 @@ def test_the_mp9_family_and_the_mossberg_family_are_rivals_but_pages_naming_both
     assert rivals.names_other_gun("Mossberg 590A1 shotgun", "Mossberg 500") and rivals.names_other_gun("Maverick 88", "Mossberg 500")
     assert not rivals.names_other_gun("Mossberg 500/590 pump", "Mossberg 500")
     assert rivals.names_other_gun("RPG-29 Vampir", "RPG-7") and rivals.names_other_gun("РПГ-26 Аглен", "RPG-7")
+
+
+def test_a_page_naming_two_guns_needs_the_picture_itself_to_name_ours():
+    from wrf.models import Candidate
+
+    page = Candidate("https://forum.guns.ru/img/a123.jpg", "https://forum.guns.ru/t/1", "forum.guns.ru", None, None, "t", title="ППД, ППШ, ППС : разновидности")
+    named = Candidate("https://forum.guns.ru/img/ppsh41-left.jpg", "https://forum.guns.ru/t/1", "forum.guns.ru", None, None, "t", title=page.title)
+    kept, dropped = rivals.drop_other_gun([page, named], "PPSh-41")
+    assert kept == [named] and dropped == 1
+    ppsh = Candidate("https://x.cz/a.jpg", "https://x.cz/p", "x.cz", None, None, "t", title="PPŠ-41 samopal")
+    assert rivals.drop_other_gun([ppsh], "PPSh-41")[1] == 0  # the Czech PPŠ-41 is ours (the plain "pps" is not a listed rival)
+
+
+def test_an_unlisted_name_says_so_in_the_finish_block_with_the_closest_names():
+    from wrf import pipeline_pre, ui_text
+    from wrf.report import RunReport
+
+    report = RunReport(gun="Vortex Zzz-9", out_dir=None)
+    where, gun, _ = pipeline_pre.resolve_origin("Vortex Zzz-9", "Vortex Zzz-9", False, None, False, lambda m: None, report)
+    assert where.attachment and where.attachment["unlisted"] and where.attachment["m"] == "Vortex"
+    assert report.not_listed.startswith("This name isn't in the app's list, so results may be less accurate.")
+    head, rows = ui_text.finish_rows(report)
+    assert ("Name", report.not_listed) in rows
+    known = RunReport(gun="Glock 17", out_dir=None)
+    pipeline_pre.resolve_origin("Glock 17", "Glock 17", False, None, False, lambda m: None, known)
+    assert known.not_listed == ""

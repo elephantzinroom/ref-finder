@@ -66,4 +66,5 @@ def unspecific_page(c, keys: set[str]) -> bool:
     url = unquote(c.page_url or "")
     host = (urlparse(url).hostname or "")
     return bool(_GENERIC_TITLE.search((c.title or "").strip()) or _SEARCHY.search(url) or _SEARCHY.search(c.title or "") or is_listing(c, keys)
-                or _LISTICLE.search(c.title or ""))
+                or _LISTICLE.search(c.title or "")
+                or (bool((c.title or "").strip()) and any(h in (host or c.domain or "") for h in _GENERIC_PAGE_HOSTS)))  # (0.26, A6) a Pinterest board / pin with a title that names no gun of ours ("Tactical gear", "Guns")

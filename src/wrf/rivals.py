@@ -531,6 +531,9 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
             other = names_other_gun(file_text(c), gun, glued=True)
         if other is None and getattr(c, "alt", ""):
             other = names_other_gun(c.alt, gun)
+        if other is None and (both := listed_rival(candidate_text(c), gun, both=True)):  # (0.26, A6) a page that names two or more guns ("ППД, ППШ, ППС"): the picture's own file name or caption must name ours
+            if not names_ours(file_text(c), keys_of_gun(gun)) and not names_ours(getattr(c, "alt", "") or "", keys_of_gun(gun)):
+                other = f"the page names {both} too and the picture's own file name / caption does not name ours"
         if other is None:
             kept.append(c)
         elif on_drop is not None:
@@ -538,11 +541,15 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
     return kept, len(candidates) - len(kept)
 
 
-def listed_rival(text: str, gun: str, table: origin.Table | None = None) -> str | None:
+def keys_of_gun(gun: str) -> set[str]:
+    return naming_keys(gun)
+
+
+def listed_rival(text: str, gun: str, table: origin.Table | None = None, both: bool = False) -> str | None:
     """(0.25) The rival named in `text` from the gun's own table entry list ("Omega 9K" on an Omega 36M board); None when the entry lists none or ours is named."""
     entry = (table or origin.bundled_table()).find(gun)
     if entry is None or not entry.get("rivals"):
         return None
     toks = normalise(text).split()
     plain = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)} | set(_suffixed(toks))
-    return _listed_rival(plain, entry, {o for o in _own_keys(entry, gun) if _digits(o) or " " in o})
+    return _listed_rival(plain, entry, set() if both else {o for o in _own_keys(entry, gun) if _digits(o) or " " in o})

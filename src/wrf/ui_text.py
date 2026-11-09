@@ -70,7 +70,7 @@ def summary(report: RunReport) -> str:
     if report.origin_note:
         text += f" Origin {report.origin_note}."
     if getattr(report, "not_listed", ""):
-        rows.append(("Name", report.not_listed))
+        text += " " + report.not_listed
     if report.corrected_name:
         text += f" Searched for \"{report.corrected_name}\" (a typo in the name was repaired)."
     if report.unsafe:
@@ -118,6 +118,8 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
     engine = notices.engine_notices(report.engine_health)
     if engine:
         rows.append(("Search", " ".join(engine)))
+    if getattr(report, "not_listed", ""):
+        rows.append(("Name", report.not_listed))
     if report.corrected_name:
         rows.append(("Name", f"Searched for \"{report.corrected_name}\" (a typo in the name was repaired)."))
     if report.origin_note:

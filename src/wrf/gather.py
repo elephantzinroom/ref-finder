@@ -78,8 +78,8 @@ def gather(
     base = queries[0].text if queries else ""
     per_query: list[list[Candidate]] = []
     for n, q in enumerate(queries):
-        if runctl.current().stop_requested():
-            break  # Stop (or the time budget): keep the queries already answered
+        if runctl.current().stop_requested("search"):
+            break  # Stop (or the time budget, or the search's share of it): keep the queries already answered
         if n and delay > 0:
             sleep(delay)
         kwargs = {"engines": q.engines, "language": q.language} if hints else {}

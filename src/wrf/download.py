@@ -215,7 +215,7 @@ async def _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, fl
     scheme = urlparse(url).scheme.lower()
     host = urlparse(url).hostname or ""
     try:
-        if runctl.current().stop_requested():
+        if runctl.current().stop_requested("download"):
             raise ValueError("stopped: the run was stopped before this picture was fetched")
         if url in throttle.dropped:
             raise ValueError("skipped: long wait - only the best pictures of this site fit the run's time")

@@ -24,6 +24,8 @@ LONG_BUDGET = 45 * 60  # the Deeper search only
 def budget_for(deep: bool) -> int:
     """The whole-run time limit: about 20 minutes (a normal board and Max), 45 for the Deeper search. When it is hit the board is built from what is done."""
     return LONG_BUDGET if deep else NORMAL_BUDGET
+PHASE_SHARE = {"search": 0.55, "download": 0.75, "expand": 0.80}  # (0.27) the share of the budget by which a phase must be over: what is left is the work that cannot be cut (picture checks, CLIP,
+# writing the board, about 10 minutes for a big board), so a whole run stays inside about 23 minutes (the Colt 1911 run of 0.27 took 26: search 850 s, then everything after it)
 SITE_WAIT_SHARE = 0.4  # one site may use at most this share of the budget in polite waiting
 SAY_EVERY = 20.0  # seconds before the same site's wait is announced again
 ANNOUNCE_AFTER = 3.0  # waits shorter than this are not announced
@@ -58,9 +60,13 @@ class RunControl:
     def time_left(self) -> float:
         return self.budget - self.elapsed()
 
-    def stop_requested(self) -> bool:
-        """True when the user pressed Stop or the time budget is used up (the second one is noted as the reason). Optional work stops then."""
-        if self._cancel.is_set():
+    def phase_over(self, phase: str) -> bool:
+        """(0.27) True when the share of the budget set for `phase` (PHASE_SHARE) has passed. Only that phase stops; the run is not cancelled and says nothing about it."""
+        return self.elapsed() > self.budget * PHASE_SHARE.get(phase, 1.0)
+
+    def stop_requested(self, phase: str | None = None) -> bool:
+        """True when the user pressed Stop or the time budget is used up (the second one is noted as the reason). Optional work stops then. With a `phase`: also when that phase's share has passed."""
+        if self._cancel.is_set() or (phase is not None and self.phase_over(phase)):
             return True
         if self.time_left() <= 0:
             self.cancel("time budget used up")

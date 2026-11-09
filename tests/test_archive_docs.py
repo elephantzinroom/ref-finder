@@ -91,3 +91,15 @@ def test_a_run_whose_time_limit_came_first_gets_a_short_grace_for_the_documents(
     assert c.grace(30) and not c.stop_requested()
     c.cancel("stopped by the user")
     assert not c.grace(30)  # Stop is final
+
+
+def test_each_phase_has_its_own_share_of_the_time_budget():
+    from wrf import runctl
+
+    c = runctl.RunControl(budget=1000.0)
+    assert not c.phase_over("search") and not c.stop_requested("search")
+    c.started -= 600  # 600 s in: past the search's 55 %, not past the download's 75 %
+    assert c.phase_over("search") and c.stop_requested("search") and not c.stop_requested("download") and not c.stop_requested()
+    c.started -= 250  # 850 s: the download and expansion shares are over too, the whole budget is not
+    assert c.stop_requested("download") and c.phase_over("expand") and not c.cancelled
+    assert not c.phase_over("no-such-phase")  # an unknown phase has the whole budget

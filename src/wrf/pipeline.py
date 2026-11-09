@@ -326,10 +326,13 @@ def _run(
         ammo_named = (lambda r: launchers.ammo_named(gun, list(getattr(where, "names", None) or []), gather_page_text(r.candidate))) if ammo else None  # the launcher's ammunition names count for the Magazines section only
         board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
         stop = runctl.current().stop_requested
-        docs_only = False
-        if pre_pdfs and stop() and runctl.current().grace(archive_docs.GRACE):  # (0.27) the documents are always read, even when the time limit came first (then only they)
+        ctl = runctl.current()
+        docs_only = ctl.phase_over("expand")  # (0.27) late: no more page reading, only the documents already downloaded
+        if pre_pdfs and stop() and ctl.grace(archive_docs.GRACE):  # the documents are always read, even when the time limit came first (then only they)
             docs_only = True
-        if (expand_pages or pre_pdfs) and not stop():
+        if docs_only:
+            pre_pdfs = pre_pdfs[:archive_docs.GRACE_DOCS]
+        if (expand_pages or pre_pdfs) and not stop() and (pre_pdfs or not docs_only):
             scored = stages.expand_pass(
                 scored, board, gun=gun, sites=sites, bl=bl, off=off, report=report, images_dir=images_dir,
                 score_fn=score_fn, fetch=fetch_pages,

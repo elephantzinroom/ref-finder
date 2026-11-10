@@ -48,9 +48,12 @@ def test_the_wayback_machine_is_asked_only_about_gone_addresses_on_sites_that_ha
     assert archive_docs.wayback_copy("https://maker.example/a.pdf", _api(lambda r: httpx.Response(200, json=[["timestamp", "original"]]))) is None
 
 
-def test_the_flag_is_off_by_default_and_a_failing_source_changes_nothing():
+def test_the_flag_is_on_since_0_27_one_edit_switches_it_off_and_a_failing_source_changes_nothing(monkeypatch):
     from wrf import source_flags
 
+    monkeypatch.delenv("WRF_FLAGS", raising=False)
+    assert source_flags.enabled("archive_docs")
+    monkeypatch.setenv("WRF_FLAGS", "-archive_docs")
     assert not source_flags.enabled("archive_docs")
     assert archive_docs.find("Colt 1911", origin.lookup("Colt 1911"), _api(lambda r: httpx.Response(500))) == []
 

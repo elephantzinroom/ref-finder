@@ -7,7 +7,7 @@
   "met_api": true,
   "dumdum_oembed": true,
   "action_shots_commons_only": false,
-  "archive_docs": false,
+  "archive_docs": true,
   "gun_detector": false
  }
 }

@@ -96,16 +96,17 @@ def test_the_training_tool_learns_drawn_rectangles_and_exports_a_matching_onnx(t
     assert out.stat().st_size < 12_000_000
 
 
-def test_the_muzzle_direction_reads_the_box_only_when_the_model_was_trained_that_way(monkeypatch):
+def test_the_muzzle_direction_reads_the_box_only_when_the_model_was_trained_that_way(monkeypatch, tmp_path):
     from wrf import orientation
 
     monkeypatch.setenv("WRF_FLAGS", "gun_detector")
     monkeypatch.setattr(gun_box, "_session", lambda: object())
     monkeypatch.setattr(orientation, "CROP_FORCE", None)
-    monkeypatch.setattr(orientation, "_model_crops", lambda: False)
-    assert not orientation.crop_on()  # the side model of today reads whole frames
-    monkeypatch.setattr(orientation, "_model_crops", lambda: True)
-    assert orientation.crop_on()
+    monkeypatch.setattr(orientation, "MODEL_BOX", tmp_path / "nope.json")
+    assert not orientation.crop_on()  # no box-trained side model yet: whole frames
+    (tmp_path / "box.json").write_text('{"w": [0.0], "crop": true}')
+    monkeypatch.setattr(orientation, "MODEL_BOX", tmp_path / "box.json")
+    assert orientation.crop_on() and orientation._file().endswith("box.json")
     monkeypatch.setattr(gun_box, "_session", lambda: None)
     assert not orientation.crop_on()  # no detector file: the whole frame, whatever the model says
 
@@ -136,14 +137,15 @@ def test_attachment_boards_and_sections_are_not_offered():
     assert {"attachments", "mounts", "mounted"} <= lb.NOT_GUN_SECTIONS
 
 
-def test_with_the_flag_off_the_detector_is_never_used_even_when_its_model_loads(monkeypatch):
+def test_with_the_flag_off_the_detector_is_never_used_even_when_its_model_loads(monkeypatch, tmp_path):
     from wrf import orientation
 
     monkeypatch.delenv("WRF_FLAGS", raising=False)
     monkeypatch.setattr(gun_box, "_session", lambda: object())
     monkeypatch.setattr(orientation, "CROP_FORCE", None)
-    monkeypatch.setattr(orientation, "_model_crops", lambda: True)
-    assert not gun_box.available() and not orientation.crop_on()  # data/sources.json: gun_detector is off
+    (tmp_path / "box.json").write_text('{"w": [0.0]}')
+    monkeypatch.setattr(orientation, "MODEL_BOX", tmp_path / "box.json")
+    assert not gun_box.available() and not orientation.crop_on() and orientation._file() == str(orientation.MODEL)  # data/sources.json: gun_detector is off
     r = record(config.ACTION_PERSON_MIN + 0.1)
     assert action_shots.mark([r]) == 1 and r.scores.gun_area == -1.0  # the CLIP rule of 0.26.x, nothing measured
     monkeypatch.setenv("WRF_FLAGS", "gun_detector")

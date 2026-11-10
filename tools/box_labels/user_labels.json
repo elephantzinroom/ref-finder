@@ -12,13 +12,8 @@
    "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\mossberg-500\\closeups\\24_no-side_youtube.com.jpg"
   },
   "d939289f0b5a80128f0a454ef36e8d8ae81f228d": {
-   "v": "B",
-   "box": [
-    0.0,
-    0.0,
-    1.0,
-    1.0
-   ],
+   "v": "N",
+   "box": null,
    "why": "closeup",
    "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\23_no-side_dic.academic.ru.png"
   },
@@ -232,13 +227,8 @@
    "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\12_left-side_armforc.su.jpg"
   },
   "4fe666c6fb72e80d480fd6f3ac523a4ed6a41bcc": {
-   "v": "B",
-   "box": [
-    0.0,
-    0.0,
-    1.0,
-    1.0
-   ],
+   "v": "N",
+   "box": null,
    "why": "closeup",
    "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\disassembled\\23_right-side_zhurnal.lib.ru.jpg"
   },
@@ -1561,8 +1551,8 @@
    "box": [
     0.0,
     0.0,
-    0.5094,
-    0.9648
+    1.0,
+    1.0
    ],
    "why": "closeup",
    "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\closeups\\08_right-side_rogueadventurer.com.jpg"
@@ -2043,33 +2033,11 @@
    "why": "people",
    "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\23_left-side_youtube.com.jpg"
   },
-  "f4e786fab1a8b3d832c59ca103c1d56eca09bbe2": {
-   "v": "B",
-   "box": [
-    0.0,
-    0.0,
-    1.0,
-    1.0
-   ],
-   "why": "small",
-   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\wear\\24_right-side_icollector.com.jpg"
-  },
-  "b92af75509b12489dc88fee1bbed78106a695be5": {
-   "v": "B",
-   "box": [
-    0.0285,
-    0.1048,
-    0.4878,
-    1.0
-   ],
-   "why": "people",
-   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\ppsh-41\\angles\\61_no-side_forummg.info.jpg"
-  },
   "a78398c5347e67aa92b7318f60849ce3f9a553e2": {
    "v": "N",
    "box": null,
-   "why": "people",
-   "name": "C:\\Users\\no\\Documents\\WeaponReferenceFinder\\output\\rpg-7\\angles\\27_left-side_forum.guns.ru.jpg"
+   "why": "review: rocket alone = N, launcher with the rocket = box all of it",
+   "name": "C:\\Users\\no\\Projects\\weapon-ref-finder\\tools\\box_labels\\pictures\\a78398c5347e67aa92b7318f60849ce3f9a553e2.jpg"
   }
  }
 }

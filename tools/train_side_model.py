@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAB = ROOT / "tools" / "side_labels"
 BACKUP = LAB / "backup"
 OUT = ROOT / "src" / "wrf" / "data" / "side_model.json"
+OUT_BOX = ROOT / "src" / "wrf" / "data" / "side_model_box.json"  # --use-box writes here and never touches OUT (the flag-off app keeps the whole-frame model)
 USER = LAB / "user_labels.json"
 LAM = 0.1
 DEFAULT_MIN = 0.3
@@ -202,8 +203,9 @@ def main() -> int:
         model["crop"] = True
     if t_close > t_whole:
         model["section_min"] = {CLOSEUPS: t_close}
-    OUT.write_text(json.dumps(model), encoding="utf-8", newline="\n")
-    print(f"wrote {OUT} ({model['trained_on']} labelled pictures plus their mirrors; min_score {t_whole}" + (f", close-ups {t_close}" if t_close > t_whole else "") + ")")
+    target_file = OUT_BOX if args.use_box else OUT
+    target_file.write_text(json.dumps(model), encoding="utf-8", newline="\n")
+    print(f"wrote {target_file} ({model['trained_on']} labelled pictures plus their mirrors; min_score {t_whole}" + (f", close-ups {t_close}" if t_close > t_whole else "") + ")")
     return 0
 
 

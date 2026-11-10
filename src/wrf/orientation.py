@@ -22,6 +22,7 @@ LABELS = ("left", "right", "other", "left_hand")  # the order of the rows: muzzl
 TEXT = {"right": "Right side", "left": "Left side", "other": "Side (direction unclear)", "left_hand": "Other: left-hand models"}  # (0.26, A10: "other" is headed only in the Side section)
 SECTIONS = ("side", "angles", "closeups", "disassembled", "wear")  # sections whose pictures are read for the side rows (wear: not in a condition search)
 MODEL = Path(__file__).parent / "data" / "side_model.json"
+MODEL_BOX = Path(__file__).parent / "data" / "side_model_box.json"  # (0.27) the same model trained on the gun's box (tools/train_side_model.py --use-box)
 LEFT_HAND = re.compile(
     r"(?<![^\W_])(?:left[\s\-_]?hand(?:ed)?|lefty|lh[\s\-_]?(?:model|version|rifle|variant)|linksh(?:ä|ae)nder\w*|linkshand\w*|links[\s\-_]?(?:ausf|version)\w*"
     r"|левш\w+|для\s+левш\w+|леворук\w+|gaucher\w*|zurdo\w*|mancino\w*|lev[ée]\s?(?:ruk|hand)\w*|leworęczn\w+|leworeczn\w+|levák\w*|levacky\w*)(?![^\W_])",
@@ -41,41 +42,42 @@ class Result:
     why: str = ""
 
 
-@lru_cache(maxsize=1)
-def model() -> tuple[np.ndarray | None, float]:
-    """(weights, minimum |score|) of data/side_model.json; (None, 0) when the file is missing (every picture is then "No side")."""
+@lru_cache(maxsize=4)
+def _load(path: str) -> dict:
     try:
-        d = json.loads(MODEL.read_text(encoding="utf-8"))
-        return np.array(d["w"], dtype=np.float32), float(d.get("min_score", 0.3))
-    except (OSError, ValueError, KeyError):
-        return None, 0.0
-
-
-@lru_cache(maxsize=1)
-def section_minimums() -> dict[str, float]:
-    """A stricter minimum |score| for a kind of picture ("section_min" of data/side_model.json: close-ups, where only part of the barrel shows)."""
-    try:
-        return {k: float(v) for k, v in json.loads(MODEL.read_text(encoding="utf-8")).get("section_min", {}).items()}
+        return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
 
-CROP_FORCE: bool | None = None  # tools/train_side_model.py --use-box sets it: the model is trained on the gun's box instead of the whole frame
-
-
-@lru_cache(maxsize=1)
-def _model_crops() -> bool:
-    try:
-        return bool(json.loads(MODEL.read_text(encoding="utf-8")).get("crop"))
-    except (OSError, ValueError):
-        return False
+CROP_FORCE: bool | None = None  # tools/train_side_model.py --use-box sets it: the halves are read from the gun's box instead of the whole frame
 
 
 def crop_on() -> bool:
-    """(0.27) The halves are read from the gun's box (gun_box.py), not from the whole frame: when the side model was trained that way ("crop" in data/side_model.json) and the detector is there."""
+    """(0.27) The halves are read from the gun's box (gun_box.py), not from the whole frame, with the model trained that way (data/side_model_box.json). Only when the detector is on
+    (flag `gun_detector`, its model file there); otherwise exactly the 0.26.x check: whole frames, data/side_model.json."""
     from wrf import gun_box
 
-    return bool(CROP_FORCE if CROP_FORCE is not None else _model_crops()) and gun_box.available()
+    wanted = CROP_FORCE if CROP_FORCE is not None else MODEL_BOX.is_file()
+    return bool(wanted) and gun_box.available()
+
+
+def _file() -> str:
+    return str(MODEL_BOX if crop_on() and MODEL_BOX.is_file() else MODEL)
+
+
+def model() -> tuple[np.ndarray | None, float]:
+    """(weights, minimum |score|) of data/side_model.json (or side_model_box.json with the detector on); (None, 0) when the file is missing (every picture is then "No side")."""
+    d = _load(_file())
+    try:
+        return np.array(d["w"], dtype=np.float32), float(d.get("min_score", 0.3))
+    except (KeyError, TypeError, ValueError):
+        return None, 0.0
+
+
+def section_minimums() -> dict[str, float]:
+    """A stricter minimum |score| for a kind of picture ("section_min" of the model file: close-ups, where only part of the barrel shows)."""
+    return {k: float(v) for k, v in (_load(_file()).get("section_min") or {}).items()}
 
 
 def asked_left_hand(gun_query: str) -> bool:

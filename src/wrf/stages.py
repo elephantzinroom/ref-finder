@@ -21,6 +21,9 @@ from wrf.sites import candidate_is_mainstream
 def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_type: str | None = None, gun: str = "", keys: set[str] | None = None,
                   att_type: str | None = None) -> list[ImageRecord]:
     """Graphic content, collages, game/render look, airsoft look. Counters add up across calls."""
+    pages = [r for r in scored if r.candidate.source in ("pdf-diagram", "pdf-photo")]  # (0.28.6) pages of a document are not photos: no graphic, collage, game-screen or look checks, only the drawing detection they came through
+    if pages:
+        return image_filters([r for r in scored if r not in pages], report, off, own_type, gun, keys, att_type) + pages
     scored, flagged = safety.split_unsafe(scored)
     trace.current().drop(flagged, "safety", "graphic content (injury / gore / nudity / blood)")
     if "graphic" in off:  # user's choice: keep them (and their files)
@@ -197,6 +200,7 @@ def expand_pass(
 
     cands, _ = _pipeline.cap_per_host(cands, _pipeline.host_cap_for(report.board_size), only=lambda c: _pipeline.low_value(c, sites))
     cands, report.skipped_known_expand = cache_.skip_known(cands, images_dir, off)
+    cands, _blocked = blocklist.filter_candidates(cands, bl)  # (0.28.6) pictures of expanded pages pass the same banned-words / airsoft / game / stock checks as engine results
     cands, other = rivals.drop_other_gun(cands, gun)  # a page titled "Franchi Spas 15" is not a SPAS-12 page
     report.other_gun += other
     cands, listed = listings.drop_listing_pages(cands, gun)  # a category page found by expansion names no gun either

@@ -2007,6 +2007,119 @@
     "molot sapsan",
     "vepr vintorez"
    ]
+  },
+  "Q1516834": {
+   "rivals": [
+    "model 629",
+    "629",
+    "smith wesson 629",
+    "model 27",
+    "model 28",
+    "model 57",
+    "model 657",
+    "657",
+    "model 25",
+    "model 625",
+    "625",
+    "model 29 classic 629"
+   ],
+   "remove_names": [
+    "Smith & Wesson Model 629"
+   ]
+  },
+  "Q1112183": {
+   "rivals": [
+    "colt anaconda",
+    "anaconda",
+    "colt python",
+    "python",
+    "king cobra",
+    "colt cobra",
+    "cobra",
+    "detective special",
+    "official police",
+    "new service",
+    "colt 1851",
+    "colt 1851 navy",
+    "colt 1860",
+    "colt 1860 army",
+    "colt dragoon",
+    "dragoon",
+    "walker colt",
+    "colt 1911",
+    "m1911",
+    "1911"
+   ]
+  },
+  "Q690620": {
+   "rivals": [
+    "m1919",
+    "browning m1919",
+    "m60",
+    "m240",
+    "mg3",
+    "mg 3",
+    "pkm",
+    "m249 vs"
+   ],
+   "c": [
+    "US",
+    "BE"
+   ],
+   "mc": [
+    "US"
+   ]
+  },
+  "Q772765": {
+   "mc": [
+    "US",
+    "BE"
+   ]
+  },
+  "Q647367": {
+   "mc": [
+    "US",
+    "IT"
+   ]
+  },
+  "MF:m203-eng": {
+   "m": "Colt (original), AAI, LMT",
+   "rivals": [
+    "gp 25",
+    "gp 30",
+    "gp 34",
+    "gp25",
+    "gp30",
+    "gp34",
+    "m320",
+    "ag36",
+    "ag 36",
+    "eglm",
+    "hk79",
+    "fd 203",
+    "fd203"
+   ]
+  },
+  "Q1902575": {
+   "rivals": [
+    "ak 12 shotgun",
+    "ak12 shotgun",
+    "ak 12 pump",
+    "ak12 pump"
+   ]
+  },
+  "Q638202": {
+   "rivals": [
+    "accuracy international at",
+    "ai at",
+    "at 308",
+    "at x",
+    "accuracy international at x",
+    "axmc",
+    "accuracy international axmc",
+    "accuracy international ax",
+    "ai ax"
+   ]
   }
  },
  "entries": [

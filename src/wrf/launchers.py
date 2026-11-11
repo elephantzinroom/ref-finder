@@ -10,6 +10,7 @@ data/launchers.json lists, per launcher, the names it is written with and the am
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -59,7 +60,7 @@ def queries(gun: str, name_ru: str | None = None, home_ru: bool = False) -> list
         if a.isascii() and "rocket" not in a and "mm" not in a and a.split()[0] not in seen and len(latin) < 2:
             seen.add(a.split()[0])
             latin.append(a)
-    out += [(f"{_spell(a)} {entry.get('words', ['round'])[-1] if entry.get('words') else 'round'}", "en") for a in latin[:1]] + [(f"{_spell(a)}", "en") for a in latin[1:]]
+    out += [(f"{_spell(a)} {entry.get('words', ['round'])[-1] if entry.get('words') else 'round'}", "en") for a in latin[:1]] + [((f"{_spell(a)} {words}" if re.fullmatch(r"[A-Za-z]{1,2}\d{2,4}[A-Za-z]{0,2}", a.strip()) else f"{_spell(a)}"), "en") for a in latin[1:]]  # only a code with no hyphen and no word (M406, M433) needs the launcher's words  # (0.28.6) an ammunition code is never searched alone ("M406" found HP printers): the launcher's own ammunition words go with it
     ru = entry.get("ru") or name_ru
     if ru and home_ru:
         out.append((f"выстрел к {ru} граната инертный", "ru"))

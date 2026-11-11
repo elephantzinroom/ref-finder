@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 from urllib.parse import urlparse
 
 from wrf import runfiles
@@ -72,6 +73,22 @@ def guess_section(c: Candidate) -> str:
 def from_results(results) -> list[Failure]:
     """Failures among download results (FetchResult list), in order."""
     return [Failure(r.candidate, reason(r.error), r.error or "") for r in results if not r.ok and not r.small and not r.enough and "stopped" not in (r.error or "").lower() and "wikimedia asked" not in (r.error or "").lower()]  # not "failed": stopped on purpose (by the size peek, by enough pictures, or by the user's Stop)
+
+
+_ICON = re.compile(r"(?i)\.(?:svg|ico)(?:[?#]|$)|/(?:icons?|sprites?|logos?|share|social)[/_-]|(?:share|social|button|favicon|sprite)[-_.]")
+
+
+def only_named(failed: list, gun: str, att_board: bool = False) -> list:
+    """(0.28.6) The list holds pictures that passed every filter, so a picture whose text does not name the gun (aerial photography, a Facebook post) or an icon / vector / share button does not belong in it."""
+    from wrf import rivals
+
+    if gun == "gun":
+        return [f for f in failed if not _ICON.search(f.candidate.image_url or "")]
+    try:
+        keys = rivals.naming_keys(gun) if not att_board else None
+    except Exception:
+        keys = None
+    return [f for f in failed if not _ICON.search(f.candidate.image_url or "") and (keys is None or not keys or rivals.names_ours(rivals.candidate_text(f.candidate), keys))]
 
 
 def drop_recovered(failed: list[Failure], recovered) -> list[Failure]:

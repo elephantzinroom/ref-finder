@@ -8,6 +8,6 @@
   "dumdum_oembed": true,
   "action_shots_commons_only": false,
   "archive_docs": true,
-  "patents_live": true
+  "patents_live": false
  }
 }

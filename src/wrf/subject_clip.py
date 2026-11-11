@@ -97,6 +97,8 @@ def reason(r: ImageRecord) -> str:
         return "person"
     if s.illustration >= config.ILLUSTRATION_MIN and s.drawing < config.DRAWING_MIN:  # a real technical drawing is a Diagrams picture
         return "illustration"
+    if s.illustration >= config.ILLUSTRATION_SOFT and max(s.person, s.main_person) >= config.ILLUSTRATION_SOFT and s.drawing < config.DRAWING_MIN:  # (0.28.6) an anime look together with a person as the subject: each alone was just under its limit
+        return "illustration"
     return ""
 
 

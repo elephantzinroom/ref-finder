@@ -61,7 +61,7 @@ class StopMixin:
         """At the end of a run that saved manuals: ask once whether to open manuals.html (one clickable line per manual)."""
         if not report.manuals_html:
             return
-        if self._ask_open_manuals(len(report.manuals)):
+        if self._ask_open_manuals(getattr(report, "manuals_saved", 0) or len(report.manuals)):
             launch.open_file(report.manuals_html)
 
     def _ask_open_manuals(self, count: int) -> bool:

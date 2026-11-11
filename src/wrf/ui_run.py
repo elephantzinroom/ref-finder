@@ -25,6 +25,9 @@ class RunMixin:
         gun = self.box.text().strip()
         if not gun or self._worker is not None:
             return
+        if not self._online_for_start():  # (0.28.6) offline: nothing is started, the answer comes at once
+            self._show_offline_answer()
+            return
         gun = self._resolve_name(gun)  # "Did you mean?" when the name is several guns
         if gun is None:
             return
@@ -92,6 +95,13 @@ class RunMixin:
             self.on_finished(report, None)
 
     def _on_failed(self, message: str) -> None:
+        from wrf import connectivity
+
+        if message == connectivity.NO_INTERNET:  # being offline is not an error
+            self._show_offline_answer()
+            if self.on_finished:
+                self.on_finished(None, message)
+            return
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.RichText)
         self.status.setText(error_html(message))
@@ -121,7 +131,9 @@ class RunMixin:
         self._busy = busy  # (the update notice waits for the end of a run)
         self._refresh_update_bar()
         self.go.setText("Cancel" if busy else "Search")
-        self.go.setEnabled(True)
+        self.go.setEnabled(busy or not getattr(self, "_offline", False))
+        if hasattr(self, "notice_label"):
+            self.notice_label.setVisible(not busy)  # (0.28.6) the "not perfect" line is hidden for the whole run
         self.bar.set_running(busy)
         self.box.setEnabled(not busy)
         self.slider.setEnabled(not busy and not self.max_box.isChecked())

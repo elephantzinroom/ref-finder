@@ -42,6 +42,7 @@ from wrf.ui_spin import IntBox
 from wrf.ui_prefs import PrefsMixin
 from wrf.ui_size import SLIDER_MAX, SizeMixin  # noqa: F401  (SLIDER_MAX re-exported: tests use ui.SLIDER_MAX)
 from wrf.ui_stop import StopMixin
+from wrf.ui_offline import NOT_PERFECT, OfflineMixin
 from wrf.ui_suggest import SuggestMixin
 from wrf.ui_update import UpdateMixin
 from wrf.ui_worker import Runner, Worker, default_runner  # noqa: F401  (re-exported: the window and its tests use ui.<name>)
@@ -53,7 +54,7 @@ from wrf.ui_text import PATENT_TEXT, PATENT_TIP, FILTER_HELP, FILTER_TEXT, _STAG
 BAR_TEXT_WIDTH = 210  # the label right of the progress bar has this width: a long time-left text is cut (...), the bar never shrinks to nothing
 
 
-class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
+class MainWindow(RunMixin, OfflineMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
     def __init__(
         self,
         runner: Runner = default_runner,
@@ -150,6 +151,8 @@ class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, Sto
         row.addWidget(self.prefs_button)
         self.tip_label = QLabel(about.TIP)  # always there: a short grey hint under the search box
         self.tip_label.setStyleSheet("color: #888; font-size: 11px;")
+        self.notice_label = QLabel("ⓘ " + NOT_PERFECT)  # (0.28.6) one quiet line, never a popup: shown while the app is ready for a search, hidden for the whole run
+        self.notice_label.setStyleSheet("color: #888; font-size: 11px;")
         self.intro_label = QLabel(self._intro_text())  # first launch only
         self.intro_label.setWordWrap(True)
         self.intro_label.setTextFormat(Qt.RichText)
@@ -159,6 +162,7 @@ class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, Sto
         layout = QVBoxLayout(self._body)
         layout.addLayout(row)
         layout.addWidget(self.tip_label)
+        layout.addWidget(self.notice_label)
         layout.addWidget(self.intro_label)
         self._show_intro()
         self.slider_label.setWordWrap(True)
@@ -188,9 +192,11 @@ class MainWindow(RunMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, Sto
         self.update_bar.setStyleSheet("background: #1f6feb; color: white; padding: 6px; border: none;")
         self.update_bar.setVisible(False)
         self.update_bar.clicked.connect(self._update_bar_clicked)
+        self._init_offline()  # (0.28.6) the offline bar exists before the layout that holds it
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
+        outer.addWidget(self.offline_bar, 0)
         outer.addWidget(self._scroll, 1)
         outer.addWidget(self.update_bar)
         self.slider.valueChanged.connect(self._slider_moved)

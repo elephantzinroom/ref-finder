@@ -664,11 +664,13 @@ air_hints = ["cal 4.5", "cal. 4.5", "4.5 cal", "aria compressa", "druckluft", "a
 airsoft_domains = [
   "ehobbyasia.com", "paradiseonlinestorehk.com", "actionsportgames.ru", "tsubomi-arms.com", "shop-pro.jp", "laserwar.ru", "laserwar.us",
   "kitana.ru", "denix.es", "denix.com", "denix-replicas.com",
+  # 0.28.6: model-kit / toy / airsoft-blog sites seen on real boards
+  "andrea-world.com", "andrea-world.it", "mercari.com", "noobarms.lazy1st.net", "lazy1st.net",
 ]
 # 3D prints, fan renders, asset stores, game-mod sites: video-game / render look by address.
 game_domains = [
   "joyreactor.cc", "reactor.cc", "anime.reactor.cc", "makerworld.com", "printables.com", "thingiverse.com", "cults3d.com", "libertycity.ru", "libertycity.net", "gtavicecity.ru", "gamemodding.com", "modgames.net", "top-mods.ru",
-  "novamods.net", "gamer-mods.ru", "p3dm.ru", "3dhunt.co", "3dmdb.com", "imgbin.com", "gun.rodeo", "assetstore.unity.com", "fab.com", "cgtrader.com", "unrealengine.com",
+  "novamods.net", "gamer-mods.ru", "dota2.ru", "gamer-lab.com", "images.openai.com", "oaiusercontent.com", "files.oaiusercontent.com", "imgflip.com", "memegenerator.net", "3dtoday.ru", "p3dm.ru", "3dhunt.co", "3dmdb.com", "imgbin.com", "gun.rodeo", "assetstore.unity.com", "fab.com", "cgtrader.com", "unrealengine.com",
 ]
 # Big marketplaces and their language subdomains (russian.alibaba.com, ru.dhgate.com): blocked on EVERY board (user decision). Ozon, Wildberries and Yandex Market are not here.
 market_block = [
@@ -1171,6 +1173,8 @@ terms = [
   "marcool", "реплика", "реплики",
   # pages that are no picture of a gun: directory listings, wallpaper sites
   "index of", "wallpaper", "wallpapers", "hd wallpaper", "обои на рабочий стол",
+  # airsoft / replica words in Japanese, miniatures
+  "レプリカ", "レプリカ販売", "エアガン", "電動ガン", "ガスガン", "legendary weapons", "1:6 scale figure",
 ]
 # Never rescued by an allow word.
 always = ["marcool", "zoraki", "ekol", "atak arms", "kuzey"]
@@ -1181,6 +1185,7 @@ blank_words = ["охолощенный", "охолощенная", "охолощ
 game_terms = [
   "artstation", "from the game", "from game", "в игре", "из игры", "stalker online", "stalkeronline", "s.t.a.l.k.e.r.", "s.t.a.l.k.e.r", "stalker 2", "stalker anomaly", "stalker gamma", "experienced stalker",
   "сталкер", "сталкера", "сталкеру", "сталкером",
+  "mdl goldsrc", "model for cs", "model for hl", "half-life model",
   "cs 1.6", "cs1.6", "cs:go", "cs:s", "cs go", "counter-strike", "counter strike", "модели оружия для", "скачать бесплатно", "gamebanana",
 ]
 # Brands / words that sell copies of attachments, with an attachment word (Marcool "EOTech XPS 3" airsoft copies; "(Китай)" copies)

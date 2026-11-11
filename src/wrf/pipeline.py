@@ -247,6 +247,7 @@ def _run(
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
     per_query = pipeline_pre.hard_filters(per_query, gun, bl, report)
+    per_query = source_gate(per_query, gun, gun_keys, att_board, real_scorer, tr, report)  # (0.28.6) Commons results and repost pages are judged like engine results
     gate = name_gate.for_gun(parsed.gun if asked else gun, where, report.name_known, gun_keys) if real_scorer else None  # (0.28) unknown / ordinary-word / short-numbered names: the title must hold the name
     per_query, report.name_gated = name_gate.apply(per_query, gate, on_drop=lambda c, mode: tr.drop([c], "name_rival", f"title / address does not hold the name ({mode} name rule)"))
     filtered = []
@@ -383,6 +384,30 @@ def _run(
         seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch, progress=progress, lap=lap,
         att_board=bool(att_board), left_hand=orientation.asked_left_hand(typed), read_sides=real_scorer,
     )
+
+
+def source_gate(per_query, gun, gun_keys, att_board, real_scorer, tr, report):
+    """(0.28.6) Pictures from the Commons API must name our gun in their title / file name (a "CZ Standard division handgun" names no 75); a repost page (mavink, wiki2) that names ANOTHER model
+    needs the picture's own address to name ours. Everything else is as before."""
+    if not (gun_keys and real_scorer) or att_board or gun == "gun":
+        return per_query
+    out = []
+    for lst in per_query:
+        kept = []
+        for c in lst:
+            text = rivals.candidate_text(c) + " " + (getattr(c, "alt", "") or "")
+            why = None
+            if c.source == "commons-api" and not rivals.names_ours(text, gun_keys):
+                why = "a Commons picture whose title and file name do not name the gun"
+            elif rivals.is_aggregator(c) and rivals.names_other_gun(f"{c.title or ''} {c.page_url or ''}", gun) and not rivals.names_ours(text, gun_keys):
+                why = "a repost page that names another model, and the picture's own address does not name ours"
+            if why is None:
+                kept.append(c)
+            else:
+                report.other_gun += 1
+                tr.drop([c], "name_rival", why)
+        out.append(kept)
+    return out
 
 
 def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunReport:

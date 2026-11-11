@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import quote, urlparse
 
-from wrf import api_sources, makers, name_gate, rivals
+from wrf import api_sources, blocklist, makers, name_gate, rivals
 from wrf.origin import normalise
 
 SEARCH = "https://archive.org/advancedsearch.php"
@@ -165,6 +165,8 @@ def accepted(doc: dict, gun: str, keys: set[str], manuals: list[str], own: str =
     """The title of a search hit that is wanted, else None: it names our gun in its title (or its subject, when the title names no other gun) or carries one of the gun's
     official manual numbers, is a manual / drawing / parts book, and is not a catalogue or out of scope."""
     title = " ".join(str(doc.get("title") or "").split())
+    if blocklist.banned_hit(title):  # (0.28.6) the banned-words list applies to documents too
+        return None
     subject = " ".join(map(str, doc["subject"])) if isinstance(doc.get("subject"), list) else str(doc.get("subject") or "")
     about = f"{title} {subject}"
     numbered = _has(title, manuals) or _has(str(doc.get("identifier") or ""), [m.replace(" ", "") for m in manuals])
@@ -201,6 +203,10 @@ def find(gun: str, where, api: api_sources.Api | None = None) -> list[Doc]:
         about = " ".join(str(meta.get(k) or "") for k in ("title", "description", "creator"))
         if NOT_A_MANUAL.search(about) or OUT_OF_SCOPE.search(about):
             continue
+        from wrf import documents as _docs
+
+        if not _docs.has_firearm_word(title, about):  # (0.28.6) "TM 5-1050 Batching Plant": the item's title / description has no firearm word
+            continue
         pdfs = [f for f in (data or {}).get("files") or [] if "pdf" in str(f.get("format", "")).lower() and str(f.get("name", "")).lower().endswith(".pdf")
                 and int(f.get("size") or 0) <= MAX_PDF_BYTES]
         if not pdfs:
@@ -209,7 +215,7 @@ def find(gun: str, where, api: api_sources.Api | None = None) -> list[Doc]:
         url = f"{DOWNLOAD}{quote(item)}/{quote(str(pdfs[0]['name']))}"
         kind = kind_of(f"{title} {about}")
         rights = rights_of(meta, item, title)
-        RIGHTS[url], TITLES[url] = rights, (lambda own: own if (not own or kind.lower() in own.lower()) and own else f"{own or gun} - {kind}")(' '.join(title.split())[:80])  # (0.28) the document keeps its OWN title ("CZ 75 Tactical Sport - manual"), not the typed gun's
+        RIGHTS[url], TITLES[url] = rights, (' '.join(title.split())[:100] or gun)  # (0.28.6) the document's OWN title, nothing prefixed, no invented type  # (0.28) the document keeps its OWN title ("CZ 75 Tactical Sport - manual"), not the typed gun's
         docs.append(Doc(url, title, item, rights, kind))
     return docs
 

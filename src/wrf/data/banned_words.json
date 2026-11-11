@@ -1,0 +1,21 @@
+{
+ "_about": "THE BANNED-WORDS LIST (0.28.6, user decision 2026-11-11). Edit it with any text editor: add or remove words in a category, save, run the program again. A whole-word match (any case, any script) anywhere in a picture's title, address, file name, alt text, caption or page title, or in a document's title, drops it before it is downloaded, whatever its scores, for EVERY source (search, expansion, reference match, originals, archive documents, PDF pages). 'allow' lists real names that contain a banned word. The older lists (airsoft, game, toy, replica, blank-firer, marketplace) are still in regions.toml [blocked.*]; 'categories_in_regions_toml' says where each one is, so they are all findable from here.",
+ "categories_in_regions_toml": {
+  "airsoft_replica_toy": "regions.toml [blocked.terms], [blocked.always], [blocked.v26], [blocked.v28] terms",
+  "games_and_renders": "regions.toml [blocked.games] (terms, titles, domains), [blocked.v28] game_terms",
+  "blank_firers": "regions.toml [blocked.v28] brand_blank + blank_words, [blocked.air]",
+  "marketplaces": "regions.toml [blocked.marketplace], [blocked.v26] market_block",
+  "model_kits_and_toys": "regions.toml [blocked.v28] terms and model_kit_domains"
+ },
+ "categories": {
+  "anime": ["anime", "manga", "waifu", "husbando", "hentai", "ecchi", "chibi", "kawaii", "otaku", "moe girl", "loli", "shoujo", "shounen", "isekai", "vtuber", "cosplay", "anime girl", "gun girl", "tactical girl", "army girl", "anime armies", "anime soldier", "anime army"],
+  "fan_art": ["fan art", "fanart", "deviantart", "pixiv", "artstation", "booru", "danbooru", "gelbooru", "safebooru", "rule34", "r34", "nsfw", "commission", "commissions"],
+  "ai_art": ["ai art", "ai generated", "ai-generated", "midjourney", "stable diffusion", "dall-e", "dalle", "novelai", "nijijourney", "leonardo.ai", "openai"],
+  "gun_anime_games": ["girls' frontline", "girls frontline", "gfl", "arknights", "blue archive", "azur lane", "nikke", "lycoris recoil", "gun gale online", "gunslinger girl"],
+  "game_titles_short": ["bo2", "bo3", "bo4", "mw2", "mw3", "mw2019", "warzone", "tarkov", "eft", "pubg", "goldsrc", "mdl_goldsrc"],
+  "other_scripts": ["アニメ", "漫画", "イラスト", "同人", "二次元", "美少女", "萌え", "动漫", "аниме", "манга", "тян", "вайфу"],
+  "memes": ["imgflip", "meme", "memes", "memegenerator"]
+ },
+ "standalone_only": ["oc"],
+ "allow": ["magpul moe", "moe slr", "moe grip", "moe stock", "moe handguard", "moe sl", "moe mlok", "moe m-lok", "moe carbine", "moe ak", "moe ar", "moe rail"]
+}

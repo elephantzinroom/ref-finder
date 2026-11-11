@@ -146,3 +146,46 @@ def test_long_and_overlapping_version_names_are_other_versions_of_the_compact(ti
 @pytest.mark.parametrize("title", ["CZ 75 Compact Tactical", "CZ 75 D Compact", "CZ 75 P-01"])
 def test_the_compacts_own_names_stay(title):
     assert rivals.drop_other_gun([c(title)], "CZ 75 Compact")[0]
+
+
+# ---- 0.28.6 ---------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("title", ["AK-12 Anime armies, Cute anime soldier", "AK-12 by Maridjan on DeviantArt An94 bo2", "AK-12 fan art", "gun girl AK12", "アニメ AK-12"])
+def test_the_banned_words_drop_a_picture_whatever_its_scores(title):
+    assert blocklist.check(c(title)) == blocklist.BANNED
+
+
+def test_a_real_name_with_a_banned_word_is_let_through_and_the_hit_is_named():
+    assert blocklist.check(c("Magpul MOE handguard on an AK")) is None
+    assert blocklist.banned_hit("AK-12 Anime armies") == "anime"
+
+
+def test_a_document_needs_a_firearm_word_and_is_read_once():
+    from wrf import documents
+
+    assert not documents.has_firearm_word("TM 5-1050 Batching Plant, Aggregate (Blaw-Knox)", "concrete mixer") and documents.has_firearm_word("M203 grenade launcher manual")
+    text = "Tokarev TT-33 pistol safety service manual " * 40
+    assert documents.text_fingerprint(text) and documents.text_fingerprint(text) == documents.text_fingerprint(text.upper())
+
+
+def test_a_calibre_with_the_makers_name_and_an_o_in_a_code_are_cleaned():
+    assert "anaconda" in rivals.clean_codes("Anaconda .45 Colt revolver").lower() and "45" not in rivals.clean_codes("Anaconda .45 Colt revolver")
+    assert "SP-01" in rivals.clean_codes("CZ SP-O1 Shadow Line")
+    assert not rivals.drop_other_gun([c("Colt Anaconda 45 Colt revolver")], "Colt Single Action Army")[0]
+    assert not rivals.drop_other_gun([c("U.S. Colt 1911 .45 magazine")], "Colt Single Action Army")[0]
+    assert not rivals.drop_other_gun([c("CZ SP-O1 Shadow Line pistol")], "CZ 75 Compact")[0] and not rivals.drop_other_gun([c("CZ 75 SEMICOMPACT")], "CZ 75 Compact")[0]
+    assert not rivals.drop_other_gun([c("Model 629 Stealth Hunter")], "Smith & Wesson Model 29")[0] and rivals.drop_other_gun([c("Smith & Wesson Model 29-2 .44 Magnum")], "Smith & Wesson Model 29")[0]
+
+
+def test_commons_pictures_that_do_not_name_the_gun_are_dropped_and_ammo_codes_have_words():
+    from wrf import pipeline, trace
+
+    cz = [Candidate("https://x/a.jpg", "https://commons.wikimedia.org/wiki/File:CZ_Standard_division_handgun_with_magwell.jpg", "commons.wikimedia.org", None, None, "commons-api", title="CZ Standard division handgun with magwell"),
+          Candidate("https://x/b.jpg", "https://commons.wikimedia.org/wiki/File:CZ_75_Compact.jpg", "commons.wikimedia.org", None, None, "commons-api", title="CZ 75 Compact")]
+    from types import SimpleNamespace
+
+    out = pipeline.source_gate([cz], "CZ 75 Compact", rivals.naming_keys("CZ 75 Compact"), None, True, trace.current(), SimpleNamespace(other_gun=0))
+    assert [x.title for x in out[0]] == ["CZ 75 Compact"]
+    from wrf import launchers
+
+    assert not any(q[0].strip() in ("M406", "M433") for q in launchers.queries("M203"))

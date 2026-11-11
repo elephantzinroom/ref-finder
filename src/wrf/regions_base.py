@@ -39,6 +39,7 @@ def query_pattern(q: "Query", base: str) -> str:
         rest = words[:-k]
     else:
         rest = [w for w in words if normalise(w, False) not in set(base_n) and normalise(w, False) not in _NAME_WORDS] or ["(local name)"]  # a local name for the gun, the words around it
+    rest = [w for w in rest if any(ch.isalnum() for ch in w)]  # (0.28.6) a bare "&" (Smith & Wesson) is part of the name, not of the kind of query
     if q.site:
         rest.append(f"site:{q.site}")
     return f"{q.kind}|{q.region or '-'}|{q.language or '-'}|{' '.join(rest)}"

@@ -151,6 +151,8 @@ def queries(gun: str, origin, regions: dict, home: str | None, local_name) -> li
         lang_ru = (home or "") == "ru" or bool(launchers.find(gun, list(getattr(origin, "names", None) or [])).get("ru"))  # (0.24.4: RPG-7's home region came out as "us"; a launcher with a Russian name gets the Russian ammunition queries)
         return [Query(text, language=lang, region="ru" if lang == "ru" else "", kind="magazine") for text, lang in launchers.queries(gun, None, lang_ru)]
     belt = bool(BELT_FED.search(" ".join([gun, *(getattr(origin, "names", None) or [])[:12]])))
+    if belt and re.search(r"(?i)(?:m249|minimi|saw|mk\s?46|mk\s?48)", gun + " " + " ".join(getattr(origin, "names", None) or [])[:200]):  # (0.28.6) the broad "magazine drum belt box" query found little: ammunition boxes, pouches, link belts and the STANAG magazine in the magwell
+        return [Query(f"{gun} 200 round ammo box", kind="magazine"), Query(f"{gun} soft pouch link belt", kind="magazine"), Query(f"{gun} STANAG magazine magwell", kind="magazine")]
     if feed_kind(gun, origin) == "revolver":  # (0.28.5) a revolver's "magazines": speedloaders, moon clips, cylinders
         return [Query(f"{gun} speedloader moon clip cylinder", kind="magazine")]
     out = [Query(f"{gun} magazine drum belt box" if belt else f"{gun} magazine", kind="magazine")]  # (0.24.1, note X.4: drums and belt boxes are the magazines of belt-fed and drum-fed guns)

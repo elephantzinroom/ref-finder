@@ -5,8 +5,9 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import urlparse
 
-from wrf import magazines, patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, runfiles, sorter, trace, wikimedia
+from wrf import rivals, magazines, patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, runfiles, sorter, trace, wikimedia
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -33,6 +34,7 @@ def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) ->
         else:
             saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR, placed, item=report.gun)
         report.manuals_html = documents.write_manuals_html(saved, out_dir, export.MANUALS_DIR, report.stem)
+        report.manuals_saved = len(saved)  # (0.28.6) the ONE number: files really saved and listed in documents.html
     except OSError:
         report.manuals_html = None
     shutil.rmtree(out_dir / "documents", ignore_errors=True)
@@ -196,6 +198,11 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.patents_html = patents.write_log(board, out_dir, report.stem)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
+    for r in scored:  # (0.28.6) a repost page (mavink, wiki2) shows a picture of another site: credit and link THAT site, so Ctrl+Shift+O opens the real source
+        c = r.candidate
+        if rivals.is_aggregator(c) and c.image_url and urlparse(c.image_url).hostname and urlparse(c.image_url).hostname != urlparse(c.page_url or "").hostname:
+            c.original_url = c.original_url or c.page_url or ""
+            c.page_url, c.domain = c.image_url, urlparse(c.image_url).hostname or c.domain
     report.wikimedia_slowed = ctl.wikimedia_slowed or not wikimedia.allowed() and report.not_fetched > 0
     if ctl.offline:  # (0.28) the connection was lost: said as such, no site is blamed
         report.offline = True
@@ -204,6 +211,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     if not report.stopped_early and ctl.time_left() <= 0:
         report.stopped_early = "time budget used up"  # (0.26) the time limit is always said in the finish block, even when the stop was not noted on the control
     report.slow_sites = ctl.slowest()
+    report.failed = failures.only_named(report.failed, gun, att_board)  # (0.28.6) only pictures that really passed the name check; no icons, vectors or share buttons
     report.failed_path = failures.write([] if ctl.offline else report.failed, out_dir, report.skipped_sites, report.stem)  # (0.28) a lost connection makes no site look dead
     all_on_board = [r for sec in board.values() for r in sec]
     report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate) or max(r.width or 0, r.height or 0) >= config.MIN_LONG_SIDE)  # (0.28) "full-size" counts the pictures that ARE full size (1200 px and up), not only the ones an upgrade step found: the line said 0 % on boards of 256 full-size pictures

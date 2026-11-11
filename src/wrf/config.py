@@ -39,6 +39,7 @@ SIZE_FULL_SIDE = 4000  # px long side that earns the full size score in ranking
 # Sorting thresholds on CLIP probabilities (all untuned until real photos, T11).
 PERSON_MIN = 0.85  # subject_clip.py: a person is the subject and no gun is visible (portrait, selfie, hunter with game, group photo)
 SUGGESTIVE_MIN = 0.75  # subject_clip.py: glamour / swimwear / lingerie shot: always dropped
+ILLUSTRATION_SOFT = 0.5  # (0.28.6) illustration look and person subject, both from here, drop together
 ILLUSTRATION_MIN = 0.8  # subject_clip.py: anime / cartoon / digital painting / AI-art look that is not a technical drawing
 MAGAZINE_MIN = 0.85  # magazines.py: a magazine is the subject of the picture (against a whole gun, a person, a shop, a printed magazine cover)
 PAGE_SURPLUS_PENALTY = 0.6  # rank score taken off a picture beyond MAX_PER_PAGE of its page (below every other picture, but never removed)
@@ -47,7 +48,7 @@ TITLE_CARD_MIN = 0.05  # title_card.py: share of the thumbnail covered by big co
 TITLE_CARD_PENALTY = 0.3  # rank score taken off such a thumbnail (it stays on the board, after the clean ones)
 STYLE_MIN = 0.65  # ar_style.py: this much "the other AR-15 style" ranks a picture down
 STYLE_PENALTY = 0.5  # rank score taken off it (below every picture of the right style)
-VARIANT_BONUS = 0.15  # rank score added to a picture whose title / address names the exact variant that was typed (SR-3M, AK-74M, MP7A1)
+VARIANT_BONUS = 0.35  # rank score added to a picture whose title / address names the exact variant that was typed (SR-3M, AK-74M, MP7A1)
 NAMED_ENOUGH = 30  # pictures naming the gun in their title / address from which a gun counts as well covered (rivals.evidence_filter)
 RIGHT_GUN_UNKNOWN = 0.97  # for an unknown or obscure name: the gun score a picture needs when its title / address does not name the gun. CLIP cannot tell guns apart (a S&W revolver scored 0.87 on a Kolibri board), so in practice the name must be there: never pad a board with weak matches
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)

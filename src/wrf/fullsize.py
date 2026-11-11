@@ -43,8 +43,11 @@ WIKI_WIDTHS = (20, 40, 60, 120, 250, 330, 500, 960, 1280, 1920, 3840)
 def wikimedia_original(url: str) -> str:
     """upload.wikimedia.org/.../thumb/a/ab/File.jpg/1200px-File.jpg -> .../a/ab/File.jpg (never for an SVG, whose thumbnail is a rendering)."""
     m = _WIKI_THUMB.match(url)
-    if not m or m.group(3).lower().endswith(".svg"):
+    if not m:
         return url
+    if m.group(3).lower().endswith(".svg"):  # an SVG thumbnail is a rendering: only a width Wikimedia lists is asked for (an unlisted one answers 400)
+        w = re.search(r"/(\d+)px-[^/]+$", url)
+        return url if (not w or int(w.group(1)) in WIKI_WIDTHS) else re.sub(r"/\d+px-", "/1280px-", url)
     width = re.search(r"/(\d+)px-[^/]+$", url)
     if width and int(width.group(1)) in WIKI_WIDTHS:
         return url  # a width Wikimedia lists: fine as it is

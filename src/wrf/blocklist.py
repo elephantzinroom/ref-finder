@@ -28,6 +28,7 @@ UNLAWFUL = "unlawful"  # sells/trades weapons outside the law, or homemade guns 
 GAME_DOMAIN = "game_domain"  # 3D-model / game-mod / game-wiki site
 NOT_GUN = "not_gun"  # electronics / appliance words or an electronics part number in title, URL or domain (a name collision: Stgw 57 vs STGW30NC60WD)
 HIJACKED = "hijacked"  # the domain changed hands and now serves spam (regions.toml [blocked.hijacked], spam.py, seedcheck.py): never queried, its pictures dropped
+BANNED = "banned_word"  # a word of data/banned_words.json in the title, address, file name, alt text or caption (0.28.6)
 GAME_TEXT = "game_text"  # render / game title / game words in title, URL or domain
 
 
@@ -193,8 +194,45 @@ def _flat(url: str | None) -> str:
     return unquote(url or "").casefold()
 
 
+BANNED_FILE = Path(__file__).parent / "data" / "banned_words.json"
+
+
+@lru_cache(maxsize=1)
+def _banned() -> tuple[tuple[tuple[str, re.Pattern], ...], tuple[re.Pattern, ...]]:
+    """((category word, pattern) ..., allow patterns) from data/banned_words.json; empty when the file is missing or broken."""
+    try:
+        data = json.loads(BANNED_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return (), ()
+    words = [w for lst in (data.get("categories") or {}).values() for w in lst]
+    return (tuple((w, _term_pattern(w)) for w in dict.fromkeys(w.casefold() for w in words)), tuple(_term_pattern(a) for a in data.get("allow", [])))
+
+
+def banned_hit(text: str) -> str | None:
+    """The banned word found in `text` (whole word, any case, any script), or None. A listed real name that contains a banned word is let through."""
+    words, allow = _banned()
+    low = tidy(text or "").casefold()
+    for w, pat in words:
+        if pat.search(low):
+            if any(a.search(low) for a in allow):
+                continue
+            return w
+    return None
+
+
+def candidate_banned_text(cand: Candidate) -> str:
+    return " ".join([cand.title or "", getattr(cand, "alt", "") or "", _flat(cand.image_url), _flat(cand.page_url), cand.domain or ""])
+
+
 def check(cand: Candidate, bl: Blocklist | None = None) -> str | None:
-    """Reason this candidate must be dropped, or None. First matching rule wins."""
+    """Reason this candidate must be dropped, or None. First matching rule wins; the banned-words list (0.28.6) is the last word: whatever else says, a banned word drops it."""
+    reason = _check_rules(cand, bl)
+    if reason is None and banned_hit(candidate_banned_text(cand)):
+        return BANNED
+    return reason
+
+
+def _check_rules(cand: Candidate, bl: Blocklist | None = None) -> str | None:
     bl = bl or load()
     hosts = {h for h in (host_of(cand.image_url), host_of(cand.page_url), cand.domain.lower()) if h}
     text0 = tidy(" ".join([cand.title or "", _flat(cand.image_url), _flat(cand.page_url), " ".join(hosts)])).casefold()

@@ -21,7 +21,7 @@ from urllib.parse import unquote, urlparse
 
 import httpx
 
-from wrf import config, runctl, runfiles
+from wrf import blocklist, config, runctl, runfiles
 from wrf.models import Candidate
 
 MAX_PDFS = 3  # per run
@@ -67,6 +67,29 @@ def title_of(pdf: Path, url: str = "") -> str:
         pass
     stem = Path(unquote(urlparse(url).path)).stem if url else pdf.stem
     return " ".join(re.sub(r"[_\\-]+", " ", stem or pdf.stem).split())[:120] or "document"
+
+
+FIREARM_WORD = re.compile(r"(?i)(?<![^\W_])(?:rifles?|pistols?|revolvers?|carbines?|shotguns?|firearms?|handguns?|machine\s?guns?|submachine|weapons?|grenades?|launchers?|ammunition|cartridges?|"
+                          r"barrels?|triggers?|bolts?|magazines?|armou?rers?|small\s+arms|muskets?|ordnance|munition\w*|gewehr\w*|pistole\w*|waffe\w*|granatwerfer\w*|fusil\w*|"
+                          r"гранатомёт\w*|гранатомет\w*|оружи\w*|винтовк\w*|пистолет\w*|револьвер\w*|автомат\w*|карабин\w*|патрон\w*|затвор\w*|ствол\w*)(?![^\W_])")
+
+
+def has_firearm_word(*texts: str) -> bool:
+    """(0.28.6) A document is about firearms only when its title or text has a firearm / launcher word: a short model code (M203, M4, G3) alone is not enough (a concrete plant, a TV set)."""
+    return any(FIREARM_WORD.search(t or "") for t in texts)
+
+
+def text_fingerprint(text: str) -> str:
+    """The same manual from two sources (two archive.org items): the same words. A fingerprint of the first 2500 letters and digits."""
+    import hashlib
+
+    flat = re.sub(r"[\W_]+", "", (text or "").casefold())[:2500]
+    return hashlib.sha1(flat.encode("utf-8")).hexdigest() if len(flat) >= 400 else ""
+
+
+def _safe_url(url: str) -> str:
+    """(0.28.6) An address written into a page: anything from the first < > or quote on is cut (a search result carried a script snippet in its query string)."""
+    return re.sub(r"[<>\"'].*$", "", url or "")
 
 
 def file_name_for(title: str, taken: set[str]) -> str:
@@ -277,10 +300,21 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
     R5: a document whose text does not name the gun (`gun_keys`) or firearms is left out completely (no pages, not saved); of a manual ONE page goes on the board,
     the one that looks most like a drawing (a text-only page never does)."""
     out: list[tuple[Candidate, Path]] = []
+    seen_text: set[str] = set()  # (0.28.6) a manual is read once, however many sources have it
     for url, pdf in pdfs:
         host = urlparse(url).hostname or ""
         title = TITLES.get(url) or title_of(pdf, url)  # (an Internet Archive document is named "<gun> - <type>")
         doc_text = pdf_text(pdf)
+        finger = text_fingerprint(doc_text)
+        if blocklist.banned_hit(title):
+            continue  # (0.28.6) a banned word in the document's title
+        no_firearm = len(doc_text) >= 200 and not has_firearm_word(title, doc_text) or (len(doc_text) < 200 and not has_firearm_word(title, unquote(urlparse(url).path)) and gun_keys is not None and not text_names_gun(f"{title} {unquote(urlparse(url).path)}", gun_keys, strict))
+        if (finger and finger in seen_text) or no_firearm:  # a duplicate, or a document whose text has no firearm word (the concrete-plant manual)
+            if manuals is not None:
+                manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))
+            continue
+        if finger:
+            seen_text.add(finger)
         if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys, strict)):  # (a scanned manual has no text: its name and address decide)
             if manuals is not None:
                 manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))
@@ -340,8 +374,8 @@ def write_manuals_html(manuals: list[Manual], out_dir: Path, folder_name: str, s
     rows = []
     for m in manuals:
         saved = f'<a href="{quote(folder_name)}/{quote(m.saved_name)}">{escape(m.saved_name)}</a>' if m.saved_name else "(link only, not saved)"
-        found = f'<a href="{escape(m.page_url)}">{escape(m.page_url)}</a>' if m.page_url else "(not recorded)"
-        rows.append(f'<li><b>{escape(m.title)}</b><br>PDF: <a href="{escape(m.pdf_url)}">{escape(m.pdf_url)}</a><br>Found on: {found}<br>'
+        found = f'<a href="{escape(_safe_url(m.page_url))}">{escape(_safe_url(m.page_url))}</a>' if m.page_url else "(not recorded)"
+        rows.append(f'<li><b>{escape(m.title)}</b><br>PDF: <a href="{escape(_safe_url(m.pdf_url))}">{escape(_safe_url(m.pdf_url))}</a><br>Found on: {found}<br>'
                     f"Saved copy: {saved} &middot; {m.pages_kept} drawing pages on the board, {m.pages_skipped} pages skipped (covers, text, blank)</li>")
     html = ('<!doctype html><html><head><meta charset="utf-8"><title>Manuals and documents</title>'
             "<style>body{font-family:Segoe UI,Arial,sans-serif;max-width:60em;margin:2em auto;line-height:1.5}li{margin:1em 0}</style></head><body>"

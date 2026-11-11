@@ -478,6 +478,15 @@ def is_aggregator(c) -> bool:
     return any(host == h or host.endswith("." + h) for h in AGGREGATOR_HOSTS) or (host == "storage.googleapis.com" and u.path.lower().endswith((".html", ".htm")))
 
 
+_CALIBRE_WITH_MAKER = re.compile(r"(?i)(?<![a-z0-9])\.?\d{2}\s*(?:long\s+|l\.?\s*)?(?:colt|lc)(?![a-z0-9])")
+_O_FOR_ZERO = re.compile(r"(?<=-)O(?=\d)|(?<=[0-9])O(?=[0-9]|)")
+
+
+def clean_codes(text: str) -> str:
+    """(0.28.6) A calibre that holds the maker's name (".45 Colt", "45 LC", ".38 Colt") is not the gun's name; a letter O inside a model code is a zero ("SP-O1" = "SP-01")."""
+    return _O_FOR_ZERO.sub("0", _CALIBRE_WITH_MAKER.sub(" ", text or ""))
+
+
 def candidate_text(c) -> str:
     """Title plus the words of the page and image addresses. A repost page (is_aggregator) counts by its picture's own address only."""
     from urllib.parse import unquote, urlparse
@@ -488,7 +497,7 @@ def candidate_text(c) -> str:
         if url:
             u = urlparse(url)
             bits.append(unquote(u.path) + " " + unquote(u.query))
-    return " ".join(bits)
+    return clean_codes(" ".join(bits))
 
 
 def file_text(c) -> str:
@@ -496,7 +505,7 @@ def file_text(c) -> str:
     from pathlib import PurePosixPath
     from urllib.parse import unquote, urlparse
 
-    return PurePosixPath(unquote(urlparse(c.image_url or "").path)).stem.replace("_", " ")
+    return clean_codes(PurePosixPath(unquote(urlparse(c.image_url or "").path)).stem.replace("_", " "))
 
 
 MAGNIFIER = re.compile(r"(?<![a-z0-9])(?:magnifiers?|g\s?[23][345]|увеличител\w*)(?![a-z0-9])", re.I)  # a magnifier on its own (EOTech G23 / G33 / G45) is not a sight

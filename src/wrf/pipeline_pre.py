@@ -3,6 +3,8 @@ pages, saved pages and the Web Archive index, and the hard text / domain filters
 
 from __future__ import annotations
 
+import re
+
 from wrf import (
     api_sources, archive_index, channels, blocklist, config, hijack_archive, listings, site_index, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, runctl, seedcheck, site_misses, trace,
 )
@@ -15,7 +17,7 @@ from wrf.gather import gather
 from wrf.report import RunReport
 
 BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
-               blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate", blocklist.HIJACKED: "safety"}
+               blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate", blocklist.HIJACKED: "safety", blocklist.BANNED: "game"}
 
 
 def close_names(typed: str, limit: int = 3) -> list[str]:
@@ -28,6 +30,9 @@ def close_names(typed: str, limit: int = 3) -> list[str]:
         if s.run_as and s.run_as.casefold() != typed.casefold() and s.run_as not in out and s.kind != "version" and near:
             out.append(s.run_as)
     return out[:limit]
+
+
+_ICON_URL = re.compile(r"(?i)\.(?:svg|ico)(?:[?#]|$)|/(?:icons?|sprites?|share|social)[/_-]|(?:share|social|favicon|sprite)[-_.]")
 
 
 def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: RunReport):
@@ -185,14 +190,16 @@ def hard_filters(per_query, gun, bl, report: RunReport):
     """Stock photo sites, watermark markers, airsoft / replica / toy / game words and titles that name another gun: dropped before any download."""
     tr = trace.current()
     per_query = [fullsize.upgrade(museums.full_size(lst)) for lst in per_query]  # known bigger versions first
+    per_query = [[c for c in lst if not _ICON_URL.search(c.image_url or "")] for lst in per_query]  # (0.28.6) vector images, icons and share buttons are never pictures of a gun
     for n, lst in enumerate(per_query):
-        per_query[n], counts = blocklist.filter_candidates(lst, bl, on_drop=lambda c, why: tr.drop([c], BLOCK_STAGE.get(why, "airsoft"), why))
+        per_query[n], counts = blocklist.filter_candidates(lst, bl, on_drop=lambda c, why: tr.drop([c], BLOCK_STAGE.get(why, "airsoft"), why if why != blocklist.BANNED else f"banned word: {blocklist.banned_hit(blocklist.candidate_banned_text(c))}"))
         report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)
         report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(
             blocklist.AIRSOFT_TEXT, 0
         )
         report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
         report.blocked_text += counts.get(blocklist.UNLAWFUL, 0) + counts.get(blocklist.HIJACKED, 0)  # counted with the other text blocks
+        report.blocked_games += counts.get(blocklist.BANNED, 0)  # (banned words: anime, fan art, AI art ... counted with the game / render drops)
         report.not_gun += counts.get(blocklist.NOT_GUN, 0)
         per_query[n], other = rivals.drop_other_gun(per_query[n], gun, on_drop=lambda c, o: tr.drop([c], "name_rival", f"title / address names another gun: {o}"))  # not ours
         report.other_gun += other

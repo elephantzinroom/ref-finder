@@ -224,10 +224,10 @@ def manuals_line(report) -> str:
     saved = sum(1 for m in manuals if m.saved_name)
     off_topic = sum(1 for m in manuals if not getattr(m, "relevant", True))
     skipped = sum(m.pages_skipped for m in manuals)
-    tail = f", {off_topic} left out (the text names neither the gun nor firearms)" if off_topic else ""
-    unplaced = len(manuals) - saved - off_topic
-    tail += f", {unplaced} not saved (no drawing page on the board)" if unplaced else ""
-    return f"Manuals: {saved} saved, one drawing page each on the board{tail}, {skipped} pages skipped (covers, text, blank, further pages)."
+    saved = getattr(report, "manuals_saved", 0) or saved
+    skipped_docs = len(manuals) - saved
+    tail = f" ({skipped_docs} skipped: no drawings, not about this gun, or a duplicate)" if skipped_docs > 0 else ""
+    return f"Manuals: {saved} saved{tail}; one drawing page each on the board; {skipped} pages skipped (covers, text, blank, further pages)."
 
 
 def stopped_line(report) -> str:

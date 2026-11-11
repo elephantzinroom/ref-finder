@@ -51,9 +51,9 @@ def test_vehicles_and_kit_stop_with_the_calm_sentence(name, monkeypatch):
     provider, run = fake_pre("not_gun")
     monkeypatch.setattr(precheck, "run", run)
     assert precheck.kit_words(name) or origin.lookup(name).source == "default"
-    with pytest.raises(precheck.BlockedName) as err:
+    with pytest.raises(precheck.NotAGun) as err:  # (0.28) says why and what to do
         pipeline_pre.resolve_origin(name, name, (), provider, True, lambda m: None, RunReport(gun=name, out_dir=Path(".")))
-    assert str(err.value) == "This search isn't supported."
+    assert str(err.value).startswith(precheck.no_match_text(name))
 
 
 def test_everything_that_is_not_a_gun_gets_the_calm_sentence_and_real_guns_are_not_checked(monkeypatch):
@@ -65,9 +65,9 @@ def test_everything_that_is_not_a_gun_gets_the_calm_sentence_and_real_guns_are_n
         assert precheck.kit_words(gun) == [] and origin.lookup(gun).source in ("table", "alias")
         pipeline_pre.resolve_origin(gun, gun, (), provider, True, lambda m: None, RunReport(gun=gun, out_dir=Path(".")))
     monkeypatch.setattr(precheck, "run", run)
-    with pytest.raises(precheck.BlockedName) as err:  # "banana" too: no spelling suggestions, autocomplete (R19) will help with typos later
+    with pytest.raises(precheck.NotAGun) as err:
         pipeline_pre.resolve_origin("banana", "banana", (), provider, True, lambda m: None, RunReport(gun="banana", out_dir=Path(".")))
-    assert str(err.value) == "This search isn't supported." and err.value.suggestions == []
+    assert str(err.value).startswith(precheck.no_match_text("banana"))
 
 
 def test_a_gun_with_a_vehicle_word_is_pre_checked_and_runs_when_the_pictures_are_guns(monkeypatch):

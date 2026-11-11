@@ -18,7 +18,7 @@ def test_real_short_names_are_never_junk(name):
 
 def test_the_refusal_says_why_and_what_to_do_and_offers_close_names(tmp_path):
     with pytest.raises(precheck.NotAGun) as exc:
-        pipeline.run("asdfgh", FixturesProvider(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer())
+        pipeline.run("asdfgh", FixturesProvider(), cache_dir=tmp_path / "c", output_root=tmp_path / "o")  # (the real scorer: junk is refused in real runs)
     text = str(exc.value)
     assert 'No gun or attachment matches "asdfgh"' in text and "Glock 19" in text and "isn't supported" not in text
     import pickle

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
+from wrf.ui_layout import pack
 from wrf.ui_spin import DecimalBox, IntBox
 from wrf import cache, config, launch, paths, settings
 
@@ -102,7 +103,7 @@ class PreferencesDialog(QDialog):
         self.prefs, self._save, self._ask_move = prefs, save, ask_move
         self.setWindowTitle("Preferences")
         self.setMinimumWidth(560)
-        lay = QVBoxLayout(self)
+        lay = QVBoxLayout()
         self.output_edit, self.cache_edit = QLineEdit(), QLineEdit()
         for edit in (self.output_edit, self.cache_edit):
             edit.setReadOnly(True)
@@ -168,7 +169,7 @@ class PreferencesDialog(QDialog):
         bottom.addWidget(self.about_link, 0, Qt.AlignLeft)
         bottom.addStretch(1)
         bottom.addWidget(done)
-        lay.addLayout(bottom)
+        pack(self, lay, bottom)  # (0.28) content on top, Done and About pinned at the bottom, a scroll bar when the window is low
         self.output_browse.clicked.connect(lambda: self._browse("output"))
         self.cache_browse.clicked.connect(lambda: self._browse("cache"))
         self.output_open.clicked.connect(lambda: launch.open_folder(paths.output_dir()))

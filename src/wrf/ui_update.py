@@ -8,6 +8,7 @@ from PySide6.QtCore import QThread, Qt, Signal
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout
 
 from wrf import launch, updates
+from wrf.ui_layout import pack, wrap
 
 _RUNNING: set = set()
 
@@ -74,13 +75,13 @@ class UpdateMixin:
 
         dialog = QDialog(self)
         dialog.setWindowTitle("Update is available")
-        layout = QVBoxLayout(dialog)
+        layout = QVBoxLayout()
         head = QLabel("Weapon Reference Finder update is available")
         head.setStyleSheet("font-size: 14pt;")
         head.setWordWrap(True)
         layout.addWidget(head)
-        layout.addWidget(QLabel("Would you like to download it?"))
-        layout.addWidget(QLabel(f"Current version: {version.version()}    Latest version: {latest}"))
+        layout.addWidget(wrap(QLabel("Would you like to download it?")))
+        layout.addWidget(wrap(QLabel(f"Current version: {version.version()}    Latest version: {latest}")))
         link = QLabel(f'<a href="x">View changelog</a>')
         link.setTextFormat(Qt.RichText)
         link.linkActivated.connect(lambda _: launch.open_url(changelog_url or config.CHANGELOG_URL))
@@ -90,7 +91,7 @@ class UpdateMixin:
         buttons.addStretch(1)
         buttons.addWidget(yes)
         buttons.addWidget(no)
-        layout.addLayout(buttons)
+        pack(dialog, layout, buttons)
         yes.clicked.connect(lambda: (launch.open_url(download_url or config.DOWNLOAD_URL), dialog.accept()))
         no.clicked.connect(dialog.reject)
         yes.setDefault(True)

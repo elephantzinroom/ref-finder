@@ -47,7 +47,7 @@ def _who(names: list[str]) -> str:
 def engine_notices(health: dict | None) -> list[str]:
     """ONE sentence for all the search engines that were skipped this run because they limited us (captcha, HTTP 429, answers unrelated to the search):
     "Brave and Bing are limiting searches ...", and ONE for those left out because they returned nothing (R24). An empty list when none did."""
-    health = {e: s for e, s in (health or {}).items() if "stopped" not in str(s).lower()}  # (0.28) an engine that was only left because the user pressed Stop is no news
+    health = {e: s for e, s in (health or {}).items() if not str(s).lower().strip().endswith(": stopped")}  # (0.28) an engine that was only left because the user pressed Stop is no news
     limiting, empty = [], []
     for engine, status in (health or {}).items():
         s = str(status).lower()

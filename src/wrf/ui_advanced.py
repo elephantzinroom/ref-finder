@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
 from wrf import searxng_check, settings
+from wrf.ui_layout import pack, wrap
 
 HINT = "More results, risk of being blocked."
 WARNING = ("Advanced search adds a SearXNG that you have already set up yourself as one more search engine next to the built-in search.\n\n"
@@ -19,6 +20,7 @@ WARNING = ("Advanced search adds a SearXNG that you have already set up yourself
            "Only continue if you know what SearXNG is and run one yourself.")
 FOOTER = "Works only with a SearXNG you have already set up. SearXNG is AGPL-3.0 software by the SearXNG project. It isn't part of this app."
 JSON_HELP = "SearXNG answers, but its JSON output is off, so the app can't read the results. In its settings.yml, under search:, add this line and restart SearXNG:"
+BAD_ADDRESS_NOTE = "That is not a web address the app can use. Write it like http://localhost:8888."
 WAIT = 10  # seconds the warning's Continue button stays shut
 
 _JOBS: set = set()  # a running QThread is kept referenced until it has finished: Qt aborts the whole program if one is destroyed
@@ -53,16 +55,14 @@ class AdvancedWarning(QDialog):
         self.setWindowTitle("Advanced")
         self.setMinimumWidth(460)
         self.left = seconds
-        lay = QVBoxLayout(self)
-        text = QLabel(WARNING)
-        text.setWordWrap(True)
-        lay.addWidget(text)
+        lay = QVBoxLayout()
+        lay.addWidget(wrap(QLabel(WARNING)))
         self.cancel_button, self.continue_button = QPushButton("Cancel"), QPushButton()
         row = QHBoxLayout()
         row.addStretch(1)
         row.addWidget(self.cancel_button)
         row.addWidget(self.continue_button)
-        lay.addLayout(row)
+        pack(self, lay, row)
         self.cancel_button.setDefault(True)
         self.cancel_button.clicked.connect(self.reject)
         self.continue_button.clicked.connect(self.accept)
@@ -90,15 +90,18 @@ class AdvancedDialog(QDialog):
         self.status = searxng_check.Status(url=prefs.searxng_url)
         self.setWindowTitle("Advanced")
         self.setMinimumWidth(520)
-        lay = QVBoxLayout(self)
+        lay = QVBoxLayout()
         head = QLabel("<b>SearXNG</b>")
         lay.addWidget(head)
+        hint = wrap(QLabel(HINT))  # (0.28) the one-line description of the page
+        hint.setStyleSheet("color: #777;")
+        lay.addWidget(hint)
         grid = QGridLayout()
         self.value_labels: dict[str, QLabel] = {}
         for i, name in enumerate(("Docker / Podman", "SearXNG container", "Connection")):
             grid.addWidget(QLabel(name + ":"), i, 0)
             self.value_labels[name] = QLabel("-")
-            self.value_labels[name].setWordWrap(True)
+            wrap(self.value_labels[name])
             grid.addWidget(self.value_labels[name], i, 1)
         grid.setColumnStretch(1, 1)
         lay.addLayout(grid)
@@ -112,11 +115,14 @@ class AdvancedDialog(QDialog):
         self.url_edit = QLineEdit(prefs.searxng_url)
         self.url_edit.setPlaceholderText(searxng_check.DEFAULT_URL)
         lay.addWidget(self.url_edit)
+        self.url_note = wrap(QLabel(BAD_ADDRESS_NOTE))  # shown, in red, only when the address cannot be a web address
+        self.url_note.setStyleSheet("color: #e5534b;")
+        self.url_note.setVisible(False)
+        lay.addWidget(self.url_note)
         self.use_box = QCheckBox("Use SearXNG in searches")
         self.use_box.setChecked(prefs.searxng_on)
         lay.addWidget(self.use_box)
-        self.json_help = QLabel(JSON_HELP)
-        self.json_help.setWordWrap(True)
+        self.json_help = wrap(QLabel(JSON_HELP))
         self.json_line = QLineEdit(searxng_check.JSON_LINE)
         self.json_line.setReadOnly(True)
         self.copy_button = QPushButton("Copy")
@@ -125,8 +131,7 @@ class AdvancedDialog(QDialog):
         self.json_row.addWidget(self.copy_button)
         lay.addWidget(self.json_help)
         lay.addLayout(self.json_row)
-        footer = QLabel(FOOTER)
-        footer.setWordWrap(True)
+        footer = wrap(QLabel(FOOTER))
         footer.setStyleSheet("color: #777; font-size: 11px;")
         lay.addWidget(footer)
         done = QPushButton("Done")
@@ -134,7 +139,7 @@ class AdvancedDialog(QDialog):
         bottom = QHBoxLayout()
         bottom.addStretch(1)
         bottom.addWidget(done)
-        lay.addLayout(bottom)
+        pack(self, lay, bottom)
         self.check_button.clicked.connect(self.check_again)
         self.start_button.clicked.connect(self.start_searxng)
         self.connect_button.clicked.connect(self.connect_now)
@@ -151,6 +156,9 @@ class AdvancedDialog(QDialog):
         self.start_button.setEnabled(bool(s.tool and s.stopped))
         ok = s.connection == searxng_check.OK
         self.use_box.setEnabled(ok or self.use_box.isChecked())
+        bad = s.connection == searxng_check.BAD_ADDRESS  # the address box is red only for this: it is not a web address
+        self.url_edit.setStyleSheet("border: 1px solid #e5534b;" if bad else "")
+        self.url_note.setVisible(bad)
         show_json = s.connection == searxng_check.NO_JSON
         self.json_help.setVisible(show_json)
         self.json_line.setVisible(show_json)

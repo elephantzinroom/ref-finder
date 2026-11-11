@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
+from wrf.ui_layout import pack, wrap
 from wrf import precheck
 
 
@@ -13,8 +14,8 @@ class PickMixin:
         """Show the choices; returns the picked origin_pick.Choice, or None when the user cancels. Tests replace this method."""
         dialog = QDialog(self)
         dialog.setWindowTitle("Did you mean?")
-        layout = QVBoxLayout(dialog)
-        layout.addWidget(QLabel(f"\"{self.box.text().strip()}\" could be more than one gun. Which one?"))
+        layout = QVBoxLayout()
+        layout.addWidget(wrap(QLabel(f"\"{self.box.text().strip()}\" could be more than one gun. Which one?")))
         picked = []
         for choice in choices:
             button = QPushButton(choice.text())
@@ -22,7 +23,10 @@ class PickMixin:
             layout.addWidget(button)
         cancel = QPushButton("Cancel")
         cancel.clicked.connect(dialog.reject)
-        layout.addWidget(cancel)
+        bottom = QHBoxLayout()
+        bottom.addStretch(1)
+        bottom.addWidget(cancel)
+        pack(dialog, layout, bottom)
         dialog.exec()
         return picked[0] if picked else None
 

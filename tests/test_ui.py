@@ -378,7 +378,7 @@ def test_a_new_version_is_a_bar_at_the_bottom_and_the_manual_check_asks_or_says_
     w = ui.MainWindow(runner=lambda g, p, s: None, settings_path=tmp_path / 'settings.json')
     w._testing_no_exec = True
     w._open_update_window()  # the self-test never asks the network: "Couldn't check ..."
-    assert w._update_message == "Couldn't check for updates. Try again when you're online."
+    assert w._update_message == "Update check isn't set up in this build."  # (0.28) the cause is named
     w._finish_manual_check(updates.compare('{"version": "0.0.1"}'))
     assert w._update_message.startswith("You're using the latest version (")
     # a new version is a bar at the bottom of the window, not while a run is in progress, never a popup

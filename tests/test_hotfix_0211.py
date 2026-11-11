@@ -219,7 +219,7 @@ def test_wording_of_the_headings_the_board_tip_and_about():
     assert orientation.TEXT["left"] == "Left side" and orientation.TEXT["right"] == "Right side"
     assert "in PureRef" not in notices.BOARD_TIP and notices.BOARD_TIP.startswith("Tip: select any picture") and "in PureRef" in notices.PUREREF_TIP
     html = about.about_html()
-    assert "Guide" not in html and "Coming later" not in html and "⚠" not in html and "always check references" in html
+    assert "Guide" not in html and "Coming later" not in html and "⚠" not in html and "always check references" not in html
 
 
 # ---- 20: the update notifier ----------------------------------------------------------------------------------------------------------

@@ -131,6 +131,7 @@ class PreferencesDialog(QDialog):
         lay.addWidget(self.limit_warn)
         self.update_box = QCheckBox("Check for updates when the app starts")
         self.update_box.setChecked(self.prefs.check_updates)
+        self.update_box.setToolTip("Checks at startup whether a newer version exists. Nothing about you is sent.")
         self.update_box.toggled.connect(self.set_check_updates)
         lay.addWidget(self.update_box)
         self.update_now = QPushButton("Check for updates now...")

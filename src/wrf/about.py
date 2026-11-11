@@ -8,18 +8,13 @@ from pathlib import Path
 
 from wrf import version
 
-COPYRIGHT = "Copyright © 2026 Janko Milic. All rights reserved."
-UPDATES = "Updates: check your Gumroad library. At start the app can ask one small public file whether a newer version exists (nothing about you is sent; it never downloads or installs anything by itself). Switch it off in Preferences."
-WARNING = ("This app searches the public web and sorts pictures automatically. Results can include wrong guns, replicas, game renders or unrelated "
-           "pictures, so always check references before you use them. For the best results, search as specifically as you can "
-           "(for example \"Mosin-Nagant M91/30\" instead of \"mosin\").")
+COPYRIGHT = "© Janko Milic 2026"
+WHAT = "Finds weapon reference photos and builds PureRef boards."
 TIP = "Tip: the more specific the name, the better the results."
-LINKS: dict[str, str] = {}  # {"Gumroad": url, "Contact": url, "Terms": url}: filled in at the first release (no address is known yet); shown only when set
 SAFETY = (
-    "Every picture is checked by its content, not its name: only real JPEG, PNG, WebP and GIF files are accepted (SVG, HTML, ZIP and EXE are rejected even when named .jpg).",
-    "Pictures are opened in a separate worker process with time and size limits, and there is a pixel limit against decompression bombs.",
-    "The picture libraries (Pillow, OpenCV, pdfium) are updated and checked with pip-audit before each release.",
-    "The board's drawing page of a manual is always a clean picture made by this app. PDFs you choose to save come from the sites they were found on.",
+    "Pictures are accepted by their content, not their name: only real JPEG, PNG, WebP and GIF files (SVG, HTML, ZIP and EXE are rejected even when named .jpg).",
+    "They are opened in a separate worker process with time, size and pixel limits.",
+    "The picture libraries are checked with pip-audit before each release. Manual pages on the board are clean pictures made by this app.",
 )
 
 
@@ -34,16 +29,15 @@ def notices_file() -> Path:
 
 
 def about_html() -> str:
+    """Name and version, one line of what it is, the owner, the contact link, and the Safety list. The notices open from a button of the window."""
+    from wrf import config
+
     e = html.escape
-    links = " &middot; ".join(f'<a href="{e(url)}">{e(name)}</a>' for name, url in LINKS.items())
-    parts = [
+    return "".join([
         f"<h2 style='margin:0'>{e(version.NAME)}</h2>",
         f"<p style='margin:2px 0'>Version {e(version.version())}</p>",
-        f"<p style='margin:2px 0'>{e(COPYRIGHT)}</p>",
-        f"<p style='margin:2px 0'>{e(UPDATES)}</p>",
-    ]
-    if links:
-        parts.append(f"<p style='margin:2px 0'>{links}</p>")
-    parts += [f"<p style='margin:10px 0 2px 0'>{e(WARNING)}</p>", "<h3 style='margin:12px 0 2px 0'>Safety</h3>", "<ul style='margin:2px 0'>" + "".join(f"<li>{e(line)}</li>" for line in SAFETY) + "</ul>",
-              "<p style='margin:10px 0 0 0'><a href=\"licenses\">Open-source licences</a></p>"]
-    return "".join(parts)
+        f"<p style='margin:6px 0 2px 0'>{e(WHAT)}</p>",
+        f"<p style='margin:2px 0'>{e(COPYRIGHT)} &middot; <a href=\"{e(config.CONTACT_URL)}\">Contact</a></p>",
+        "<h3 style='margin:12px 0 2px 0'>Safety</h3>",
+        "<ul style='margin:2px 0'>" + "".join(f"<li>{e(line)}</li>" for line in SAFETY) + "</ul>",
+    ])

@@ -287,6 +287,6 @@ def test_the_build_date_is_gone_everywhere():
 
 def test_the_licences_are_one_notices_file_behind_one_link():
     assert about.NOTICES_NAME == "THIRD_PARTY_NOTICES.txt"
-    assert about.about_html().count("Open-source licences") == 1
+    assert "Open-source licences" not in about.about_html()  # (0.28) the notices open from a button of the About window
     text = (ROOT / "tools" / "build_installer.py").read_text(encoding="utf-8")
     assert "THIRD_PARTY_NOTICES" in (ROOT / "tools" / "build_licenses.py").read_text(encoding="utf-8") and 'DIST / "licenses"' not in text

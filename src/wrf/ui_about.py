@@ -47,7 +47,11 @@ class AboutMixin:
         row.addWidget(text, 1)
         close = QPushButton("Close")
         close.clicked.connect(dialog.accept)
+        notices = QPushButton("Third-party notices")
+        notices.clicked.connect(lambda: self._about_link("licenses"))
+        self._about_notices_button = notices
         bottom = QHBoxLayout()
+        bottom.addWidget(notices)
         bottom.addStretch(1)
         bottom.addWidget(close)
         layout = QVBoxLayout(dialog)

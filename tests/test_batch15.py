@@ -205,13 +205,13 @@ def test_a_real_run_writes_the_new_names(tmp_path):
 
 def test_the_about_window_says_who_owns_it_and_warns(app, tmp_path):
     text = about.about_html()
-    assert "Copyright © 2026 Janko Milic. All rights reserved." in text and "Updates: check your Gumroad library." in text
-    assert "always check references before you use them" in text and "Mosin-Nagant M91/30" in text and "Guide" not in text and "⚠" not in text and "Safety" in text and "Open-source licences" in text
+    assert "© Janko Milic 2026" in text and "Contact" in text and "Finds weapon reference photos" in text and "Safety" in text
+    assert "Gumroad" not in text and "Updates:" not in text and "always check references" not in text and "Guide" not in text and "⚠" not in text  # (0.28) About is not a guide
     assert "@" not in about.COPYRIGHT and about.notices_file().name == "THIRD_PARTY_NOTICES.txt"
     w = window(tmp_path)
     w._testing_no_exec = True
     w._open_about()
-    assert w._about_dialog.windowTitle() == "About"
+    assert w._about_dialog.windowTitle() == "About" and w._about_notices_button.text() == "Third-party notices"
 
 
 # ---- R28 --------------------------------------------------------------------------------------------------------------------

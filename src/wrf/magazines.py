@@ -51,6 +51,20 @@ def magazine_text(text: str) -> bool:
     return bool(MAGAZINE_WORDS.search(text))
 
 
+NO_MAGAZINE_WORDS = ("over/under", "over and under", "over-under", "side by side", "side-by-side", "double barrel", "double-barrel", "double-barreled", "double barreled", "break action", "break-action", "derringer",
+                     "двуствол", "горизонталк", "вертикалк", "toz-34", "тоз-34", "toz 34", "тоз 34", "иж-27", "иж 27", "ij-27", "ij 27", "мр-27", "mp-27", "иж-43", "ij-43", "тоз-106")
+
+
+def has_magazine(gun: str, where=None) -> bool:
+    """(0.28) False for a gun that has no magazine (a break-action double like the TOZ-34, a derringer): no magazine queries, no Magazines section (a picture that fits no section goes to Other angles)."""
+    from wrf.origin import bundled_table, normalise
+
+    entry = bundled_table().find(gun) or {}
+    text = " ".join([gun, *(entry.get("n") or [])[:12], *(getattr(where, "names", None) or [])[:12]]).casefold()
+    flat = normalise(text)
+    return not any(w in text or normalise(w) in flat for w in NO_MAGAZINE_WORDS)
+
+
 def score(records: list[ImageRecord], launcher: bool = False) -> None:
     """`scores.magazine`: a magazine is the subject of the picture (0..1), for the records that have an embedding. `launcher`: the rocket / grenade / round of a launcher is."""
     judged = [r for r in records if r.embedding is not None]

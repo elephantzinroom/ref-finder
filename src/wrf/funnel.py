@@ -80,7 +80,7 @@ def build(report) -> list[Step]:
     cut = _n(report, "board_cut")
     drop("over the board size (saved in the extra folder)", cut)
     placed = getattr(report, "placed", None)
-    if isinstance(placed, int) and placed > 0 and left > placed:  # 0.24.1 (note W.2): the arithmetic above said 78, the board had 9 - what the later steps left out gets its own line, and the last line is what is really placed
+    if isinstance(placed, int) and left > placed:  # (0.28: also when NOTHING was placed: the funnel must always end with what the board really holds)  # 0.24.1 (note W.2): the arithmetic above said 78, the board had 9 - what the later steps left out gets its own line, and the last line is what is really placed
         drop("not placed on the board (its text does not name the gun, or no section took it)", left - placed)
     elif isinstance(placed, int) and placed > left:  # (the other way round: pictures added after the steps above - page expansion, full-size originals)
         drop("added: pictures found later (page expansion, full-size originals)", left - placed)
@@ -93,7 +93,8 @@ def expansion_line(report) -> str:
     pages = _n(report, "expanded_pages")
     if not pages:
         return ""
-    return f"Expanded {pages} pages, +{_n(report, 'expanded_kept')} kept."
+    added, kept = _n(report, "expanded_added"), _n(report, "expanded_kept")  # (0.28) both numbers: what passed the checks, and what of it is on the board or in the extra folder
+    return f"Expanded {pages} pages: +{added} pictures passed the checks, {kept} of them are on the board or in the extra folder."
 
 
 def native_line(report) -> str:

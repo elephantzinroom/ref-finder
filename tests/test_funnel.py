@@ -75,7 +75,7 @@ def test_expansion_and_web_archive_rows_add_images_and_the_line_names_the_kept_c
     assert labels["added: Web Archive copies of dead image links"].dropped == -2
     assert labels["added: other images from expanded pages"].dropped == -18
     assert steps[-1].left == 67 + 20 + 2 + 18 - 20  # 20 more found, then 2 + 18 added
-    assert funnel.expansion_line(SimpleNamespace(expanded_pages=5, expanded_kept=11)) == "Expanded 5 pages, +11 kept."
+    assert funnel.expansion_line(SimpleNamespace(expanded_pages=5, expanded_kept=11, expanded_added=14)) == "Expanded 5 pages: +14 pictures passed the checks, 11 of them are on the board or in the extra folder."
     assert funnel.expansion_line(SimpleNamespace()) == ""
 
 

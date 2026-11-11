@@ -75,6 +75,7 @@ from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
 from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave, low_value  # noqa: F401  (re-exported)
 from wrf.models import Candidate, ImageRecord
+from wrf import regions_base
 from wrf.regions_base import query_pattern
 from wrf.providers.base import Provider
 from wrf.report import RunReport  # noqa: F401  (re-exported: other modules import it from here)
@@ -156,6 +157,7 @@ def _run(
         inside[0] = now
 
     where, gun, regions_data = pipeline_pre.resolve_origin(gun, typed, asked, provider, real_scorer, progress, report)
+    regions_base.set_name_words([typed, gun, *(where.names or [])])  # (0.28) query-learning keys never keep a form of the gun's name
     searched = search_name.for_origin(gun, where)  # R18b: the sites' own search pages get the full name too, not the typed text (the local indexes and saved pages keep the typed one)
     att_board = where.attachment  # the typed name is an attachment (D4): its own sections, only pictures that name it
     att_entries = [att_board] if att_board else (attachments.typical(gun, 3) if gun != "gun" and not asked and "attachments" in allow else [])  # a gun board: its typical attachments

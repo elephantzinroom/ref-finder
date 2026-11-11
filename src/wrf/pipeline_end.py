@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, runfiles, sorter, trace, wikimedia
+from wrf import magazines, patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, runfiles, sorter, trace, wikimedia
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -153,6 +153,9 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
         report.action_dropped = action_shots.drop_not_commons(board)
     from wrf import repro
 
+    if not att_board and board.get("magazines") and not magazines.has_magazine(gun):
+        board["angles"] = list(board.get("angles", [])) + board.pop("magazines")  # (0.28) a gun without a magazine has no Magazines section: its pictures go to Other angles
+        board["magazines"] = []
     board, repro_extra = repro.split(board, gun)  # (0.24.4) reproductions of an antique gun: the extra folder
     report.repro_extra = sum(len(v) for v in repro_extra.values())
     board, action_extra = action_shots.place(board, "small" in set(getattr(report, "filters_off", ()) or ()))  # (0.24.2) action shots: the end of Other angles, or the extra folder

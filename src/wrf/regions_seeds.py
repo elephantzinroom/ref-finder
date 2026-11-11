@@ -51,6 +51,11 @@ def seed_applies(seed: dict, gun: str, origin: Origin | None, old: bool) -> bool
         return False
     if not covers_gun(seed.get("covers"), gun, origin):
         return False
+    makers = seed.get("for_makers")
+    if makers:  # (0.28) a maker's own site: only when the typed name, its other names or its maker are that maker's
+        who = " ".join(normalise(x, False) for x in [gun, getattr(origin, "manufacturer", "") or "", *(getattr(origin, "names", None) or [])[:6]])
+        if not any(normalise(m, False) in who for m in makers):
+            return False
     terms = seed.get("only_for")
     if not terms:
         return True

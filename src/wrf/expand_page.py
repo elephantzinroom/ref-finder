@@ -82,6 +82,7 @@ class _Page(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.title = ""
+        self.base = ""  # <base href>: every relative address of the page is read against it (0.28)
         self.images: list[str] = []
         self.next: str | None = None
         self._in_title = False
@@ -115,6 +116,8 @@ class _Page(HTMLParser):
             self._stack.append((tag, bad, body))
             self._skip += bad
             self._in_body += body
+        if tag == "base" and a.get("href") and not self.base:
+            self.base = a["href"].strip()
         if tag == "figcaption":
             self._cap, self._cap_text = True, ""
         if tag == "title":
@@ -191,6 +194,8 @@ def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[lis
         pass
     if stats is not None:
         stats["skipped"] = stats.get("skipped", 0) + parser.skipped
+    if parser.base:  # (0.28) for-gun.ru: "public/images/a.jpg" with <base href="/"> is /public/images/a.jpg, not a path under the page's folder
+        base_url = join_url(base_url, parser.base)
     out: list[str] = []
     for raw in parser.images:
         url = wix_original(join_url(base_url, raw))

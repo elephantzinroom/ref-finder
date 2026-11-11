@@ -40,3 +40,22 @@ def test_hosts_of_one_site_share_the_cap_and_the_waiting_budget():
     from wrf import gather
 
     assert gather.site_key("i3.guns.ru") == gather.site_key("forum.guns.ru") == "guns.ru" and gather.site_key("www.example.com") == "example.com"
+
+
+def test_a_base_href_decides_where_relative_pictures_are():
+    from wrf import expand_page
+
+    html = '<html><head><base href="/"><title>t</title></head><body><article><img src="public/images/a.jpg"></article></body></html>'
+    images, _, _ = expand_page.parse_page(html, "https://for-gun.ru/catalog/otkrytogo-tipa/p1")
+    assert images == ["https://for-gun.ru/public/images/a.jpg"]
+    plain, _, _ = expand_page.parse_page(html.replace('<base href="/">', ""), "https://for-gun.ru/catalog/otkrytogo-tipa/p1")
+    assert plain == ["https://for-gun.ru/catalog/otkrytogo-tipa/public/images/a.jpg"]
+
+
+def test_a_gun_makers_media_kit_is_not_a_seed_for_an_optic():
+    from wrf import origin, regions_seeds
+
+    seed = {"domain": "iwi.us", "verified": True, "for_makers": ["iwi", "tavor", "galil"]}
+    assert not regions_seeds.seed_applies(seed, "Vortex Zzz-9", origin.lookup("Vortex Zzz-9"), False)
+    assert regions_seeds.seed_applies(seed, "IWI Tavor X95", origin.lookup("IWI Tavor X95"), False)
+    assert blocklist.check(c("Index of /wp-content/uploads/2020")) is not None and blocklist.check(c("Glock wallpaper HD")) is not None

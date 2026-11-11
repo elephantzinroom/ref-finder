@@ -1016,6 +1016,7 @@ note = "user pick 2026-10-16 (part 5): defence news with big small-arms photos; 
 domain = "iwi.us"
 verified = true
 also = ["iwi.net"]
+for_makers = ["iwi", "israel weapon", "israel", "tavor", "galil", "negev", "jericho", "masada", "uzi", "x95", "carmel"]  # (0.28) a gun maker's media kit: only for its own guns, never for a Vortex optic
 note = "user pick 2026-10-16 (part 5): IWI media kit (official, manufacturer): Tavor, Galil, Negev, Jericho, Masada; home source for the he region"
 
 [[global_seeds]]
@@ -1167,6 +1168,8 @@ terms = [
   "a layout of", "layout of", "my layout", "mockup", "mock-up", "mock up",
   # copies sold as the real thing
   "marcool", "реплика", "реплики",
+  # pages that are no picture of a gun: directory listings, wallpaper sites
+  "index of", "wallpaper", "wallpapers", "hd wallpaper", "обои на рабочий стол",
 ]
 # Never rescued by an allow word.
 always = ["marcool", "zoraki", "ekol", "atak arms", "kuzey"]

@@ -103,7 +103,7 @@ class UpdateMixin:
         from wrf import version
 
         if getattr(self, "_testing_no_exec", False):
-            self._finish_manual_check(updates.compare(None))  # (the self-test never asks the network)
+            self._finish_manual_check(updates.compare(None, cause=updates.NOT_SET, detail="self-test"))  # (the self-test never asks the network)
             return
         checker = _Checker()
         checker.done.connect(self._finish_manual_check)
@@ -116,8 +116,10 @@ class UpdateMixin:
 
         self._update_check = check
         app = check.rows[0]
+        details = ""
         if not check.reached:
-            text = "Couldn't check for updates. Try again when you're online."
+            text = check.problem
+            details = check.detail
         elif check.new_anywhere and app.status == updates.NEW:
             self._ask_download(app.available, check.download_url, check.changelog_url)
             return
@@ -125,4 +127,7 @@ class UpdateMixin:
             text = f"You're using the latest version ({version.version()})."
         self._update_message = text
         if not getattr(self, "_testing_no_exec", False):
-            QMessageBox.information(self, "Check for updates", text)
+            box = QMessageBox(QMessageBox.Information, "Check for updates", text, QMessageBox.Ok, self)
+            if details:
+                box.setDetailedText(details)  # the "Details" line: the actual error
+            box.exec()

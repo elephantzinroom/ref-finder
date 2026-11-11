@@ -49,23 +49,47 @@ def parse(raw: str) -> Update | None:
     return Update(ver.strip().lstrip("v"), str(data.get("date") or "")[:20], " ".join(str(data.get("whats_new") or "").split())[:200], url)
 
 
-def fetch(url: str | None = None, transport: httpx.BaseTransport | None = None) -> str | None:
-    """The file's text, or None for anything that goes wrong (no network, a slow answer, an error page, a big file)."""
-    target = url if url is not None else config.VERSION_URL
+NOT_SET, OFFLINE_CAUSE, NOT_FOUND, TIMED_OUT, SERVER_ERROR, BAD_ANSWER = "not_set", "offline", "not_found", "timed_out", "server_error", "bad_answer"
+CAUSE_TEXT = {  # (0.28) what the update check says when it could not read version.json: the real cause, in plain words
+    NOT_SET: "Update check isn't set up in this build.",
+    OFFLINE_CAUSE: "Couldn't check for updates: no internet connection.",
+    NOT_FOUND: "Couldn't check for updates: the update file was not found on the server (404).",
+    TIMED_OUT: "Couldn't check for updates: the server took too long to answer.",
+    SERVER_ERROR: "Couldn't check for updates: the server answered with an error.",
+    BAD_ANSWER: "Couldn't check for updates: the server's answer was not understood.",
+}
+
+
+def fetch_detailed(url: str | None = None, transport: httpx.BaseTransport | None = None) -> tuple[str | None, str, str]:
+    """(the file's text or None, cause, detail): the cause is one of the names above ("" when the text was read), the detail the actual error for the Details line."""
+    target = url if url is not None else config.version_url()
     if urlparse(target).scheme not in ("http", "https") or ".invalid" in target:
-        return None  # (no address set yet: nothing is asked)
+        return None, NOT_SET, f"no address set ({target})"  # (nothing is asked)
     try:
         with httpx.Client(headers={"User-Agent": config.USER_AGENT}, timeout=TIMEOUT, follow_redirects=True, transport=transport) as client:
             resp = client.get(target)
+            if resp.status_code == 404:
+                return None, NOT_FOUND, f"HTTP 404 from {target}"
             resp.raise_for_status()
-            return resp.content[:MAX_BYTES].decode("utf-8", errors="replace")
-    except Exception:
-        return None
+            return resp.content[:MAX_BYTES].decode("utf-8", errors="replace"), "", ""
+    except httpx.TimeoutException as exc:
+        return None, TIMED_OUT, f"{type(exc).__name__}: {exc}"
+    except httpx.HTTPStatusError as exc:
+        return None, SERVER_ERROR, f"HTTP {exc.response.status_code} from {target}"
+    except httpx.TransportError as exc:  # no connection, a name that does not resolve ...
+        return None, OFFLINE_CAUSE, f"{type(exc).__name__}: {exc}"
+    except Exception as exc:
+        return None, SERVER_ERROR, f"{type(exc).__name__}: {exc}"
+
+
+def fetch(url: str | None = None, transport: httpx.BaseTransport | None = None) -> str | None:
+    """The file's text, or None for anything that goes wrong (no network, a slow answer, an error page, a big file)."""
+    return fetch_detailed(url, transport)[0]
 
 
 def newer(skipped: str = "", current: str | None = None, raw: str | None = None) -> Update | None:
     """The Update when it is newer than this program and the user did not choose to skip it; else None."""
-    text = fetch() if raw is None else raw
+    text = fetch_detailed()[0] if raw is None else raw
     update = parse(text) if text else None
     have = as_tuple(current or version.version())
     if update is None or have is None or as_tuple(update.version) <= have or update.version == skipped:
@@ -99,6 +123,13 @@ class Check:
     changelog_url: str
     whats_new: str
     reached: bool  # False: nothing could be read (offline, a bad file, a slow server)
+    cause: str = ""  # why not (the names above; "" when it was read)
+    detail: str = ""  # the actual error, for the Details line
+
+    @property
+    def problem(self) -> str:
+        """The plain sentence for a check that could not read version.json."""
+        return CAUSE_TEXT.get(self.cause, "Couldn't check for updates.")
 
     @property
     def new_anywhere(self) -> bool:
@@ -121,7 +152,7 @@ def _newer(available: str, installed: str) -> bool:
     return bool(available) and available != "-" and available > installed  # (the data files: dates, YYYY-MM-DD, compare as text)
 
 
-def compare(raw: str | None, installed: dict[str, str] | None = None) -> Check:
+def compare(raw: str | None, installed: dict[str, str] | None = None, cause: str = "", detail: str = "") -> Check:
     """The window's table from the text of version.json (None / not JSON / no version: every row says it could not check). An older or equal version is "Up to date" (a developer build
     that is ahead of the published file too); a missing data entry in the file means nothing new for that file."""
     have = installed or installed_versions()
@@ -132,7 +163,8 @@ def compare(raw: str | None, installed: dict[str, str] | None = None) -> Check:
             raise ValueError
     except (ValueError, KeyError, TypeError):
         rows = [Row("Weapon Reference Finder", OFFLINE, have["app"], "-")] + [Row(label, OFFLINE, have[key], "-") for key, label in COMPONENTS]
-        return Check(tuple(rows), config.DOWNLOAD_URL, config.CHANGELOG_URL, "", False)
+        why = cause or (BAD_ANSWER if raw else OFFLINE_CAUSE)
+        return Check(tuple(rows), config.DOWNLOAD_URL, config.CHANGELOG_URL, "", False, why, detail or ("the file is not a version.json" if raw else ""))
     rows = [Row("Weapon Reference Finder", NEW if _newer(published, have["app"]) else UP_TO_DATE, have["app"], published)]
     published_data = data.get("data") if isinstance(data.get("data"), dict) else {}
     for key, label in COMPONENTS:
@@ -148,7 +180,8 @@ def compare(raw: str | None, installed: dict[str, str] | None = None) -> Check:
 
 def check_now(transport: httpx.BaseTransport | None = None, installed: dict[str, str] | None = None, url: str | None = None) -> Check:
     """One GET of version.json (honest User-Agent, TIMEOUT seconds, nothing sent but the request itself) and the table for it. Never raises."""
-    return compare(fetch(url=url, transport=transport), installed)
+    text, cause, detail = fetch_detailed(url=url, transport=transport)
+    return compare(text, installed, cause, detail)
 
 
 def due_today(last: str, today: str) -> bool:

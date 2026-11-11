@@ -375,7 +375,7 @@ def test_patents_only_skips_the_web_and_builds_a_board_of_patents(tmp_path, monk
     img = tmp_path / "sheet.png"
     Image.new("RGB", (1300, 1000), "white").save(img)
 
-    def fake_drawings(gun, maker, images_dir, report, download_kwargs, progress, names):
+    def fake_drawings(gun, maker, images_dir, report, download_kwargs, progress, names, **_):
         cand = Candidate("u/1", "https://patents.google.com/patent/US1A/en", "patents.google.com", None, None, patents.SOURCE, title="US1A: Pistol (Gaston Glock, 1981)")
         rec = ImageRecord(cand, width=1300, height=1000, path=img)
         report.patent_note = "Patent drawings: 1 sheets of 1 patents."

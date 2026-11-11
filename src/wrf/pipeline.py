@@ -165,8 +165,8 @@ def _run(
     store = learned.load(store_path) if store_path else learned.Store()
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
     seeds = learned.all_seeds(regions_data)
-    if patents_only and not att_board and gun != "gun":
-        return pipeline_patents.only(report, gun=gun, typed=typed, searched=searched, where=where, sites=sites, out_dir=out_dir, cache_dir=cache_dir, download_kwargs=download_kwargs,
+    if patents_only and gun != "gun":
+        return pipeline_patents.only(report, gun=gun, typed=typed, searched=searched, where=where, sites=sites, out_dir=out_dir, cache_dir=cache_dir, download_kwargs=download_kwargs, provider=provider, attachment=bool(att_board),
                                      board_size=board_size, progress=progress, lap=lap, seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch)
     bl = blocklist.load().with_blocked(d for d, why in store.blocked.items() if not learned.is_seed(d, seeds) and not str(why).startswith("hijacked"))
     bl = bl.with_hijacked(d for d, why in store.blocked.items() if str(why).startswith("hijacked"))  # a hijacked domain is blocked even when it is a seed
@@ -301,8 +301,9 @@ def _run(
         report.page_capped += len(over_page) + len(cap_per_domain(scored, board_size))  # (and the surplus of a site: R7b)
         part("clip: consensus")
         lap("clip")
-        if "patents" in off and not att_board and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores)
-            scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, (searched, *where.names))
+        if "patents" in off and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores); (0.28) attachments too, and the patent pages the engines name
+            scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, (searched, *where.names),
+                                                      provider=provider, fetch=page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None), attachment=bool(att_board), live_name=searched)
             lap("patents")
 
         progress("sorting")

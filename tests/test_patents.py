@@ -145,7 +145,7 @@ def test_a_run_with_the_option_on_puts_the_drawing_sheets_in_the_patents_section
     monkeypatch.setattr(patents, "load_families", lambda: FAM)
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(), allow=["patents"])
     assert report.sections.get("patents") == 2 and "patents" not in report.filters_off and "diagrams" not in {k for k, v in report.sections.items() if v and k == "diagrams" and v > 2}
-    assert report.patent_note == "Patent drawings: 2 sheets of 1 patents (Google Patents, from the app's index)."
+    assert report.patent_note == "Patents: 1 found (2 drawing sheets; 1 from the app's list; Google Patents)."
     rows = [r for r in csv.DictReader(open(runfiles.find(report.out_dir, "sources"), encoding="utf-8")) if r["section"] == "patents"]
     assert len(rows) == 2 and all(r["page_url"] == "https://patents.google.com/patent/US7A/en" and "US patent drawing" in r["license"] and r["file"].startswith("Patents/") for r in rows)
     assert "patents.google.com" not in json.dumps(report.learned_blocked)
@@ -157,7 +157,7 @@ def test_a_maker_that_is_not_in_the_index_says_so_and_costs_nothing(tmp_path, mo
     monkeypatch.setattr(patents, "load", lambda: {})
     monkeypatch.setattr(patents, "load_families", lambda: {})
     report = pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(), allow=["patents"])
-    assert report.patent_note == "Patent drawings: no patents for this gun in the app's list yet." and report.sections.get("patents", 0) == 0
+    assert report.patent_note.startswith("Patents: none for this gun in the app's list") and report.sections.get("patents", 0) == 0
 
 
 def test_newer_patents_name_their_sheets_differently_and_the_cover_figure_is_left_out():
@@ -182,3 +182,54 @@ def test_the_seed_file_is_well_formed_so_a_number_added_by_hand_just_works():
         assert all(re.fullmatch(r"[A-Z]{2}\d+[A-Z]\d?", n) for n in t["seeds"]), (t["key"], [n for n in t["seeds"] if not re.fullmatch(r"[A-Z]{2}\d+[A-Z]\d?", n)])
     index = json.loads((Path(patents.INDEX)).read_text(encoding="utf-8"))["terms"]
     assert set(index) == set(keys)  # every term of the seed file is in the shipped index
+
+
+# ---- (0.28, item 17) patents found at run time -----------------------------------------------------------------------------------------------------
+
+GOOGLE_PAGE = """<html><meta name="DC.title" content="Holographic weapon sight"><span itemprop="publicationNumber">US5483362A</span><span itemprop="title">Holographic weapon sight</span>
+<dd itemprop="inventor">Jim Cook</dd><dd itemprop="assigneeOriginal">Eotech Inc</dd><time itemprop="priorityDate" datetime="1994-05-02"></time>
+<span itemprop="Code">F41G1/30</span><span itemprop="Code">G02B5/32</span>
+<meta itemprop="full" content="https://patentimages.storage.googleapis.com/aa/bb/US5483362A-drawings-page-1.png">
+<meta itemprop="full" content="https://patentimages.storage.googleapis.com/aa/bb/US5483362A-drawings-page-2.png"></html>"""
+
+
+class Engines:
+    name = "builtin"
+
+    def __init__(self):
+        self.asked = []
+
+    def search(self, query, site=None, limit=50, **_):
+        from wrf.models import Candidate
+
+        self.asked.append(query)
+        return [Candidate("https://patentimages.storage.googleapis.com/aa/bb/US5483362A-drawings-page-1.png", "https://patents.google.com/patent/US5483362A/en", "patents.google.com", None, None, "t", title="Holographic weapon sight - Google Patents"),
+                Candidate("https://x.example/i.jpg", "https://x.example/p", "x.example", None, None, "t", title="EOTech XPS3 photo")]
+
+
+def test_the_engines_find_the_patent_pages_which_are_read_and_checked():
+    from wrf import patents_live
+
+    engines, fetched = Engines(), []
+
+    def fetch(url):
+        fetched.append(url)
+        return GOOGLE_PAGE
+
+    got = patents_live.find(engines, fetch, "EOTech XPS3", "EOTech", attachment=True)
+    assert [p.number for p in got.patents] == ["US5483362A"] and got.note.startswith("Patents: 1 found")
+    assert fetched == ["https://patents.google.com/patent/US5483362A/en"]  # the patent page only: never the site's own search
+    assert all("patents.google.com/?" not in q for q in engines.asked) and engines.asked[0] == "EOTech XPS3 patent"
+    # a gun needs a small-arms class: the same sight page is not a patent of a pistol
+    assert patents_live.find(Engines(), fetch, "Glock 19", "Glock").patents == []
+
+
+def test_no_patent_page_named_says_why():
+    from wrf import patents_live
+
+    class Nothing(Engines):
+        def search(self, *a, **k):
+            return []
+
+    got = patents_live.find(Nothing(), lambda u: None, "Vortex Zzz-9")
+    assert got.patents == [] and "none found" in got.note and "named no patent page" in got.note

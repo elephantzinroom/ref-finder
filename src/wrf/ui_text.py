@@ -106,6 +106,8 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
     """(the headline, [(label, text)]) of a finished run. A line is there only when it has something to say: no "Filters off" when none is off, no "Search" when every engine worked."""
     if getattr(report, "offline", False):
         head = connectivity.lost_text(getattr(report, "offline_percent", None)) if report.placed == 0 else f"{report.placed} pictures for {report.gun}"
+    elif report.placed == 0 and getattr(report, "patents_only", False):
+        head = f"No patent drawings found for {report.gun}."
     elif report.placed == 0:
         head = f"No usable pictures found for {report.gun}. Try a more specific name." if not report.stopped_early else f"Stopped early before any usable picture was found for {report.gun}."
     else:

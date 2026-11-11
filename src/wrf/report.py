@@ -118,6 +118,7 @@ class RunReport:
     blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
     peek_small: int = 0  # pictures stopped after their first bytes because the header said they were under the size floor (download.py size peek)
     early_skipped: int = 0  # pictures not fetched because enough good ones had arrived (early stop)
+    patents_only: bool = False  # (0.28) a "Patents only" run: no image search, no photo board
     patent_note: str = ""  # the patent-drawings step in one line (patents.drawing_records); empty when the option is off
     small_kept: int = 0  # pictures of 800-1199 px on the board (small-pictures filter off), ranked below the full-size ones
     unsafe: int = 0  # removed by the content filter (blood, gore, injury, nudity)

@@ -169,6 +169,8 @@ def select_board(
     keeps everything. Extras keep their section and are re-ranked 1.. among themselves.
     """
     surplus = {name: [r for r in board.get(name, []) if r.scores.site_surplus] for name in SECTIONS}  # (0.28) the per-site cap on EVERY board size: what a site has over its share goes to the extra folder
+    if not any(surplus.values()):
+        return _select(board, size)
     board = {name: [r for r in recs if not r.scores.site_surplus] if name in surplus else recs for name, recs in board.items()}
     kept, extra = _select(board, size)
     for name in SECTIONS:

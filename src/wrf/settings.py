@@ -89,7 +89,8 @@ def load(path: Path | None = None) -> Settings:
         return Settings(board_size=int(data.get("board_size", DEFAULT_BOARD_SIZE)), allow=allow, deep=bool(data.get("deep", False)),
                         debug=bool(data.get("debug", True)), output_dir=str(data.get("output_dir", "")), cache_dir=str(data.get("cache_dir", "")),
                         cache_limit_mb=_limit_mb(data),
-                        cache_unit=str(data.get("cache_unit", "GB")), layout=str(data.get("layout", "vertical")), per_row=data.get("per_row", 8), intro_seen=bool(data.get("intro_seen", False)), patents=str(data.get("patents", "both")), check_updates=bool(data.get("check_updates", True)), skipped_version=str(data.get("skipped_version", "")), last_update_check=str(data.get("last_update_check", "")), history=data.get("history", []), pdf=str(data.get("pdf", "save"))).clamp()
+                        cache_unit=str(data.get("cache_unit", "GB")), layout=str(data.get("layout", "vertical")), per_row=data.get("per_row", 8), intro_seen=bool(data.get("intro_seen", False)), patents=str(data.get("patents", "both")), check_updates=bool(data.get("check_updates", True)), skipped_version=str(data.get("skipped_version", "")), last_update_check=str(data.get("last_update_check", "")), history=data.get("history", []), pdf=str(data.get("pdf", "save")),
+                        searxng_on=bool(data.get("searxng_on", False)), searxng_url=str(data.get("searxng_url", "")), advanced_warned=bool(data.get("advanced_warned", False))).clamp()  # (0.28) these three were saved but never read back: SearXNG was never used and the warning came every time
     except (OSError, ValueError, TypeError, AttributeError):
         return Settings()
 

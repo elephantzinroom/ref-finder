@@ -57,7 +57,7 @@ class CombinedProvider:
     def health(self) -> dict[str, str]:
         out = dict(self._builtin.health())
         out[KEY] = (f"ok ({self._requests} requests, {self._results} results)" if self._alive
-                    else "skipped for this run: stopped answering")
+                    else f"skipped for this run: stopped answering{' (' + self._why + ')' if self._why else ''}")
         return out
 
     def close(self) -> None:

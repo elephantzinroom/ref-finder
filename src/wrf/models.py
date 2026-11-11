@@ -87,7 +87,6 @@ class Scores:
     look_soft: float = 0.0  # the toy / render look was over its limit but the picture was kept (trusted-site rule, page text does not agree): ranked lower (rank_bonus)
     whole_gun: float = 0.0  # the WHOLE gun is in the frame (muzzle to grip / stock): never a close-up (subject_clip.whole_gun, data/whole_gun.json)
     brightness: float = 1.0  # the picture's mean grey level, 0..1 (checks.basic): a dark action shot goes to the extra folder (action_shots.py)
-    gun_area: float = -1.0  # the share of the frame the gun covers (gun_box.py, 0.27); -1 = not measured
     action: bool = False  # an action shot: people are the main subject and the gun is small in the frame (action_shots.mark)
     dark: bool = False  # ... and too dark to be a good reference
     main_person: float = 0.0  # a person is the main subject even though a gun is visible (a soldier firing it): never in Orthos (subject_clip.py)

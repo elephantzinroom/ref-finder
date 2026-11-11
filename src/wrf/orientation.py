@@ -22,7 +22,6 @@ LABELS = ("left", "right", "other", "left_hand")  # the order of the rows: muzzl
 TEXT = {"right": "Right side", "left": "Left side", "other": "Side (direction unclear)", "left_hand": "Other: left-hand models"}  # (0.26, A10: "other" is headed only in the Side section)
 SECTIONS = ("side", "angles", "closeups", "disassembled", "wear")  # sections whose pictures are read for the side rows (wear: not in a condition search)
 MODEL = Path(__file__).parent / "data" / "side_model.json"
-MODEL_BOX = Path(__file__).parent / "data" / "side_model_box.json"  # (0.27) the same model trained on the gun's box (tools/train_side_model.py --use-box)
 LEFT_HAND = re.compile(
     r"(?<![^\W_])(?:left[\s\-_]?hand(?:ed)?|lefty|lh[\s\-_]?(?:model|version|rifle|variant)|linksh(?:ä|ae)nder\w*|linkshand\w*|links[\s\-_]?(?:ausf|version)\w*"
     r"|левш\w+|для\s+левш\w+|леворук\w+|gaucher\w*|zurdo\w*|mancino\w*|lev[ée]\s?(?:ruk|hand)\w*|leworęczn\w+|leworeczn\w+|levák\w*|levacky\w*)(?![^\W_])",
@@ -50,25 +49,9 @@ def _load(path: str) -> dict:
         return {}
 
 
-CROP_FORCE: bool | None = None  # tools/train_side_model.py --use-box sets it: the halves are read from the gun's box instead of the whole frame
-
-
-def crop_on() -> bool:
-    """(0.27) The halves are read from the gun's box (gun_box.py), not from the whole frame, with the model trained that way (data/side_model_box.json). Only when the detector is on
-    (flag `gun_detector`, its model file there); otherwise exactly the 0.26.x check: whole frames, data/side_model.json."""
-    from wrf import gun_box
-
-    wanted = CROP_FORCE if CROP_FORCE is not None else MODEL_BOX.is_file()
-    return bool(wanted) and gun_box.available()
-
-
-def _file() -> str:
-    return str(MODEL_BOX if crop_on() and MODEL_BOX.is_file() else MODEL)
-
-
 def model() -> tuple[np.ndarray | None, float]:
-    """(weights, minimum |score|) of data/side_model.json (or side_model_box.json with the detector on); (None, 0) when the file is missing (every picture is then "No side")."""
-    d = _load(_file())
+    """(weights, minimum |score|) of data/side_model.json; (None, 0) when the file is missing (every picture is then "No side")."""
+    d = _load(str(MODEL))
     try:
         return np.array(d["w"], dtype=np.float32), float(d.get("min_score", 0.3))
     except (KeyError, TypeError, ValueError):
@@ -77,7 +60,7 @@ def model() -> tuple[np.ndarray | None, float]:
 
 def section_minimums() -> dict[str, float]:
     """A stricter minimum |score| for a kind of picture ("section_min" of the model file: close-ups, where only part of the barrel shows)."""
-    return {k: float(v) for k, v in (_load(_file()).get("section_min") or {}).items()}
+    return {k: float(v) for k, v in (_load(str(MODEL)).get("section_min") or {}).items()}
 
 
 def asked_left_hand(gun_query: str) -> bool:
@@ -129,9 +112,8 @@ def half_embeddings(paths: list[Path], flip: bool = False) -> list[tuple[np.ndar
     """CLIP embeddings of the left and right half of each picture (None for a file that cannot be read); one CLIP pass for all. `flip`: of the picture's mirror image."""
     from PIL import Image, ImageOps
 
-    from wrf import classify, gun_box
+    from wrf import classify
 
-    crop = crop_on()
     out: list[tuple[np.ndarray, np.ndarray] | None] = [None] * len(paths)
     with tempfile.TemporaryDirectory() as tmp:
         crops, owners = [], []
@@ -139,8 +121,6 @@ def half_embeddings(paths: list[Path], flip: bool = False) -> list[tuple[np.ndar
             try:
                 with Image.open(path) as im:
                     im = im.convert("RGB")
-                    if crop:
-                        im = gun_box.crop(im, gun_box.detect_image(im))
                     if flip:
                         im = ImageOps.mirror(im)
                     width, height = im.size

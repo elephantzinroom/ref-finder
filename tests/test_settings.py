@@ -44,3 +44,11 @@ def test_a_fresh_install_starts_with_a_board_of_60(tmp_path):
     assert settings.DEFAULT_BOARD_SIZE == 60
     assert settings.load(tmp_path / "does-not-exist.json").board_size == 60  # no saved file: the shipped default
     assert settings.load(tmp_path / "does-not-exist.json").deep is False and settings.load(tmp_path / "does-not-exist.json").allow == []
+
+
+def test_searxng_and_advanced_warning_survive_a_restart(tmp_path):
+    f = tmp_path / "settings.json"
+    s = settings.Settings(searxng_on=True, searxng_url="http://localhost:9999", advanced_warned=True)
+    settings.save(s, f)
+    back = settings.load(f)
+    assert back.searxng_on is True and back.searxng_url == "http://localhost:9999" and back.advanced_warned is True

@@ -348,6 +348,8 @@ def _run(
                 keys=gun_keys, att_type=att_board.get("type") if att_board else None,
                 effort=eff, yandex=yandex, extra_pdfs=saved_pdfs, pre_pdfs=pre_pdfs, docs_only=docs_only, known_urls={c.image_url for c in candidates} | {c.image_url for c in thumbnails}, out_dir=out_dir, download_kwargs=download_kwargs, progress=progress,
             )
+            if ctx is not None and ctx.variant and gun_keys and not att_board:  # (0.28) a version was typed: pictures taken from another product page (a 1911 on a CZ 75 Compact board) must name OUR gun
+                scored = [r for r in scored if r.candidate.source != "expand" or rivals.names_ours(rivals.candidate_text(r.candidate) + " " + (getattr(r.candidate, "alt", "") or ""), gun_keys)]
             scored = stages.consensus(scored, report, gun, gun_keys)
             evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None
             report.page_capped = len(cap_per_page(scored)[1]) + len(cap_per_domain(scored, board_size))  # (the expanded pages' pictures too; counted again over all)

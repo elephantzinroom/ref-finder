@@ -1,46 +1,302 @@
 {
  "_about": "Variant boards (0.24, note B): a family with many versions. Typing the family name (or the general entry) searches every version; typing a version searches only that one: pictures that name ANOTHER version are dropped, pictures that name only the family are kept and ranked below the ones that name the version. 'general' is the line shown in autocomplete. Names are matched as whole words.",
  "families": [
-  {"family": "CZ 75", "general": "CZ 75 (all models)", "variants": [
-    {"name": "CZ 75 Compact", "aliases": ["CZ 75 D Compact", "CZ 75 P-01", "CZ P-01", "CZ 75 PCR", "CZ 75 D PCR", "CZ 75 Compact Tactical"]},
-    {"name": "CZ 75 B", "aliases": ["CZ 75B", "CZ 75 BD", "CZ 75 D", "CZ 75 B SA", "CZ 75 B Omega"]},
-    {"name": "CZ 75 SP-01", "aliases": ["CZ SP-01", "CZ 75 SP-01 Tactical", "CZ 75 SP-01 Phantom", "CZ SP-01 Phantom"]},
-    {"name": "CZ 75 Shadow", "aliases": ["CZ 75 SP-01 Shadow", "CZ SP-01 Shadow", "CZ 75 Shadow 2", "CZ Shadow 2", "CZ 75 SP-01 Shadow 2"]},
-    {"name": "CZ 75 TS", "aliases": ["CZ 75 TS Czechmate", "CZ Czechmate", "CZ 75 Czechmate", "CZ 75 Taipan", "CZ Taipan"]},
-    {"name": "CZ 75 Kadet", "aliases": ["CZ 75 Kadet 2", "CZ Kadet"]}
-  ]},
-  {"family": "Glock 19", "general": "Glock 19 (all models)", "variants": [
-    {"name": "Glock 19 Gen 3", "aliases": ["Glock 19 Gen3", "Glock 19 third generation"]},
-    {"name": "Glock 19 Gen 4", "aliases": ["Glock 19 Gen4", "Glock 19 fourth generation"]},
-    {"name": "Glock 19 Gen 5", "aliases": ["Glock 19 Gen5", "Glock 19 fifth generation", "Glock 19 MOS Gen 5"]},
-    {"name": "Glock 19X", "aliases": ["Glock 19 X"]},
-    {"name": "Glock 19 MOS", "aliases": ["Glock 19 Gen 4 MOS", "Glock 19 Gen4 MOS"]}
-  ]},
-  {"family": "Mauser C96", "general": "Mauser C96 (all models)", "variants": [
-    {"name": "Mauser C96 Model 1916", "aliases": ["C96 Red 9", "Mauser Red 9", "Mauser C96 Red 9", "C96 M1916"]},
-    {"name": "Mauser M712 Schnellfeuer", "aliases": ["Mauser Model 712", "C96 M712", "Mauser Schnellfeuer", "Mauser C96 Schnellfeuer"]},
-    {"name": "Mauser C96 Model 1930", "aliases": ["C96 M1930", "Mauser Model 1930"]},
-    {"name": "Mauser C96 Bolo", "aliases": ["Mauser Bolo", "C96 Bolo"]}
-  ]},
-  {"family": "Lee-Enfield", "general": "Lee-Enfield (all models)", "variants": [
-    {"name": "Lee-Enfield No. 1 Mk III", "aliases": ["SMLE", "Lee-Enfield SMLE", "Lee-Enfield No 1 Mk III", "SMLE Mk III"]},
-    {"name": "Lee-Enfield No. 4", "aliases": ["Lee-Enfield No 4", "Lee-Enfield No. 4 Mk I", "No. 4 Mk I", "No 4 Mk 1"]},
-    {"name": "Lee-Enfield No. 5 Jungle Carbine", "aliases": ["Jungle Carbine", "Lee-Enfield No 5"]}
-  ]},
-  {"family": "M16", "general": "M16 (all models)", "variants": [
-    {"name": "M16A1", "aliases": ["M16 A1", "XM16E1"]},
-    {"name": "M16A2", "aliases": ["M16 A2"]},
-    {"name": "M16A4", "aliases": ["M16 A4"]}
-  ]},
-  {"family": "Beretta 92", "general": "Beretta 92 (all models)", "variants": [
-    {"name": "Beretta 92FS", "aliases": ["Beretta 92 FS", "Beretta 92F"]},
-    {"name": "Beretta 92SB", "aliases": ["Beretta 92 SB", "Beretta 92S"]},
-    {"name": "Beretta M9", "aliases": ["M9 pistol", "Beretta M9A1", "Beretta M9A3"]},
-    {"name": "Beretta 92X", "aliases": ["Beretta 92 X"]}
-  ]},
-  {"family": "FN SCAR", "general": "FN SCAR (all models)", "variants": [
-    {"name": "FN SCAR-L", "aliases": ["SCAR-L", "SCAR L", "FN SCAR L", "Mk 16 SCAR", "SCAR 16"]},
-    {"name": "FN SCAR-H", "aliases": ["SCAR-H", "SCAR H", "FN SCAR H", "Mk 17 SCAR", "SCAR 17"]}
-  ]}
+  {
+   "family": "CZ 75",
+   "general": "CZ 75 (all models)",
+   "variants": [
+    {
+     "name": "CZ 75 Compact",
+     "aliases": [
+      "CZ 75 D Compact",
+      "CZ 75 P-01",
+      "CZ P-01",
+      "CZ 75 PCR",
+      "CZ 75 D PCR",
+      "CZ 75 Compact Tactical"
+     ]
+    },
+    {
+     "name": "CZ 75 B",
+     "aliases": [
+      "CZ 75B",
+      "CZ 75 BD",
+      "CZ 75 D",
+      "CZ 75 B SA",
+      "CZ 75 B Omega"
+     ]
+    },
+    {
+     "name": "CZ 75 SP-01",
+     "aliases": [
+      "CZ SP-01",
+      "CZ 75 SP-01 Tactical",
+      "CZ 75 SP-01 Phantom",
+      "CZ SP-01 Phantom"
+     ]
+    },
+    {
+     "name": "CZ 75 Shadow",
+     "aliases": [
+      "CZ 75 SP-01 Shadow",
+      "CZ SP-01 Shadow",
+      "CZ 75 Shadow 2",
+      "CZ Shadow 2",
+      "CZ 75 SP-01 Shadow 2"
+     ]
+    },
+    {
+     "name": "CZ 75 TS",
+     "aliases": [
+      "CZ 75 TS Czechmate",
+      "CZ Czechmate",
+      "CZ 75 Czechmate",
+      "CZ 75 Taipan",
+      "CZ Taipan"
+     ]
+    },
+    {
+     "name": "CZ 75 Kadet",
+     "aliases": [
+      "CZ 75 Kadet 2",
+      "CZ Kadet"
+     ]
+    },
+    {
+     "name": "CZ 75 Tactical Sports",
+     "aliases": [
+      "CZ 75 Tactical Sport",
+      "CZ 75 TS Tactical"
+     ]
+    },
+    {
+     "name": "CZ 75 Champion",
+     "aliases": [
+      "CZ 75 Champion Standard"
+     ]
+    },
+    {
+     "name": "CZ 75 Sport 2",
+     "aliases": [
+      "CZ 75 Sport II",
+      "CZ 75 Sport"
+     ]
+    },
+    {
+     "name": "CZ 75 Automatic",
+     "aliases": [
+      "CZ 75 Auto"
+     ]
+    },
+    {
+     "name": "CZ 75 Semi-Compact",
+     "aliases": [
+      "CZ 75 Semi Compact"
+     ]
+    },
+    {
+     "name": "CZ 75 Pre-B",
+     "aliases": [
+      "CZ 75 First Model",
+      "CZ 75 pre B"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Glock 19",
+   "general": "Glock 19 (all models)",
+   "variants": [
+    {
+     "name": "Glock 19 Gen 3",
+     "aliases": [
+      "Glock 19 Gen3",
+      "Glock 19 third generation"
+     ]
+    },
+    {
+     "name": "Glock 19 Gen 4",
+     "aliases": [
+      "Glock 19 Gen4",
+      "Glock 19 fourth generation"
+     ]
+    },
+    {
+     "name": "Glock 19 Gen 5",
+     "aliases": [
+      "Glock 19 Gen5",
+      "Glock 19 fifth generation",
+      "Glock 19 MOS Gen 5"
+     ]
+    },
+    {
+     "name": "Glock 19X",
+     "aliases": [
+      "Glock 19 X"
+     ]
+    },
+    {
+     "name": "Glock 19 MOS",
+     "aliases": [
+      "Glock 19 Gen 4 MOS",
+      "Glock 19 Gen4 MOS"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Mauser C96",
+   "general": "Mauser C96 (all models)",
+   "variants": [
+    {
+     "name": "Mauser C96 Model 1916",
+     "aliases": [
+      "C96 Red 9",
+      "Mauser Red 9",
+      "Mauser C96 Red 9",
+      "C96 M1916"
+     ]
+    },
+    {
+     "name": "Mauser M712 Schnellfeuer",
+     "aliases": [
+      "Mauser Model 712",
+      "C96 M712",
+      "Mauser Schnellfeuer",
+      "Mauser C96 Schnellfeuer"
+     ]
+    },
+    {
+     "name": "Mauser C96 Model 1930",
+     "aliases": [
+      "C96 M1930",
+      "Mauser Model 1930"
+     ]
+    },
+    {
+     "name": "Mauser C96 Bolo",
+     "aliases": [
+      "Mauser Bolo",
+      "C96 Bolo"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Lee-Enfield",
+   "general": "Lee-Enfield (all models)",
+   "variants": [
+    {
+     "name": "Lee-Enfield No. 1 Mk III",
+     "aliases": [
+      "SMLE",
+      "Lee-Enfield SMLE",
+      "Lee-Enfield No 1 Mk III",
+      "SMLE Mk III"
+     ]
+    },
+    {
+     "name": "Lee-Enfield No. 4",
+     "aliases": [
+      "Lee-Enfield No 4",
+      "Lee-Enfield No. 4 Mk I",
+      "No. 4 Mk I",
+      "No 4 Mk 1"
+     ]
+    },
+    {
+     "name": "Lee-Enfield No. 5 Jungle Carbine",
+     "aliases": [
+      "Jungle Carbine",
+      "Lee-Enfield No 5"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "M16",
+   "general": "M16 (all models)",
+   "variants": [
+    {
+     "name": "M16A1",
+     "aliases": [
+      "M16 A1",
+      "XM16E1"
+     ]
+    },
+    {
+     "name": "M16A2",
+     "aliases": [
+      "M16 A2"
+     ]
+    },
+    {
+     "name": "M16A4",
+     "aliases": [
+      "M16 A4"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Beretta 92",
+   "general": "Beretta 92 (all models)",
+   "variants": [
+    {
+     "name": "Beretta 92FS",
+     "aliases": [
+      "Beretta 92 FS",
+      "Beretta 92F"
+     ]
+    },
+    {
+     "name": "Beretta 92SB",
+     "aliases": [
+      "Beretta 92 SB",
+      "Beretta 92S"
+     ]
+    },
+    {
+     "name": "Beretta M9",
+     "aliases": [
+      "M9 pistol",
+      "Beretta M9A1",
+      "Beretta M9A3"
+     ]
+    },
+    {
+     "name": "Beretta 92X",
+     "aliases": [
+      "Beretta 92 X"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "FN SCAR",
+   "general": "FN SCAR (all models)",
+   "variants": [
+    {
+     "name": "FN SCAR-L",
+     "aliases": [
+      "SCAR-L",
+      "SCAR L",
+      "FN SCAR L",
+      "Mk 16 SCAR",
+      "SCAR 16"
+     ]
+    },
+    {
+     "name": "FN SCAR-H",
+     "aliases": [
+      "SCAR-H",
+      "SCAR H",
+      "FN SCAR H",
+      "Mk 17 SCAR",
+      "SCAR 17"
+     ]
+    }
+   ]
+  }
  ]
 }

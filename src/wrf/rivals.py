@@ -527,7 +527,7 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
         kept = []
         for c in candidates:
             text = candidate_text(c)
-            other = sibling_named(text, keys) or sibling_named(file_text(c), keys) or listed_rival(candidate_text(c), gun)
+            other = sibling_named(text, keys) or sibling_named(file_text(c), keys) or listed_rival(candidate_text(c), gun) or _attachment_rival(text, entry, keys) or _attachment_rival(file_text(c), entry, keys)
             if other is None and not attachments.name_rule(text, c.domain or "", entry, c.title or ""):
                 other = "no maker / type word with the model"  # (0.26, A4)
             if other is None and not names_ours(text, keys) and MAGNIFIER.search(text) and not att.get("type") == "magnifier":
@@ -552,6 +552,19 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
         elif on_drop is not None:
             on_drop(c, other)
     return kept, len(candidates) - len(kept)
+
+
+def _attachment_rival(text: str, entry: dict, keys: set[str]) -> str | None:
+    """(0.28) A sibling the attachment entry lists by name (EOTech XPS2 / EXPS2 / 512 on an XPS3 board), when ours is not named."""
+    listed = {normalise(r) for r in (entry.get("rivals") or [])}
+    if not listed or names_ours(text, keys):
+        return None
+    toks = normalise(text).split()
+    for n in (4, 3, 2, 1):
+        for i in range(len(toks) - n + 1):
+            if " ".join(toks[i:i + n]) in listed:
+                return " ".join(toks[i:i + n])
+    return None
 
 
 def keys_of_gun(gun: str) -> set[str]:

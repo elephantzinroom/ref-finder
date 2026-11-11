@@ -1281,7 +1281,17 @@
     "HK416",
     "SCAR"
    ],
-   "v": "well-known maker (country not searched separately)"
+   "v": "well-known maker (country not searched separately)",
+   "rivals": [
+    "EOTech XPS2",
+    "XPS2",
+    "EOTech EXPS2",
+    "EXPS2",
+    "EOTech XPS3",
+    "XPS3",
+    "EOTech 512",
+    "EOTech 552"
+   ]
   },
   {
    "q": "A061",
@@ -1289,9 +1299,7 @@
     "EOTech XPS3",
     "XPS3",
     "EOTech XPS3-0",
-    "EOTech XPS3-2",
-    "EOTech XPS2",
-    "XPS2"
+    "EOTech XPS3-2"
    ],
    "type": "optic",
    "m": "EOTech",
@@ -1306,7 +1314,34 @@
     "HK416",
     "SCAR"
    ],
-   "v": "well-known maker (country not searched separately)"
+   "v": "well-known maker (country not searched separately)",
+   "rivals": [
+    "EOTech XPS2",
+    "XPS2",
+    "EOTech XPS2-0",
+    "EOTech XPS2-1",
+    "EOTech XPS2-2",
+    "EOTech XPS2-RF",
+    "EOTech XPS2-Z",
+    "EOTech XPS2-300",
+    "XPS2-0",
+    "XPS2-1",
+    "XPS2-2",
+    "XPS2-RF",
+    "XPS2-Z",
+    "XPS2-300",
+    "XPS2-300 EOTech",
+    "EOTech EXPS2",
+    "EXPS2",
+    "EXPS2-0",
+    "EXPS2-2",
+    "EOTech EXPS3",
+    "EXPS3",
+    "EOTech 512",
+    "EOTech 552",
+    "EOTech 518",
+    "EOTech 558"
+   ]
   },
   {
    "q": "A062",

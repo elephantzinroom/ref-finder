@@ -1171,8 +1171,8 @@ terms = [
 # Never rescued by an allow word.
 always = ["marcool", "zoraki", "ekol", "atak arms", "kuzey"]
 # A maker that also makes real guns (Retay: shotguns) is a copy only together with a blank-firing word, and then NO allow word (deactivated, СХП ...) rescues it: "охолощенный Retay G19C Глок 19".
-brand_blank = ["retay", "umarex"]
-blank_words = ["охолощенный", "охолощенная", "охолощенное", "охолощенные", "охолощённый", "охолощённая", "охолощённое", "охолощённые", "охолощ", "шумовой", "шумовая", "шумовые", "сигнальный", "сигнальная", "blank", "blank firing", "blank-firing", "blank firer", "холостой", "kurusıkı", "kurusiki", "schreckschuss", "glock", "gen4", "gen5", "gen 4", "gen 5"]
+brand_blank = ["retay", "umarex", "stalker", "blow", "kuzey", "ekol", "zoraki", "atak arms"]
+blank_words = ["охолощенный", "охолощенная", "охолощенное", "охолощенные", "охолощённый", "охолощённая", "охолощённое", "охолощённые", "охолощ", "шумовой", "шумовая", "шумовые", "сигнальный", "сигнальная", "blank", "blank firing", "blank-firing", "blank firer", "холостой", "kurusıkı", "kurusiki", "schreckschuss", "glock", "gen4", "gen5", "gen 4", "gen 5", "g19c", "g17c", "g19 c", "g17 c", "g19", "g17", "g26", "p114", "p 114", "mod 92", "mod 1911", "m906", "2918", "m917", "m918", "m925", "p.a.k", "pak", "9 mm pak", "tr 92", "f92", "tr92", "h 92", "92 fs", "1911 blank"]
 # Game / mod / render words: the Stalker games (a gun "from the game"), Counter-Strike model sites, ArtStation.
 game_terms = [
   "artstation", "from the game", "from game", "в игре", "из игры", "stalker online", "stalkeronline", "s.t.a.l.k.e.r.", "s.t.a.l.k.e.r", "stalker 2", "stalker anomaly", "stalker gamma", "experienced stalker",

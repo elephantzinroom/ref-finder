@@ -80,7 +80,15 @@ def vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, b
             path = (cache_dir or paths.cache_dir()) / "seed_check.json"
             thread = threading.Thread(target=lambda: holder.setdefault("r", seedcheck.vet(in_use, regions_data, path, fetch=page_fetch)), daemon=True)
             thread.start()
-            report._vet = (thread, holder)
+            thread.join(timeout=3)  # a cached or quick answer is used at once (hijacked seeds are then never queried); a slow one (polite waits) finishes beside the search
+            if holder.get("r") is not None:
+                report.hijacked = holder["r"]
+                if report.hijacked:
+                    bl = bl.with_hijacked(report.hijacked)
+                    queries = [q for q in queries if not (q.site and q.site in report.hijacked)]
+                    seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
+            else:
+                report._vet = (thread, holder)
     return queries, seed_pages, bl
 
 

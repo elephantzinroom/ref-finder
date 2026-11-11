@@ -270,6 +270,7 @@ def _run(
     images_dir, candidates, kept, yandex, expand_pages = pipeline_get.download_and_check(
         candidates, filtered, thumbnails, provider, off, floor, bl, eff, report, progress, lap, cache_dir=cache_dir, download_kwargs=download_kwargs,
         expand_pages=expand_pages, upgrade_originals=upgrade_originals, board_size=board_size, deep=deep)
+    ctx = variants.resolve(gun)  # (0.28.7) before the try: the finish step needs it even when a stage failed
     unique, scored, board, tube = list(kept), [], {name: [] for name in SECTIONS}, False  # (what a failed stage leaves us to build a board from)
     try:
         progress("removing duplicates")

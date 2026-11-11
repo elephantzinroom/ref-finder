@@ -165,6 +165,11 @@ def for_origin(typed: str, origin: Origin | None) -> str:
         found = [n for n in names if _prefixed(tokens, n, maker_words)]
         return min(found, key=lambda n: len(normalise(n).split())) if found else typed
     names = [n for n in (origin.names or []) if n.isascii() and len(n) <= 40 and "/" not in n]
+    own = normalise(names[0]).split() if names else []
+    versions = [n for n in names if normalise(n).split()[:len(tokens)] == tokens and 1 <= len(normalise(n).split()) - len(tokens) <= 2
+                and any(ch.isdigit() for tok in normalise(n).split()[len(tokens):] for ch in tok)]  # "FAMAS F1" (famas f 1), "FAMAS 5.56"
+    if own == tokens and (len(tokens) > 1 or (tokens[0].isalpha() and len(tokens[0]) >= 5)) and versions:
+        return typed  # (0.28) the typed text IS a family name ("FAMAS": F1, F2, FELIN ...): searched as typed, never as one version ("FAMAS F1")
     wider = [shorten(n) for n in names if _wider(typed.casefold().split(), n)]
     if wider:  # R29: "fn 150" is a short form of the gun's own longer name "FN Browning 150"
         return min(wider, key=lambda n: (len(normalise(n).split()), len(n)))

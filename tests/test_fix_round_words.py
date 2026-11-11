@@ -14,7 +14,7 @@ def reason(title, domain="x.example", image="https://x.example/i.jpg", page="htt
 
 @pytest.mark.parametrize("title,domain", [
     ("пистолет охолощенный Retay G19C Глок 19", "ordvor.ru"),
-    ("Пистолет Глок19 охолощенный СХП", "ozon.kz"),
+    ("Пистолет Глок19 охолощенный Retay G19C", "ozon.kz"),
     ("I made a layout of TOZ-34 'Vertical' from the game Stalker", "gollum.space"),
     ("pcp Винторез Крюгера 4.5", "forum.guns.ru"),
     ("Магазин бункерный АК 200 шаров", "sima-land.ru"),

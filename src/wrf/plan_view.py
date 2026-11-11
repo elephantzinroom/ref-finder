@@ -27,7 +27,10 @@ def muted_sites() -> frozenset[str]:
 
 def listing(typed: str, where, name: str, search: str, queries) -> list[str]:
     """The lines: what was resolved, then one numbered line per query (kind, language, region, site)."""
-    lines = [f"typed: {typed!r}" + (f" (typo repaired: {name!r})" if name != typed else ""),
+    from wrf import variants
+
+    note = (f" (all models: searching the family name {name!r})" if variants.GENERAL.search(typed or "") else f" (typo repaired: {name!r})") if name != typed else ""  # (0.28)
+    lines = [f"typed: {typed!r}" + note,
              f"resolved: source={where.source} maker={where.manufacturer or '-'} country={where.country or '-'} bloc={where.bloc}"
              + (f" attachment={where.attachment['n'][0]!r}" if where.attachment else ""),
              f"search name: {search or name!r}", f"{len(queries)} queries:"]

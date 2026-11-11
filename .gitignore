@@ -24,3 +24,4 @@ tests/panel/*
 !tests/panel/compare_*.md
 
 site_cooldown.json
+wikimedia_state.json

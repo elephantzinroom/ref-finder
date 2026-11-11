@@ -38,7 +38,8 @@ _PICTURE = ("image/jpeg", "image/png", "image/webp", "image/tiff")
 class Api:
     """One polite JSON client: a gap per host, Stop honoured, every failure answers None."""
 
-    def __init__(self, transport: httpx.BaseTransport | None = None, gap: float = GAP):
+    def __init__(self, transport: httpx.BaseTransport | None = None, gap: float = GAP, cache: bool | None = None):
+        self.cache = (transport is None) if cache is None else cache  # (0.28) Commons answers are kept between runs, but only in a real run
         self.client = httpx.Client(headers={"User-Agent": config.USER_AGENT, "Accept": "application/json"}, timeout=httpx.Timeout(20.0, connect=8.0), follow_redirects=True, transport=transport)
         self.gap, self._last = gap, {}
         self.requests = 0
@@ -71,7 +72,7 @@ class Api:
         self._last[host] = time.monotonic()
         wiki = wikimedia.is_wikimedia(host)
         if wiki:  # (0.28) Wikimedia: answers are remembered between runs, the budget and the back-off after a 429 are honoured
-            cached = _cache_read(url, params)
+            cached = _cache_read(url, params) if self.cache else None
             if cached is not None:
                 return cached
             if not wikimedia.allowed():
@@ -85,7 +86,7 @@ class Api:
                 return None
             r.raise_for_status()
             data = r.json()
-            if wiki and isinstance(data, dict):
+            if wiki and self.cache and isinstance(data, dict):
                 _cache_write(url, params, data)
             return data if isinstance(data, dict) else None
         except (httpx.HTTPError, ValueError):

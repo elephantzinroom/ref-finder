@@ -48,6 +48,10 @@ def page_text(c: Candidate) -> str:
     """The words of a result's page: its title and the page address (not the image's file name)."""
     from urllib.parse import unquote
 
+    from wrf import rivals
+
+    if rivals.is_aggregator(c):  # (0.28) a repost page: its title and address only repeat the search words
+        return ""
     u = urlparse(c.page_url or "")
     return f"{c.title or ''} {unquote(u.path)} {unquote(u.query)}"
 

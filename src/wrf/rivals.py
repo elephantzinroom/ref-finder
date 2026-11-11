@@ -462,12 +462,25 @@ def names_ours(text: str, keys: set[str]) -> bool:
     return bool(hits)
 
 
+AGGREGATOR_HOSTS = ("mavink.com", "wiki2.org", "wiki2.com")  # (0.28) pages that only re-show pictures of other sites and whose titles / addresses just repeat the search words
+
+
+def is_aggregator(c) -> bool:
+    """A repost page (mavink, wiki2, a spam .html page on storage.googleapis.com): its title and address say nothing about the picture, so only the REAL image address counts."""
+    from urllib.parse import urlparse
+
+    u = urlparse(getattr(c, "page_url", "") or "")
+    host = (u.hostname or "").lower()
+    return any(host == h or host.endswith("." + h) for h in AGGREGATOR_HOSTS) or (host == "storage.googleapis.com" and u.path.lower().endswith((".html", ".htm")))
+
+
 def candidate_text(c) -> str:
-    """Title plus the words of the page and image addresses."""
+    """Title plus the words of the page and image addresses. A repost page (is_aggregator) counts by its picture's own address only."""
     from urllib.parse import unquote, urlparse
 
-    bits = [c.title or ""]
-    for url in (c.page_url, c.image_url):
+    agg = is_aggregator(c)
+    bits = [] if agg else [c.title or ""]
+    for url in ((c.image_url,) if agg else (c.page_url, c.image_url)):
         if url:
             u = urlparse(url)
             bits.append(unquote(u.path) + " " + unquote(u.query))

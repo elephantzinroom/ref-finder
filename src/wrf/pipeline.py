@@ -70,7 +70,7 @@ from wrf import (
     wear_clip,
 )
 from wrf import origin as origin_lookup
-from wrf import connectivity, precheck
+from wrf import connectivity, name_gate, precheck
 from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
 from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave, low_value  # noqa: F401  (re-exported)
@@ -242,6 +242,8 @@ def _run(
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
     per_query = pipeline_pre.hard_filters(per_query, gun, bl, report)
+    gate = name_gate.for_gun(parsed.gun if asked else gun, where, report.name_known, gun_keys)  # (0.28) unknown / ordinary-word / short-numbered names: the title must hold the name
+    per_query, report.name_gated = name_gate.apply(per_query, gate, on_drop=lambda c, mode: tr.drop([c], "name_rival", f"title / address does not hold the name ({mode} name rule)"))
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:

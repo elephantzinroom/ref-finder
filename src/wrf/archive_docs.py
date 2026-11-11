@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import quote, urlparse
 
-from wrf import api_sources, makers, rivals
+from wrf import api_sources, makers, name_gate, rivals
 from wrf.origin import normalise
 
 SEARCH = "https://archive.org/advancedsearch.php"
@@ -185,13 +185,14 @@ def find(gun: str, where, api: api_sources.Api | None = None) -> list[Doc]:
         return []
     api = api or api_sources.Api()
     manuals = list(getattr(where, "manuals", None) or [])
+    gate = name_gate.for_gun(gun, where, getattr(where, "source", "") in ("table", "alias", "attachment"), keys)  # (0.28) "Kolibri" typewriter manuals: an ordinary-word name needs the maker, a caliber or a gun word
     own = normalise(" ".join([gun, str(getattr(where, "manufacturer", None) or ""), *(getattr(where, "names", None) or [])[:12]]))
     items: dict[str, str] = {}
     for q in queries(gun, where, manuals):
         data = api.get(SEARCH, q=q, **{"fl[]": ["identifier", "title", "subject"]}, rows="15", output="json")
         for doc in ((data or {}).get("response") or {}).get("docs") or []:
             title = accepted(doc, gun, keys, manuals, own)
-            if title is not None:
+            if title is not None and name_gate.title_passes(gate, f"{title} {doc.get('subject') or ''}") or (title is not None and _has(title, manuals)):
                 items.setdefault(doc["identifier"], title)
     docs: list[Doc] = []
     for item, title in list(items.items())[:MAX_ITEMS]:

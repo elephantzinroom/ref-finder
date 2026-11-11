@@ -43,6 +43,7 @@ def build(report) -> list[Step]:
     drop("electronics, appliance, toy and model-kit words", _n(report, "not_gun"))
     drop("names a different gun (title / address)", _n(report, "other_gun"))
     drop("category / listing page (no gun in the title)", _n(report, "listing_pages"))
+    drop("title / address cannot be about this name (unknown, ordinary-word or short model name)", _n(report, "name_gated"))
     drop("search result says it is too small", _n(report, "skipped_small"))
     sent = getattr(report, "candidates", None)  # a report without it has no --max cut to show
     capped = _n(report, "host_capped")

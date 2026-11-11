@@ -1160,7 +1160,7 @@ terms = [
   "охолощенный", "охолощенная", "охолощенное", "охолощенные", "охолощённый", "охолощённая", "охолощённое", "охолощённые", "охолощ", "охолощ.", "шумовой", "шумовая", "шумовые", "схп", "сх-п", "с/хп",
   "blank firing replica", "blank-firing replica", "blank firer", "blank-firer", "blank gun", "blank pistol",
   # air guns (PCP, CO2, 4.5 mm): never the real gun
-  "pcp", "co2", "пневматика", "пневматический", "пневматическая", "пневматические", "пневматическое", "4.5 мм", "4,5 мм", "4.5mm", "4.5 mm", "крюгер", "крюгера", "air gun", "airgun", "air pistol", "air rifle", "pellet gun",
+  "pnevmaticheskie", "pnevmaticheskiy", "pnevmaticheskij", "pnevmatika", "pcp", "co2", "пневматика", "пневматический", "пневматическая", "пневматические", "пневматическое", "4.5 мм", "4,5 мм", "4.5mm", "4.5 mm", "крюгер", "крюгера", "air gun", "airgun", "air pistol", "air rifle", "pellet gun",
   # airsoft parts (a hopper magazine holds BBs)
   "шаров", "шары", "шариков", "бункерный", "бункерная", "бункерные",
   # home-made lay-outs and mock-ups (макет, except ММГ / массо-габаритный, which the allow list rescues)
@@ -1171,8 +1171,8 @@ terms = [
 # Never rescued by an allow word.
 always = ["marcool", "zoraki", "ekol", "atak arms", "kuzey"]
 # A maker that also makes real guns (Retay: shotguns) is a copy only together with a blank-firing word, and then NO allow word (deactivated, СХП ...) rescues it: "охолощенный Retay G19C Глок 19".
-brand_blank = ["retay"]
-blank_words = ["охолощенный", "охолощенная", "охолощенное", "охолощенные", "охолощённый", "охолощённая", "охолощённое", "охолощённые", "охолощ", "шумовой", "шумовая", "шумовые", "сигнальный", "сигнальная", "blank", "blank firing", "blank-firing", "blank firer", "холостой", "kurusıkı", "kurusiki", "schreckschuss"]
+brand_blank = ["retay", "umarex"]
+blank_words = ["охолощенный", "охолощенная", "охолощенное", "охолощенные", "охолощённый", "охолощённая", "охолощённое", "охолощённые", "охолощ", "шумовой", "шумовая", "шумовые", "сигнальный", "сигнальная", "blank", "blank firing", "blank-firing", "blank firer", "холостой", "kurusıkı", "kurusiki", "schreckschuss", "glock", "gen4", "gen5", "gen 4", "gen 5"]
 # Game / mod / render words: the Stalker games (a gun "from the game"), Counter-Strike model sites, ArtStation.
 game_terms = [
   "artstation", "from the game", "from game", "в игре", "из игры", "stalker online", "stalkeronline", "s.t.a.l.k.e.r.", "s.t.a.l.k.e.r", "stalker 2", "stalker anomaly", "stalker gamma", "experienced stalker",

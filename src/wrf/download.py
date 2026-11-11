@@ -17,7 +17,7 @@ from urllib.request import url2pathname
 
 import httpx
 
-from wrf import config, cooldown, download_plan, imagesafe, paths, runctl
+from wrf import config, cooldown, download_plan, imagesafe, paths, runctl, wikimedia
 from wrf.download_throttle import DomainThrottle  # noqa: F401  (re-exported)
 from wrf.models import Candidate, ImageRecord
 
@@ -150,24 +150,32 @@ async def _fetch_http(
 
 async def _get_polite(client, url, cache_dir, max_bytes, throttle, floor=None) -> Path:
     """One download; on HTTP 429 / 503 wait as long as the site says (max 30 s) and try once more; a second "slow down" leaves the site alone for 24 hours (R25)."""
+    wiki = wikimedia.is_wikimedia(urlparse(url).hostname or "")
+    if wiki:  # (0.28) Wikimedia: the budget and the back-off are checked first, every request is counted, and only one is open at a time
+        if not wikimedia.allowed():
+            raise ValueError(wikimedia.SKIPPED)
+        wikimedia.count_request()
     try:
         return await _fetch_http(client, url, cache_dir, max_bytes, floor)
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code not in cooldown.SLOW_DOWN:
             raise
-        wiki = (urlparse(url).hostname or "").endswith("wikimedia.org")  # (0.26, A8) Wikimedia's rule: back off by Retry-After, a few times, before leaving the site alone
-        wait = min(120.0 if wiki else 30.0, float(exc.response.headers.get("retry-after", "") or 0) or (15.0 if wiki else 5.0))
+        if wiki:  # Retry-After is honoured ONCE (up to 30 s); a second 429, or a longer wait, leaves Wikimedia alone for hours, in every run
+            retry = float(exc.response.headers.get("retry-after", "") or 0) or 10.0
+            if retry > wikimedia.MAX_RETRY_AFTER or (throttle.delay and not await runctl.current().asleep(retry, "Wikimedia (rate limit)")):
+                wikimedia.note_429(retry)
+                raise
+            try:
+                wikimedia.count_request()
+                return await _fetch_http(client, url, cache_dir, max_bytes, floor)
+            except httpx.HTTPStatusError as again:
+                if again.response.status_code in cooldown.SLOW_DOWN:
+                    wikimedia.note_429(float(again.response.headers.get("retry-after", "") or 0))
+                raise
+        wait = min(30.0, float(exc.response.headers.get("retry-after", "") or 0) or 5.0)
         if throttle.delay and not await runctl.current().asleep(wait, "the site's rate limit"):
             raise asyncio.CancelledError("stopped")
         try:
-            for _ in range(2 if wiki else 0):
-                try:
-                    return await _fetch_http(client, url, cache_dir, max_bytes, floor)
-                except httpx.HTTPStatusError as more:
-                    if more.response.status_code not in cooldown.SLOW_DOWN:
-                        raise
-                    if throttle.delay and not await runctl.current().asleep(min(120.0, float(more.response.headers.get("retry-after", "") or 0) or 30.0), "the site's rate limit"):
-                        raise asyncio.CancelledError("stopped")
             return await _fetch_http(client, url, cache_dir, max_bytes, floor)
         except httpx.HTTPStatusError as again:
             if again.response.status_code in cooldown.SLOW_DOWN and throttle.delay:
@@ -230,7 +238,15 @@ async def _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, fl
             return FetchResult(cand, path=_copy_local(url, cache_dir, max_bytes))
         if scheme not in ("http", "https"):
             raise ValueError(f"unsupported URL scheme {scheme!r}")
-        await throttle.wait(host, sem)
+        wiki_lock = throttle.__dict__.setdefault("_wiki_lock", asyncio.Lock()) if wikimedia.is_wikimedia(host) else None  # (0.28) one Wikimedia picture at a time, however many sites are downloaded from at once
+        if wiki_lock is not None:
+            await wiki_lock.acquire()
+        try:
+            await throttle.wait(host, sem)
+        except BaseException:
+            if wiki_lock is not None:
+                wiki_lock.release()
+            raise
         try:
             if gate is not None and gate.enough:  # waited for its turn, and meanwhile enough pictures arrived: do not ask the site
                 return FetchResult(cand, error="skipped: enough good pictures had arrived already", enough=True)
@@ -255,6 +271,8 @@ async def _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, fl
         finally:
             throttle.finished(host)
             sem.release()
+            if wiki_lock is not None:
+                wiki_lock.release()
     except asyncio.CancelledError as exc:  # raised by our own interrupted wait; a real task cancel is re-raised by asyncio itself
         return FetchResult(cand, error=f"ValueError: stopped: {exc}")
     except Exception as exc:  # one bad image must never stop the run

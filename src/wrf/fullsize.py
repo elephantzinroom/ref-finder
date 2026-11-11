@@ -12,6 +12,7 @@ import re
 from dataclasses import replace
 from functools import lru_cache
 
+from wrf import wikimedia
 from wrf.models import Candidate
 from wrf.origin import load_regions
 
@@ -52,7 +53,7 @@ def wikimedia_original(url: str) -> str:
 
 def upgrade_url(url: str) -> str:
     """The bigger version of an image URL by the first matching rule, else the URL unchanged."""
-    url = wikimedia_original(url)
+    url = wikimedia.thumbnail(wikimedia_original(url))  # (0.28) Commons pictures are asked for as a thumbnail of a width Wikimedia lists, never the original
     for pattern, repl in _rules():
         new, n = pattern.subn(repl, url, count=1)
         if n and new != url:

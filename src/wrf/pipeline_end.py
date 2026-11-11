@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from wrf import patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, runfiles, sorter, trace
+from wrf import patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, runfiles, sorter, trace, wikimedia
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board
 
@@ -193,6 +193,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.patents_html = patents.write_log(board, out_dir, report.stem)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
+    report.wikimedia_slowed = ctl.wikimedia_slowed or not wikimedia.allowed() and report.not_fetched > 0
     if ctl.offline:  # (0.28) the connection was lost: said as such, no site is blamed
         report.offline = True
         report.offline_percent = _percent_of(ctl.last_message)

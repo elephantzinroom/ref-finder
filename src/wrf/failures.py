@@ -71,7 +71,7 @@ def guess_section(c: Candidate) -> str:
 
 def from_results(results) -> list[Failure]:
     """Failures among download results (FetchResult list), in order."""
-    return [Failure(r.candidate, reason(r.error), r.error or "") for r in results if not r.ok and not r.small and not r.enough and "stopped" not in (r.error or "").lower()]  # not "failed": stopped on purpose (by the size peek, by enough pictures, or by the user's Stop)
+    return [Failure(r.candidate, reason(r.error), r.error or "") for r in results if not r.ok and not r.small and not r.enough and "stopped" not in (r.error or "").lower() and "wikimedia asked" not in (r.error or "").lower()]  # not "failed": stopped on purpose (by the size peek, by enough pictures, or by the user's Stop)
 
 
 def drop_recovered(failed: list[Failure], recovered) -> list[Failure]:

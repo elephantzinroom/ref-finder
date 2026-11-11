@@ -24,6 +24,7 @@ class RunReport:
     candidates: int = 0  # sent to download
     downloaded: int = 0
     download_failed: int = 0
+    wikimedia_slowed: bool = False  # (0.28) Wikimedia asked us to slow down: its pictures were skipped this time
     offline: bool = False  # (0.28) the internet connection was lost during the run
     offline_percent: int | None = None  # ... at about this point of the run
     name_gated: int = 0  # (0.28) results dropped before download because their title / address cannot be about the typed (unknown, ordinary-word or short-numbered) name

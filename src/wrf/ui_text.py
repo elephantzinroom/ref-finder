@@ -3,7 +3,7 @@ Re-exported by ui.py."""
 
 from __future__ import annotations
 
-from wrf import connectivity, filters, funnel, notices
+from wrf import connectivity, filters, funnel, notices, wikimedia
 from wrf.report import RunReport
 
 # Progress messages from pipeline.run -> percent complete (prefix match, in run order).
@@ -123,6 +123,8 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
         names = filters.off_names(report.filters_off)
         if names:
             rows.append(("Filters off", ", ".join(filters.LABELS[f] for f in names) + (" (pictures may be graphic)" if "graphic" in names else "")))
+    if getattr(report, "wikimedia_slowed", False):
+        rows.append(("Wikimedia", wikimedia.NOTE))
     engine = [] if (report.stopped_early or getattr(report, "offline", False)) else notices.engine_notices(report.engine_health)  # (0.28) a stopped or offline run never blames the engines
     if engine:
         rows.append(("Search", " ".join(engine)))

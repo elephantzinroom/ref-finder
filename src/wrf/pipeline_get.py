@@ -48,7 +48,7 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
     report.downloaded = len(records)
     report.peek_small = sum(1 for r in results if r.small)
     report.early_skipped = sum(1 for r in results if r.enough)
-    report.not_fetched = sum(1 for r in results if not r.ok and not r.small and not r.enough and "stopped" in (r.error or "").lower())  # (0.28) Stop: not fetched, not failed
+    report.not_fetched = sum(1 for r in results if not r.ok and not r.small and not r.enough and ("stopped" in (r.error or "").lower() or "wikimedia asked" in (r.error or "").lower()))  # (0.28) Stop / Wikimedia's slow-down: not fetched, not failed
     report.download_failed = len(results) - len(records) - report.peek_small - report.early_skipped - report.not_fetched
     thumbnails += [r.candidate for r in results if r.small]  # the page may have the original
     stages.remember(report, [(ImageRecord(r.candidate), "small") for r in results if r.small])

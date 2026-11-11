@@ -100,9 +100,9 @@ def test_boxes_labels_and_presentation_cases_are_accessory_words():
 
 # ---- 14 / 15: Wikimedia thumbnails, tracking pixels ---------------------------------------------------------------------------------
 
-def test_a_wikimedia_thumbnail_width_it_does_not_list_becomes_the_original():
+def test_a_wikimedia_thumbnail_width_it_does_not_list_becomes_a_listed_thumbnail():  # (0.28) Wikimedia is asked for thumbnails only, never the original
     t = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Colt_1911.jpg/1200px-Colt_1911.jpg"
-    assert fullsize.upgrade_url(t) == "https://upload.wikimedia.org/wikipedia/commons/a/ab/Colt_1911.jpg"
+    assert fullsize.upgrade_url(t) == "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Colt_1911.jpg/1920px-Colt_1911.jpg"
     ok = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Colt_1911.jpg/1280px-Colt_1911.jpg"
     assert fullsize.upgrade_url(ok) == ok
 

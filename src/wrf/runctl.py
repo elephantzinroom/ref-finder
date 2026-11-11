@@ -42,6 +42,8 @@ class RunControl:
         self.reason = ""  # why the run ended early: "stopped by the user" / "time budget used up"
         self.waited: dict[str, float] = {}  # host -> seconds of polite waiting in this run (the summary names the slowest sites when the time limit is hit)
         self.skipped_sites: dict[str, str] = {}  # host -> why nothing more was asked from it (did not answer / long wait)
+        self.wikimedia_slowed = False  # (0.28) Wikimedia said 429 and was left alone for the rest of the run (and for hours after it)
+        self.wikimedia_slowed = False  # (0.28) Wikimedia said 429 and was left alone for the rest of the run (and for hours after it)
         self.offline = False  # (0.28) the internet connection was lost (or never there): the run is ended, writes what it has and teaches nothing
         self.net_seen = False  # a request was answered at least once in this run
         self.kill_at: float | None = None  # (0.28) "Close" during a run: the worker process is ended at this time (monotonic), whatever it is doing

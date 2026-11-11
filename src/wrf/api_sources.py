@@ -12,13 +12,15 @@ the words), Cleveland Museum (no arms), Internet Archive (a handful of scanned p
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import time
 from urllib.parse import urlparse
 
 import httpx
 
-from wrf import config, disassembled, regions_seeds, rivals, runctl, source_flags
+from wrf import config, disassembled, paths, regions_seeds, rivals, runctl, source_flags, wikimedia
 from wrf.models import Candidate
 from wrf.origin import normalise
 
@@ -67,17 +69,58 @@ class Api:
         if wait > 0 and self.gap and not runctl.current().sleep(wait, f"site {host}"):
             return None
         self._last[host] = time.monotonic()
+        wiki = wikimedia.is_wikimedia(host)
+        if wiki:  # (0.28) Wikimedia: answers are remembered between runs, the budget and the back-off after a 429 are honoured
+            cached = _cache_read(url, params)
+            if cached is not None:
+                return cached
+            if not wikimedia.allowed():
+                return None
+            wikimedia.count_request()
         self.requests += 1
         try:
             r = self.client.get(url, params=params)
+            if wiki and r.status_code == 429:
+                wikimedia.note_429(float(r.headers.get("retry-after", "") or 0))
+                return None
             r.raise_for_status()
             data = r.json()
+            if wiki and isinstance(data, dict):
+                _cache_write(url, params, data)
             return data if isinstance(data, dict) else None
         except (httpx.HTTPError, ValueError):
             return None
 
     def close(self) -> None:
         self.client.close()
+
+
+CACHE_DAYS = 7  # a Commons answer (file lists, picture addresses) is kept this long: the same gun again asks Wikimedia nothing
+
+
+def _cache_file(url: str, params: dict):
+    key = hashlib.sha1((url + json.dumps(params, sort_keys=True, default=str)).encode("utf-8")).hexdigest()
+    return paths.cache_dir() / "api" / f"{key}.json"
+
+
+def _cache_read(url: str, params: dict) -> dict | None:
+    f = _cache_file(url, params)
+    try:
+        if time.time() - f.stat().st_mtime > CACHE_DAYS * 86400:
+            return None
+        data = json.loads(f.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _cache_write(url: str, params: dict, data: dict) -> None:
+    f = _cache_file(url, params)
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(data), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def names_of(gun: str, where) -> list[str]:

@@ -69,16 +69,19 @@ class DomainThrottle:
         """Wait for this site's turn (its delay since the last request). With `sem`, the transfer slot is taken AFTER the delay has
         passed and while still holding the site's turn, so a site that must be waited for never occupies a slot that another
         site could use; the caller releases `sem` when its request is done."""
-        lock = self._locks.setdefault(host, asyncio.Lock())
+        from wrf.gather import site_key
+
+        key = site_key(host)  # (0.28) hosts of one site (i3.guns.ru, forum.guns.ru) take turns: one delay, one lock
+        lock = self._locks.setdefault(key, asyncio.Lock())
         if self.delay and self.is_cdn(host):  # up to CDN_PARALLEL open requests at once on a known image CDN
             await self._inflight.setdefault(host, asyncio.Semaphore(config.CDN_PARALLEL)).acquire()
         async with lock:
-            gap = self._last.get(host, float("-inf")) + self._delay_for(host) - time.monotonic()
+            gap = self._last.get(key, float("-inf")) + self._delay_for(host) - time.monotonic()
             if gap > 0 and not await runctl.current().asleep(gap, f"site {host}"):
                 raise asyncio.CancelledError("stopped")
             if sem is not None:
                 await sem.acquire()
-            self._last[host] = time.monotonic()
+            self._last[key] = time.monotonic()
 
 
     def finished(self, host: str) -> None:

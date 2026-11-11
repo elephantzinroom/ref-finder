@@ -222,6 +222,7 @@ def _run(
         report.engine_health = provider.health()
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
             progress(note)
+    bl, seed_pages = pipeline_pre.finish_vet(report, bl, seed_pages)  # (0.28) the hijack check that ran beside the search
     pipeline_pre.own_pages(per_query, searched, where, provider, bl, report, seed_pages, regions_data, page_fetch, progress)
     pre_pdfs: list = []  # Internet Archive documents already downloaded (add-on AA)
     saved_pdfs = pipeline_pre.saved_and_archived(per_query, gun, where, provider, saved_pages, report)

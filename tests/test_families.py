@@ -34,3 +34,9 @@ def test_blank_firer_makers_are_blocked(title):
 @pytest.mark.parametrize("title", ["Mossberg 500 Stalker", "Retay Gordion 12 gauge", "Mosin Nagant СХП охолощенный"])
 def test_real_guns_with_similar_words_stay(title):
     assert blocklist.check(c(title)) is None
+
+
+def test_hosts_of_one_site_share_the_cap_and_the_waiting_budget():
+    from wrf import gather
+
+    assert gather.site_key("i3.guns.ru") == gather.site_key("forum.guns.ru") == "guns.ru" and gather.site_key("www.example.com") == "example.com"

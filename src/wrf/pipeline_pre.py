@@ -67,12 +67,39 @@ def vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, b
         seed_pages = {**regions_direct.replacements([s.domain for s in (sites.sites if sites else [])], regions_data, where), **seed_pages}
     if real_scorer and getattr(provider, "name", "") != "fixtures":  # the hijacked-domain check, once per release: no seed or learned domain that now serves spam is ever queried
         in_use = [q.site for q in queries if q.site and q.kind in ("seed", "learned")] + list(seed_pages)
-        report.hijacked = seedcheck.vet(in_use, regions_data, (cache_dir or paths.cache_dir()) / "seed_check.json", fetch=page_fetch) if in_use else {}
-        if report.hijacked:
-            bl = bl.with_hijacked(report.hijacked)
-            queries = [q for q in queries if not (q.site and q.site in report.hijacked)]
-            seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
+        if in_use and page_fetch is not None:  # (a caller's own fetcher, the tests: checked at once, hijacked seeds are never queried)
+            report.hijacked = seedcheck.vet(in_use, regions_data, (cache_dir or paths.cache_dir()) / "seed_check.json", fetch=page_fetch)
+            if report.hijacked:
+                bl = bl.with_hijacked(report.hijacked)
+                queries = [q for q in queries if not (q.site and q.site in report.hijacked)]
+                seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
+        elif in_use:  # (0.28) the check (its polite waits can take 20+ s) runs in the background: the search starts at once; finish_vet() joins it before anything is downloaded
+            import threading
+
+            holder: dict = {}
+            path = (cache_dir or paths.cache_dir()) / "seed_check.json"
+            thread = threading.Thread(target=lambda: holder.setdefault("r", seedcheck.vet(in_use, regions_data, path, fetch=page_fetch)), daemon=True)
+            thread.start()
+            report._vet = (thread, holder)
     return queries, seed_pages, bl
+
+
+def finish_vet(report: RunReport, bl, seed_pages):
+    """(bl, seed_pages) after the background hijack check has finished (immediately when none ran)."""
+    pending = getattr(report, "_vet", None)
+    if pending is None:
+        return bl, seed_pages
+    thread, holder = pending
+    report._vet = None
+    thread.join(timeout=120)
+    try:
+        report.hijacked = holder.get("r") or {}
+    except Exception:
+        report.hijacked = {}
+    if report.hijacked:
+        bl = bl.with_hijacked(report.hijacked)
+        seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
+    return bl, seed_pages
 
 
 def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_path):

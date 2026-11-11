@@ -25,10 +25,12 @@ def best_first(cands: list[Candidate], n: int) -> list[Candidate]:
 def skip_long_waits(candidates: list[Candidate], throttle) -> None:
     """A site whose polite delay x its number of pictures would use more than its share of the run's time is skipped for this run."""
     ctl = runctl.current()
+    from wrf.gather import site_key  # (0.28) i3.guns.ru and forum.guns.ru are ONE site: one budget for the waiting of both
+
     counts: dict[str, int] = {}
     for c in candidates:
         if urlparse(c.image_url).scheme.lower() in ("http", "https"):
-            h = urlparse(c.image_url).hostname or ""
+            h = site_key(urlparse(c.image_url).hostname or "")
             counts[h] = counts.get(h, 0) + 1
     for host, n in counts.items():
         wait = throttle.total_wait(host, n)
@@ -39,10 +41,10 @@ def skip_long_waits(candidates: list[Candidate], throttle) -> None:
             continue
         fits = int(allowance // throttle._delay_for(host))
         if fits < 1:  # not even one picture fits
-            throttle.dead.add(host)
+            throttle.dead.update(h for h in {urlparse(c.image_url).hostname or "" for c in candidates} if site_key(h) == host)
             ctl.skip_site(host, f"long wait ({wait / 60:.0f} min of polite delays for {n} pictures)")
             continue
-        mine = [c for c in candidates if (urlparse(c.image_url).hostname or "") == host]
+        mine = [c for c in candidates if site_key(urlparse(c.image_url).hostname or "") == host]
         keep = {c.image_url for c in best_first(mine, fits)}
         throttle.dropped |= {c.image_url for c in mine} - keep
         ctl.skip_site(host, f"partial: the {fits} best of {n} pictures ({wait / 60:.0f} min of polite delays would be too long for this run)")

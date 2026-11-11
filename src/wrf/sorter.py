@@ -10,7 +10,7 @@ from __future__ import annotations
 from wrf import config
 from wrf.config import SiteList
 from wrf.models import ImageRecord, Placement, Scores
-from wrf import accessories, attach_orient, attachments, credits, orientation
+from wrf import accessories, attach_orient, attachments, credits, magazines, orientation
 from wrf import sites as sites_mod
 from wrf.sites import candidate_is_mainstream, domain_score
 
@@ -168,6 +168,20 @@ def select_board(
     cannot starve a small one. Both parts stay ranked inside their section; `size` of None or 0
     keeps everything. Extras keep their section and are re-ranked 1.. among themselves.
     """
+    surplus = {name: [r for r in board.get(name, []) if r.scores.site_surplus] for name in SECTIONS}  # (0.28) the per-site cap on EVERY board size: what a site has over its share goes to the extra folder
+    board = {name: [r for r in recs if not r.scores.site_surplus] if name in surplus else recs for name, recs in board.items()}
+    kept, extra = _select(board, size)
+    for name in SECTIONS:
+        if surplus.get(name):
+            extra[name] = list(extra.get(name, [])) + surplus[name]
+            for rank_, rec in enumerate(extra[name], start=1):
+                rec.placement = Placement(section=name, rank=rank_, score=rec.placement.score)
+    return kept, extra
+
+
+def _select(
+    board: dict[str, list[ImageRecord]], size: int | None
+) -> tuple[dict[str, list[ImageRecord]], dict[str, list[ImageRecord]]]:
     total = sum(len(v) for v in board.values())
     empty = {name: [] for name in SECTIONS}
     if not size or size <= 0 or total <= size:
@@ -268,6 +282,8 @@ def sort_records(
             section = "attachments"  # an attachment of this gun on its own: not judged as the gun
         elif attachments.exempt(rec):
             section = assign_section(rec.scores, asked, tube)  # mounted on the gun: a gun picture, named by its text
+        elif named is not None and not ammo_strict and not attachments_board and magazines.title_hit(rec.candidate) and named(rec) and rec.scores.whole_gun < 0.8:
+            section = "magazines"  # (0.28) a listing titled "магазин для ТТ" / "TT-33 magazine" is a magazine, whatever CLIP made of the picture
         elif named is not None and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and ((ammo_named is not None and ammo_named(rec)) if ammo_strict else (named(rec) or (ammo_named is not None and ammo_named(rec)))):
             section = "magazines"  # R39: a magazine of this gun (its page names the gun): not judged as "the gun"
         elif rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and not attachments_board and not ammo_strict:  # (a WHOLE gun with its drum in the frame is a gun picture, not a magazine: 0.20.6)

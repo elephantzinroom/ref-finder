@@ -29,8 +29,10 @@ def build(report) -> list[Step]:
     steps = [Step("found by the searches", _n(report, "found"))]
     left = steps[0].left
 
-    def drop(label: str, count: int) -> None:
+    def drop(label: str, count: int, only_if_any: bool = False) -> None:
         nonlocal left
+        if only_if_any and not count:  # (0.28) a line that only a stopped run can have is not shown at 0
+            return
         left -= count
         steps.append(Step(label, left, count))
 
@@ -50,7 +52,7 @@ def build(report) -> list[Step]:
     drop("cut by the --max limit", max(0, left - sent - capped) if sent is not None else 0)
     drop("too many from one image site (per-site cap)", capped)
     drop("download failed", _n(report, "download_failed"))
-    drop("not fetched (the run was stopped)", _n(report, "not_fetched"))
+    drop("not fetched (the run was stopped)", _n(report, "not_fetched"), only_if_any=True)
     drop("added: Yandex copies of unreachable images", -_n(report, "yandex_copies"))
     drop("added: Web Archive copies of dead image links", -_n(report, "wayback"))
     drop("too small after download", int(dropped.get("small", 0)))

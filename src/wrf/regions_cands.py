@@ -22,12 +22,27 @@ def hyphenated(text: str) -> str | None:
     return out if out != text else None
 
 
+_CYR_TYPE = {"pistol": "пистолет", "rifle": "винтовка", "smg": "пистолет-пулемёт", "mg": "пулемёт", "shotgun": "ружьё", "revolver": "револьвер", "carbine": "карабин"}
+
+
+def short_code_with_type(label: str, gun: str) -> str:
+    """A Cyrillic label that is only a short code (ТТ, ПМ, АПС, СВД, ПК, РПК: up to 4 letters, no digit) gets the word for the kind of gun in front of it, in ONE place for every
+    eastern gun; any other label is returned as it is."""
+    bare = label.replace(" ", "")
+    if not (0 < len(bare) <= 4 and bare.isalpha() and has_cyrillic(bare)):
+        return label
+    from wrf import rivals
+
+    return f"{_CYR_TYPE.get(rivals.gun_type(gun) or '', 'оружие')} {label}"
+
+
 def local_name(gun: str, region: dict, origin: Origin | None) -> str:
     """The gun's name in the region's first language that the table has a name for (else `gun`)."""
     if origin is None:
         return gun
     label = next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
     words = label.split()
+    label = short_code_with_type(label, gun)  # (0.28) a bare code (ТТ, ПМ, АПС, ПК) finds nothing: "пистолет ТТ"
     if 1 < len(words) <= 3 and normalise(words[0], False) in search_name.TYPE_WORDS and any(c.isdigit() for c in " ".join(words[1:])) and len(" ".join(words[1:])) <= 12:  # 0.24.2: "Strzelba KS-23" - the type word finds every shotgun, the code is the name
         label = " ".join(words[1:])
     if label != gun and normalise(label, False) == normalise(gun, False):

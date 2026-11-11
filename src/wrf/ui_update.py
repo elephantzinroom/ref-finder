@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import time
 
 from PySide6.QtCore import QThread, Qt, Signal
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout
 
-from wrf import launch, updates
+from wrf import config, launch, updates
 from wrf.ui_layout import pack, wrap
 
 _RUNNING: set = set()
@@ -42,7 +43,7 @@ class UpdateMixin:
     def _check_updates(self) -> None:
         """At start, when the checkbox in Preferences is on: ask once a day at most, in the background. A new version shows as a small notice, never as a popup."""
         today = time.strftime("%Y-%m-%d")
-        if not self.prefs.check_updates or getattr(self, "_testing_no_exec", False) or not updates.due_today(self.prefs.last_update_check, today):
+        if not self.prefs.check_updates or getattr(self, "_testing_no_exec", False) or not (updates.due_today(self.prefs.last_update_check, today) or os.environ.get(config.VERSION_URL_ENV)):  # (a test address from WRF_VERSION_URL is asked at every start)
             return
         self.prefs.last_update_check = today
         self._save_prefs()

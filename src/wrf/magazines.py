@@ -51,6 +51,16 @@ def magazine_text(text: str) -> bool:
     return bool(MAGAZINE_WORDS.search(text))
 
 
+_TITLE = re.compile(r"(?<![^\W_])(?:магазин(?:ы|а)?\s+(?:для|к|на|от)|запасн\w+\s+магазин\w*|magazines?|chargeurs?|zásobník\w*|magazyn\w*)(?![^\W_])", re.IGNORECASE)
+_NOT_MAG = re.compile(r"(?i)(?:magazine\s+(?:article|review|cover|issue|rack)|gun\s+magazine|firearms?\s+magazine\s+(?:review|test)|купить\s+в\s+магазине)")
+
+
+def title_hit(cand) -> bool:
+    """(0.28) The listing's own title says it is a magazine ("магазин для ТТ", "TT-33 magazine"): it goes to the Magazines section, not Closeups."""
+    text = f"{getattr(cand, 'title', '') or ''}"
+    return bool(_TITLE.search(text)) and not _NOT_MAG.search(text)
+
+
 NO_MAGAZINE_WORDS = ("over/under", "over and under", "over-under", "side by side", "side-by-side", "double barrel", "double-barrel", "double-barreled", "double barreled", "break action", "break-action", "derringer",
                      "двуствол", "горизонталк", "вертикалк", "toz-34", "тоз-34", "toz 34", "тоз 34", "иж-27", "иж 27", "ij-27", "ij 27", "мр-27", "mp-27", "иж-43", "ij-43", "тоз-106")
 

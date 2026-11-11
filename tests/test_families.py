@@ -59,3 +59,51 @@ def test_a_gun_makers_media_kit_is_not_a_seed_for_an_optic():
     assert not regions_seeds.seed_applies(seed, "Vortex Zzz-9", origin.lookup("Vortex Zzz-9"), False)
     assert regions_seeds.seed_applies(seed, "IWI Tavor X95", origin.lookup("IWI Tavor X95"), False)
     assert blocklist.check(c("Index of /wp-content/uploads/2020")) is not None and blocklist.check(c("Glock wallpaper HD")) is not None
+
+
+# ---- 0.28.4 -------------------------------------------------------------------------------------------------------------------------------
+
+def test_a_bare_cyrillic_code_gets_the_kind_of_gun_in_front():
+    from wrf import regions_cands
+
+    assert regions_cands.short_code_with_type("ТТ", "Tokarev TT-33") == "пистолет ТТ" and regions_cands.short_code_with_type("ПМ", "Makarov PM") == "пистолет ПМ"
+    assert regions_cands.short_code_with_type("Пистолет Макарова", "x") == "Пистолет Макарова" and regions_cands.short_code_with_type("TT-33", "x") == "TT-33"
+
+
+@pytest.mark.parametrize("domain", ["gamedevmarket.net", "sketchfab.com", "turbosquid.com", "cgtrader.com", "fab.com"])
+def test_3d_asset_stores_are_game_sites(domain):
+    assert blocklist.check(Candidate(f"https://{domain}/a.jpg", f"https://{domain}/p", domain, None, None, "t", title="Tokarev TT-33 pistol")) is not None
+
+
+def test_a_listing_titled_magazine_is_a_magazine():
+    from wrf import magazines
+
+    assert magazines.title_hit(c("Магазин для ТТ 8 патронов")) and magazines.title_hit(c("TT-33 magazine")) and not magazines.title_hit(c("Магазин ТТ купить в магазине"))
+
+
+def test_a_site_over_its_share_goes_to_the_extra_folder_on_every_board_size():
+    from wrf import sorter
+    from wrf.models import Candidate, ImageRecord, Placement
+
+    def rec(i, over):
+        r = ImageRecord(Candidate(f"u{i}", None, "d", None, None, "t"))
+        r.scores.site_surplus = over
+        r.placement = Placement(section="side", rank=i, score=1.0)
+        return r
+
+    board = {name: [] for name in sorter.SECTIONS}
+    board["side"] = [rec(1, False), rec(2, True), rec(3, False), rec(4, True)]
+    for size in (0, 60):
+        kept, extra = sorter.select_board(dict(board), size)
+        assert [r.candidate.image_url for r in kept["side"]] == ["u1", "u3"] and [r.candidate.image_url for r in extra["side"]] == ["u2", "u4"]
+
+
+def test_the_stopped_only_funnel_line_is_hidden_at_zero():
+    from types import SimpleNamespace
+
+    from wrf import funnel
+
+    steps = funnel.build(SimpleNamespace(found=10, not_fetched=0, placed=10))
+    assert not any("run was stopped" in s.label for s in steps)
+    steps = funnel.build(SimpleNamespace(found=10, not_fetched=3, placed=7))
+    assert any("run was stopped" in s.label for s in steps)

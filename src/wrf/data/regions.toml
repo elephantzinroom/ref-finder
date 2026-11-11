@@ -747,6 +747,7 @@ domains = [
   "3dmodels.org", "mgs5.ru", "deviantart.com", "deviantart.net",
   # 0.24.1 (note V.4): asset stores for game / render models (Unity Asset Store "Realistic Shotgun KS-23 3D")
   "assetstore.unity.com", "unrealengine.com", "fab.com",
+  "gamedevmarket.net", "gamedevmarket.com", "sketchfab.com", "turbosquid.com", "cgtrader.com", "unity.com", "itch.io",
   "pixai.art", "shedevrum.ai", "civitai.com", "midjourney.com", "nightcafe.studio", "lexica.art", "openart.ai", "tensor.art", "seaart.ai", "playgroundai.com", "playground.com",
 ]
 partial = ["imfdb.org"]

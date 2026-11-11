@@ -70,7 +70,7 @@ def title_of(pdf: Path, url: str = "") -> str:
 
 
 FIREARM_WORD = re.compile(r"(?i)(?<![^\W_])(?:rifles?|pistols?|revolvers?|carbines?|shotguns?|firearms?|handguns?|machine\s?guns?|submachine|weapons?|grenades?|launchers?|ammunition|cartridges?|"
-                          r"barrels?|triggers?|bolts?|magazines?|armou?rers?|small\s+arms|muskets?|ordnance|munition\w*|gewehr\w*|pistole\w*|waffe\w*|granatwerfer\w*|fusil\w*|"
+                          r"armou?rers?|small\s+arms|muskets?|ordnance|munition\w*|gewehr\w*|pistole\w*|waffe\w*|granatwerfer\w*|fusil\w*|"
                           r"гранатомёт\w*|гранатомет\w*|оружи\w*|винтовк\w*|пистолет\w*|револьвер\w*|автомат\w*|карабин\w*|патрон\w*|затвор\w*|ствол\w*)(?![^\W_])")
 
 
@@ -308,7 +308,8 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
         finger = text_fingerprint(doc_text)
         if blocklist.banned_hit(title):
             continue  # (0.28.6) a banned word in the document's title
-        no_firearm = len(doc_text) >= 200 and not has_firearm_word(title, doc_text) or (len(doc_text) < 200 and not has_firearm_word(title, unquote(urlparse(url).path)) and gun_keys is not None and not text_names_gun(f"{title} {unquote(urlparse(url).path)}", gun_keys, strict))
+        scanned_no_word = len(doc_text) < 200 and gun_keys is not None and not has_firearm_word(title, unquote(urlparse(url).path), (sources or {}).get(url, "")) and not (any(any(len(w) >= 4 and w.isalpha() for w in k.split()) for k in gun_keys) and text_names_gun(f"{title} {unquote(urlparse(url).path)}", gun_keys, strict))  # (a scan has no text to read: a bare model code in its title ("M203 SM TELEFUNKEN") is not enough; a firearm word or a name with a real word in it (Compact, Garand, Glock) is)
+        no_firearm = (len(doc_text) >= 200 and not has_firearm_word(title, doc_text)) or scanned_no_word
         if (finger and finger in seen_text) or no_firearm:  # a duplicate, or a document whose text has no firearm word (the concrete-plant manual)
             if manuals is not None:
                 manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))

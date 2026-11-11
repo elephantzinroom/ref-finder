@@ -73,10 +73,13 @@ def find(provider, fetch, name: str, maker: str = "", *, attachment: bool = Fals
         for q in queries(name, maker, attachment):
             if runctl.current().stop_requested():
                 break
-            try:
-                numbers += [n for n in numbers_in(provider.search(q, limit=search_limit)) if n not in numbers]
-            except Exception:
-                continue
+            for site in ("patents.google.com", None):  # the engines' own site: filter first, then the plain query
+                try:
+                    numbers += [n for n in numbers_in(provider.search(q, site=site, limit=search_limit)) if n not in numbers]
+                except Exception:
+                    continue
+                if len(numbers) >= MAX_PAGES:
+                    break
             if len(numbers) >= MAX_PAGES:
                 break
     except Exception:

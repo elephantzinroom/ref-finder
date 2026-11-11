@@ -22,7 +22,7 @@ LOST_NO_PERCENT = "The internet connection was lost during the run."
 class NoInternet(Exception):
     """The run cannot start (or has nothing to show) because there is no internet connection."""
 
-    def __init__(self) -> None:
+    def __init__(self, *_) -> None:  # (the worker process sends it to the window pickled: Exception.args is passed back to __init__)
         super().__init__(NO_INTERNET)
 
 

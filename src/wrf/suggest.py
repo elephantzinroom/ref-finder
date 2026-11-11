@@ -10,6 +10,7 @@ Picking a line searches its `run_as` name: the exact gun (and its maker, when th
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from functools import lru_cache
@@ -200,3 +201,19 @@ def _typo_lines(typed: tuple[str, ...]) -> list[Suggestion]:
                     scored[label] = (ratio, Suggestion(f"{label} - {_kind_text(entry, attachment)}", label, "attachment" if attachment else "gun", entry.get("q", "")))
     best = sorted(scored.values(), key=lambda t: -t[0])
     return [s for _, s in best[:TYPO_MAX]]
+
+
+_WARM = threading.Lock()
+
+
+def warm() -> None:
+    """(0.28) Load the gun table, the synonyms and the lists behind the dropdown in a background thread at start-up, so the first keystroke does not wait for them (it took about a second)."""
+    def go() -> None:
+        with _WARM:
+            try:
+                suggestions("gl")
+                suggestions("holographic", limit=3)
+            except Exception:  # a failed warm-up is not an error: the first keystroke loads what is missing
+                pass
+
+    threading.Thread(target=go, name="suggest-warm", daemon=True).start()

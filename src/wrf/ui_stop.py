@@ -6,6 +6,8 @@ from PySide6.QtWidgets import QMessageBox
 
 from wrf import launch
 
+CLOSE_KILL_SECONDS = 3.0  # "Stop the search and close": the window is gone at once and the search process is ended after this long
+
 
 class StopMixin:
     def stop_search(self) -> None:
@@ -24,10 +26,17 @@ class StopMixin:
         """Qt aborts the whole program if a running thread is destroyed, so a running search is stopped first and the window closes when
         the thread has finished (the board is still written from what was found)."""
         if self._worker is not None and self._worker.isRunning():
-            event.ignore()
-            if not self._closing and self._ask_stop_and_close():
-                self._closing = True
-                self.stop_search()
+            if self._closing:  # (a second Close while the worker is being ended)
+                event.accept()
+                return
+            if not self._ask_stop_and_close():
+                event.ignore()
+                return
+            self._closing = True
+            if self._control is not None:  # (0.28) the window goes at once; the worker gets CLOSE_KILL_SECONDS to hand back its board, then it is ended
+                self._control.cancel("stopped by the user")
+                self._control.kill_in(CLOSE_KILL_SECONDS)
+            event.accept()
         else:
             event.accept()
 

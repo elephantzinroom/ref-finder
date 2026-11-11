@@ -292,7 +292,7 @@ def test_closing_during_a_search_asks_then_stops_it_cleanly_and_closes(app, tmp_
     w._ask_stop_and_close = lambda: True
     event = QCloseEvent()
     w.closeEvent(event)
-    assert not event.isAccepted() and w._control.cancelled  # "Yes": stopping; the window closes when the thread has finished
+    assert event.isAccepted() and w._control.cancelled and w._control.kill_at is not None  # (0.28) "Yes": the window goes at once; the worker is ended after a few seconds
     assert wait_until(app, lambda: gate.is_set() and w._worker is None, 20)
     w.wait_for_worker()
     done = QCloseEvent()
@@ -319,7 +319,7 @@ def test_the_stop_button_cancels_and_the_summary_says_stopped_early(app, tmp_pat
     w.go.click()  # the same button: Cancel
     assert w._control.cancelled and not w.go.isEnabled()
     assert wait_until(app, lambda: w._worker is None, 20)
-    assert "Stopped" in w.status.text() and "stopped by the user" in w.status.text() and w.status.toolTip().startswith("Stopped early (stopped by the user)")
+    assert "Stopped by you" in w.status.text() and w.status.toolTip().startswith("Stopped early (stopped by the user)")
     assert w.go.isEnabled()
 
 

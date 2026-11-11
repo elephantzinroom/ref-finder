@@ -161,6 +161,8 @@ def run(gun: str, provider_name: str, options: dict, progress: Callable[[str], N
                     except OSError:
                         pass
                     stop_sent, stop_at = True, time.monotonic()
+                if control is not None and control.kill_at is not None and time.monotonic() > control.kill_at and proc.is_alive():
+                    proc.terminate()  # (0.28) the window was closed: the worker is ended now, not after the current stage
                 if stop_sent and time.monotonic() - stop_at > STOP_GRACE and proc.is_alive():
                     proc.terminate()  # (Stop must end the worker and its helpers: a worker that has not finished its partial board in STOP_GRACE seconds is ended)
                 if not proc.is_alive() and not parent.poll(0):

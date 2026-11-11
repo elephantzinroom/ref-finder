@@ -44,6 +44,7 @@ class RunControl:
         self.skipped_sites: dict[str, str] = {}  # host -> why nothing more was asked from it (did not answer / long wait)
         self.offline = False  # (0.28) the internet connection was lost (or never there): the run is ended, writes what it has and teaches nothing
         self.net_seen = False  # a request was answered at least once in this run
+        self.kill_at: float | None = None  # (0.28) "Close" during a run: the worker process is ended at this time (monotonic), whatever it is doing
         self.last_message = ""  # the last status line (the percent where the connection was lost)
         self._net_fail_since: float | None = None
         self._lock = threading.Lock()
@@ -55,6 +56,10 @@ class RunControl:
                 self.reason = reason
                 self._cancel.set()
         self.say("stopping: finishing what was already found")
+
+    def kill_in(self, seconds: float) -> None:
+        """The window is closing: the worker gets `seconds` to hand back what it has, then it is ended."""
+        self.kill_at = time.monotonic() + seconds
 
     def teaches(self) -> bool:
         """(0.28) False for a run that was stopped, hit the time limit or lost the connection: it saw only part of the web, so nothing it did is remembered (learned sites, rejected pictures, query learning, site notes)."""

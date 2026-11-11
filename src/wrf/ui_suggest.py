@@ -5,12 +5,13 @@ name and that exact gun is searched without the "Did you mean?" question."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
 from wrf import suggest
 
 ROLE = Qt.UserRole
+SUGGEST_DELAY_MS = 150
 
 
 class _KeyFilter(QObject):
@@ -38,7 +39,12 @@ class SuggestMixin:
         self._picked: str | None = None  # the full name a suggestion put into the box
         self._key_filter = _KeyFilter(self)
         self.box.installEventFilter(self._key_filter)
-        self.box.textEdited.connect(self._suggest_update)
+        self._suggest_timer = QTimer(self)  # (0.28) typing fast asks for the list once, 150 ms after the last key
+        self._suggest_timer.setSingleShot(True)
+        self._suggest_timer.setInterval(SUGGEST_DELAY_MS)
+        self._suggest_timer.timeout.connect(self._suggest_update)
+        self.box.textEdited.connect(lambda _t: self._suggest_timer.start())
+        suggest.warm()  # the gun table and the lists load in the background while the window opens
 
     def _suggest_update(self, text: str = "") -> None:
         text = self.box.text()

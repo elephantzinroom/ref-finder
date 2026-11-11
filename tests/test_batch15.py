@@ -323,12 +323,18 @@ def test_the_dropdown_fills_the_box_only_when_clicked_or_arrowed_to_and_enter_se
     w.show()
     w.box.setText("g3")
     w.box.textEdited.emit("g3")
+    assert w._suggest_timer.isActive()  # (0.28) debounced: the list is asked for 150 ms after the last key
+    w._suggest_timer.stop()
+    w._suggest_update()
     assert w.suggest_list.count() > 3 and w.suggest_list.isVisible()
     assert w.box.text() == "g3"  # nothing is filled in by itself
     assert w._suggest_key(Qt.Key_Down) and w.suggest_list.currentRow() == 0
     assert w._suggest_key(Qt.Key_Return) and w.box.text() == "Heckler & Koch G3" and not w.suggest_list.isVisible() and w._picked == "Heckler & Koch G3"
     w.box.setText("zzzqq")
     w.box.textEdited.emit("zzzqq")
+    assert w._suggest_timer.isActive()  # (0.28) debounced: the list is asked for 150 ms after the last key
+    w._suggest_timer.stop()
+    w._suggest_update()
     assert w.suggest_list.count() == 1 and w.suggest_list.item(0).text() == suggest.NOT_IN_LIST
     assert not w._suggest_key(Qt.Key_Down) or True
     assert not w._suggest_key(Qt.Key_Return)  # nothing arrowed to: Return is the ordinary Search of what is typed

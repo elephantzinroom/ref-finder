@@ -35,7 +35,7 @@ def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: R
     where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
     if where.corrected and not asked:  # a typo was repaired (kolibro -> kolibri): search for the repaired name, the folder keeps what was typed
         report.corrected_name, gun = where.corrected, where.corrected
-    report.name_known = where.source in ("table", "alias", "attachment")
+    report.name_known = where.source in ("table", "alias", "attachment") and not (where.attachment or {}).get("unlisted")  # (0.28) an attachment of a known maker whose model the list does not have is an unknown name
     regions_data = origin_lookup.load_regions()
     kit = precheck.kit_words(gun)  # R37: "m1 abrams" holds a gun name (M1) but says tank: checked like an unknown name
     if (where.source == "default" or kit) and real_scorer and gun != "gun" and not asked and getattr(provider, "name", "") != "fixtures":

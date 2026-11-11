@@ -165,7 +165,7 @@ def test_failed_list_and_summary_name_the_skipped_sites_and_the_early_end(tmp_pa
         skipped_sites = {"slow.example": "long wait (9 min)"}
 
     line = funnel.stopped_line(R())
-    assert "Stopped early (stopped by the user)" in line and "slow.example" in line
+    assert "Stopped by you" in line and "slow.example" in line
 
 
 def test_a_stopped_run_still_writes_the_board_and_says_so(tmp_path):
@@ -177,7 +177,7 @@ def test_a_stopped_run_still_writes_the_board_and_says_so(tmp_path):
                           score_fn=fixture_scorer(), board_size=20)
     assert report.stopped_early == "stopped by the user"
     summary = (runfiles.find(report.out_dir, "summary")).read_text(encoding="utf-8")
-    assert "Stopped early (stopped by the user)" in summary
+    assert "Stopped by you" in summary
     assert (runfiles.find(report.out_dir, "failed")).is_file()
     assert runctl.current().cancelled is False  # the control ended with the run
 

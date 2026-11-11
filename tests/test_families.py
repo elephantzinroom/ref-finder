@@ -107,3 +107,42 @@ def test_the_stopped_only_funnel_line_is_hidden_at_zero():
     assert not any("run was stopped" in s.label for s in steps)
     steps = funnel.build(SimpleNamespace(found=10, not_fetched=3, placed=7))
     assert any("run was stopped" in s.label for s in steps)
+
+
+# ---- 0.28.5: magazines, revolvers, long variant names --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("title,domain,hit", [
+    ("Handloader Magazine - Colt SAA", "x.example", False), ("On Target Magazine EOTech", "x.example", False), ("Russian TT-33 with a Matching Magazine", "x.example", False),
+    ("TT-33 with 2 magazines", "x.example", False), ("Tokarev TT-33 1936 - YouTube", "youtube.com", False), ("Glock 19 magazine 15 rd", "youtube.com", True),
+    ("TOKAREV TT33 7.62x25 MAGAZINE in Firearm accessories", "x.example", True), ("TT33 magazine 8 rd", "x.example", True), ("Магазин для ТТ", "x.example", True),
+    ("Tokarev TT30 / TT33 magazin, new production", "x.example", True), ("zásobník Colt 1911", "x.example", True), ("Glock 19 magazine for sale", "x.example", True),
+])
+def test_only_a_title_about_a_magazine_counts(title, domain, hit):
+    from wrf import magazines
+
+    magazines.KIND = "box"
+    assert magazines.title_hit(Candidate("u", None, domain, None, None, "t", title=title)) is hit
+
+
+def test_a_revolvers_section_is_cylinders_speedloaders_and_moon_clips():
+    from wrf import magazines
+
+    for g in ("Colt Single Action Army", "Colt Python", "Nagant M1895", "Smith & Wesson Model 29"):
+        assert magazines.feed_kind(g) == "revolver"
+    assert magazines.feed_kind("Glock 19") == "box" and magazines.feed_kind("TOZ-34") == "none"
+    magazines.KIND = "revolver"
+    try:
+        assert magazines.title_hit(c("Colt SAA speedloader")) and magazines.title_hit(c("moon clip .45 Colt")) and not magazines.title_hit(c("Colt Single Action Army 1st Generation Cavalry"))
+        assert not magazines.title_hit(c("Colt SAA Handloader Magazine"))
+    finally:
+        magazines.KIND = "box"
+
+
+@pytest.mark.parametrize("title", ["CZ 75 no. 1,000,001", "CZ 75 Phantom", "CZ 75 Compact Shadow Line", "CZ 75 Shadow 2"])
+def test_long_and_overlapping_version_names_are_other_versions_of_the_compact(title):
+    assert not rivals.drop_other_gun([c(title)], "CZ 75 Compact")[0]
+
+
+@pytest.mark.parametrize("title", ["CZ 75 Compact Tactical", "CZ 75 D Compact", "CZ 75 P-01"])
+def test_the_compacts_own_names_stay(title):
+    assert rivals.drop_other_gun([c(title)], "CZ 75 Compact")[0]

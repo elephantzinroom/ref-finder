@@ -51,14 +51,60 @@ def magazine_text(text: str) -> bool:
     return bool(MAGAZINE_WORDS.search(text))
 
 
-_TITLE = re.compile(r"(?<![^\W_])(?:магазин(?:ы|а)?\s+(?:для|к|на|от)|запасн\w+\s+магазин\w*|magazines?|chargeurs?|zásobník\w*|magazyn\w*)(?![^\W_])", re.IGNORECASE)
-_NOT_MAG = re.compile(r"(?i)(?:magazine\s+(?:article|review|cover|issue|rack)|gun\s+magazine|firearms?\s+magazine\s+(?:review|test)|купить\s+в\s+магазине)")
+KIND = "box"  # (0.28.5) the feed of this run's gun: "box" (a magazine), "revolver" (cylinders, speedloaders, moon clips, loading gates), "none" (a break-action: no section)
+
+
+REVOLVER_WORDS = re.compile(r"(?i)(?<![^\W_])(?:revolvers?|rewolwer\w*|револьвер\w*|наган\w*|nagant|single\s+action\s+army|saa|peacemaker|python|anaconda|king\s+cobra|detective\s+special|new\s+service|"
+                            r"webley|lemat|schofield|dragoon|walker\s+colt|colt\s+(?:navy|1851|1860|army\s+1860)|remington\s+(?:1858|new\s+model\s+army)|vaquero|blackhawk|redhawk|gp100|sp101|"
+                            r"smith\s*&\s*wesson\s+model\s+(?:10|15|19|27|29|36|60|66|586|629|686)|taurus\s+judge|mateba|chief\s+special|police\s+positive|cattleman|1873\s+colt)(?![^\W_])")
+
+
+def feed_kind(gun: str, where=None) -> str:
+    """none | revolver | box: the section's meaning for this gun (the Magazines label stays for every gun). Cylinders, speedloaders, moon clips and loading gates for a revolver."""
+    from wrf.origin import bundled_table
+
+    if not has_magazine(gun, where):
+        return "none"
+    entry = bundled_table().find(gun) or {}
+    names = " ".join([gun, *(entry.get("n") or [])[:12], *(getattr(where, "names", None) or [])[:8]])
+    return "revolver" if REVOLVER_WORDS.search(names) else "box"
+
+
+def set_kind(gun: str, where=None) -> str:
+    global KIND
+    KIND = feed_kind(gun, where)
+    return KIND
+
+
+REVOLVER_PARTS = ("a photo of a single revolver speedloader", "a revolver moon clip loaded with cartridges", "a revolver cylinder taken out of the frame", "a close-up of the loading gate of a revolver",
+                  "a speed loader lying next to cartridges", "an empty revolver cylinder with chambers")
+NOT_REVOLVER_PARTS = ("a photo of a whole revolver", "a hand holding a revolver", "a revolver in a holster", "a cowboy with a revolver", "a printed magazine cover", "an article about guns",
+                      "a shop front or a store", "a rifle", "a pistol", "a close-up of a revolver grip", "a revolver on a table with cartridges", "an engraved revolver on display")
+
+_BOX_TITLE = re.compile(r"(?<![^\W_])(?:magazines?\s+(?:for|fits?|fit)\b|\d+\s*(?:rd|rds|round|rounds|rnd|shot)\w*\s+(?:[\w.\-]+\s+)?(?:magazines?|mags?)\b|(?:magazines?|mags?)\s+\d+\s*(?:rd|rds|round|rnd)|"
+                        r"(?:[\w.\-/]+\s+){0,5}(?:magazines?|mags?)\s*(?:\d+\s*(?:rd|rds|round)|in\s+\w|[-|\u2013]|$)|магазин(?:ы|а)?\s+(?:для|к|на|от)|запасн\w+\s+магазин\w*|"
+                        r"magazin\s+(?:für|fur|for)|magazin\b|chargeurs?\b|zásobník\w*|magazyn\w*)", re.IGNORECASE)
+_PUBLICATION = re.compile(r"(?i)(?:handloader|on\s+target|american\s+rifleman|rifleman|shooting\s+times|gun\s+world|guns|gunsmith\w*|small\s+arms|soldier\s+of\s+fortune|tactical|recoil|firearms\s+news|"
+                          r"shotgun\s+news|american\s+handgunner|handguns|shooter\w*|outdoor\s+life|field\s*&\s*stream|ammoland|nra\s+\w+|gun\s+digest|guns\s*&\s*ammo|man\s+at\s+arms|wheelgun|survival\s+\w+)\s+magazines?\b")
+_NOT_MAG = re.compile(r"(?i)(?:magazines?\s+(?:article|review|cover|issue|rack|pouch|subscription|archive|ad\b)|купить\s+в\s+магазине|"
+                      r"\bwith\s+(?:a\s+|an\s+|the\s+|its\s+|one\s+|two\s+|three\s+|\d+\s+)?(?:matching\s+|spare\s+|extra\s+|original\s+|detachable\s+|loaded\s+)?(?:magazines?|mags?)\b|"
+                      r"\band\s+(?:a\s+|\d+\s+)?(?:matching\s+|spare\s+)?magazines?\b|\bincl(?:uding|udes?)?\s+(?:a\s+|\d+\s+)?magazines?\b)")
+_STRICT = re.compile(r"(?i)(?:magazines?\s+for\b|magazines?\s+\d+\s*(?:rd|rds|round|rounds)\b|\d+\s*(?:rd|rds|round|rounds)\s+(?:[\w.\-]+\s+)?magazine|магазин(?:ы|а)?\s+(?:для|к|на|от)|speed\s?loaders?|moon\s?clips?)")
+_REVOLVER_TITLE = re.compile(r"(?i)(?<![^\W_])(?:speed\s?loaders?|moon\s?clips?|full\s?moon\s+clips?|loading\s+gate|cylinders?\b|скорозаряд\w*|барабан\w*\s+(?:для|к)|zasilacz\w*|walce?\b)")
 
 
 def title_hit(cand) -> bool:
-    """(0.28) The listing's own title says it is a magazine ("магазин для ТТ", "TT-33 magazine"): it goes to the Magazines section, not Closeups."""
+    """(0.28.5) The listing's own title is about a MAGAZINE (or, for a revolver, a cylinder / speedloader / moon clip / loading gate): "magazine for X", "X magazine 30 rd", "магазин для X",
+    "TT33 MAGAZINE in Firearm accessories". NOT a publication ("Handloader Magazine"), "with a matching magazine", "with 2 magazines", an article, and a video only when its title says so strictly.
+    The caller also needs the picture to look like one (scores.magazine)."""
     text = f"{getattr(cand, 'title', '') or ''}"
-    return bool(_TITLE.search(text)) and not _NOT_MAG.search(text)
+    if _NOT_MAG.search(text) or _PUBLICATION.search(text):
+        return False
+    if KIND == "revolver":
+        return bool(_REVOLVER_TITLE.search(text)) and not re.search(r"(?i)\bmagazines?\b", text.replace("Magazine", "") if False else "")
+    domain = (getattr(cand, "domain", "") or "").lower()
+    video = domain.endswith(("youtube.com", "youtu.be", "ytimg.com", "vimeo.com", "dailymotion.com"))
+    return bool((_STRICT if video else _BOX_TITLE).search(text))
 
 
 NO_MAGAZINE_WORDS = ("over/under", "over and under", "over-under", "side by side", "side-by-side", "double barrel", "double-barrel", "double-barreled", "double barreled", "break action", "break-action", "derringer",
@@ -81,7 +127,8 @@ def score(records: list[ImageRecord], launcher: bool = False) -> None:
     if not judged:
         return
     feats = np.stack([r.embedding for r in judged])
-    z = SCALE * feats @ np.stack([_unit(LAUNCHER_AMMO if launcher else MAGAZINE), _unit(NOT_LAUNCHER_AMMO if launcher else NOT_MAGAZINE)]).astype(np.float32).T
+    yes, no = (LAUNCHER_AMMO, NOT_LAUNCHER_AMMO) if launcher else (REVOLVER_PARTS, NOT_REVOLVER_PARTS) if KIND == "revolver" else (MAGAZINE, NOT_MAGAZINE)
+    z = SCALE * feats @ np.stack([_unit(yes), _unit(no)]).astype(np.float32).T
     z -= z.max(axis=1, keepdims=True)
     e = np.exp(z)
     for r, p in zip(judged, (e / e.sum(axis=1, keepdims=True))[:, 0]):
@@ -104,6 +151,8 @@ def queries(gun: str, origin, regions: dict, home: str | None, local_name) -> li
         lang_ru = (home or "") == "ru" or bool(launchers.find(gun, list(getattr(origin, "names", None) or [])).get("ru"))  # (0.24.4: RPG-7's home region came out as "us"; a launcher with a Russian name gets the Russian ammunition queries)
         return [Query(text, language=lang, region="ru" if lang == "ru" else "", kind="magazine") for text, lang in launchers.queries(gun, None, lang_ru)]
     belt = bool(BELT_FED.search(" ".join([gun, *(getattr(origin, "names", None) or [])[:12]])))
+    if feed_kind(gun, origin) == "revolver":  # (0.28.5) a revolver's "magazines": speedloaders, moon clips, cylinders
+        return [Query(f"{gun} speedloader moon clip cylinder", kind="magazine")]
     out = [Query(f"{gun} magazine drum belt box" if belt else f"{gun} magazine", kind="magazine")]  # (0.24.1, note X.4: drums and belt boxes are the magazines of belt-fed and drum-fed guns)
     words = regions.get("magazine_terms", {})
     reg = regions.get("regions", {}).get(home or "", {})

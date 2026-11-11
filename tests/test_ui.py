@@ -319,7 +319,7 @@ def test_the_stop_button_cancels_and_the_summary_says_stopped_early(app, tmp_pat
     w.go.click()  # the same button: Cancel
     assert w._control.cancelled and not w.go.isEnabled()
     assert wait_until(app, lambda: w._worker is None, 20)
-    assert "Stopped by you" in w.status.text() and w.status.toolTip().startswith("Stopped early (stopped by the user)")
+    assert "Stopped by you" in w.status.text() and w.status.toolTip().startswith("Stopped by you")
     assert w.go.isEnabled()
 
 

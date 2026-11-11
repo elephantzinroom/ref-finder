@@ -285,9 +285,13 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
         return None  # a name we do not know (an alias such as Stgw 57): cannot tell what is "another" gun, so nothing is dropped
     ctx = variants.resolve(gun)
     if ctx is not None and ctx.variant:  # a version of a family was typed (0.24): its own name keeps a picture, another version's name drops it, the family alone is judged as before
-        if any(g in ctx.own_keys for g in grams):
+        vgrams = {" ".join(toks[i:i + n]) for n in range(1, 9) for i in range(len(toks) - n + 1)}  # (0.28.5) version names have up to 7 words ("CZ 75 No. 1,000,001")
+        longer = [g for g in sorted(vgrams, key=len, reverse=True) if g in ctx.other_keys and any(k in g for k in ctx.own_keys)]  # another version's name that CONTAINS ours ("cz 75 compact shadow")
+        if longer:
+            return longer[0]
+        if any(g in ctx.own_keys for g in vgrams):
             return None
-        for g in sorted(grams, key=len, reverse=True):
+        for g in sorted(vgrams, key=len, reverse=True):
             if g in ctx.other_keys:
                 return g
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model

@@ -234,7 +234,7 @@ def stopped_line(report) -> str:
     """First note of the summary when the run ended early, and the sites that were skipped."""
     lines = []
     if getattr(report, "stopped_early", ""):
-        lines.append(f"Stopped early ({report.stopped_early}): the board was written from what had been found so far.")
+        lines.append("Stopped by you: the board was written from what had been found so far." if report.stopped_early == "stopped by the user" else f"Stopped early ({report.stopped_early}): the board was written from what had been found so far.")
         slow = getattr(report, "slow_sites", None) or []
         if slow and "time" in report.stopped_early:
             lines.append("Sites that slowed the run: " + ", ".join(f"{h} ({s} s of waiting)" for h, s in slow) + ".")

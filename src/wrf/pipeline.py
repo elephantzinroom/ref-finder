@@ -291,6 +291,7 @@ def _run(
         disassembled.apply_text(scored)
         ar_style.score(scored, gun)  # R10: modern / vintage AR-15 look (AR-15 searches only)
         launcher = launchers.find(gun, list(getattr(where, "names", None) or []))  # (0.24.1, note W.4) a launcher's "magazines" are its rockets, grenades and rounds
+        magazines.set_kind(gun, where)  # (0.28.5) box magazine / revolver cylinders and speedloaders / none (break-action)
         magazines.score(scored, launcher=launcher is not None)  # R39: a magazine is the subject
         title_card.score(scored)  # R7b: big coloured titles on YouTube thumbnails (ranked lower, never removed)
         tr.scores(scored)

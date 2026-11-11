@@ -255,7 +255,7 @@ def plan(
         queries += typ
         left -= len(typ)
     n_detail = min(len(detail_terms), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
-    if not att and budget >= 10 and left >= 4 and magazines.has_magazine(gun, origin):  # R39: a magazine query in English and one in the home language, out of the detail queries' share (the rest of the plan stays as it was)
+    if not att and budget >= 10 and left >= 4 and magazines.feed_kind(gun, origin) != "none":  # R39: a magazine query in English and one in the home language, out of the detail queries' share (the rest of the plan stays as it was)
         mags = magazines.queries(gun, origin, regions, home_region(origin, regions), local_name)
         mags = mags[: max(1, n_detail - 1)] if not _launcher(gun, origin) else mags[:5]  # (a launcher's ammunition queries - 0.24.4 - get their own allowance)
         queries += mags

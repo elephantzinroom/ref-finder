@@ -58,11 +58,11 @@ def summary(report: RunReport) -> str:
         return connectivity.lost_text(getattr(report, "offline_percent", None)) + (f" {report.placed} images were sorted for {report.gun} from what was found before." if report.placed else "")
     if report.placed == 0:
         if report.stopped_early:
-            return f"Stopped early ({report.stopped_early}) before any usable image was found for {report.gun}."
+            return (f"Stopped by you before any usable image was found for {report.gun}." if report.stopped_early == "stopped by the user" else f"Stopped early ({report.stopped_early}) before any usable image was found for {report.gun}.")
         return f"No usable images found for {report.gun}. Try a more specific name."
     text = f"{report.placed} images sorted for {report.gun}."
     if report.stopped_early:
-        text = f"Stopped early ({report.stopped_early}): " + text[0].lower() + text[1:]
+        text = ("Stopped by you: " if report.stopped_early == "stopped by the user" else f"Stopped early ({report.stopped_early}): ") + text[0].lower() + text[1:]
     if report.skipped_sites:
         text += f" Limited or skipped for this run: {', '.join(sorted(report.skipped_sites))} (listed in the failed-sites file)."
     if report.board_cut:

@@ -49,6 +49,7 @@ def build(report) -> list[Step]:
     drop("cut by the --max limit", max(0, left - sent - capped) if sent is not None else 0)
     drop("too many from one image site (per-site cap)", capped)
     drop("download failed", _n(report, "download_failed"))
+    drop("not fetched (the run was stopped)", _n(report, "not_fetched"))
     drop("added: Yandex copies of unreachable images", -_n(report, "yandex_copies"))
     drop("added: Web Archive copies of dead image links", -_n(report, "wayback"))
     drop("too small after download", int(dropped.get("small", 0)))
@@ -119,6 +120,8 @@ def engine_line(report) -> str:
     if not health:
         return ""
     line = "Search engines: " + "; ".join(f"{name} {status}" for name, status in health.items()) + "."
+    if getattr(report, "stopped_early", "") == "stopped by the user" or getattr(report, "offline", False):  # (0.28) a stopped run says only that it was stopped: no engine is blamed
+        return ""
     if getattr(report, "engines_unavailable", False):
         sites = ", ".join(getattr(report, "direct_sites", []) or []) or "none gave results"
         line = ("SEARCH ENGINES WERE UNAVAILABLE THIS RUN (all blocked), so only the Web Archive index and these sites' own "

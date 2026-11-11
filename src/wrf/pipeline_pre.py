@@ -86,7 +86,7 @@ def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_p
 
 def own_pages(per_query, gun, where, provider, bl, report: RunReport, seed_pages, regions_data, page_fetch, progress) -> None:
     """Adds to `per_query`: the verified sites on their own search pages when every engine is blocked, and the museum / forum seed pages."""
-    if hasattr(provider, "usable") and not provider.usable():
+    if hasattr(provider, "usable") and not provider.usable() and not runctl.current().cancelled:
         # every search engine is blocked this run: still search the verified sites on their own search pages
         report.engines_unavailable = True
         direct_cands, report.direct_sites = direct.run(

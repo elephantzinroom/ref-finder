@@ -26,6 +26,8 @@ def budget_for(deep: bool) -> int:
     return LONG_BUDGET if deep else NORMAL_BUDGET
 PHASE_SHARE = {"search": 0.55, "download": 0.75, "expand": 0.80}  # (0.27) the share of the budget by which a phase must be over: what is left is the work that cannot be cut (picture checks, CLIP,
 # writing the board, about 10 minutes for a big board), so a whole run stays inside about 23 minutes (the Colt 1911 run of 0.27 took 26: search 850 s, then everything after it)
+OFFLINE_AFTER = 10.0  # seconds of connection errors with nothing answered before the system is asked whether the connection is gone (0.28)
+OFFLINE_AT_START = 3.0  # ... when nothing has been answered yet in this run
 SITE_WAIT_SHARE = 0.4  # one site may use at most this share of the budget in polite waiting
 SAY_EVERY = 20.0  # seconds before the same site's wait is announced again
 ANNOUNCE_AFTER = 3.0  # waits shorter than this are not announced
@@ -40,6 +42,10 @@ class RunControl:
         self.reason = ""  # why the run ended early: "stopped by the user" / "time budget used up"
         self.waited: dict[str, float] = {}  # host -> seconds of polite waiting in this run (the summary names the slowest sites when the time limit is hit)
         self.skipped_sites: dict[str, str] = {}  # host -> why nothing more was asked from it (did not answer / long wait)
+        self.offline = False  # (0.28) the internet connection was lost (or never there): the run is ended, writes what it has and teaches nothing
+        self.net_seen = False  # a request was answered at least once in this run
+        self.last_message = ""  # the last status line (the percent where the connection was lost)
+        self._net_fail_since: float | None = None
         self._lock = threading.Lock()
 
     # -- stopping ---------------------------------------------------------------------------------
@@ -49,6 +55,32 @@ class RunControl:
                 self.reason = reason
                 self._cancel.set()
         self.say("stopping: finishing what was already found")
+
+    def teaches(self) -> bool:
+        """(0.28) False for a run that was stopped, hit the time limit or lost the connection: it saw only part of the web, so nothing it did is remembered (learned sites, rejected pictures, query learning, site notes)."""
+        return not (self._cancel.is_set() or self.offline)
+
+    def net_ok(self) -> None:
+        """A request was answered (any answer, also an error page): the connection works."""
+        self.net_seen = True
+        self._net_fail_since = None
+
+    def net_fail(self) -> None:
+        """A request failed with a connection error. When nothing has been answered for OFFLINE_AFTER seconds AND the system confirms there is no connection (Windows + one DNS lookup), the run ends as
+        \"connection lost\"; one dead site among working ones never does (net_ok resets the clock)."""
+        now = time.monotonic()
+        if self._net_fail_since is None:
+            self._net_fail_since = now
+            return
+        if now - self._net_fail_since < (OFFLINE_AFTER if self.net_seen else OFFLINE_AT_START) or self.offline or self._cancel.is_set():
+            return
+        from wrf import connectivity
+
+        if connectivity.offline_now():
+            self.offline = True
+            self.cancel("internet connection lost")
+        else:
+            self._net_fail_since = None
 
     @property
     def cancelled(self) -> bool:
@@ -93,6 +125,8 @@ class RunControl:
 
     # -- saying what is going on --------------------------------------------------------------------
     def say(self, text: str) -> None:
+        if not text.startswith("stopping"):
+            self.last_message = text
         if self.reporter is not None:
             try:
                 self.reporter(text)

@@ -38,9 +38,16 @@ def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) ->
     shutil.rmtree(out_dir / "documents", ignore_errors=True)
 
 
+def _percent_of(message: str) -> int | None:
+    """How far the run was (0-100) when its last status line was said."""
+    from wrf import ui_text
+
+    return ui_text.stage_percent(message or "")
+
+
 def ctl_stopped() -> bool:
     """A run the user stopped (or that hit the time limit) saw only part of its queries: it teaches nothing."""
-    return runctl.current().cancelled
+    return not runctl.current().teaches()
 
 
 def mark_final(board: dict, extras: dict, scored: list, asked: tuple, minimum: float = 0.0) -> None:
@@ -186,10 +193,14 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.patents_html = patents.write_log(board, out_dir, report.stem)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
+    if ctl.offline:  # (0.28) the connection was lost: said as such, no site is blamed
+        report.offline = True
+        report.offline_percent = _percent_of(ctl.last_message)
+        report.skipped_sites = {}
     if not report.stopped_early and ctl.time_left() <= 0:
         report.stopped_early = "time budget used up"  # (0.26) the time limit is always said in the finish block, even when the stop was not noted on the control
     report.slow_sites = ctl.slowest()
-    report.failed_path = failures.write(report.failed, out_dir, report.skipped_sites, report.stem)
+    report.failed_path = failures.write([] if ctl.offline else report.failed, out_dir, report.skipped_sites, report.stem)  # (0.28) a lost connection makes no site look dead
     all_on_board = [r for sec in board.values() for r in sec]
     report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate))
     report.expanded_kept = sum(
@@ -205,8 +216,9 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     if store_path is not None:  # learn from this run: which domains gave good images
         try:
             on_board = [r for sec in board.values() for r in sec]
-            store = learned.observe(store, on_board, sites, seeds)
-            if learned.pending(store, sites, seeds):
+            if not ctl_stopped():  # (0.28) a stopped, timed-out or offline run saw only part of the web: no learned sites
+                store = learned.observe(store, on_board, sites, seeds)
+            if not ctl_stopped() and learned.pending(store, sites, seeds):
                 progress("checking new learned sites")
                 store, report.learned_blocked = guard.vet(
                     store, sites, seeds, page_fetch or guard.PageFetcher(), placed=on_board
@@ -226,7 +238,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
         pur_file.unlink(missing_ok=True)
         report.pur_error = f"{type(exc).__name__}: {exc}"
     try:  # clean the picture cache: unused pictures go, remembered rejections stay in a small index (cache.py); never fails the run
-        report.cache_cleanup = cache.finish_run(images_dir, board, extras, report.rejected)
+        report.cache_cleanup = cache.finish_run(images_dir, board, extras, {} if ctl_stopped() else report.rejected)  # (0.28) a stopped run remembers no rejected pictures
         cache.enforce_limit(images_dir.parent, paths.cache_limit_bytes())  # the size limit of Preferences, on top of the usual clean-up
         report.cache_mb = cache.size_mb(images_dir.parent if images_dir.name == "images" else images_dir)
         with open(out_dir / runfiles.name(report.stem, "summary"), "a", encoding="utf-8") as fh:

@@ -199,8 +199,11 @@ class BuiltinProvider:
         for attempt in (1, 2):  # a dropped connection is tried once more after a pause (rate limiting often looks like this)
             try:
                 r = self._client.get(url, params=params(query, page, language))
+                runctl.current().net_ok()
                 break
             except httpx.HTTPError as exc:
+                if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+                    runctl.current().net_fail()
                 if attempt == 2:
                     raise Blocked(f"unreachable ({type(exc).__name__})") from exc
                 if self.delay:

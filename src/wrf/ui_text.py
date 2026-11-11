@@ -3,7 +3,7 @@ Re-exported by ui.py."""
 
 from __future__ import annotations
 
-from wrf import filters, funnel, notices
+from wrf import connectivity, filters, funnel, notices
 from wrf.report import RunReport
 
 # Progress messages from pipeline.run -> percent complete (prefix match, in run order).
@@ -54,6 +54,8 @@ def stage_percent(message: str) -> int | None:
 
 def summary(report: RunReport) -> str:
     """One plain sentence about what the run produced."""
+    if getattr(report, "offline", False):
+        return connectivity.lost_text(getattr(report, "offline_percent", None)) + (f" {report.placed} images were sorted for {report.gun} from what was found before." if report.placed else "")
     if report.placed == 0:
         if report.stopped_early:
             return f"Stopped early ({report.stopped_early}) before any usable image was found for {report.gun}."
@@ -102,13 +104,17 @@ TIP_LINE = "Select any picture in PureRef and press Ctrl+Shift+O to open its pag
 
 def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
     """(the headline, [(label, text)]) of a finished run. A line is there only when it has something to say: no "Filters off" when none is off, no "Search" when every engine worked."""
-    if report.placed == 0:
+    if getattr(report, "offline", False):
+        head = connectivity.lost_text(getattr(report, "offline_percent", None)) if report.placed == 0 else f"{report.placed} pictures for {report.gun}"
+    elif report.placed == 0:
         head = f"No usable pictures found for {report.gun}. Try a more specific name." if not report.stopped_early else f"Stopped early before any usable picture was found for {report.gun}."
     else:
         head = f"{report.placed} pictures for {report.gun}"
     rows: list[tuple[str, str]] = []
-    if report.stopped_early:
-        rows.append(("Stopped", f"{report.stopped_early}: the board was written from what had been found so far."))
+    if getattr(report, "offline", False):
+        rows.append(("Connection", connectivity.lost_text(getattr(report, "offline_percent", None)) + " The board was written from what had been found so far."))
+    elif report.stopped_early:
+        rows.append(("Stopped", "Stopped by you: the board was written from what had been found so far." if report.stopped_early == "stopped by the user" else f"{report.stopped_early}: the board was written from what had been found so far."))
     if getattr(report, "partial", False):
         rows.append(("Note", notices.PARTIAL))
     if report.skipped_sites:
@@ -117,7 +123,7 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
         names = filters.off_names(report.filters_off)
         if names:
             rows.append(("Filters off", ", ".join(filters.LABELS[f] for f in names) + (" (pictures may be graphic)" if "graphic" in names else "")))
-    engine = notices.engine_notices(report.engine_health)
+    engine = [] if (report.stopped_early or getattr(report, "offline", False)) else notices.engine_notices(report.engine_health)  # (0.28) a stopped or offline run never blames the engines
     if engine:
         rows.append(("Search", " ".join(engine)))
     if getattr(report, "not_listed", ""):

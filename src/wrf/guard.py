@@ -199,6 +199,7 @@ class PageFetcher:
             if not self._wait(host):
                 return None
             with self._client.stream("GET", url) as r:
+                runctl.current().net_ok()
                 if r.status_code in cooldown.SLOW_DOWN:  # asked to slow down (429 / 503): wait (Retry-After, max 30 s), retry once, then stop for 24 hours (R25)
                     wait = min(MAX_CRAWL_DELAY, float(r.headers.get("retry-after", "") or 0) or 10.0)
                     r.close()
@@ -221,7 +222,9 @@ class PageFetcher:
                         break
             self._misses[host] = 0
             return bytes(body[: self.max_bytes]).decode(r.encoding or "utf-8", errors="replace")
-        except (httpx.ConnectError, httpx.TimeoutException):
+        except (httpx.ConnectError, httpx.TimeoutException) as exc:
+            if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+                runctl.current().net_fail()
             self._missed(host)
             return None
         except httpx.HTTPError:

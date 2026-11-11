@@ -24,6 +24,9 @@ class RunReport:
     candidates: int = 0  # sent to download
     downloaded: int = 0
     download_failed: int = 0
+    offline: bool = False  # (0.28) the internet connection was lost during the run
+    offline_percent: int | None = None  # ... at about this point of the run
+    not_fetched: int = 0  # (0.28) pictures not fetched because the run was stopped (not a download failure)
     dropped: dict[str, int] = field(default_factory=dict)  # checks reason -> count
     upgrade_tried: int = 0  # originals fetched from source pages
     upgraded: int = 0  # of those, big enough and sharp enough to use

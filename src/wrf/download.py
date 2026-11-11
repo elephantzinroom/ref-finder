@@ -200,6 +200,10 @@ async def _fetch_one(
     gate: Gate | None = None,
 ) -> FetchResult:
     res = await _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, floor, gate)
+    if (res.error or "").startswith(("ConnectError", "ConnectTimeout")):  # (0.28) a run whose every request fails to connect is offline, not blocked
+        runctl.current().net_fail()
+    elif res.ok or res.small or (res.error or "").startswith("HTTPStatusError"):
+        runctl.current().net_ok()
     if gate is not None:
         gate.done(res)
     return res

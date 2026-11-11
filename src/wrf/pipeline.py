@@ -70,7 +70,7 @@ from wrf import (
     wear_clip,
 )
 from wrf import origin as origin_lookup
-from wrf import precheck
+from wrf import connectivity, precheck
 from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
 from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave, low_value  # noqa: F401  (re-exported)
@@ -236,6 +236,8 @@ def _run(
     for lst in per_query:
         tr.found(lst)
     lap("search")
+    if runctl.current().offline and not runctl.current().net_seen:
+        raise connectivity.NoInternet()  # (0.28) nothing was ever answered: this is no search result, there is no connection
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
@@ -345,7 +347,7 @@ def _run(
             ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
             board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
         lap("expansion")
-    except (precheck.NotAGun, precheck.NoPatents):
+    except (precheck.NotAGun, precheck.NoPatents, connectivity.NoInternet):
         raise
     except Exception:  # 0.21.2: a stage failed: the board is built from what was done so far (the traceback is in the debug log)
         import traceback
@@ -382,10 +384,11 @@ def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunRe
         with runctl.running(kwargs.get("progress") or progress, budget):
             if getattr(provider, "name", "") in ("builtin", "searxng") and not kwargs.get("patents_only"):  # a real search: more than 10 an hour makes the next one wait (the budget does not count the wait)
                 runctl.current().budget += pacing.pace(bool(kwargs.get("deep")), kwargs.get("progress") or progress, pacing_path)
+                connectivity.check_start()  # (0.28) Windows says offline and no name resolves: the run does not start, "No internet connection"
             try:
                 report = _run(gun, provider, **kwargs)
                 breadcrumb.finish()
-            except (precheck.NotAGun, precheck.NoPatents, KeyboardInterrupt):
+            except (precheck.NotAGun, precheck.NoPatents, connectivity.NoInternet, KeyboardInterrupt):
                 breadcrumb.finish()
                 raise
             except Exception as exc:  # the whole-run safety net: the traceback goes to the debug log, the window gets one plain sentence (never a library error)

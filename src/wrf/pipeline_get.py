@@ -38,12 +38,18 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
     extra = {"floor": floor}  # size peek: a picture whose header says it is under the floor is dropped after its first bytes
     if board_size and not deep and "blurry" not in off:  # early stop (not for Max, the Deeper search or kept blurry pictures)
         extra["on_result"] = good_counter(math.ceil(board_size * (1 + config.EARLY_MARGIN)), floor)
-    results = download.fetch_all(candidates, images_dir, **{**extra, **(download_kwargs or {})})
+    try:
+        results = download.fetch_all(candidates, images_dir, **{**extra, **(download_kwargs or {})})
+    except Exception:  # (0.28) Stop ends the helper processes: a download step that fails because of that hands back nothing, the run still writes its board
+        if not runctl.current().cancelled:
+            raise
+        results = []
     records = download.to_records(results)
     report.downloaded = len(records)
     report.peek_small = sum(1 for r in results if r.small)
     report.early_skipped = sum(1 for r in results if r.enough)
-    report.download_failed = len(results) - len(records) - report.peek_small - report.early_skipped
+    report.not_fetched = sum(1 for r in results if not r.ok and not r.small and not r.enough and "stopped" in (r.error or "").lower())  # (0.28) Stop: not fetched, not failed
+    report.download_failed = len(results) - len(records) - report.peek_small - report.early_skipped - report.not_fetched
     thumbnails += [r.candidate for r in results if r.small]  # the page may have the original
     stages.remember(report, [(ImageRecord(r.candidate), "small") for r in results if r.small])
     report.failed = failures.from_results(results)  # listed in failed_downloads.txt unless a copy is found below
@@ -63,7 +69,12 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
 
     lap("download")
     progress("checking quality")
-    records, refused, used = imagesafe.vet_records(records, clean="clean" not in off)  # R27: type, size and pixel limits in a worker process; the clean re-save
+    try:
+        records, refused, used = imagesafe.vet_records(records, clean="clean" not in off)  # R27: type, size and pixel limits in a worker process; the clean re-save
+    except Exception:  # (0.28) Stop ended the check processes: pictures not checked yet are NOT used (an unchecked file is never opened here), the ones checked before stay
+        if not runctl.current().cancelled:
+            raise
+        records, refused, used = [], [], False
     report.unsafe_files, report.worker_used = len(refused), used
     tr.drop_each([(r, f"file check: {why}") for r, why in refused], "size")
     records, report.posters_cut = poster.cut_records(records)  # 0.21.1: a C&Rsenal poster becomes its separate views, each judged like any other picture

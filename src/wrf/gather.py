@@ -169,6 +169,12 @@ def cap_per_page(records: list, cap: int = config.MAX_PER_PAGE) -> tuple[list, l
     return [r for r in records if id(r) not in drop], [r for r in records if id(r) in drop]
 
 
+def site_key(domain: str) -> str:
+    """The site a domain belongs to for the per-site cap (0.28): i3.guns.ru and forum.guns.ru are one site (guns.ru: 59 % of a TOZ-34 board came from the two)."""
+    d = (domain or "").lower().removeprefix("www.")
+    return "guns.ru" if d == "guns.ru" or d.endswith(".guns.ru") else d
+
+
 def cap_per_domain(records: list, board_size: int | None, share: float = config.MAX_DOMAIN_SHARE) -> list:
     """Per-site cap for EVERY domain (R7b: icollector.com style single sites): after `share` of the board (at least 12 pictures; Max: 100), the rest of a site's pictures
     is SURPLUS (`scores.site_surplus`): ranked after all others, not removed. Video thumbnails (the user wants them uncapped), manual pages, patent sheets, the Web
@@ -179,7 +185,7 @@ def cap_per_domain(records: list, board_size: int | None, share: float = config.
         c = r.candidate
         if (c.domain and c.source not in ("pdf-diagram", "pdf-photo", "patent", "archive", "hijack-archive")
                 and not any(c.domain == t or c.domain.endswith("." + t) for t in THUMBNAIL_HOSTS)):
-            by_site.setdefault(c.domain.lower().removeprefix("www."), []).append(r)
+            by_site.setdefault(site_key(c.domain), []).append(r)
     drop: set[int] = set()
     for recs in by_site.values():
         if len(recs) > cap:

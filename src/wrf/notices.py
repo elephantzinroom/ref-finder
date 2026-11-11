@@ -15,7 +15,7 @@ DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it oft
 LARGE_WARNING = "⚠ Large boards take longer and can use several hundred MB of disk space."
 LARGE_BOARD = 120  # a board size above this (or Max) gets the large-board warning
 ENGINE_NAMES = {"searxng": "SearXNG", "yandex": "Yandex", "bing": "Bing", "startpage": "Startpage", "brave": "Brave"}
-ENGINE_EMPTY = "{engine} returned nothing for the first searches and was left out of this one."
+ENGINE_EMPTY = "{engine} {verb} nothing for the first searches and {was} left out of this one."
 ENGINE_LIMITING = "{engine} {verb} limiting searches from your connection. Results may be thinner for a while, so try again later."
 SEARXNG_LOST = "SearXNG stopped answering during this search, so the rest of it used only the built-in search."
 PARTIAL = "Some pictures could not be processed; the board was built from the rest."
@@ -64,7 +64,7 @@ def engine_notices(health: dict | None) -> list[str]:
     if limiting:
         out.append(ENGINE_LIMITING.format(engine=_who(limiting), verb="is" if len(limiting) == 1 else "are"))
     if empty:
-        out.append(ENGINE_EMPTY.format(engine=_who(empty)))
+        out.append(ENGINE_EMPTY.format(engine=_who(empty), verb="returned", was="was" if len(empty) == 1 else "were"))  # (0.28: "Startpage and Bing ... were left out")
     if lost:
         out.append(SEARXNG_LOST)
     return out

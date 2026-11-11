@@ -209,7 +209,7 @@ def find(gun: str, where, api: api_sources.Api | None = None) -> list[Doc]:
         url = f"{DOWNLOAD}{quote(item)}/{quote(str(pdfs[0]['name']))}"
         kind = kind_of(f"{title} {about}")
         rights = rights_of(meta, item, title)
-        RIGHTS[url], TITLES[url] = rights, f"{gun} - {kind}"
+        RIGHTS[url], TITLES[url] = rights, (lambda own: own if (not own or kind.lower() in own.lower()) and own else f"{own or gun} - {kind}")(' '.join(title.split())[:80])  # (0.28) the document keeps its OWN title ("CZ 75 Tactical Sport - manual"), not the typed gun's
         docs.append(Doc(url, title, item, rights, kind))
     return docs
 

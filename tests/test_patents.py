@@ -219,7 +219,7 @@ def test_the_engines_find_the_patent_pages_which_are_read_and_checked():
     got = patents_live.find(engines, fetch, "EOTech XPS3", "EOTech", attachment=True)
     assert [p.number for p in got.patents] == ["US5483362A"] and got.note.startswith("Patents: 1 found")
     assert fetched == ["https://patents.google.com/patent/US5483362A/en"]  # the patent page only: never the site's own search
-    assert all("patents.google.com/?" not in q for q in engines.asked) and engines.asked[0] == "EOTech XPS3 patent"
+    assert all("patents.google.com/?" not in q for q in engines.asked) and engines.asked[0] == "EOTech XPS3 patent drawing"
     # a gun needs a small-arms class: the same sight page is not a patent of a pistol
     assert patents_live.find(Engines(), fetch, "Glock 19", "Glock").patents == []
 

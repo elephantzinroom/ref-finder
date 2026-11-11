@@ -32,12 +32,17 @@ class Found:
     note: str  # one line for the finish block
 
 
-def queries(name: str, maker: str = "", attachment: bool = False) -> list[str]:
-    """The engine queries: the patent pages are found by the engines, never by the patent site's own search."""
-    out = [f"{name} patent", f"US patent {name}", f"{name} patent drawings google patents"]
+def queries(name: str, maker: str = "", attachment: bool = False, type_word: str = "") -> list[str]:
+    """Plain IMAGE queries (no site: filter, the engines ignore it): the drawing sheets of a patent are pictures, and their page is the patent page."""
+    out = []
     if maker and normalise(maker) not in normalise(name):
-        out.insert(1, f"{maker} {name} patent")
-    return out
+        out.append(f"{maker} {name} patent drawing")
+    out += [f"{name} patent drawing", f"{name} patent figure"]
+    if maker:
+        out.append(f"{maker} patent {type_word or 'drawing'}")
+    if type_word:
+        out.append(f"{maker} {type_word} patent drawing".strip())
+    return list(dict.fromkeys(out))
 
 
 def numbers_in(candidates) -> list[str]:
@@ -73,13 +78,10 @@ def find(provider, fetch, name: str, maker: str = "", *, attachment: bool = Fals
         for q in queries(name, maker, attachment):
             if runctl.current().stop_requested():
                 break
-            for site in ("patents.google.com", None):  # the engines' own site: filter first, then the plain query
-                try:
-                    numbers += [n for n in numbers_in(provider.search(q, site=site, limit=search_limit)) if n not in numbers]
-                except Exception:
-                    continue
-                if len(numbers) >= MAX_PAGES:
-                    break
+            try:
+                numbers += [n for n in numbers_in(provider.search(q, limit=search_limit)) if n not in numbers]
+            except Exception:
+                continue
             if len(numbers) >= MAX_PAGES:
                 break
     except Exception:

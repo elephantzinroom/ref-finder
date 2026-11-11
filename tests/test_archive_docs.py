@@ -28,7 +28,7 @@ def test_documents_naming_the_gun_are_found_with_their_rights_and_a_readable_nam
     assert [d.item for d in docs] == ["colt1911manual"]
     d = docs[0]
     assert d.url == "https://archive.org/download/colt1911manual/m.pdf" and d.kind == "armorer's manual"
-    assert "publicdomain" in d.rights and archive_docs.RIGHTS[d.url] == d.rights and archive_docs.TITLES[d.url] == "Colt 1911 - armorer's manual"
+    assert "publicdomain" in d.rights and archive_docs.RIGHTS[d.url] == d.rights and archive_docs.TITLES[d.url] == "Colt 1911 armorer's manual"
 
 
 def test_the_scope_limits_and_the_catalogue_rule():

@@ -205,7 +205,7 @@ def find(gun: str, where, api: api_sources.Api | None = None) -> list[Doc]:
             continue
         from wrf import documents as _docs
 
-        if not _docs.has_firearm_word(title, about):  # (0.28.6) "TM 5-1050 Batching Plant": the item's title / description has no firearm word
+        if not _docs.has_firearm_word(title, about) and not rivals.names_ours(title, keys):  # (0.28.6) "TM 5-1050 Batching Plant": the item's title / description has no firearm word
             continue
         pdfs = [f for f in (data or {}).get("files") or [] if "pdf" in str(f.get("format", "")).lower() and str(f.get("name", "")).lower().endswith(".pdf")
                 and int(f.get("size") or 0) <= MAX_PDF_BYTES]

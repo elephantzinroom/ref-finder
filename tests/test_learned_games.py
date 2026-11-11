@@ -7,7 +7,7 @@ from wrf import blocklist, config, learned
 
 
 def test_every_game_domain_is_refused_for_learning():
-    games = tomllib.load(open(blocklist.DATA_FILE, "rb"))["blocked"]["games"]["domains"]
+    games = blocklist.merge_banned_sections(tomllib.load(open(blocklist.DATA_FILE, "rb")))["blocked"]["games"]["domains"]
     sites = config.load_sites()
     for d in games:
         assert not learned.eligible(d, sites, set()), d

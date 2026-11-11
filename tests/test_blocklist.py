@@ -125,7 +125,7 @@ def test_lists_live_in_regions_toml_and_nothing_user_facing():
     import tomllib
 
     with open(blocklist.DATA_FILE, "rb") as fh:
-        data = tomllib.load(fh)
+        data = blocklist.merge_banned_sections(tomllib.load(fh))
     assert set(STOCK_SITES) <= set(data["blocked"]["stock_domains"])
     assert {"en", "ru", "cs", "de", "pl"} <= set(data["blocked"]["terms"])
     sites_text = open(config.SITES_FILE, encoding="utf-8").read()
@@ -214,7 +214,7 @@ def test_allow_and_removed_words_in_regions_toml():
     import tomllib
 
     with open(blocklist.DATA_FILE, "rb") as fh:
-        blocked = tomllib.load(fh)["blocked"]
+        blocked = blocklist.merge_banned_sections(tomllib.load(fh))["blocked"]
     terms = {w.casefold() for words in blocked["terms"].values() for w in words}
     assert not terms & {"dummy", "non-firing", "non firing", "dekowaffe", "dekowaffen"}
     allow = {w.casefold() for words in blocked["allow"].values() for w in words}

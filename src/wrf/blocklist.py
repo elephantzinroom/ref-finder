@@ -173,10 +173,22 @@ def build(data: dict) -> Blocklist:
     )
 
 
+def merge_banned_sections(data: dict) -> dict:
+    """(0.28.7) The airsoft / replica / toy / game / blank-firer / marketplace lists live in data/banned_words.json ("sections"): put them back into data["blocked"] where build() reads them."""
+    try:
+        sections = json.loads(BANNED_FILE.read_text(encoding="utf-8")).get("sections", {})
+    except (OSError, ValueError):
+        return data
+    blocked = data.setdefault("blocked", {})
+    for key, value in sections.items():
+        blocked[key] = value
+    return data
+
+
 @lru_cache(maxsize=1)
 def load(path: Path | None = None) -> Blocklist:
     with open(path or DATA_FILE, "rb") as fh:
-        return build(tomllib.load(fh))
+        return build(merge_banned_sections(tomllib.load(fh)))
 
 
 def domain_matches(domain: str, listed: str) -> bool:

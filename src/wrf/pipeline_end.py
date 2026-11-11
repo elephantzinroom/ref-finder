@@ -206,7 +206,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.slow_sites = ctl.slowest()
     report.failed_path = failures.write([] if ctl.offline else report.failed, out_dir, report.skipped_sites, report.stem)  # (0.28) a lost connection makes no site look dead
     all_on_board = [r for sec in board.values() for r in sec]
-    report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate))
+    report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate) or max(r.width or 0, r.height or 0) >= config.MIN_LONG_SIDE)  # (0.28) "full-size" counts the pictures that ARE full size (1200 px and up), not only the ones an upgrade step found: the line said 0 % on boards of 256 full-size pictures
     report.expanded_kept = sum(
         1 for sec in (*board.values(), *extras.values()) for r in sec if r.candidate.source == "expand"
     )

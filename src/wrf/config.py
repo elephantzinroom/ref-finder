@@ -121,6 +121,9 @@ FAKE_MAX = 0.85
 # Video game / 3D render look (CLIP image layer, classify.GAME_PROMPTS). On 143 game-search vs 236
 # real-gun images: 0.9 caught 72 of 143; the 11 real-set images it flagged were renders as well.
 GAME_MAX = 0.9
+GAME_LOW = 0.8  # (0.28, item 14: a CS model site scored 0.87 and stayed) from here a picture is dropped when the app is not sure it is the right gun (right-gun score under GAME_LOW_RIGHT_MAX); real studio photos keep a high right-gun score
+GAME_LOW_RIGHT_MAX = 0.7
+GAME_BAND_MIN, GAME_BAND_RIGHT_MAX = 0.6, 0.5  # 0.6 - 0.8: dropped together with a right-gun score under 0.5
 GAME_THUMB_MAX = 0.55  # R7: the render limit for YouTube thumbnails and for pages whose text mentions a game (real studio photos from rps.net / Athlon / RIA scored 0.94-0.97, so the general limit stays 0.9)
 FAKE_SURE = 0.97  # 0.20.6: the toy / replica LOOK drops a picture on its own only at this score (and never on a trusted photo site, trusted.py); below it, a picture is dropped only when its page text agrees (toy, airsoft, replica words), else it is kept and ranked lower
 GAME_SURE = 0.97  # the same for the render look (a YouTube thumbnail and a page that mentions a game keep GAME_THUMB_MAX)

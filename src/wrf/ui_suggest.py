@@ -44,9 +44,13 @@ class SuggestMixin:
         self._suggest_timer.setInterval(SUGGEST_DELAY_MS)
         self._suggest_timer.timeout.connect(self._suggest_update)
         self.box.textEdited.connect(lambda _t: self._suggest_timer.start())
+        self._suggest_warming = True
         suggest.warm()  # the gun table and the lists load in the background while the window opens
 
     def _suggest_update(self, text: str = "") -> None:
+        if not suggest.READY.is_set() and getattr(self, "_suggest_warming", False):  # (0.28) the lists are still loading in the background: ask again in a moment, never block the window
+            self._suggest_timer.start()
+            return
         text = self.box.text()
         self._suggest_armed = False
         self._picked = None

@@ -49,6 +49,11 @@ def split_games(
     keep: list[ImageRecord] = []
     games: list[ImageRecord] = []
     for rec in records:
+        g = rec.scores.game
+        weak = (g >= config.GAME_LOW and rec.scores.right_gun < config.GAME_LOW_RIGHT_MAX) or (config.GAME_BAND_MIN <= g < config.GAME_LOW and rec.scores.right_gun < config.GAME_BAND_RIGHT_MAX)
+        if weak and g < threshold and rec.candidate is not None:  # (0.28) a game look from 0.6 and a right gun the app is not sure of
+            games.append(rec)
+            continue
         if not is_game(rec, threshold):
             keep.append(rec)
             continue

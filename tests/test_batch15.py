@@ -321,6 +321,7 @@ def test_the_dropdown_fills_the_box_only_when_clicked_or_arrowed_to_and_enter_se
     seen = []
     w = window(tmp_path, runner=lambda gun, progress, prefs: seen.append(gun))
     w.show()
+    suggest.READY.wait(30)  # (the warm-up of the lists)
     w.box.setText("g3")
     w.box.textEdited.emit("g3")
     assert w._suggest_timer.isActive()  # (0.28) debounced: the list is asked for 150 ms after the last key

@@ -204,6 +204,7 @@ def _typo_lines(typed: tuple[str, ...]) -> list[Suggestion]:
 
 
 _WARM = threading.Lock()
+READY = threading.Event()  # set when the warm-up has built the lists: until then the window does not ask for a dropdown (it would wait for them on the UI thread)
 
 
 def warm() -> None:
@@ -215,5 +216,6 @@ def warm() -> None:
                 suggestions("holographic", limit=3)
             except Exception:  # a failed warm-up is not an error: the first keystroke loads what is missing
                 pass
+            READY.set()
 
     threading.Thread(target=go, name="suggest-warm", daemon=True).start()

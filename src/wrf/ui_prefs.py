@@ -173,7 +173,7 @@ class PreferencesDialog(QDialog):
         self.output_browse.clicked.connect(lambda: self._browse("output"))
         self.cache_browse.clicked.connect(lambda: self._browse("cache"))
         self.output_open.clicked.connect(lambda: launch.open_folder(paths.output_dir()))
-        self.cache_clear.clicked.connect(self.clear_cache)
+        self.cache_clear.clicked.connect(self._clear_clicked)  # (0.28.7) asks first
         self.limit.valueChanged.connect(self.set_limit)
         self.unit.currentTextChanged.connect(self.set_unit)
         self.row_spin.valueChanged.connect(self.set_per_row)
@@ -233,6 +233,30 @@ class PreferencesDialog(QDialog):
         setattr(self.prefs, "output_dir" if kind == "output" else "cache_dir", "" if Path(new) == default else str(new))
         self._changed()
         return True
+
+    def _clear_clicked(self) -> None:
+        """The Clear cache button: nothing is deleted before the user says Clear (Cancel is the default; Enter and Esc cancel); an empty cache just says so."""
+        mb = cache.size_mb(Path(paths.cache_dir()) / "images")
+        if mb < 0.05:
+            self._tell_cache("The cache is already empty.")
+            return
+        if self._ask_clear(mb):
+            self.clear_cache()
+
+    CLEAR_TEXT = ("This deletes the downloaded pictures kept for faster searches (about {size}) and the list of pictures the app already rejected, so the next searches may take a little longer. "
+                  "Your boards and saved images are not affected.")
+
+    def _ask_clear(self, mb: float) -> bool:
+        box = QMessageBox(QMessageBox.Question, "Clear the cache?", self.CLEAR_TEXT.format(size=paths.size_text(mb)), QMessageBox.NoButton, self)
+        clear = box.addButton("Clear", QMessageBox.AcceptRole)
+        cancel = box.addButton("Cancel", QMessageBox.RejectRole)
+        box.setDefaultButton(cancel)
+        box.setEscapeButton(cancel)
+        box.exec()
+        return box.clickedButton() is clear
+
+    def _tell_cache(self, text: str) -> None:
+        QMessageBox.information(self, "Clear the cache?", text)
 
     def clear_cache(self) -> float:
         freed = cache.clear(paths.cache_dir())

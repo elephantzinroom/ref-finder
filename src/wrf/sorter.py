@@ -181,6 +181,29 @@ def select_board(
     return kept, extra
 
 
+def select_board_tiered(board: dict, size: int | None, first) -> tuple[dict, dict]:
+    """(0.28.7) A version was typed (CZ 75 Compact): the board is filled in TIERS, no rank bonus. Tier 1: every picture whose text names the version (`first(record)` true) fills the slots,
+    best first; tier 2: the parent-only pictures ("CZ 75") only take the slots that are left. What does not fit goes to the extra folder."""
+    named = {n: [r for r in recs if first(r)] for n, recs in board.items()}
+    rest = {n: [r for r in recs if not first(r)] for n, recs in board.items()}
+    kept1, extra1 = select_board(named, size)
+    left = None if not size or size <= 0 else max(0, size - sum(len(v) for v in kept1.values()))
+    if left == 0:
+        kept2, extra2 = {n: [] for n in SECTIONS}, {n: list(rest.get(n, [])) for n in SECTIONS}
+    else:
+        kept2, extra2 = select_board(rest, left)
+    kept = {n: list(kept1.get(n, [])) + list(kept2.get(n, [])) for n in SECTIONS}
+    extra = {n: list(extra1.get(n, [])) + list(extra2.get(n, [])) for n in SECTIONS}
+    for n in SECTIONS:
+        for rank_, rec in enumerate(kept[n], start=1):
+            if rec.placement is not None:
+                rec.placement = Placement(section=n, rank=rank_, score=rec.placement.score)
+        for rank_, rec in enumerate(extra[n], start=1):
+            if rec.placement is not None:
+                rec.placement = Placement(section=n, rank=rank_, score=rec.placement.score)
+    return kept, extra
+
+
 def _select(
     board: dict[str, list[ImageRecord]], size: int | None
 ) -> tuple[dict[str, list[ImageRecord]], dict[str, list[ImageRecord]]]:
@@ -284,11 +307,11 @@ def sort_records(
             section = "attachments"  # an attachment of this gun on its own: not judged as the gun
         elif attachments.exempt(rec):
             section = assign_section(rec.scores, asked, tube)  # mounted on the gun: a gun picture, named by its text
-        elif named is not None and not ammo_strict and not attachments_board and magazines.title_hit(rec.candidate) and named(rec) and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN:
+        elif named is not None and not magazines.SUPPRESS and not ammo_strict and not attachments_board and magazines.title_hit(rec.candidate) and named(rec) and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN:
             section = "magazines"  # (0.28) a listing titled "магазин для ТТ" / "TT-33 magazine" is a magazine, whatever CLIP made of the picture
-        elif named is not None and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and ((ammo_named is not None and ammo_named(rec)) if ammo_strict else (named(rec) or (ammo_named is not None and ammo_named(rec)))):
+        elif named is not None and not magazines.SUPPRESS and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and ((ammo_named is not None and ammo_named(rec)) if ammo_strict else (named(rec) or (ammo_named is not None and ammo_named(rec)))):
             section = "magazines"  # R39: a magazine of this gun (its page names the gun): not judged as "the gun"
-        elif rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and not attachments_board and not ammo_strict:  # (a WHOLE gun with its drum in the frame is a gun picture, not a magazine: 0.20.6)
+        elif not magazines.SUPPRESS and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and not attachments_board and not ammo_strict:  # (a WHOLE gun with its drum in the frame is a gun picture, not a magazine: 0.20.6)
             rec.placement = None  # a magazine whose page does not name the gun: never padded in as another section
             continue
         elif name_evidence is not None and not name_evidence(rec) and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN:

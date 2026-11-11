@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QPainter
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from wrf import about, launch
 
@@ -34,18 +34,19 @@ class AboutMixin:
     def _open_about(self) -> None:
         dialog = QDialog(self)
         dialog.setWindowTitle("About")
-        dialog.resize(640, 420)
-        text = QTextBrowser()
-        text.setOpenLinks(False)
-        text.setHtml(about.about_html())
-        text.anchorClicked.connect(lambda url: self._about_link(url.toString()))
+        dialog.resize(460, 190)
+        text = QLabel(about.about_html())  # (0.28.7) only the name, version, owner, e-mail and Gumroad link right of the logo
+        text.setTextFormat(Qt.RichText)
+        text.setOpenExternalLinks(False)
+        text.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        text.linkActivated.connect(self._about_link)
         row = QHBoxLayout()
         left = QVBoxLayout()
         left.addWidget(Logo())
         left.addStretch(1)
         row.addLayout(left)
         row.addWidget(text, 1)
-        close = QPushButton("Close")
+        close = QPushButton("OK")
         close.clicked.connect(dialog.accept)
         notices = QPushButton("Third-party notices")
         notices.clicked.connect(lambda: self._about_link("licenses"))

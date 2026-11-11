@@ -323,7 +323,7 @@ def _run(
         bonus = None
         ctx = variants.resolve(gun)
         if ctx is not None and ctx.variant:  # a version of a family was typed (CZ 75 Compact, 0.24): pictures naming exactly that version rank above ones that name only the family
-            bonus = lambda r, k=ctx.own_keys: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), set(k)) else 0.0  # noqa: E731
+            bonus = None  # (0.28.7) no rank bonus: the board is filled in tiers (select_board_tiered)
         elif where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
             vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
             bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
@@ -336,7 +336,7 @@ def _run(
         bonus = rank_bonus.make(bonus, style, typed)  # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
         ammo = launchers.ammo_keys(gun, list(getattr(where, "names", None) or []))
         ammo_named = (lambda r: launchers.ammo_named(gun, list(getattr(where, "names", None) or []), gather_page_text(r.candidate))) if ammo else None  # the launcher's ammunition names count for the Magazines section only
-        board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
+        board = _sort(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
         stop = runctl.current().stop_requested
         ctl = runctl.current()
         docs_only = ctl.phase_over("expand")  # (0.27) late: no more page reading, only the documents already downloaded
@@ -360,7 +360,7 @@ def _run(
             evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None
             report.page_capped = len(cap_per_page(scored)[1]) + len(cap_per_domain(scored, board_size))  # (the expanded pages' pictures too; counted again over all)
             ar_style.score(scored, gun)  # (the pictures of the expanded pages too)
-            board = sort_records(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
+            board = _sort(scored, sites, asked=asked, left_hand=orientation.asked_left_hand(typed), name_evidence=evidence, name_bonus=bonus, attachments_board=bool(att_board), named=named, right_gun_min=sorter_min, tube=tube, ammo_named=ammo_named, ammo_strict=bool(ammo))
         lap("expansion")
     except (precheck.NotAGun, precheck.NoPatents, connectivity.NoInternet):
         raise
@@ -382,8 +382,21 @@ def _run(
     return pipeline_end.finish(
         report, board, scored, gun=gun, asked=asked, board_size=board_size, out_dir=out_dir, images_dir=images_dir, sites=sites,
         seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch, progress=progress, lap=lap,
-        att_board=bool(att_board), left_hand=orientation.asked_left_hand(typed), read_sides=real_scorer,
+        att_board=bool(att_board), left_hand=orientation.asked_left_hand(typed), read_sides=real_scorer, variant_keys=set(ctx.own_keys) if (ctx is not None and ctx.variant) else None,
     )
+
+
+def _sort(*args, **kwargs):
+    """sort_records, and (0.28.7) for a revolver: fewer than MIN_REVOLVER_PICTURES pictures of cylinders, speedloaders, moon clips or loading gates means NO Magazines section: the board is sorted
+    again without it and those pictures go to their normal sections."""
+    board = sort_records(*args, **kwargs)
+    if magazines.KIND == "revolver" and 0 < len(board.get("magazines", [])) < magazines.MIN_REVOLVER_PICTURES:
+        magazines.SUPPRESS = True
+        try:
+            board = sort_records(*args, **kwargs)
+        finally:
+            magazines.SUPPRESS = False
+    return board
 
 
 def source_gate(per_query, gun, gun_keys, att_board, real_scorer, tr, report):

@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from wrf import rivals, magazines, patents, attachments, notices, paths, version, cache, config, documents, export, failures, filters, fullsize, funnel, guard, learned, pur, runctl, runfiles, sorter, trace, wikimedia
 from wrf.report import RunReport
-from wrf.sorter import SECTIONS, select_board
+from wrf.sorter import SECTIONS, select_board, select_board_tiered
 
 GUN_SECTIONS = ("side", "orthos", "angles", "closeups", "wear", "disassembled", "magazines", "diagrams", "accessories")  # always listed in the run's section counts
 
@@ -145,7 +145,7 @@ def trim_small(board: dict, report: RunReport) -> dict:
 
 
 def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tuple, board_size: int | None, out_dir: Path, images_dir: Path,
-           sites, seeds, store, store_path, page_fetch, progress: Callable[[str], None], lap: Callable[[str], None], att_board: bool = False, left_hand: bool = False, read_sides: bool = True) -> RunReport:
+           sites, seeds, store, store_path, page_fetch, progress: Callable[[str], None], lap: Callable[[str], None], att_board: bool = False, left_hand: bool = False, read_sides: bool = True, variant_keys=None) -> RunReport:
     report.wrong_gun = len(scored) - sum(len(v) for v in board.values())
     report.board_size = board_size or None
     from wrf import action_shots, source_flags
@@ -161,7 +161,15 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     board, repro_extra = repro.split(board, gun)  # (0.24.4) reproductions of an antique gun: the extra folder
     report.repro_extra = sum(len(v) for v in repro_extra.values())
     board, action_extra = action_shots.place(board, "small" in set(getattr(report, "filters_off", ()) or ()))  # (0.24.2) action shots: the end of Other angles, or the extra folder
-    board, extras = select_board(board, board_size)
+    if variant_keys:  # (0.28.7) a version was typed: its own pictures first, parent-only ones for the slots left
+        from wrf import rivals as _r
+
+        first = lambda r: _r.names_ours(_r.candidate_text(r.candidate), set(variant_keys))  # noqa: E731
+        total_named = sum(1 for recs in board.values() for r in recs if first(r))
+        board, extras = select_board_tiered(board, board_size, first)
+        report.variant_named = (total_named, sum(1 for recs in board.values() for r in recs if first(r)))
+    else:
+        board, extras = select_board(board, board_size)
     for name, recs in action_extra.items():
         extras.setdefault(name, []).extend(recs)
     for name, recs in repro_extra.items():
@@ -221,7 +229,7 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.blurry_kept = sum(1 for sec in board.values() for r in sec if r.scores.blurry)
     report.small_kept = sum(1 for sec in board.values() for r in sec if r.scores.small)
     report.funnel = funnel.build(report)
-    notes = [n for n in (notices.PARTIAL if getattr(report, "partial", False) else "", version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.manuals_line(report), funnel.archive_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.native_line(report), funnel.yield_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
+    notes = [n for n in (notices.PARTIAL if getattr(report, "partial", False) else "", version.line(), funnel.stopped_line(report), funnel.origin_line(report), funnel.variant_line(report), funnel.manuals_line(report), funnel.archive_line(report), filters.off_line(report.filters_off), filters.small_line(report), report.patent_note, (f"Web Archive copies of a taken-over site: {report.hijack_copies} pictures were looked at (credited \"Web Archive copy of <domain>\" in sources.csv)." if report.hijack_copies else ""), funnel.expansion_line(report), funnel.originals_line(report), funnel.engine_line(report), funnel.native_line(report), funnel.yield_line(report), " ".join(notices.engine_notices(report.engine_health)), funnel.timing_line(report), funnel.condition_line(report)) if n]
     export.write_summary(funnel.format_lines(report.funnel) + [funnel.explain(report.funnel)] + notes, out_dir, report.stem)
 
     lap("export")

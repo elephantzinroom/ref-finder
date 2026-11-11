@@ -118,6 +118,7 @@ class RunReport:
     blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
     peek_small: int = 0  # pictures stopped after their first bytes because the header said they were under the size floor (download.py size peek)
     early_skipped: int = 0  # pictures not fetched because enough good ones had arrived (early stop)
+    variant_named: tuple = (0, 0)  # (0.28.7) a version was typed: (pictures naming it that passed every check, of them on the board)
     manuals_saved: int = 0  # (0.28.6) documents really saved (and listed in documents.html): the one manual count of the window, the summary and the page
     patents_only: bool = False  # (0.28) a "Patents only" run: no image search, no photo board
     patent_note: str = ""  # the patent-drawings step in one line (patents.drawing_records); empty when the option is off

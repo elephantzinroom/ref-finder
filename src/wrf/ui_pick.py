@@ -48,12 +48,13 @@ class PickMixin:
     def _hide_run_widgets(self) -> None:
         """(0.28) A refused name shows only the sentence: no empty Details area, no debug checkbox, no 0 % bar (the next search shows them again)."""
         self.details_button.setChecked(False)
-        for w in (self.details_button, self.details, self.debug_box, self.bar):
+        for w in (self.details_button, self.details, self.debug_box, self.bar, self.bar_text):  # (bar_text: the "0 %" beside the bar)
             w.setVisible(False)
 
     def _show_run_widgets(self) -> None:
         self.details_button.setVisible(True)
         self.bar.setVisible(True)
+        self.bar_text.setVisible(True)
 
     def _on_blocked(self, name: str) -> None:  # a search that is never made: one calm sentence, no spelling hint, no suggestions
         self.bar.setValue(0)

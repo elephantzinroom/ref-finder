@@ -205,8 +205,8 @@ def test_a_real_run_writes_the_new_names(tmp_path):
 
 def test_the_about_window_says_who_owns_it_and_warns(app, tmp_path):
     text = about.about_html()
-    assert "© Janko Milic 2026" in text and "Contact" in text and "Finds weapon reference photos" in text and "Safety" in text
-    assert "Gumroad" not in text and "Updates:" not in text and "always check references" not in text and "Guide" not in text and "⚠" not in text  # (0.28) About is not a guide
+    assert "© 2026 Janko Milic" in text and "Gumroad" in text and "contact@" in text and "Finds weapon reference photos" not in text and "Safety" not in text  # (0.28.7) the minimal About
+    assert "Updates:" not in text and "always check references" not in text and "Guide" not in text and "⚠" not in text  # (0.28) About is not a guide
     assert "@" not in about.COPYRIGHT and about.notices_file().name == "THIRD_PARTY_NOTICES.txt"
     w = window(tmp_path)
     w._testing_no_exec = True
@@ -497,7 +497,7 @@ def test_the_options_and_the_about_text_for_safety(app, tmp_path):
     assert [w.pdf_box.itemText(i) for i in range(2)] == ["Save PDFs and link them", "Link only, don't save"]
     w.pdf_box.setCurrentIndex(1)
     assert settings.load(tmp_path / "s.json").pdf == "link"
-    assert "separate worker process" in " ".join(about.SAFETY) and "pip-audit" in " ".join(about.SAFETY) and "SVG, HTML, ZIP and EXE" in " ".join(about.SAFETY)
+    assert not hasattr(about, "SAFETY")  # (0.28.7) the Safety text left the app; it is kept in docs/GUMROAD_SAFETY.md
 
 
 def test_link_only_keeps_the_links_and_saves_no_pdf(tmp_path):

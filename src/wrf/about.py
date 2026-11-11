@@ -8,14 +8,8 @@ from pathlib import Path
 
 from wrf import version
 
-COPYRIGHT = "© Janko Milic 2026"
-WHAT = "Finds weapon reference photos and builds PureRef boards."
+COPYRIGHT = "© 2026 Janko Milic"
 TIP = "Tip: the more specific the name, the better the results."
-SAFETY = (
-    "Pictures are accepted by their content, not their name: only real JPEG, PNG, WebP and GIF files (SVG, HTML, ZIP and EXE are rejected even when named .jpg).",
-    "They are opened in a separate worker process with time, size and pixel limits.",
-    "The picture libraries are checked with pip-audit before each release. Manual pages on the board are clean pictures made by this app.",
-)
 
 
 NOTICES_NAME = "THIRD_PARTY_NOTICES.txt"
@@ -29,15 +23,14 @@ def notices_file() -> Path:
 
 
 def about_html() -> str:
-    """Name and version, one line of what it is, the owner, the contact link, and the Safety list. The notices open from a button of the window."""
+    """Right of the logo, only: the name (bold), the version, the owner, the contact e-mail link and the Gumroad profile link. The notices open from a button of the window."""
     from wrf import config
 
     e = html.escape
     return "".join([
-        f"<h2 style='margin:0'>{e(version.NAME)}</h2>",
-        f"<p style='margin:2px 0'>Version {e(version.version())}</p>",
-        f"<p style='margin:6px 0 2px 0'>{e(WHAT)}</p>",
-        f"<p style='margin:2px 0'>{e(COPYRIGHT)} &middot; <a href=\"{e(config.CONTACT_URL)}\">Contact</a></p>",
-        "<h3 style='margin:12px 0 2px 0'>Safety</h3>",
-        "<ul style='margin:2px 0'>" + "".join(f"<li>{e(line)}</li>" for line in SAFETY) + "</ul>",
+        f"<p style='margin:0'><b style='font-size:14pt'>{e(version.NAME)}</b></p>",
+        f"<p style='margin:4px 0 0 0'>Version {e(version.version())}</p>",
+        f"<p style='margin:2px 0'>{e(COPYRIGHT)}</p>",
+        f"<p style='margin:6px 0 0 0'><a href=\"mailto:{e(config.CONTACT_EMAIL)}\">{e(config.CONTACT_EMAIL)}</a></p>",
+        f"<p style='margin:2px 0'><a href=\"{e(config.GUMROAD_URL)}\">Gumroad</a></p>",
     ])

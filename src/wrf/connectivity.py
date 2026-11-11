@@ -8,6 +8,7 @@ The search's first real request is the confirmation when Windows says "connected
 
 from __future__ import annotations
 
+import os
 import socket
 import sys
 
@@ -26,8 +27,15 @@ class NoInternet(Exception):
         super().__init__(NO_INTERNET)
 
 
+def fake_offline() -> bool:
+    """DEVELOPER-ONLY: WRF_FAKE_OFFLINE=1 makes the app see itself offline (the bar, the disabled Search button, the answer), whatever the network really is."""
+    return os.environ.get("WRF_FAKE_OFFLINE") == "1"
+
+
 def windows_online() -> bool | None:
     """What Windows says: True connected, False not connected, None unknown (another system, or the call failed)."""
+    if fake_offline():
+        return False
     if sys.platform != "win32":
         return None
     try:
@@ -41,6 +49,8 @@ def windows_online() -> bool | None:
 
 def dns_works(hosts=PROBE_HOSTS, seconds: float = DNS_SECONDS) -> bool:
     """True when one of the names resolves within `seconds` in total."""
+    if fake_offline():
+        return False
     old = socket.getdefaulttimeout()
     try:
         socket.setdefaulttimeout(seconds)

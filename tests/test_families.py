@@ -189,3 +189,26 @@ def test_commons_pictures_that_do_not_name_the_gun_are_dropped_and_ammo_codes_ha
     from wrf import launchers
 
     assert not any(q[0].strip() in ("M406", "M433") for q in launchers.queries("M203"))
+
+
+# ---- 0.28.7 ---------------------------------------------------------------------------------------------------------------------------------------
+
+def test_a_typed_version_fills_the_board_in_tiers_parent_only_pictures_take_the_slots_left():
+    from wrf import sorter
+    from wrf.models import ImageRecord, Placement
+
+    def rec(i, name):
+        r = ImageRecord(Candidate(f"u{i}", None, "d", None, None, "t", title=name))
+        r.placement = Placement(section="side", rank=i, score=1.0 - i / 100)
+        return r
+
+    board = {n: [] for n in sorter.SECTIONS}
+    board["side"] = [rec(1, "CZ 75"), rec(2, "CZ 75 Compact"), rec(3, "CZ 75"), rec(4, "CZ 75 Compact"), rec(5, "CZ 75 Compact")]
+    first = lambda r: "compact" in r.candidate.title.lower()  # noqa: E731
+    kept, extra = sorter.select_board_tiered(board, 4, first)
+    assert [r.candidate.image_url for r in kept["side"]] == ["u2", "u4", "u5", "u1"] and [r.candidate.image_url for r in extra["side"]] == ["u3"]
+
+
+def test_a_file_name_that_names_another_gun_is_a_rival_drop_even_when_the_page_names_ours():
+    pic = Candidate("https://alternathistory.example/img/browning_m1919_machine_gun.jpg", "https://alternathistory.example/m249-saw-article", "alternathistory.example", None, None, "t", title="M249 SAW: the squad automatic weapon")
+    assert not rivals.drop_other_gun([pic], "M249 SAW")[0]

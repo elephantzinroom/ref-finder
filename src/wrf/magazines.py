@@ -51,6 +51,8 @@ def magazine_text(text: str) -> bool:
     return bool(MAGAZINE_WORDS.search(text))
 
 
+SUPPRESS = False  # (0.28.7) set for a second sorting pass: no picture goes to Magazines (a revolver with fewer than MIN_REVOLVER_PICTURES cylinder / speedloader pictures has no such section)
+MIN_REVOLVER_PICTURES = 3
 KIND = "box"  # (0.28.5) the feed of this run's gun: "box" (a magazine), "revolver" (cylinders, speedloaders, moon clips, loading gates), "none" (a break-action: no section)
 
 

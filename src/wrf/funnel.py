@@ -216,6 +216,12 @@ def archive_line(report) -> str:
     return f"Archive documents: {len(docs)} offered ({rights})" + (f", {way} Wayback copies of dead addresses" if way else "") + "."
 
 
+def variant_line(report) -> str:
+    """(0.28.7) "Pictures naming CZ 75 Compact: 31 passed every check, 24 on the board": tells a supply limit from a ranking fault."""
+    total, on = getattr(report, "variant_named", (0, 0)) or (0, 0)
+    return f"Pictures naming the typed version: {total} passed every check, {on} on the board." if total else ""
+
+
 def manuals_line(report) -> str:
     """'Manuals: 2 saved (Diagrams & manuals), 2 drawing pages on the board, 1 left out (text names neither the gun nor firearms), 31 pages skipped.' for the run summary."""
     manuals = getattr(report, "manuals", None) or []

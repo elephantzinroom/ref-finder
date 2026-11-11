@@ -41,8 +41,8 @@ class OfflineMixin:
         self._network_changed()
 
     def _network_changed(self) -> None:
-        offline = False
-        if self._info is not None:
+        offline = connectivity.fake_offline()  # (dev switch WRF_FAKE_OFFLINE=1)
+        if self._info is not None and not offline:
             from PySide6.QtNetwork import QNetworkInformation
 
             offline = self._info.reachability() == QNetworkInformation.Reachability.Disconnected

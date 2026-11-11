@@ -6,13 +6,28 @@ from __future__ import annotations
 from wrf import (
     api_sources, archive_index, channels, blocklist, config, hijack_archive, listings, site_index, paths, direct, expand, fullsize, guard, museums, notices, precheck, regions, regions_direct, rivals, runctl, seedcheck, site_misses, trace,
 )
+from difflib import SequenceMatcher
+
 from wrf import origin as origin_lookup
+from wrf.origin import normalise
 from wrf import saved_pages as saved_pages_mod
 from wrf.gather import gather
 from wrf.report import RunReport
 
 BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
                blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate", blocklist.HIJACKED: "safety"}
+
+
+def close_names(typed: str, limit: int = 3) -> list[str]:
+    """The table's names closest to what was typed (the same lines as the dropdown): for "Did you mean ...?"."""
+    from wrf import suggest
+
+    out: list[str] = []
+    for s in suggest.suggestions(typed, limit * 2):
+        near = SequenceMatcher(None, normalise(typed), normalise(s.run_as)).ratio() >= 0.7 or normalise(s.run_as).startswith(normalise(typed))  # a clearly close name, not just any list entry
+        if s.run_as and s.run_as.casefold() != typed.casefold() and s.run_as not in out and s.kind != "version" and near:
+            out.append(s.run_as)
+    return out[:limit]
 
 
 def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: RunReport):
@@ -27,7 +42,7 @@ def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: R
         progress("checking the name")  # a name the table does not know: one search says whether it is a gun at all, and where it is from
         pre = precheck.run(gun, provider)
         if pre.verdict == "not_gun":
-            raise precheck.BlockedName(typed)  # not a gun (a vehicle, a missile, a banana): one calm sentence, no spelling hint, no suggestions (the user's decision 2026-10-29)
+            raise precheck.NotAGun(typed, close_names(typed))  # not a gun (a vehicle, a missile, a banana): says why and what to do, with close names (0.28: item 21)
         if where.source != "default":
             return where, gun, regions_data
         if pre.verdict == "attachment":  # (D5) not in the tables and not a gun, but its pictures are sights / suppressors / lights: an unknown ATTACHMENT

@@ -125,6 +125,8 @@ def _run(
         score_fn = classify.score
     typed = gun  # what the user typed ("AR-15 oil"): names the folder and the board
     gun = variants.strip_general(gun)  # "CZ 75 (all models)" (the autocomplete's general entry) searches "CZ 75"
+    if precheck.is_junk(typed):  # (0.28) numbers only, one character, a keyboard run: nothing is searched
+        raise precheck.NotAGun(typed, pipeline_pre.close_names(typed))
     if blocklist.unlawful_text(typed):  # safety rule (D4): solvent traps, DIY / homemade suppressors, ghost guns ...: nothing is searched
         raise precheck.BlockedName(typed)
     parsed = condition.parse(gun)

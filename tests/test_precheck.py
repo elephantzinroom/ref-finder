@@ -42,7 +42,7 @@ def test_a_name_whose_pictures_are_not_weapons_stops_the_run(tmp_path):
     assert res.verdict == "not_gun" and res.share == 0.0 and res.checked == 12 and prov.calls == ["banana"]  # ONE search
     with pytest.raises(precheck.NotAGun) as err:
         raise precheck.NotAGun("banana", precheck.suggestions("banana"))
-    assert "No gun called 'banana' found. Check the spelling." in str(err.value)
+    assert 'No gun or attachment matches "banana"' in str(err.value)
 
 
 def test_guns_and_a_few_weapons_pass_and_too_few_pictures_give_no_verdict(tmp_path):
@@ -112,7 +112,7 @@ def test_a_run_with_an_unknown_name_stops_on_a_non_gun_and_known_names_skip_the_
 
     with pytest.raises(precheck.NotAGun) as err:
         pipeline.run("banana", P([]), cache_dir=tmp_path / "c", output_root=tmp_path / "o", board_size=10, learned_path=tmp_path / "l.json", debug=False)
-    assert calls == ["banana"] and err.value.suggestions == [] and err.value.name == "banana" and str(err.value) == "This search isn't supported."  # no spelling suggestions any more
+    assert calls == ["banana"] and err.value.suggestions == [] and err.value.name == "banana" and str(err.value) == precheck.no_match_text("banana")  # (0.28) says why and what to do
 
 
 def test_the_window_shows_the_close_names_as_links_and_a_click_starts_that_search(tmp_path):
@@ -139,7 +139,7 @@ def test_the_window_shows_the_close_names_as_links_and_a_click_starts_that_searc
         app.processEvents()
         time.sleep(0.01)
     text = w.status.text()
-    assert "No gun called 'banana' found" in text and 'href="Glock 17"' in text and 'href="Beretta 92"' in text and w.go.isEnabled()
+    assert "No gun or attachment matches" in text and 'href="Glock 17"' in text and 'href="Beretta 92"' in text and w.go.isEnabled()
     w._pick_suggestion("Glock 17")
     end = time.time() + 20
     while time.time() < end and (w._worker is not None or "Glock 17" not in seen):
@@ -157,4 +157,4 @@ def test_the_command_line_says_so_and_exits_3(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(cli, "run", boom)
     assert cli.main(["banana", "--provider", "fixtures", "--no-debug"]) == 3
     err = capsys.readouterr().err
-    assert "No gun called 'banana' found. Check the spelling." in err and "Glock 17" in err
+    assert 'No gun or attachment matches "banana"' in err and "Glock 17" in err

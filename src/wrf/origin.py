@@ -309,6 +309,11 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
         got.source, got.attachment, got.variant = "attachment", att, att_variant
         return got
     entry, corrected = table.find_corrected(query)
+    if entry is None:  # (0.28) Cyrillic spellings of a maker (глок 19), then the same typo repair on the Latin words
+        fixed = origin_rules.translit_fix(normalise(query).split())
+        if fixed:
+            entry, corrected = table.find_corrected(" ".join(fixed))
+            corrected = corrected or (" ".join(fixed) if entry is not None else "")
     if corrected and attachments.maker_words() & set(normalise(query).split()):
         entry, corrected = None, ""  # "Zenitco PK-120": a typo repair (zenitco -> zenit) must not turn an attachment maker into a gun; the pre-check decides (D5)
     if entry is not None and (entry.get("c") or entry.get("mc")):

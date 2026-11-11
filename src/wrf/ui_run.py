@@ -35,6 +35,7 @@ class RunMixin:
         self.prefs.intro_seen = True  # the first-launch note has done its job once a search starts
         self._save_prefs()
         self._show_intro()
+        self._show_run_widgets()  # (a refused name had hidden the bar and Details)
         self._set_busy(True)
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)

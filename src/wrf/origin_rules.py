@@ -118,17 +118,31 @@ def typo_fix(table, tokens: list[str]) -> list[str] | None:
     """The query with a mistyped distinctive word replaced by the closest word the table knows (kolibro -> kolibri); None when nothing changed."""
     fixed, changed = list(tokens), False
     for i, t in enumerate(tokens):
-        if not (t.isalpha() and len(t) >= 5) or t in table.by_token or t in GENERIC_WORDS:
+        if not (t.isalpha() and len(t) >= 4) or t in table.by_token or t in GENERIC_WORDS:
             continue
-        best, score = None, TYPO_MIN - 1e-9
-        for known in table.by_token:
-            if known.isalpha() and known[0] == t[0] and abs(len(known) - len(t)) <= 2:
+        short = len(t) == 4  # (0.28) a four-letter word ("glok") is repaired only to a MAKER the table knows ("glock"), and only when it is clearly that word
+        best, score = None, (0.85 if short else TYPO_MIN) - 1e-9
+        for known in (maker_words(table) if short else table.by_token):
+            if known.isalpha() and len(known) >= 4 and known[0] == t[0] and abs(len(known) - len(t)) <= (1 if short else 2):
                 s = SequenceMatcher(None, t, known).ratio()
                 if s > score:
                     best, score = known, s
         if best:
             fixed[i], changed = best, True
     return fixed if changed else None
+
+
+CYRILLIC_MAKERS = {  # (0.28) how Russian typists write a maker or gun name: "глок 19" is a Glock 19
+    "глок": "glock", "кольт": "colt", "беретта": "beretta", "вальтер": "walther", "маузер": "mauser", "ругер": "ruger", "моссберг": "mossberg", "ремингтон": "remington",
+    "винчестер": "winchester", "зауэр": "sauer", "сиг": "sig", "смит": "smith", "веблей": "webley", "браунинг": "browning", "ингрэм": "ingram", "узи": "uzi", "кларк": "clark",
+    "макаров": "makarov", "токарев": "tokarev", "калашников": "kalashnikov", "мосин": "mosin", "драгунов": "dragunov", "стечкин": "stechkin", "ппш": "ppsh",
+}
+
+
+def translit_fix(tokens: list[str]) -> list[str] | None:
+    """The query with Cyrillic maker / gun words written in Latin (глок 19 -> glock 19); None when no word is one of them."""
+    out = [CYRILLIC_MAKERS.get(t, t) for t in tokens]
+    return out if out != tokens else None
 
 
 def maker_words(table) -> set[str]:

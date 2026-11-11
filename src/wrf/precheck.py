@@ -71,13 +71,34 @@ _TURKISH = re.compile(r"[ıİşŞğĞ]")
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")
 
 
+def no_match_text(name: str) -> str:
+    """(0.28) Why a name is refused and what to do, in one sentence."""
+    return f'No gun or attachment matches "{name}". Check the spelling, or type the maker and the model (for example Glock 19).'
+
+
+_KEYBOARD_ROWS = ("qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890")
+
+
+def is_junk(name: str) -> bool:
+    """(0.28) Text that cannot be a gun name, refused before anything is searched: no letter at all (numbers only), a single character, one letter repeated, or a run of keys
+    in a row of the keyboard ("asdfgh", "qwerty"). A real short name (MP5, AK, G3, M1, SKS, PKM) always has a letter and a second character that is not a keyboard run."""
+    text = normalise(name).replace(" ", "")
+    if not text or len(text) < 2 or not any(c.isalpha() for c in text):
+        return True
+    if len(set(text)) == 1 and len(text) >= 3:
+        return True
+    return any(len(tok) >= 4 and tok.isalpha() and any(tok in row or tok in row[::-1] for row in _KEYBOARD_ROWS) for tok in normalise(name).split())
+
+
 class NotAGun(Exception):
     """The name does not look like a gun: the run does not start."""
 
     def __init__(self, name: str, suggestions: list[str]):
         self.name, self.suggestions = name, suggestions
-        text = f"No gun called '{name}' found. Check the spelling."
-        super().__init__(text + (" Did you mean: " + ", ".join(suggestions) + "?" if suggestions else ""))
+        super().__init__(no_match_text(name) + (" Did you mean: " + ", ".join(suggestions) + "?" if suggestions else ""))
+
+    def __reduce__(self):  # (sent from the worker process to the window)
+        return (self.__class__, (self.name, self.suggestions))
 
 
 class NoPatents(Exception):

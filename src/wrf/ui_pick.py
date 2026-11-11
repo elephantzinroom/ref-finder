@@ -45,10 +45,21 @@ class PickMixin:
         self.box.setText(picked.run_as)
         return picked.run_as
 
+    def _hide_run_widgets(self) -> None:
+        """(0.28) A refused name shows only the sentence: no empty Details area, no debug checkbox, no 0 % bar (the next search shows them again)."""
+        self.details_button.setChecked(False)
+        for w in (self.details_button, self.details, self.debug_box, self.bar):
+            w.setVisible(False)
+
+    def _show_run_widgets(self) -> None:
+        self.details_button.setVisible(True)
+        self.bar.setVisible(True)
+
     def _on_blocked(self, name: str) -> None:  # a search that is never made: one calm sentence, no spelling hint, no suggestions
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)
         self.status.setText(precheck.MESSAGE)
+        self._hide_run_widgets()
         if self.on_finished:
             self.on_finished(None, f"not supported: {name}")
 
@@ -58,6 +69,7 @@ class PickMixin:
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)
         self.status.setText(pipeline_patents.NO_PATENTS.format(gun=name))
+        self._hide_run_widgets()
         if self.on_finished:
             self.on_finished(None, f"no patents: {name}")
 
@@ -68,7 +80,8 @@ class PickMixin:
         self.bar.setValue(0)
         links = ", ".join(f'<a href="{escape(n, quote=True)}">{escape(n)}</a>' for n in close)
         self.status.setTextFormat(Qt.RichText)
-        self.status.setText(f"No gun called '{escape(name)}' found. Check the spelling." + (f" Did you mean: {links}?" if close else ""))
+        self.status.setText(escape(precheck.no_match_text(name)) + (f" Did you mean: {links}?" if close else ""))
+        self._hide_run_widgets()
         self.status.setOpenExternalLinks(False)
         if not getattr(self, "_links_connected", False):
             self.status.linkActivated.connect(self._pick_suggestion)

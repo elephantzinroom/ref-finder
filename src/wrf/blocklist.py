@@ -127,13 +127,15 @@ def build(data: dict) -> Blocklist:
         terms += words
     v26 = blocked.get("v26", {})
     terms += v26.get("terms", [])
+    v28 = blocked.get("v28", {})
+    terms += v28.get("terms", [])
     patterns = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in terms))
     allowed: list[str] = []
     for words in blocked.get("allow", {}).values():
         allowed += words
     allow = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in allowed))
     games = blocked.get("games", {})
-    game_words = games.get("terms", []) + games.get("titles", []) + games.get("ai_art", [])
+    game_words = games.get("terms", []) + games.get("titles", []) + games.get("ai_art", []) + v28.get("game_terms", [])
     game_terms = tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in game_words))
     game_domains = tuple(d.lower() for d in games.get("domains", [])) + tuple(d.lower() for d in v26.get("game_domains", []))
     game_terms += tuple(re.compile(r, re.IGNORECASE) for r in games.get("regex", []))
@@ -148,7 +150,7 @@ def build(data: dict) -> Blocklist:
         game_partial_terms=tuple(_term_pattern(t) for t in games.get("partial_terms", [])),
         game_squashed=tuple(dict.fromkeys(q for q in (squash(t) for t in games.get("titles", [])) if len(q) >= 8)),
         ocr_words=tuple(squash(w) for w in games.get("ocr_words", [])),
-        always=tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("always", {}).get("terms", []))),
+        always=tuple(_term_pattern(t) for t in dict.fromkeys(t.casefold() for t in blocked.get("always", {}).get("terms", []) + v28.get("always", []))),
         stock_domains=stock,
         airsoft_domains=tuple(d.lower() for d in blocked.get("airsoft_domains", [])) + tuple(d.lower() for d in v26.get("airsoft_domains", [])) + tuple(learned_blocks()),
         domain_stems=tuple(s.lower() for s in blocked.get("airsoft_domain_stems", [])),
@@ -157,10 +159,10 @@ def build(data: dict) -> Blocklist:
         allow=allow,
         air_brands=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("brands", []) + v26.get("air_brands", [])),
         air_hints=tuple(_term_pattern(t) for t in blocked.get("air", {}).get("hints", []) + v26.get("air_hints", [])),
-        clone_brands=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("brands", [])),
+        clone_brands=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("brands", []) + v28.get("clone_brands", [])),
         clone_hints=tuple(_term_pattern(t) for t in blocked.get("clones", {}).get("hints", [])),
         market_domains=tuple(d.lower() for d in blocked.get("marketplace", {}).get("domains", [])),
-        market_terms=tuple(_term_pattern(t) for t in blocked.get("marketplace", {}).get("terms", [])),
+        market_terms=tuple(_term_pattern(t) for t in blocked.get("marketplace", {}).get("terms", []) + v28.get("market_terms", [])),
         not_gun=tuple(_term_pattern(t) for t in blocked.get("not_gun", {}).get("terms", []) + v26.get("not_gun_terms", []))
         + tuple(re.compile(r, re.IGNORECASE) for r in blocked.get("not_gun", {}).get("regex", [])),
     )

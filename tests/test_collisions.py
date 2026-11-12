@@ -97,3 +97,29 @@ def test_the_rg6_launcher_is_known_with_its_cyrillic_name():
     assert launchers.find("RG-6") is not None and launchers.find("РГ-6") is not None
     e = origin.bundled_table().find("RG-6")
     assert "РГ-6" in e["n"] and e["mc"] == ["RU"]
+
+
+def test_the_warning_needs_a_large_dropped_share_and_a_small_board():
+    from wrf import funnel
+
+    full = SimpleNamespace(ambiguous="programming language", ambiguity_dropped=5, look_seen=100, look_dropped=5, placed=60, board_size=60, gun="Colt Python", ambiguous_suffix="revolver")
+    assert funnel.ambiguity_note(full) == ""  # an ambiguous name with a full board: no warning
+    small = SimpleNamespace(ambiguous="coaxial cable", ambiguity_dropped=120, look_seen=30, look_dropped=10, placed=20, board_size=60, gun="RG-6", ambiguous_suffix="grenade launcher")
+    assert "RG-6 grenade launcher" in funnel.ambiguity_note(small)
+    held = SimpleNamespace(ambiguous="", ambiguity_dropped=0, look_seen=40, look_dropped=20, placed=50, board_size=60, gun="Glock 19", ambiguous_suffix="")
+    assert funnel.ambiguity_note(held) == ""  # a big share dropped but the board is full
+
+
+def test_a_revolvers_magazines_come_only_from_the_title_never_from_a_whole_gun_looking_like_a_cylinder():
+    from wrf import magazines, sorter
+    from wrf.models import ImageRecord
+
+    magazines.KIND = "revolver"
+    try:
+        whole = ImageRecord(cand("Colt Python cal 357 mag 6 Zoll - eGun"))
+        whole.scores.magazine, whole.scores.whole_gun = 0.9, 0.1  # CLIP thinks it is a cylinder
+        speed = ImageRecord(cand("Colt Python speedloader"))
+        speed.scores.magazine, speed.scores.whole_gun = 0.9, 0.1
+        assert not magazines.title_hit(whole.candidate) and magazines.title_hit(speed.candidate)
+    finally:
+        magazines.KIND = "box"

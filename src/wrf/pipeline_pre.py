@@ -229,6 +229,7 @@ def ambiguity_gate(per_query, gun, where, report: RunReport):
             hit = ambiguity.collision_hit(text, entry) if entry else None
             if hit or (report.ambiguous_strict and not ambiguity.title_ok(text + " " + (c.domain or ""), maker, local)):
                 report.other_gun += 1
+                report.ambiguity_dropped += 1
                 tr.drop([c], "name_rival", f"ambiguous name ({report.ambiguous}): " + (f"the word '{hit}'" if hit else "the title has no weapon word, maker or local name"))
             else:
                 kept.append(c)

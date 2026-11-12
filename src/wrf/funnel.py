@@ -218,11 +218,13 @@ def archive_line(report) -> str:
 
 def ambiguity_note(report) -> str:
     """(0.28.8) The plain-words note when the name is also used for other things, or when the weapon-look gate dropped a large share / left a small board."""
-    seen, dropped = getattr(report, "look_seen", 0) or 0, getattr(report, "look_dropped", 0) or 0
+    gated = getattr(report, "ambiguity_dropped", 0) or 0  # dropped by the ambiguous-name title rule
+    seen = (getattr(report, "look_seen", 0) or 0) + gated
+    dropped = (getattr(report, "look_dropped", 0) or 0) + gated
     placed = getattr(report, "placed", 0) or 0
-    big_share = seen >= 8 and dropped >= 0.3 * seen
-    small_board = dropped > 0 and placed < 15
-    if not (getattr(report, "ambiguous", "") or big_share or small_board):
+    asked = getattr(report, "board_size", None) or 60
+    # only when the gates dropped a large share of the pictures AND the board ended small (a full board needs no warning, whatever the name)
+    if not (seen >= 8 and dropped >= 0.3 * seen and placed < 0.5 * asked):
         return ""
     kind = getattr(report, "ambiguous_suffix", "") or "firearm"
     return f"This name is also used for other things. Try adding the gun type, e.g. '{getattr(report, 'gun', '') or 'name'} {kind}'."

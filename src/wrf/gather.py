@@ -66,6 +66,8 @@ def gather(
     on_other_site: Callable[[Candidate, Query], None] | None = None,
     names: set[str] | None = None,
     on_unnamed: Callable[[Candidate, Query], None] | None = None,
+    suffix: tuple[str, str] | None = None,
+    after_first: Callable[[list[Candidate]], tuple[str, str] | None] | None = None,
 ) -> list[list[Candidate]]:
     """Run every planned query; one result list per query, in query order.
 
@@ -86,6 +88,12 @@ def gather(
             break  # Stop (or the time budget, or the search's share of it): keep the queries already answered
         if n and delay > 0:
             sleep(delay)
+        if suffix is not None and not q.site and q.kind not in ("seed", "site"):  # (0.28.8) a name that is also used for something else: the gun type goes into every query
+            from dataclasses import replace
+
+            from wrf import ambiguity
+
+            q = replace(q, text=ambiguity.with_type(q.text, q.language, *suffix))
         kwargs = {"engines": q.engines, "language": q.language} if hints else {}
         if per_query_limit and _accepts(provider, "limit"):
             kwargs["limit"] = per_query_limit
@@ -113,6 +121,8 @@ def gather(
             cand.query = q.text + (f" site:{q.site}" if q.site else "")
             fresh.append(cand)
         per_query.append(fresh)
+        if n == 0 and after_first is not None and suffix is None:  # the ambiguity test: the titles of the first plain query
+            suffix = after_first(results)
     return per_query
 
 

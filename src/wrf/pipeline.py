@@ -217,7 +217,7 @@ def _run(
     tr.log("planned queries:\n" + "\n".join(plan_view.listing(typed, where, gun, searched, queries)))
 
     gun_keys = attachments.keys(att_board) if att_board else (rivals.naming_keys(parsed.gun if asked else gun) if (gun != "gun" and (not asked or parsed.gun)) else set())
-    per_query = pipeline_pre.search(provider, queries, eff, gun_keys, report, misses, misses_path)
+    per_query = pipeline_pre.search(provider, queries, eff, gun_keys, report, misses, misses_path, gun=searched, where=where, cache_dir=cache_dir or paths.cache_dir())
     if hasattr(provider, "health"):
         report.engine_health = provider.health()
         for note in notices.engine_notices(report.engine_health):  # the status line says it as soon as it is known
@@ -247,6 +247,7 @@ def _run(
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
     per_query = pipeline_pre.hard_filters(per_query, gun, bl, report)
+    per_query = pipeline_pre.ambiguity_gate(per_query, gun, where, report)  # (0.28.8) a name that is also used for something else needs a weapon word, a maker or the local name
     per_query = source_gate(per_query, gun, gun_keys, att_board, real_scorer, tr, report)  # (0.28.6) Commons results and repost pages are judged like engine results
     gate = name_gate.for_gun(parsed.gun if asked else gun, where, report.name_known, gun_keys) if real_scorer else None  # (0.28) unknown / ordinary-word / short-numbered names: the title must hold the name
     per_query, report.name_gated = name_gate.apply(per_query, gate, on_drop=lambda c, mode: tr.drop([c], "name_rival", f"title / address does not hold the name ({mode} name rule)"))

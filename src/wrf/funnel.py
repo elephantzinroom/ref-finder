@@ -216,6 +216,18 @@ def archive_line(report) -> str:
     return f"Archive documents: {len(docs)} offered ({rights})" + (f", {way} Wayback copies of dead addresses" if way else "") + "."
 
 
+def ambiguity_note(report) -> str:
+    """(0.28.8) The plain-words note when the name is also used for other things, or when the weapon-look gate dropped a large share / left a small board."""
+    seen, dropped = getattr(report, "look_seen", 0) or 0, getattr(report, "look_dropped", 0) or 0
+    placed = getattr(report, "placed", 0) or 0
+    big_share = seen >= 8 and dropped >= 0.3 * seen
+    small_board = dropped > 0 and placed < 15
+    if not (getattr(report, "ambiguous", "") or big_share or small_board):
+        return ""
+    kind = getattr(report, "ambiguous_suffix", "") or "firearm"
+    return f"This name is also used for other things. Try adding the gun type, e.g. '{getattr(report, 'gun', '') or 'name'} {kind}'."
+
+
 def variant_line(report) -> str:
     """(0.28.7) "Pictures naming CZ 75 Compact: 31 passed every check, 24 on the board": tells a supply limit from a ranking fault."""
     total, on = getattr(report, "variant_named", (0, 0)) or (0, 0)

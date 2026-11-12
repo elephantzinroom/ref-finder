@@ -115,7 +115,7 @@ def finish_vet(report: RunReport, bl, seed_pages):
     return bl, seed_pages
 
 
-def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_path):
+def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_path, *, gun: str = "", where=None, cache_dir=None):
     """Runs the planned queries (gather) and judges the results of the site: queries by name (R18c); the per-site counters are saved for the next run."""
     tr = trace.current()
     dropped_by_site: dict[str, int] = {}
@@ -128,7 +128,31 @@ def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_p
             tr.drop([cand], "site_query", f"result of the query on {q.site}: {why}")
         return drop
 
-    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, names=gun_keys,
+    from wrf import ambiguity
+
+    suffix = None
+    entry = ambiguity.collision_for(gun) if gun else None
+    topic = (entry or {}).get("other") or (ambiguity.remembered(gun, cache_dir) if gun else "")
+    if topic:  # on the collision list, or learned in an earlier run: ambiguous from the first query on
+        report.ambiguous = topic
+        report.ambiguous_strict = bool((entry or {}).get("strict")) or not entry  # (a learned name is strict; a list entry only when it says so)
+        suffix = ambiguity.suffixes(gun, where)
+        report.ambiguous_suffix = suffix[0]
+        tr.log(f"ambiguous name: also used for {topic}; the gun type '{suffix[0]}' is added to every query")
+
+    def after_first(results):
+        found = ambiguity.topic_of([c.title or "" for c in results], gun) if gun else ""
+        if not found:
+            return None
+        report.ambiguous = found
+        report.ambiguous_strict = True
+        words = ambiguity.suffixes(gun, where)
+        report.ambiguous_suffix = words[0]
+        ambiguity.remember(gun, found, cache_dir)
+        tr.log(f"ambiguous name (found by the titles of the first query): also used for '{found}'; the gun type '{words[0]}' is added to every other query")
+        return words
+
+    per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, names=gun_keys, suffix=suffix, after_first=None if suffix else after_first,
                        on_other_site=site_drop("site_other", "the page is on another site and its title does not name the gun"),
                        on_unnamed=site_drop("site_unnamed", "the page is on the site but its title does not name the gun"))
     for lst in per_query:
@@ -184,6 +208,32 @@ def saved_and_archived(per_query, gun, where, provider, saved_pages, report: Run
         per_query.append(copies)
         report.hijack_copies = len(copies)
     return saved_pdfs
+
+
+def ambiguity_gate(per_query, gun, where, report: RunReport):
+    """(0.28.8) An ambiguous name: every title / address must hold a weapon word, a maker word or the gun's local name; the words of the collision (cable, SSD ...) drop a title outright."""
+    if not report.ambiguous:
+        return per_query
+    from wrf import ambiguity
+    from wrf.origin import has_cyrillic
+
+    tr = trace.current()
+    entry = ambiguity.collision_for(gun)
+    maker = {w for w in origin_lookup.normalise(getattr(where, "manufacturer", "") or "").split() if len(w) > 2}
+    local = {v for v in (getattr(where, "labels", None) or {}).values() if v and has_cyrillic(v)} | {n for n in (getattr(where, "names", None) or []) if has_cyrillic(n)}
+    out = []
+    for lst in per_query:
+        kept = []
+        for c in lst:
+            text = rivals.candidate_text(c)
+            hit = ambiguity.collision_hit(text, entry) if entry else None
+            if hit or (report.ambiguous_strict and not ambiguity.title_ok(text + " " + (c.domain or ""), maker, local)):
+                report.other_gun += 1
+                tr.drop([c], "name_rival", f"ambiguous name ({report.ambiguous}): " + (f"the word '{hit}'" if hit else "the title has no weapon word, maker or local name"))
+            else:
+                kept.append(c)
+        out.append(kept)
+    return out
 
 
 def hard_filters(per_query, gun, bl, report: RunReport):

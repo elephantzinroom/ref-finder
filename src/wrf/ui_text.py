@@ -35,7 +35,7 @@ FILTER_HELP = {
     "blurry": "Unticked: blurry pictures are kept and ranked last.",
     "small": "Keeps only pictures of at least 1200 px. Unticked: sharp pictures down to 800 px are allowed, ranked below the full-size ones.",
     "accessories": "Pouches, holsters, bayonets, slings, cases and cleaning kits. Unticked: kept in a last section.",
-    "clean": "Every picture on the board is opened and saved again by the app, which removes anything hidden in the original file and its metadata (camera data, location). Slightly slower, and boards use a bit more disk space.",
+    "clean": "Safety feature: each downloaded picture is opened in a separate process and saved again, so hidden data in the original file is removed. Camera and location data are removed too.",
     "attachments": "Also looks for the optics, suppressors and lights typical for the gun and shows up to 10 of them in their own section.",
 }
 
@@ -119,6 +119,8 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
         rows.append(("Stopped", "Stopped by you: the board was written from what had been found so far." if report.stopped_early == "stopped by the user" else f"{report.stopped_early}: the board was written from what had been found so far."))
     if getattr(report, "partial", False):
         rows.append(("Note", notices.PARTIAL))
+    if funnel.ambiguity_note(report):
+        rows.append(("Name", funnel.ambiguity_note(report)))  # (0.28.8) plain words, no popup
     if report.skipped_sites:
         rows.append(("Limited sites", ", ".join(sorted(report.skipped_sites)) + " (see the failed-sites list)"))
     if report.filters_off:

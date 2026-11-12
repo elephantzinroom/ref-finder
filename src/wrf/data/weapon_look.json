@@ -1,0 +1,35 @@
+{
+ "_about": "The weapon-look gate (0.28.8): CLIP compares a picture with these WEAPON prompts and each EVERYDAY prompt; when an everyday prompt wins clearly the picture is dropped, whatever its title says (an RG-6 coax cable names 'RG-6' too). Edit here, not in code. enabled=false switches the whole gate off. drop_at: the everyday probability from which a picture is dropped. ambiguous_drop_at: the same on a board whose name is also used for something else. The safety valve: when the gate would drop more than valve_share of the pictures that passed the name checks (and there are at least valve_min of them) on a name that is NOT ambiguous, it is misjudging real photos: they stay, ranked lower. Not used on attachment boards (an optic or a light looks like electronics).",
+ "enabled": true,
+ "drop_at": 0.9,
+ "ambiguous_drop_at": 0.7,
+ "valve_share": 0.5,
+ "valve_min": 8,
+ "scale": 100.0,
+ "weapon_prompts": [
+  "a photo of a firearm",
+  "a photo of a pistol or revolver",
+  "a photo of a rifle or a machine gun",
+  "a photo of a grenade launcher or a rocket launcher",
+  "a photo of ammunition, cartridges or grenades",
+  "a close-up of a gun part",
+  "a technical drawing of a gun",
+  "a photo of a gun magazine",
+  "a person holding a gun",
+  "a museum display of an old firearm"
+ ],
+ "everyday_prompts": [
+  "a coaxial cable or a cable reel",
+  "a cable connector, plug or adapter",
+  "a roll of wire",
+  "a roll of cable in a shop",
+  "a car or a motorcycle",
+  "a mobile phone, computer or electronics",
+  "a building or a street",
+  "food or a drink",
+  "furniture or a household object",
+  "a toy or a doll",
+  "a screenshot of a web page",
+  "a diagram of a circuit"
+ ]
+}

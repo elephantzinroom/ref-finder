@@ -118,6 +118,12 @@ class RunReport:
     blurry_kept: int = 0  # blurry images kept on purpose (blurry filter off), ranked last
     peek_small: int = 0  # pictures stopped after their first bytes because the header said they were under the size floor (download.py size peek)
     early_skipped: int = 0  # pictures not fetched because enough good ones had arrived (early stop)
+    ambiguous: str = ""  # (0.28.8) the topic the name is ALSO used for (cable, car, phone ...), found by the title test or the collision list; "" for a normal name
+    ambiguous_strict: bool = False  # every title must hold a weapon word, a maker or the local name (a name found ambiguous by its titles, or a strict collision)
+    ambiguous_suffix: str = ""  # the gun-type words added to every query of such a name ("grenade launcher")
+    look_seen: int = 0  # pictures the weapon-look gate judged
+    look_dropped: int = 0  # ... dropped because they do not look like a weapon
+    look_held: int = 0  # ... kept by the safety valve (ranked lower)
     variant_named: tuple = (0, 0)  # (0.28.7) a version was typed: (pictures naming it that passed every check, of them on the board)
     manuals_saved: int = 0  # (0.28.6) documents really saved (and listed in documents.html): the one manual count of the window, the summary and the page
     patents_only: bool = False  # (0.28) a "Patents only" run: no image search, no photo board

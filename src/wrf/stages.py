@@ -37,8 +37,17 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     relevance.pair_scores(scored, gun, small_arms=own_type is not None, att_type=att_type)
     game_ui.ui_scores(scored, gun)  # (before the debug report takes its snapshot of the scores)
     trace.current().scores(scored)  # the debug report gets the gate scores of every picture, including the ones dropped below
-    scored, unrelated_ = relevance.split(scored, keys)  # electronics, appliances, clothing, medals ...: never on a board
-    trace.current().drop_each([(r, f"unrelated {r.scores.unrelated:.2f} (mean) / {r.scores.unrelated_max:.2f} (single prompt)") for r in unrelated_], "gate")
+    held: list = []
+    entering = len(scored)
+    scored, unrelated_ = relevance.split(scored, keys, ambiguous=bool(getattr(report, "ambiguous", "")), held=held)  # electronics, appliances, clothing, medals ...: never on a board
+    look_cfg = relevance.look_settings()
+    look_at = float(look_cfg.get("ambiguous_drop_at" if getattr(report, "ambiguous", "") else "drop_at", 0.9)) if look_cfg.get("enabled") else 2.0
+    report.look_seen += entering
+    report.look_dropped += sum(1 for r in unrelated_ if r.scores.everyday >= look_at)  # (0.28.8) dropped because they do not look like a weapon
+    report.look_held += len(held)
+    if held:
+        trace.current().log(f"weapon-look gate held back {len(held)} pictures (more than {look_cfg.get('valve_share')} of those that passed the name checks would have gone: ranked lower instead)")
+    trace.current().drop_each([(r, (f"does not look like a weapon (everyday {r.scores.everyday:.2f})" if r.scores.everyday >= look_at else f"unrelated {r.scores.unrelated:.2f} (mean) / {r.scores.unrelated_max:.2f} (single prompt)")) for r in unrelated_], "gate")
     report.unrelated += len(unrelated_)
     _log(report, "unrelated", unrelated_)
     remember(report, [(r, "unrelated") for r in unrelated_])

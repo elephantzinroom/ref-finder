@@ -94,6 +94,7 @@ class Scores:
     suggestive: float = 0.0  # glamour / swimwear / lingerie look (subject_clip.py)
     illustration: float = 0.0  # anime / cartoon / painting / AI-art look against a photo and a technical drawing (subject_clip.py)
     never_max: float = 0.0  # the strongest 'helicopter / tank / ship / camera / case / car' prompt against the firearm side (clip_prompts.NEVER_EXEMPT): never exempt from the gate
+    everyday: float = 0.0  # (0.28.8) the most everyday-looking prompt (cable, car, phone, building ...) against the weapon prompts (relevance.look_scores, data/weapon_look.json)
     unrelated_max: float = 0.0  # the most unrelated-looking single prompt against firearm (relevance.pair_scores): a sword, an oil bottle, an ad
     unrelated: float = 0.0  # not about firearms at all (electronics, appliances, clothing, medals, militaria ...) against firearm / part / drawing (relevance.py)
     drawing: float = 0.0  # a drawing, blueprint or scanned book page against a photograph (goes to Diagrams)

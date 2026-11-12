@@ -1,5 +1,5 @@
 {
- "_about": "THE BANNED-WORDS LIST (0.28.6, user decision 2026-11-11). Edit it with any text editor: add or remove words in a category, save, run the program again. A whole-word match (any case, any script) anywhere in a picture's title, address, file name, alt text, caption or page title, or in a document's title, drops it before it is downloaded, whatever its scores, for EVERY source (search, expansion, reference match, originals, archive documents, PDF pages). 'allow' lists real names that contain a banned word. The airsoft, replica, toy, model-kit, game, render, blank-firer and marketplace lists are in \"sections\" below (the same structure and values they had in regions.toml: a language key holds a list of words; 'brands' + 'hints' pairs block only together); 'section_labels' says what each one is.",
+ "_about": "THE BANNED-WORDS LIST (0.28.6, user decision 2026-11-11). Edit it with any text editor: add or remove words in a category, save, run the program again. A whole-word match (any case, any script) anywhere in a picture's title, address, file name, alt text, caption or page title, or in a document's title, drops it before it is downloaded, whatever its scores, for EVERY source (search, expansion, reference match, originals, archive documents, PDF pages). 'allow' lists real names that contain a banned word. The airsoft, replica, toy, model-kit, game, render, blank-firer and marketplace lists are in \"sections\" below (the same structure and values they had in regions.toml: a language key holds a list of words; 'brands' + 'hints' pairs block only together); 'section_labels' says what each one is. 'collisions': names that mean something else too (RG-6 = coax cable, M1 = Apple chip ...): ambiguous from the start, the gun type is added to every query, and a title with one of 'words' is dropped. The program also finds such names by itself (ambiguity.py); this list is the backup.",
  "categories_in_regions_toml": {
   "stock_photo_sites_watermarks_not_gun_allow_hijacked_unlawful": "still in regions.toml [blocked] (they are not word lists of this kind)"
  },
@@ -1230,7 +1230,16 @@
     "zoraki",
     "ekol",
     "atak arms",
-    "kuzey"
+    "kuzey",
+    "röhm",
+    "roehm",
+    "rohm",
+    "reck",
+    "gas alarm revolver",
+    "alarm revolver",
+    "gas-alarm",
+    "gas revolver",
+    "rg industries"
    ],
    "brand_blank": [
     "retay",
@@ -1763,5 +1772,238 @@
   "games": "video-game / 3D-render / AI-art words, game titles, studios, domains",
   "airsoft_domains": "airsoft and replica shops (domains)",
   "airsoft_domain_stems": "airsoft shop name stems"
- }
+ },
+ "collisions": [
+  {
+   "names": [
+    "rg 6",
+    "rg6",
+    "rg 58",
+    "rg 59",
+    "rg 11",
+    "rg 174",
+    "rg 213"
+   ],
+   "other": "coaxial cable",
+   "words": [
+    "cable",
+    "cables",
+    "кабель",
+    "кабели",
+    "коаксиальный",
+    "коаксиальные",
+    "connector",
+    "connectors",
+    "разъём",
+    "разъем",
+    "штекер",
+    "75 ohm",
+    "75 ом",
+    "catv",
+    "coaxial",
+    "coax",
+    "антенный",
+    "antenna",
+    "satellite",
+    "wire",
+    "wiring",
+    "f-connector"
+   ],
+   "strict": true
+  },
+  {
+   "names": [
+    "m1"
+   ],
+   "other": "Apple chip",
+   "words": [
+    "macbook",
+    "apple m1",
+    "m1 chip",
+    "m1 max",
+    "m1 pro",
+    "m1 ultra",
+    "macos",
+    "imac",
+    "mac mini",
+    "ipad",
+    "processor"
+   ]
+  },
+  {
+   "names": [
+    "m2"
+   ],
+   "other": "SSD",
+   "words": [
+    "ssd",
+    "nvme",
+    "m.2 ssd",
+    "m.2 drive",
+    "m.2 sata",
+    "m.2 nvme",
+    "m.2 slot",
+    "pcie",
+    "sata",
+    "macbook",
+    "apple m2",
+    "m2 chip",
+    "processor"
+   ]
+  },
+  {
+   "names": [
+    "mp5"
+   ],
+   "other": "media player",
+   "words": [
+    "mp5 player",
+    "mp5 media",
+    "media player",
+    "video player",
+    "mp3",
+    "mp4",
+    "bluetooth player",
+    "touch screen player",
+    "mp5 car",
+    "car stereo"
+   ]
+  },
+  {
+   "names": [
+    "mac 10",
+    "mac10",
+    "mac 11"
+   ],
+   "other": "Apple Mac",
+   "words": [
+    "macbook",
+    "macos",
+    "imac",
+    "apple",
+    "mac mini",
+    "mac pro",
+    "macintosh",
+    "laptop"
+   ]
+  },
+  {
+   "names": [
+    "cobra",
+    "colt cobra",
+    "king cobra"
+   ],
+   "other": "car / snake",
+   "words": [
+    "shelby",
+    "ford",
+    "mustang",
+    "dodge",
+    "horsepower",
+    "engine",
+    "mph",
+    "hp",
+    "coupe",
+    "sedan",
+    "dealer",
+    "sports car",
+    "tuning",
+    "wheels",
+    "snake",
+    "reptile",
+    "venom",
+    "serpent",
+    "shelby cobra",
+    "ac cobra"
+   ]
+  },
+  {
+   "names": [
+    "python",
+    "colt python"
+   ],
+   "other": "programming language / snake",
+   "words": [
+    "programming",
+    "code",
+    "coding",
+    "javascript",
+    "django",
+    "pandas",
+    "tutorial",
+    "library",
+    "snake",
+    "reptile",
+    "pet",
+    "ball python",
+    "pythons",
+    "shelby",
+    "ford",
+    "mustang",
+    "dodge",
+    "horsepower",
+    "engine",
+    "mph",
+    "hp",
+    "coupe",
+    "sedan",
+    "dealer",
+    "sports car",
+    "tuning",
+    "wheels"
+   ]
+  },
+  {
+   "names": [
+    "viper",
+    "dodge viper"
+   ],
+   "other": "car / snake",
+   "words": [
+    "shelby",
+    "ford",
+    "mustang",
+    "dodge",
+    "horsepower",
+    "engine",
+    "mph",
+    "hp",
+    "coupe",
+    "sedan",
+    "dealer",
+    "sports car",
+    "tuning",
+    "wheels",
+    "snake",
+    "reptile",
+    "venom",
+    "srt"
+   ]
+  },
+  {
+   "names": [
+    "mustang"
+   ],
+   "other": "car / horse",
+   "words": [
+    "shelby",
+    "ford",
+    "mustang",
+    "dodge",
+    "horsepower",
+    "engine",
+    "mph",
+    "hp",
+    "coupe",
+    "sedan",
+    "dealer",
+    "sports car",
+    "tuning",
+    "wheels",
+    "horse",
+    "stallion",
+    "pony"
+   ]
+  }
+ ]
 }

@@ -2120,6 +2120,31 @@
     "accuracy international ax",
     "ai ax"
    ]
+  },
+  "MF:rg-6-eng": {
+   "names": [
+    "РГ-6",
+    "RG-6 grenade launcher",
+    "РГ-6 гранатомёт",
+    "40-мм гранатомёт РГ-6"
+   ],
+   "m": "Instrument Design Bureau (KBP)",
+   "mc": [
+    "RU"
+   ],
+   "l": {
+    "ru": "РГ-6"
+   },
+   "rivals": [
+    "rohm rg 6",
+    "roehm rg 6",
+    "rohm rg6",
+    "roehm rg6",
+    "rg industries",
+    "rg 6 gas",
+    "rg 23",
+    "rg 14"
+   ]
   }
  },
  "entries": [

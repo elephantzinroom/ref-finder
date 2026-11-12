@@ -42,7 +42,6 @@ class RunMixin:
         self._set_busy(True)
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)
-        self.status.setTextFormat(Qt.PlainText)
         self.status.setToolTip("")
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()  # the version is in the window title and in run_summary.txt; the funnel table appears when the run is done

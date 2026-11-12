@@ -322,11 +322,9 @@ def _run(
                                        or (gun_keys and (listings.unspecific_page(r.candidate, gun_keys) or (any(h in (r.candidate.domain or "") for h in listings._GENERIC_PAGE_HOSTS) and not rivals.names_ours(rivals.candidate_text(r.candidate), gun_keys)))))
         named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
         evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None  # ... and the pictures that look like them
-        bonus = None
+        bonus = None  # (0.28.7) a version of a family (CZ 75 Compact, 0.24) gets no rank bonus: the board is filled in tiers (select_board_tiered)
         ctx = variants.resolve(gun)
-        if ctx is not None and ctx.variant:  # a version of a family was typed (CZ 75 Compact, 0.24): pictures naming exactly that version rank above ones that name only the family
-            bonus = None  # (0.28.7) no rank bonus: the board is filled in tiers (select_board_tiered)
-        elif where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
+        if not (ctx is not None and ctx.variant) and where.variant:  # another kind of variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
             vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
             bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
         named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None  # R7: Accessories and Wear pictures need the gun's name in the page's own title

@@ -420,18 +420,6 @@ def case_forms(key: str) -> list[str]:
     return [first[:-1] + e + " " + rest for e in _CYR_END[first[-1]]]
 
 
-_CYR_END = {"а": ("ы", "и", "е", "у", "ой", "ою"), "я": ("и", "е", "ю", "ей", "ею"), "ь": ("я", "ю", "ем", "е")}
-
-
-def case_forms(key: str) -> list[str]:
-    """(0.24.4) The other Russian case forms of a name like "сайга 12" (key is normalised, lower case): only a FIRST word of 4+ Cyrillic letters ending in а / я / ь changes,
-    and only when more words follow (a model number), so a bare common word is never widened. Latin keys give []."""
-    first, _, rest = key.partition(" ")
-    if not rest or len(first) < 4 or not re.fullmatch(r"[а-яё]+", first) or first[-1] not in _CYR_END:
-        return []
-    return [first[:-1] + e + " " + rest for e in _CYR_END[first[-1]]]
-
-
 class KeySet(set):
     """Our naming keys with a flag: `need_word` - a SHORT code (KS-23: a KS 23 licence plate, a KS23 crutch) names our gun only together with a gun word or one of the longer names."""
 
@@ -455,8 +443,6 @@ def names_ours(text: str, keys: set[str]) -> bool:
     padded = f" {normalise(text)} "
     # a longer word that starts with our name still counts (kar 98 in kar 98k), but a longer NUMBER does not: "hk g 3" is not in "hk g 36" (R18a)
     hits = [k for k in keys if f" {k} " in padded or (len(k) >= 6 and re.search(re.escape(k) + (r"(?!\d)" if k[-1].isdigit() else ""), padded))]
-    if not hits:
-        hits = [k for k in keys if any(f" {f} " in padded for f in case_forms(k))]  # Russian case endings: "Сайги-12", "ружья Сайга-12К"
     if not hits:
         hits = [k for k in keys if any(f" {f} " in padded for f in case_forms(k))]  # Russian case endings: "Сайги-12", "ружья Сайга-12К"
     if hits and (weak := getattr(keys, "weak", None)) and all(h in weak for h in hits):

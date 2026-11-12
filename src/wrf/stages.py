@@ -223,13 +223,13 @@ def expand_pass(
     report.expanded_pages, found = expand.collect(pages, fetch, bl, pdfs=pdf_urls, pdf_sources=pdf_sources, stats=stats, **({"max_new": effort.max_new, "thread_pages": effort.thread_pages, "budget": effort.budget} if effort else {})) if pages else (0, [])
     detail("expansion: read pages")
     report.expand_skipped += stats.get("skipped", 0)  # pictures inside related / recommended / sidebar blocks, not collected
+    # (0.28.6) pictures of expanded pages pass the same banned-words / airsoft / game / stock checks as engine results
     cands = [c for c in blocklist.filter_candidates(fullsize.upgrade(museums.full_size(found)), bl)[0]
              if c.image_url not in known_urls]  # known bigger versions first (museums, full-size rules)
     from wrf import pipeline as _pipeline  # the same per-site cap as the first download (imported here: pipeline imports this module)
 
     cands, _ = _pipeline.cap_per_host(cands, _pipeline.host_cap_for(report.board_size), only=lambda c: _pipeline.low_value(c, sites))
     cands, report.skipped_known_expand = cache_.skip_known(cands, images_dir, off)
-    cands, _blocked = blocklist.filter_candidates(cands, bl)  # (0.28.6) pictures of expanded pages pass the same banned-words / airsoft / game / stock checks as engine results
     cands, other = rivals.drop_other_gun(cands, gun)  # a page titled "Franchi Spas 15" is not a SPAS-12 page
     report.other_gun += other
     cands, listed = listings.drop_listing_pages(cands, gun)  # a category page found by expansion names no gun either

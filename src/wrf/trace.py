@@ -17,8 +17,6 @@ from pathlib import Path
 
 from wrf import runfiles
 
-CSV_NAME = "debug.csv"
-LOG_NAME = "debug_log.txt"
 # the order a picture meets the checks in; a picture dropped at one stage is "ok" for every stage before it and empty after it
 PIPE = ("stock", "airsoft", "game", "safety", "name_rival", "size_reported", "cut", "download", "size", "blur", "dedupe", "gate", "type",
         "accessory", "collage", "consensus", "wrong_gun")

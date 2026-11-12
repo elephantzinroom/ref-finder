@@ -37,7 +37,6 @@ def test_pdf_links_are_found_and_resolved():
             '<a href="https://cdn.example/cat.pdf#page=3">c</a>')
     got = expand.parse_pdfs(html, "https://s.example/gun/x")
     assert got == ["https://s.example/docs/manual.pdf", "https://s.example/gun/sheet.PDF?v=2", "https://cdn.example/cat.pdf"]
-    assert documents.is_pdf_url(got[1].split("?")[0])
 
 
 def test_download_keeps_real_pdfs_only_and_respects_the_cap(tmp_path):

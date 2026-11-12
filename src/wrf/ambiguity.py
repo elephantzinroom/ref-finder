@@ -114,9 +114,7 @@ def suffixes(gun: str, where=None) -> tuple[str, str]:
     names = list(getattr(where, "names", None) or [])
     if launchers.find(gun, names) is not None:
         return TYPE_EN["launcher"], TYPE_RU["launcher"]
-    kind = rivals.gun_type(gun)
-    if kind is None and magazines.feed_kind(gun, where) == "revolver":
-        kind = "revolver"
+    kind = "revolver" if magazines.feed_kind(gun, where) == "revolver" else rivals.gun_type(gun)  # (a Colt Python is a revolver, whatever "pistol" words its names hold)
     return (TYPE_EN.get(kind or "", "firearm"), TYPE_RU.get(kind or "", "оружие"))
 
 

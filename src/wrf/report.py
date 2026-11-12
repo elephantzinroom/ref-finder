@@ -121,6 +121,7 @@ class RunReport:
     ambiguous: str = ""  # (0.28.8) the topic the name is ALSO used for (cable, car, phone ...), found by the title test or the collision list; "" for a normal name
     ambiguous_strict: bool = False  # every title must hold a weapon word, a maker or the local name (a name found ambiguous by its titles, or a strict collision)
     ambiguous_suffix: str = ""  # the gun-type words added to every query of such a name ("grenade launcher")
+    text_pages_dropped: int = 0  # (0.28.8) manual pages that were pictures of text, not drawings
     ambiguity_dropped: int = 0  # (0.28.8) titles dropped by the ambiguous-name rule
     look_seen: int = 0  # pictures the weapon-look gate judged
     look_dropped: int = 0  # ... dropped because they do not look like a weapon

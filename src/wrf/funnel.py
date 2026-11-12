@@ -76,6 +76,7 @@ def build(report) -> list[Step]:
     drop("person is the subject, no gun visible", _n(report, "people_dropped"))
     drop("suggestive picture (always dropped)", _n(report, "suggestive_dropped"))
     drop("illustration / anime / AI-art look (not a technical drawing)", _n(report, "illustration_dropped"))
+    drop("manual page that is only text (not a drawing)", _n(report, "text_pages_dropped"), only_if_any=True)
     drop("looks like a rival gun of another type (CLIP)", _n(report, "rival_lost"))
     drop("text does not name the gun and unlike the pictures that do", _n(report, "cluster_lost"))
     drop("not the right gun", _n(report, "wrong_gun"))

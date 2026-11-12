@@ -123,3 +123,25 @@ def test_a_revolvers_magazines_come_only_from_the_title_never_from_a_whole_gun_l
         assert not magazines.title_hit(whole.candidate) and magazines.title_hit(speed.candidate)
     finally:
         magazines.KIND = "box"
+
+
+def test_manual_page_pictures_from_websites_keep_only_real_drawings(monkeypatch, tmp_path):
+    """The forgottenweapons RG-6 pages: 1 drawing stays, the 11 text pages drop (the scores are the detector's own on those 12 pictures)."""
+    from wrf import documents_clip, stages
+
+    scores = [0.01, 0.01, 0.0, 0.01, 0.0, 0.01, 0.01, 0.0, 0.01, 0.0, 0.04, 1.0]
+    recs = []
+    for i in range(12):
+        f = tmp_path / f"p{i}.png"
+        f.write_bytes(b"x")
+        r = ImageRecord(Candidate(f"https://www.forgottenweapons.com/p{i}.png", "https://www.forgottenweapons.com/x", "forgottenweapons.com", None, None, "expand", title="RG-6"), path=f)
+        r.scores.drawing = 0.95
+        recs.append(r)
+    monkeypatch.setattr(documents_clip, "drawing_probability", lambda paths: scores)
+    report = RunReport(gun="RG-6", out_dir=None)
+    report.real_scorer = True
+    kept = stages.drop_text_pages(recs, report)
+    assert [r.candidate.image_url[-7:] for r in kept] == ["p11.png"] and report.text_pages_dropped == 11
+    pdfpage = ImageRecord(Candidate("u#p1", "u", "d", None, None, "pdf-diagram"), path=tmp_path / "p0.png")
+    pdfpage.scores.drawing = 0.95
+    assert stages.drop_text_pages([pdfpage], report) == [pdfpage]  # a PDF page was already judged as a drawing

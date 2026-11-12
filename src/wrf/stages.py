@@ -101,7 +101,27 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         trace.current().drop(recs, "gate", f"{why} (subject_clip)")
         setattr(report, f"{'people' if why == 'person' else why}_dropped", getattr(report, f"{'people' if why == 'person' else why}_dropped") + len(recs))
         remember(report, [(r, "unrelated") for r in recs])
-    return scored
+    return drop_text_pages(scored, report)
+
+
+def drop_text_pages(scored: list[ImageRecord], report) -> list[ImageRecord]:
+    """(0.28.8) A manual page that is a PICTURE from a website goes through the same drawing detection as a PDF page: of the pictures that would go to Diagrams (drawing / scanned-page look)
+    only real drawings, exploded views and parts tables stay; a page of text is dropped. Needs the real scorer (CLIP) and files."""
+    from wrf import config, documents_clip
+
+    cand = [r for r in scored if r.path is not None and r.scores.drawing >= config.DRAWING_MIN and r.candidate.source not in ("pdf-diagram", "pdf-photo", "patent")]
+    if not cand or not getattr(report, "real_scorer", False):
+        return scored
+    probs = documents_clip.drawing_probability([Path(r.path) for r in cand])
+    text = [r for r, p in zip(cand, probs) if p < config.DRAWING_PAGE_MIN]
+    if not text:
+        return scored
+    trace.current().drop(text, "gate", "a page of text, not a drawing (the PDF page rule applied to a picture from a website)")
+    report.text_pages_dropped = getattr(report, "text_pages_dropped", 0) + len(text)
+    _log(report, "text_page", text)
+    remember(report, [(r, "unrelated") for r in text])
+    gone = {id(r) for r in text}
+    return [r for r in scored if id(r) not in gone]
 
 
 def remember(report, items: list[tuple[ImageRecord, str]]) -> None:

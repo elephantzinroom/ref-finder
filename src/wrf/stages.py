@@ -242,6 +242,18 @@ def expand_pass(
         results = download.fetch_all(cands, images_dir, **{"floor": checks.floor_for(off), **kwargs})  # the size peek here too
         repaired = recover.recover(results, images_dir, yandex, **polite)
         records = download.to_records(results) + repaired
+        # (C1, approved 2026-11-13) the file-safety step of the main search for these pictures too: opened in the helper process, refused when not a real or a safe
+        # picture, and re-saved as a clean copy (no camera data, no location) unless the user switched that off
+        from wrf import imagesafe, runctl
+
+        try:
+            records, refused, _ = imagesafe.vet_records(records, clean="clean" not in off)
+        except Exception:  # Stop ended the check processes: pictures not checked yet are not used (as in pipeline_get.download_and_check)
+            if not runctl.current().cancelled:
+                raise
+            records, refused = [], []
+        report.unsafe_files += len(refused)
+        trace.current().drop_each([(r, f"file check: {why}") for r, why in refused], "size")
         remember(report, [(ImageRecord(r.candidate), "small") for r in results if r.small])  # stopped after their first bytes: under the floor
         report.failed += failures.drop_recovered(failures.from_results(results), repaired)
         kept, dropped_ = checks.basic(records, checks.floor_for(off), keep_blurry="blurry" in off)

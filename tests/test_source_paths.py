@@ -422,9 +422,24 @@ def test_gap_expansion_does_not_run_the_name_gate(tmp_path, monkeypatch):
     assert out == asked == ["f1.jpg"]  # a title without an unknown name
 
 
-def test_gap_expansion_does_not_run_the_file_safety_helper_or_the_poster_cut(tmp_path, monkeypatch):
+def test_expansion_runs_the_file_safety_helper_and_gap_not_the_poster_cut(tmp_path, monkeypatch):
+    """(C1, approved 2026-11-13) pictures of expanded pages go through the file-safety step of the main search; the poster cut is still a gap (C6)."""
     out, _, asked, _, calls = expansion(tmp_path, monkeypatch, {GOOD_PAGE: '<title>Glock 17 photos</title><a href="/a1.jpg">x</a>'})
-    assert out == ["a1.jpg"] and calls == {"vet_records": 0, "cut_records": 0}  # (the main search calls both in pipeline_get.download_and_check)
+    assert out == ["a1.jpg"] and calls == {"vet_records": 1, "cut_records": 0}  # (the main search calls both in pipeline_get.download_and_check)
+
+
+def test_expansion_refuses_an_unsafe_file_and_says_so(tmp_path, monkeypatch):
+    """(C1) a file the safety step refuses is not used, is counted, and the debug table says why."""
+    real = imagesafe.vet_records
+
+    def refuse_all(records, clean=True):
+        kept, refused, used = real(records, clean)
+        return [], refused + [(r, "too many pixels") for r in kept], used
+
+    monkeypatch.setattr(imagesafe, "vet_records", refuse_all)
+    out, report, asked, table, _ = expansion(tmp_path, monkeypatch, {GOOD_PAGE: '<title>Glock 17 photos</title><a href="/a1.jpg">x</a>'})
+    assert asked == ["a1.jpg"] and out == [] and report.unsafe_files == 1
+    assert table["a1.jpg"]["size"] == "DROP: file check: too many pixels"
 
 
 def test_the_main_search_runs_the_file_safety_helper_and_the_poster_cut(tmp_path, monkeypatch):

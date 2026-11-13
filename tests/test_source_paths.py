@@ -329,13 +329,17 @@ def test_after_expansion_a_picture_without_a_name_stays_when_no_version_was_type
 # ---- the reference match: the reject rule of pipeline._run ------------------------------------------------------------------------------------------
 
 def run_source():
-    return ast.parse(textwrap.dedent(inspect.getsource(pipeline._run)))
+    return ast.parse(inspect.getsource(pipeline))  # (B6) the run is a row of stage functions now: the whole module is read
+
+
+def _is_reject_added(node):
+    return (isinstance(node, ast.Name) and node.id == "reject_added") or (isinstance(node, ast.Attribute) and node.attr == "reject_added")
 
 
 def reject_rule(gun, bl, gun_keys):
-    """The reject rule of the reference match: (B5) picture_checks.reference_reject, which pipeline._run calls to make `reject_added` (checked right below)."""
-    node = next(n for n in ast.walk(run_source()) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "reject_added" for t in n.targets))
-    assert ast.unparse(node.value) == "picture_checks.reference_reject(gun, bl, gun_keys)"
+    """The reject rule of the reference match: (B5) picture_checks.reference_reject, which the run calls to make `reject_added` (checked right below)."""
+    node = next(n for n in ast.walk(run_source()) if isinstance(n, ast.Assign) and any(_is_reject_added(t) for t in n.targets))
+    assert ast.unparse(node.value) == "picture_checks.reference_reject(gun, s.bl, gun_keys)"
     return picture_checks.reference_reject(gun, bl, gun_keys)
 
 
@@ -344,7 +348,7 @@ def test_the_run_hands_its_reject_rule_to_both_reference_matches():
              and isinstance(n.func.value, ast.Name) and n.func.value.id == "reference_match"]
     assert len(calls) == 2  # before page expansion and after it
     for call in calls:
-        assert [(k.arg, getattr(k.value, "id", None)) for k in call.keywords if k.arg == "reject"] == [("reject", "reject_added")]
+        assert [k.arg for k in call.keywords if k.arg == "reject" and _is_reject_added(k.value)] == ["reject"]
 
 
 def looks_alike(title, n, page="https://forum.example/thread/2", domain="forum.example"):

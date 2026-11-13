@@ -14,7 +14,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from wrf import checks, download, runfiles, source_flags
+from wrf import checks, download, runfiles
 from wrf.models import Candidate, ImageRecord
 from wrf.origin import normalise
 
@@ -111,32 +111,13 @@ def write_log(board: dict, out_dir: Path, stem: str | None = None) -> Path | Non
     return path
 
 
-def live_candidates(found) -> list[Candidate]:
-    """The drawing sheets of the patents found at run time (patents_live.find)."""
-    out = []
-    for p in found.patents:
-        who = p.assignee if p.assignee and p.assignee != "Individual" else ", ".join(p.inventors[:2])
-        title = f"{p.number}: {p.title} ({who}{', ' if who else ''}{p.year or ''})".replace(" ()", "")
-        for url in p.drawings[:MAX_SHEETS]:
-            out.append(Candidate(url, p.url, "patents.google.com", None, None, SOURCE, title=title, licence=licence_of(p.number)))
-    return out
-
-
-def drawing_records(gun: str, maker: str, images_dir: Path, report, download_kwargs: dict | None = None, progress=lambda m: None, names: tuple[str, ...] = (),
-                    provider=None, fetch=None, attachment: bool = False, live_name: str = "") -> list[ImageRecord]:
+def drawing_records(gun: str, maker: str, images_dir: Path, report, download_kwargs: dict | None = None, progress=lambda m: None, names: tuple[str, ...] = ()) -> list[ImageRecord]:
     """Download the drawing sheets and check them (a size floor of MIN_SIDE; line drawings are never 'blurry'). Sets the report's patent line: always one line, how many were found or why none.
-    The app's index (developer-built) and, when a provider and a page fetcher are given and the flag `patents_live` is on, the patent pages the search engines name (patents_live.py)."""
+    Only the app's index (developer-built) is used: the live patent search of 0.28 never found a patent (image search engines ignore site:) and was deleted (docs/RULES.md section 10)."""
     cands = candidates(gun, maker, names=names)
     index_patents = len({c.page_url for c in cands})
-    live = None
-    if provider is not None and fetch is not None and source_flags.enabled("patents_live") and getattr(provider, "name", "") != "fixtures":
-        from wrf import patents_live
-
-        live = patents_live.find(provider, fetch, live_name or gun, maker, attachment=attachment, progress=progress)
-        have = {c.page_url for c in cands}
-        cands += [c for c in live_candidates(live) if c.page_url not in have]
     if not cands:
-        report.patent_note = live.note if live is not None else "Patents: none for this gun in the app's list (the live patent search runs only with the web search)."
+        report.patent_note = "Patents: none for this gun in the app's list."
         return []
     progress(f"downloading {len(cands)} patent drawings")
     results = download.fetch_all(cands, images_dir, **(download_kwargs or {}))
@@ -146,9 +127,7 @@ def drawing_records(gun: str, maker: str, images_dir: Path, report, download_kwa
         r.scores.blurry = False
     count = len({r.candidate.page_url for r in kept})
     if kept:
-        live_n = max(0, len({c.page_url for c in cands}) - index_patents)
-        report.patent_note = (f"Patents: {count} found ({len(kept)} drawing sheets" + (f"; {index_patents} from the app's list" if index_patents else "")
-                              + (f"; {live_n} found by search" if live is not None and live_n else "") + "; Google Patents).")
+        report.patent_note = f"Patents: {count} found ({len(kept)} drawing sheets" + (f"; {index_patents} from the app's list" if index_patents else "") + "; Google Patents)."
     else:
         report.patent_note = "Patents: found, but no drawing could be downloaded."
     return kept

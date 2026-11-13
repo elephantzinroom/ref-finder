@@ -26,11 +26,6 @@ def cut_patterns() -> frozenset[str]:
         return frozenset()
 
 
-def generic_key(pattern: str) -> str:
-    """'kind|region|language|words' without the language of a local query: the words a pattern adds are the same in every gun's plan ('detail|-|-|close up')."""
-    return pattern
-
-
 def trim(queries: list[Query], deep: bool = False) -> list[Query]:
     """The queries of a normal / Max run without the patterns the budget test found useless. The first (plain) query is always kept; Deeper keeps everything."""
     cut = cut_patterns()

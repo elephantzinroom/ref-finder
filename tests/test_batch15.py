@@ -514,6 +514,9 @@ def test_link_only_keeps_the_links_and_saves_no_pdf(tmp_path):
     report.stem = "g_2026-10-29"
     pipeline_end.save_manuals(report, report.out_dir, None)
     assert not (report.out_dir / "Diagrams & manuals").exists() and "link only" in (report.out_dir / "g_2026-10-29_documents.html").read_text(encoding="utf-8")
+    assert funnel.manuals_line(report).startswith("Manuals: 1 linked, not saved;")  # the run summary says the same as the documents page (it said "1 saved")
+    report.pdf_link_only = False
+    assert funnel.manuals_line(report).startswith("Manuals: 1 saved;")  # the normal mode keeps its wording
 
 
 # ---- R34 / R35 --------------------------------------------------------------------------------------------------------------

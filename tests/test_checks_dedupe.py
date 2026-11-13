@@ -32,7 +32,7 @@ def test_size_and_sharpness_boundaries():
     assert not checks.is_sharp(99.9, 100.0)
 
 
-def test_prefilter_reported_size():
+def test_split_reported_size():
     def c(name, w, h):
         return Candidate(name, None, "d", w, h, "t")
 
@@ -44,10 +44,10 @@ def test_prefilter_reported_size():
         c("half_known", 640, None),
         c("zero", 0, 0),
     ]
-    kept, skipped = checks.prefilter_reported_size(cands, 1200)
+    kept, small = checks.split_reported_size(cands, 1200)
     assert [x.image_url for x in kept] == ["big", "tall_ok", "unknown", "half_known", "zero"]
-    assert skipped == 1
-    assert checks.prefilter_reported_size([], 1200) == ([], 0)
+    assert [x.image_url for x in small] == ["small"]
+    assert checks.split_reported_size([], 1200) == ([], [])
 
 
 def test_laplacian_variance_sharp_vs_flat():

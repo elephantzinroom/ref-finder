@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from wrf.models import ImageRecord
 
-DEFAULT_PER_ROW = 8
 MIN_PER_ROW, MAX_PER_ROW = 2, 30
 COLUMN_WIDTH_RATIO = 1.5  # the width of a column of the left-to-right layout, in row heights
 MAX_PICTURE_HEIGHT_RATIO = 1.5  # a tall picture is scaled down to this many row heights

@@ -41,6 +41,14 @@ FILTER_HELP = {
 
 PDF_TEXT = ("Save PDFs and link them", "Link only, don't save")  # the "PDF manuals" dropdown (R27), in settings order (save, link)
 PDF_TIP = "PDFs from unknown sites can be unsafe: open saved ones at your own risk. Link only keeps the links in the documents page and saves no PDF; the board's drawing pages are always clean pictures made by the app."
+def manuals_question(count: int, linked_in: str = "") -> tuple[str, str]:
+    """(window title, question) asked after a run that found manuals. `linked_in`: the file name of the run's documents page when "PDF link only" is on (0.28.8):
+    no PDF was saved then, so the question says where the links are instead of "were saved"."""
+    if linked_in:
+        return "Manuals linked", f"{count} manuals and documents were found. Their links are listed in {linked_in} next to the board. Open the list?"
+    return "Manuals saved", f"{count} manuals and documents were saved next to the board. Open the list?"
+
+
 PATENT_TEXT = ("Photos + patents", "Photos only", "Patents only")  # the search mode dropdown (R21), in settings.PATENT_MODES order
 PATENT_TIP = "Photos + patents: web photos and, when the app has them, patent drawings. Patents only: no web search, just the drawings of the gun's patents from the app's list."
 

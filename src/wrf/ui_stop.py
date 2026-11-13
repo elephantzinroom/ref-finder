@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtWidgets import QMessageBox
 
 from wrf import launch
+from wrf.ui_text import manuals_question
 
 CLOSE_KILL_SECONDS = 3.0  # "Stop the search and close": the window is gone at once and the search process is ended after this long
 
@@ -58,13 +61,14 @@ class StopMixin:
         return answer == QMessageBox.Open
 
     def _offer_manuals(self, report) -> None:
-        """At the end of a run that saved manuals: ask once whether to open manuals.html (one clickable line per manual)."""
+        """At the end of a run that saved or linked manuals: ask once whether to open the documents page (one clickable line per manual)."""
         if not report.manuals_html:
             return
-        if self._ask_open_manuals(getattr(report, "manuals_saved", 0) or len(report.manuals)):
+        linked_in = Path(report.manuals_html).name if getattr(report, "pdf_link_only", False) else ""  # "PDF link only": the page's real file name
+        if self._ask_open_manuals(getattr(report, "manuals_saved", 0) or len(report.manuals), linked_in):
             launch.open_file(report.manuals_html)
 
-    def _ask_open_manuals(self, count: int) -> bool:
-        answer = QMessageBox.question(self, "Manuals saved", f"{count} manuals and documents were saved next to the board. Open the list?",
-                                      QMessageBox.Open | QMessageBox.No, QMessageBox.Open)
+    def _ask_open_manuals(self, count: int, linked_in: str = "") -> bool:
+        title, text = manuals_question(count, linked_in)
+        answer = QMessageBox.question(self, title, text, QMessageBox.Open | QMessageBox.No, QMessageBox.Open)
         return answer == QMessageBox.Open

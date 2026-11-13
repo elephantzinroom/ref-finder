@@ -3,11 +3,13 @@ the ETA next to the percentage."""
 
 from __future__ import annotations
 
+import copy
 import time
 
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox
 
-from wrf import effort, eta, funnel, runctl, settings
+from wrf import effort, eta, funnel, paths, runctl
 from wrf.report import RunReport
 from wrf.ui_text import error_html, finish_html, stage_percent, summary
 from wrf.ui_worker import Worker
@@ -32,7 +34,7 @@ class RunMixin:
         if gun is None:
             return
         self.prefs.board_size = self._count()
-        if not self._space_ok():
+        if not self._folders_ok() or not self._space_ok():
             return
         self._suggest_hide()
         self.prefs.intro_seen = True  # the first-launch note has done its job once a search starts
@@ -42,12 +44,13 @@ class RunMixin:
         self._set_busy(True)
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)
-        self.status.setTextFormat(Qt.PlainText)
         self.status.setToolTip("")
         self.status.setText(f"Starting... (about {effort.estimate_minutes(self.prefs.board_size, self.prefs.deep)} min)")
         self.details.clear()  # the version is in the window title and in run_summary.txt; the funnel table appears when the run is done
         self._control = runctl.arm(runctl.budget_for(bool(self.prefs.deep)))
-        self._worker = Worker(self._runner, gun, settings.Settings(self.prefs.board_size, list(self.prefs.allow), self.prefs.deep, self.prefs.debug, patents=self.prefs.patents))
+        # (0.28.8, cleanup A7) the run gets the WHOLE of Preferences, as a copy: a reduced object used to be built here, so the worker process never saw the output folder,
+        # the cache folder and its size limit, the board layout, the pictures per row, "PDF link only" or the SearXNG switch, and silently used the defaults
+        self._worker = Worker(self._runner, gun, copy.deepcopy(self.prefs))
         self._worker.progress.connect(self._on_progress)
         self._worker.finished_ok.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)
@@ -59,6 +62,26 @@ class RunMixin:
         self._show_eta()
         self._eta_timer.start()
         self._worker.start()
+
+    def _folders_ok(self) -> bool:
+        """Before a run (0.28.8, cleanup A7): the output and cache folders chosen in Preferences must be usable. A folder on a drive that is gone is not: the user is
+        told in plain words and the run does not start (the worker process would otherwise fail with an operating-system error)."""
+        for what, folder in (("boards", paths.output_dir()), ("the picture cache", paths.cache_dir())):
+            if not paths.writable(folder):
+                self._tell_bad_folder(what, folder)
+                return False
+        return True
+
+    def _tell_bad_folder(self, what: str, folder) -> None:
+        """Tests replace this. Offers Preferences, where another folder can be picked."""
+        box = QMessageBox(self)
+        box.setWindowTitle("Folder not available")
+        box.setText(f"The folder for {what} cannot be used right now:\n{folder}\n\nIs its drive connected? You can pick another folder in Preferences.")
+        prefs = box.addButton("Open Preferences", QMessageBox.AcceptRole)
+        box.addButton("Cancel", QMessageBox.RejectRole)
+        box.exec()
+        if box.clickedButton() is prefs:
+            self._open_prefs()
 
     def _show_eta(self) -> None:
         text = f"{self.bar.value()}%" + (f"  {self._eta.text(time.monotonic())}" if self._eta is not None else "")

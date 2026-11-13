@@ -74,17 +74,6 @@ def split_reported_size(
     return kept, small
 
 
-def prefilter_reported_size(
-    candidates: list[Candidate], min_long_side: int = config.MIN_LONG_SIDE
-) -> tuple[list[Candidate], int]:
-    """Skip candidates the search engine already says are too small, before downloading.
-
-    Returns (kept in input order, number skipped).
-    """
-    kept, small = split_reported_size(candidates, min_long_side)
-    return kept, len(small)
-
-
 def basic(
     records: list[ImageRecord],
     min_long_side: int = config.MIN_LONG_SIDE,

@@ -37,13 +37,6 @@ def search_names(gun: str, origin: Origin | None) -> list[str]:
     return list(dict.fromkeys(names + [n for n in spaced if n not in names]))[:4]
 
 
-def _words(names: list[str]) -> set[str]:
-    out: set[str] = set()
-    for n in names:
-        out |= {w for w in normalise(n).split() if len(w) >= 2}
-    return out
-
-
 _LANG_PREFIX = re.compile(r"^/[a-z]{2}(?:-[a-z]{2})?(?=/)")
 
 

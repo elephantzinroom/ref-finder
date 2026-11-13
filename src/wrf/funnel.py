@@ -248,7 +248,8 @@ def manuals_line(report) -> str:
     saved = getattr(report, "manuals_saved", 0) or saved
     skipped_docs = len(manuals) - saved
     tail = f" ({skipped_docs} skipped: no drawings, not about this gun, or a duplicate)" if skipped_docs > 0 else ""
-    return f"Manuals: {saved} saved{tail}; one drawing page each on the board; {skipped} pages skipped (covers, text, blank, further pages)."
+    how = "linked, not saved" if getattr(report, "pdf_link_only", False) else "saved"  # (0.28.8) "PDF link only": no PDF is copied next to the board, so the line must not say "saved"
+    return f"Manuals: {saved} {how}{tail}; one drawing page each on the board; {skipped} pages skipped (covers, text, blank, further pages)."
 
 
 def stopped_line(report) -> str:

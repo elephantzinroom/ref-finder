@@ -6,8 +6,6 @@ Plain text only (no Qt), so the window, the command line and the run summary use
 
 from __future__ import annotations
 
-from wrf import effort
-
 GRAPHIC_NOTE = "⚠ Results may include graphic content."
 PUREREF_TIP = "Tip: in PureRef, select any picture and press Ctrl+Shift+O to open the page it came from."  # (checked by the user on a 0.10.0 board; every picture stores its page address, pur.source_of)
 BOARD_TIP = "Tip: select any picture and press Ctrl+Shift+O to open the page it came from."  # the line ON the board (already inside PureRef: no "in PureRef")
@@ -23,11 +21,6 @@ NO_ENGINE = ("No search engine answered this time, so this board comes only from
              "Try again later; nothing is wrong with your copy of the app.")
 PACING_WAIT = ("You've searched a lot in a short time. To avoid being temporarily blocked by search engines, the next search will start in {minutes} "
                "{unit}.")
-
-
-def slow_option(name: str, minutes: int) -> str:
-    """The warning of an option that slows the search (Patents, Small pictures): what it does and the extra time to expect."""
-    return f"⚠ {name} makes the search slower: expect about {minutes} more minutes."
 
 
 def warnings(deep: bool = False, board_size: int = 0) -> list[str]:
@@ -73,7 +66,3 @@ def engine_notices(health: dict | None) -> list[str]:
 def pacing_message(seconds: float) -> str:
     minutes = max(1, int(-(-seconds // 60)))
     return PACING_WAIT.format(minutes=minutes, unit="minute" if minutes == 1 else "minutes")
-
-
-def deep_extra(board_size: int) -> str:
-    return f"about {effort.extra_minutes(board_size)} more minutes"

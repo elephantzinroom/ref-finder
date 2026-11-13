@@ -168,7 +168,7 @@ def _run(
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
     seeds = learned.all_seeds(regions_data)
     if patents_only and gun != "gun":
-        return pipeline_patents.only(report, gun=gun, typed=typed, searched=searched, where=where, sites=sites, out_dir=out_dir, cache_dir=cache_dir, download_kwargs=download_kwargs, provider=provider, attachment=bool(att_board),
+        return pipeline_patents.only(report, gun=gun, typed=typed, searched=searched, where=where, sites=sites, out_dir=out_dir, cache_dir=cache_dir, download_kwargs=download_kwargs, provider=provider,
                                      board_size=board_size, progress=progress, lap=lap, seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch)
     bl = blocklist.load().with_blocked(d for d, why in store.blocked.items() if not learned.is_seed(d, seeds) and not str(why).startswith("hijacked"))
     bl = bl.with_hijacked(d for d, why in store.blocked.items() if str(why).startswith("hijacked"))  # a hijacked domain is blocked even when it is a seed
@@ -308,9 +308,8 @@ def _run(
         report.page_capped += len(over_page) + len(cap_per_domain(scored, board_size))  # (and the surplus of a site: R7b)
         part("clip: consensus")
         lap("clip")
-        if "patents" in off and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores); (0.28) attachments too, and the patent pages the engines name
-            scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, (searched, *where.names),
-                                                      provider=provider, fetch=page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None), attachment=bool(att_board), live_name=searched)
+        if "patents" in off and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores); (0.28) attachments too
+            scored = scored + patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, (searched, *where.names))
             lap("patents")
 
         progress("sorting")
@@ -322,11 +321,9 @@ def _run(
                                        or (gun_keys and (listings.unspecific_page(r.candidate, gun_keys) or (any(h in (r.candidate.domain or "") for h in listings._GENERIC_PAGE_HOSTS) and not rivals.names_ours(rivals.candidate_text(r.candidate), gun_keys)))))
         named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
         evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None  # ... and the pictures that look like them
-        bonus = None
+        bonus = None  # (0.28.7) a version of a family (CZ 75 Compact, 0.24) gets no rank bonus: the board is filled in tiers (select_board_tiered)
         ctx = variants.resolve(gun)
-        if ctx is not None and ctx.variant:  # a version of a family was typed (CZ 75 Compact, 0.24): pictures naming exactly that version rank above ones that name only the family
-            bonus = None  # (0.28.7) no rank bonus: the board is filled in tiers (select_board_tiered)
-        elif where.variant:  # a variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
+        if not (ctx is not None and ctx.variant) and where.variant:  # another kind of variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
             vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
             bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
         named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None  # R7: Accessories and Wear pictures need the gun's name in the page's own title

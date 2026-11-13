@@ -143,8 +143,6 @@ def _on_ctrl_c(control) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from wrf import config
-
     for stream in (sys.stdout, sys.stderr):  # a Windows console (cp1252) must not crash on a Cyrillic or Chinese video title
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")

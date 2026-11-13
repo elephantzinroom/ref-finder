@@ -33,7 +33,6 @@ def test_warnings_for_deeper_search_and_big_boards_are_the_agreed_sentences():
     assert notices.warnings(False, 121) == ["⚠ Large boards take longer and can use several hundred MB of disk space."] == notices.warnings(False, 0)  # above 120, and Max
     assert notices.warnings(False, 120) == []
     assert len(notices.warnings(True, 0)) == 2
-    assert notices.slow_option("Patents", 8).startswith("⚠ Patents") and "8 more minutes" in notices.slow_option("Patents", 8)
 
 
 def test_the_window_shows_the_warnings_under_the_options(tmp_path):

@@ -26,10 +26,6 @@ def verdict(record: ImageRecord, threshold: float = config.FAKE_MAX) -> str:
     return "soft"
 
 
-def is_fake(record: ImageRecord, threshold: float = config.FAKE_MAX) -> bool:
-    return verdict(record, threshold) == "drop"
-
-
 def split_fakes(
     records: list[ImageRecord], threshold: float = config.FAKE_MAX
 ) -> tuple[list[ImageRecord], list[ImageRecord]]:

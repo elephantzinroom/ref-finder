@@ -359,7 +359,7 @@ def test_a_run_that_saved_manuals_offers_to_open_manuals_html(app, tmp_path):
     html.write_text("<html></html>", encoding="utf-8")
     w = ui.MainWindow(runner=lambda *a: None, open_board=lambda p: True, settings_path=tmp_path / "s.json")
     asked, opened = [], []
-    w._ask_open_manuals = lambda n: asked.append(n) or True
+    w._ask_open_manuals = lambda n, linked_in="": asked.append((n, linked_in)) or True
     from wrf import launch
 
     orig = launch.open_file
@@ -367,9 +367,15 @@ def test_a_run_that_saved_manuals_offers_to_open_manuals_html(app, tmp_path):
     try:
         w._offer_manuals(pipeline.RunReport(gun="x", out_dir=tmp_path, manuals=[object(), object()], manuals_html=html))
         w._offer_manuals(pipeline.RunReport(gun="x", out_dir=tmp_path))  # no manuals: no question
+        w._offer_manuals(pipeline.RunReport(gun="x", out_dir=tmp_path, manuals=[object()], manuals_html=html, pdf_link_only=True))  # "PDF link only": the page's file name comes along
     finally:
         launch.open_file = orig
-    assert asked == [2] and opened == [html]
+    assert asked == [(2, ""), (1, "manuals.html")] and opened == [html, html]
+    from wrf import ui_text
+
+    assert ui_text.manuals_question(2) == ("Manuals saved", "2 manuals and documents were saved next to the board. Open the list?")
+    title, text = ui_text.manuals_question(2, "hs2000_2026-11-13_documents.html")  # nothing was saved in this mode: the question must not say so
+    assert title == "Manuals linked" and "saved" not in text and "listed in hs2000_2026-11-13_documents.html next to the board" in text
 
 
 def test_a_new_version_is_a_bar_at_the_bottom_and_the_manual_check_asks_or_says_one_sentence(app, tmp_path, monkeypatch):

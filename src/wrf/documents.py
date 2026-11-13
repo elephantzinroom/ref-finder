@@ -181,10 +181,6 @@ def text_names_gun(text: str, keys: set[str], strict: bool = False) -> bool:
     return sum(1 for w in words if w in FIREARM_WORDS) >= FIREARM_HITS_MIN
 
 
-def is_pdf_url(url: str) -> bool:
-    return urlparse(url).path.lower().endswith(".pdf")
-
-
 def download_pdfs(urls: list[str], out_dir: Path, *, delay: float = config.DOMAIN_DELAY,
                   transport: httpx.BaseTransport | None = None, limit: int = MAX_PDFS) -> list[tuple[str, Path]]:
     """Download up to `limit` PDFs into out_dir/documents. Returns [(url, path)] of the ones that worked."""

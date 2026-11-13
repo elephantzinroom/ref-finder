@@ -12,7 +12,6 @@ import re
 
 import numpy as np
 
-from wrf import config
 from wrf.models import ImageRecord
 from wrf.regions_base import Query
 
@@ -139,10 +138,6 @@ def score(records: list[ImageRecord], launcher: bool = False) -> None:
             text = f"{r.candidate.title or ''} {r.candidate.page_url or ''}"
             if NOT_MAGAZINE_PARTS.search(text) and not MAGAZINE_WORDS.search(text):
                 r.scores.magazine = 0.0  # (0.26, A9) a stock, a forend or a heat shield is not a magazine
-
-
-def is_magazine(r: ImageRecord) -> bool:
-    return r.scores.magazine >= config.MAGAZINE_MIN
 
 
 def queries(gun: str, origin, regions: dict, home: str | None, local_name) -> list[Query]:

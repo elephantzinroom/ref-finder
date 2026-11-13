@@ -9,20 +9,17 @@ graphic image that was allowed is only ever on the board, never on screen here.
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable
 
-from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
     QFrame,
     QScrollArea,
-    QSpinBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QTextEdit,
     QPushButton,
     QSlider,
@@ -32,7 +29,7 @@ from PySide6.QtWidgets import (
 )
 
 from wrf import about, effort, filters, launch, paths, settings, single, ui_selftest, ui_single, version
-from wrf.pipeline import RunReport, run
+from wrf.pipeline import run
 from wrf.ui_about import AboutMixin
 from wrf.ui_bar import MovingBar
 from wrf.ui_logs import LogsMixin
@@ -246,8 +243,6 @@ class MainWindow(RunMixin, OfflineMixin, SuggestMixin, UpdateMixin, AboutMixin, 
             self.start()
 
 def main(argv: list[str] | None = None) -> int:
-    from wrf import config
-
     argv = list(sys.argv[1:] if argv is None else argv)
     runner: Runner = default_runner
     if "--provider" in argv and argv[argv.index("--provider") + 1] == "fixtures":

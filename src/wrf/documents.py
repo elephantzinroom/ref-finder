@@ -28,6 +28,9 @@ MAX_PDFS = config.DOCUMENTS_MAX_PDFS
 MAX_SAVED_PDFS = config.DOCUMENTS_MAX_SAVED_PDFS
 MAX_BYTES = config.DOCUMENTS_MAX_BYTES
 from wrf.archive_docs import RIGHTS, TITLES  # noqa: E402  (the rights and names of Internet Archive documents)
+from wrf import words
+
+_WORDS = words.load("documents")  # this module's word lists: data/words_documents.toml
 VIA: dict[str, str] = {}  # document address -> how it was fetched ("archive.org" / "wayback")
 FAILED: dict[str, int] = {}  # (0.26.1) PDF address -> HTTP status of this run's failed downloads (0 = no answer): the Wayback Machine is asked only about 404 / 410
 MAX_PAGES = config.DOCUMENTS_MAX_PAGES
@@ -69,9 +72,7 @@ def title_of(pdf: Path, url: str = "") -> str:
     return " ".join(re.sub(r"[_\\-]+", " ", stem or pdf.stem).split())[:120] or "document"
 
 
-FIREARM_WORD = re.compile(r"(?i)(?<![^\W_])(?:rifles?|pistols?|revolvers?|carbines?|shotguns?|firearms?|handguns?|machine\s?guns?|submachine|weapons?|grenades?|launchers?|ammunition|cartridges?|"
-                          r"armou?rers?|small\s+arms|muskets?|ordnance|munition\w*|gewehr\w*|pistole\w*|waffe\w*|granatwerfer\w*|fusil\w*|"
-                          r"гранатомёт\w*|гранатомет\w*|оружи\w*|винтовк\w*|пистолет\w*|револьвер\w*|автомат\w*|карабин\w*|патрон\w*|затвор\w*|ствол\w*)(?![^\W_])")
+FIREARM_WORD = re.compile(r"(?i)(?<![^\W_])(?:" + "|".join(_WORDS["firearm_word"]) + r")(?![^\W_])")
 
 
 def has_firearm_word(*texts: str) -> bool:
@@ -135,9 +136,7 @@ def skip_page(index: int, chars: int, ink: float) -> str:
     return ""
 
 
-FIREARM_WORDS = ("rifle", "rifles", "pistol", "pistols", "firearm", "firearms", "handgun", "carbine", "revolver", "shotgun", "ammunition", "cartridge", "barrel", "trigger",
-                 "magazine", "bolt", "receiver", "sight", "safety", "muzzle", "stock", "gewehr", "pistole", "waffe", "fusil", "pistolet", "arme", "fucile", "pistola",
-                 "винтовка", "пистолет", "автомат", "оружие", "карабин", "ствол", "затвор", "puška", "pistole", "zbraň", "karabin", "broń")
+FIREARM_WORDS = tuple(_WORDS["firearm_words"])
 FIREARM_HITS_MIN = config.DOCUMENTS_FIREARM_HITS_MIN
 TEXT_PAGES = config.DOCUMENTS_TEXT_PAGES
 
@@ -155,9 +154,8 @@ def pdf_text(pdf: Path, pages: int = TEXT_PAGES) -> str:
         return ""
 
 
-MANUAL_WORDS = re.compile(r"(?i)(?<![^\W_])(?:manuals?|instructions?|instruction\s+book|owner'?s?|operator'?s?|operating|handbook|user\s+guide|bedienungsanleitung|anleitung|manuale|istruzioni|manuel|"
-                          r"notice|руководство|наставление|инструкция|návod|navod|instrukcja|parts?\s+(?:list|diagram|breakdown)|exploded|schematic|technical\s+(?:manual|data))(?![^\W_])")
-PRICE_WORDS = re.compile(r"(?i)(?<![^\W_])(?:price\s*-?\s*lists?|pricelist|catalogs?|catalogues?|preisliste|listino|catalogo|catálogo|прайс|каталог|ceník|cenník|cennik)(?![^\W_])")
+MANUAL_WORDS = re.compile(r"(?i)(?<![^\W_])(?:" + "|".join(_WORDS["manual_words"]) + r")(?![^\W_])")
+PRICE_WORDS = re.compile(r"(?i)(?<![^\W_])(?:" + "|".join(_WORDS["price_words"]) + r")(?![^\W_])")
 
 
 def looks_like_manual(title: str, url: str, text: str) -> bool:

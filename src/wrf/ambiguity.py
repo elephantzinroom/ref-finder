@@ -17,17 +17,15 @@ from collections import Counter
 from pathlib import Path
 
 from wrf.origin import normalise
+from wrf import words
 
-WEAPON_WORD = re.compile(
-    r"(?<![^\W_])(?:pistols?|pistole|pistola|pistolet|rifles?|revolvers?|carbines?|shotguns?|firearms?|handguns?|machine\s?guns?|submachine|smg|sidearm|guns?|weapons?|gewehr|flinte|fusil|"
-    r"grenades?|launchers?|rocket|rpg|ammunition|ammo|cartridges?|magazines?|holsters?|"
-    r"granatwerfer\w*|waffe\w*|"
-    r"пистолет\w*|винтовк\w*|ружь\w*|ружьё|револьвер\w*|автомат\w*|карабин\w*|оружи\w*|пулемёт\w*|пулемет\w*|гранатомёт\w*|гранатомет\w*|граната\w*|выстрел\w*|патрон\w*|ствол\w*|"
-    r"拳銃|手枪|步枪|小銃|ピストル|라이플|권총)(?![^\W_])", re.IGNORECASE)
-NEUTRAL = frozenset("photo photos image images review reviews picture pictures video videos wallpaper wallpapers download free price prices sale model models version versions specs specifications manual parts accessories generation custom original tactical black white official".split())
-_STOP = frozenset("the a an and of for to in on with by from at is are this that these those new best buy купить цена цены в на для и с из по от the".split())
-TYPE_EN = {"pistol": "pistol", "revolver": "revolver", "rifle": "rifle", "smg": "submachine gun", "shotgun": "shotgun", "mg": "machine gun", "launcher": "grenade launcher"}
-TYPE_RU = {"pistol": "пистолет", "revolver": "револьвер", "rifle": "винтовка", "smg": "пистолет-пулемёт", "shotgun": "ружьё", "mg": "пулемёт", "launcher": "гранатомёт"}
+_WORDS = words.load("ambiguity")  # this module's word lists: data/words_ambiguity.toml
+
+WEAPON_WORD = re.compile(r"(?<![^\W_])(?:" + "|".join(_WORDS["weapon_word"]) + r")(?![^\W_])", re.IGNORECASE)
+NEUTRAL = frozenset(_WORDS["neutral"])
+_STOP = frozenset(_WORDS["stop"])
+TYPE_EN = dict(_WORDS["type_en"])
+TYPE_RU = dict(_WORDS["type_ru"])
 SHARE = config.AMBIGUITY_SHARE
 TOPIC_SHARE = config.AMBIGUITY_TOPIC_SHARE
 MIN_TITLES = config.AMBIGUITY_MIN_TITLES

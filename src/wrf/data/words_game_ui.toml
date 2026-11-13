@@ -1,0 +1,21 @@
+# The word lists of src/wrf/game_ui.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# game_ui.STAT_WORDS
+stat_words = [
+  'damage', 'upgrade', 'durability', 'fire rate', 'firerate', 'recoil', 'accuracy', 'ergonomics', 'magazine size', 'reload speed', 'attachments',
+  'level', 'урон', 'уровень', 'улучшение', 'прочность', 'скорострельность', 'отдача', 'точность', 'эргономика', 'шкода', 'рівень', 'покращення',
+  'міцність', 'schaden', 'stufe', 'verbesserung', 'haltbarkeit', 'feuerrate', 'rückstoß', 'genauigkeit', 'poškození', 'úroveň', 'vylepšení',
+  'odolnost', 'přesnost', 'obrażenia', 'poziom', 'ulepszenie', 'wytrzymałość', 'celność', 'dégâts', 'niveau', 'amélioration', 'précision', 'daño',
+  'nivel', 'mejora', 'precisión', 'danni', 'livello', 'miglioramento', 'dano', 'nível', 'melhoria', 'hasar', 'seviye', 'geliştirme', 'hasar', 'ダメージ',
+  'レベル', '伤害', '等级', '升级', '데미지', '레벨',
+]
+
+# game_ui.HEADERS
+headers = [
+  'автоматы', 'штурмовые винтовки', 'пистолеты', 'пистолеты-пулеметы', 'дробовики', 'снайперские винтовки', 'пулеметы', 'assault rifles', 'pistols',
+  'submachine guns', 'shotguns', 'sniper rifles', 'machine guns', 'sturmgewehre', 'pistolen', 'maschinenpistolen', 'schrotflinten',
+  'scharfschützengewehre', 'útočné pušky', 'pistole', 'samopaly', 'brokovnice', 'karabiny szturmowe', 'pistolety', 'strzelby', 'штурмові гвинтівки',
+  'пістолети', "fusils d'assaut", 'pistolets', 'fusiles de asalto', 'pistolas', "fucili d'assalto", 'tüfekler', 'saldırı tüfekleri',
+]

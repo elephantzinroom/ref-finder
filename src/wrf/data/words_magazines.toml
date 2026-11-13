@@ -1,0 +1,45 @@
+# The word lists of src/wrf/magazines.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# magazines.BELT_FED (pattern pieces, in this order)
+belt_fed = [
+  'machine\s*gun', 'lmg', 'mg\s?-?(?:34|42|3|08)', 'pkm?s?', "pk\b", 'rpd', 'rpk', 'dp-?(?:27|28)', 'dpm', 'm60', 'm249', 'minimi', 'negev', 'bren',
+  'ксм', 'пулемет', 'пулемёт', 'пулемет\w*',
+]
+
+# magazines.MAGAZINE_WORDS (pattern pieces, in this order)
+magazine_words = [
+  'magazines?', 'mags?', 'drums?', 'trommel\w*', 'box\s+mag\w*', 'clips?', 'магазин\w*', 'бубен\w*', 'диск\w*', 'короб\w*', 'рожок\w*',
+  'zásobník\w*', 'magazyn\w*', 'ładownik\w*', 'tár\w*', 'şarjör\w*', 'cargador\w*', 'caricatore', 'chargeur\w*',
+]
+
+# magazines.NOT_MAGAZINE_PARTS (pattern pieces, in this order)
+not_magazine_parts = [
+  'stocks?', 'butt\s?stocks?', 'fore-?ends?', 'fore-?arms?', 'handguards?', 'heat\s+shields?', 'grips?', 'приклад\w*', 'цевь\w*', 'накладк\w*',
+  'schaft', 'vorderschaft', 'kolba', 'předpažbí',
+]
+
+# magazines.REVOLVER_WORDS (pattern pieces, in this order)
+revolver_words = [
+  'revolvers?', 'rewolwer\w*', 'револьвер\w*', 'наган\w*', 'nagant', 'single\s+action\s+army', 'saa', 'peacemaker', 'python', 'anaconda',
+  'king\s+cobra', 'detective\s+special', 'new\s+service', 'webley', 'lemat', 'schofield', 'dragoon', 'walker\s+colt',
+  'colt\s+(?:navy|1851|1860|army\s+1860)', 'remington\s+(?:1858|new\s+model\s+army)', 'vaquero', 'blackhawk', 'redhawk', 'gp100', 'sp101',
+  'smith\s*&\s*wesson\s+model\s+(?:10|15|19|27|29|36|60|66|586|629|686)', 'taurus\s+judge', 'mateba', 'chief\s+special', 'police\s+positive',
+  'cattleman', '1873\s+colt',
+]
+
+# magazines._PUBLICATION (pattern pieces, in this order)
+publication = [
+  'handloader', 'on\s+target', 'american\s+rifleman', 'rifleman', 'shooting\s+times', 'gun\s+world', 'guns', 'gunsmith\w*', 'small\s+arms',
+  'soldier\s+of\s+fortune', 'tactical', 'recoil', 'firearms\s+news', 'shotgun\s+news', 'american\s+handgunner', 'handguns', 'shooter\w*',
+  'outdoor\s+life', 'field\s*&\s*stream', 'ammoland', 'nra\s+\w+', 'gun\s+digest', 'guns\s*&\s*ammo', 'man\s+at\s+arms', 'wheelgun',
+  'survival\s+\w+',
+]
+
+# magazines.NO_MAGAZINE_WORDS
+no_magazine_words = [
+  'over/under', 'over and under', 'over-under', 'side by side', 'side-by-side', 'double barrel', 'double-barrel', 'double-barreled',
+  'double barreled', 'break action', 'break-action', 'derringer', 'двуствол', 'горизонталк', 'вертикалк', 'toz-34', 'тоз-34', 'toz 34', 'тоз 34',
+  'иж-27', 'иж 27', 'ij-27', 'ij 27', 'мр-27', 'mp-27', 'иж-43', 'ij-43', 'тоз-106',
+]

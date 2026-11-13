@@ -12,18 +12,13 @@ from __future__ import annotations
 import re
 
 from wrf import origin
+from wrf import words
 
-GUN_WORDS = re.compile(
-    r"(?<![^\W_])(?:pistols?|pistole|pistola|pistolet|rifles?|revolvers?|carbines?|shotguns?|firearms?|handguns?|machine\s?guns?|submachine|smg|sidearm|guns?|gewehr|flinte|büchse|fusil|fucile|"
-    r"fusile|escopeta|rifle|karabin|pistolety|пистолет\w*|винтовк\w*|ружь\w*|ружьё|ружье|револьвер\w*|автомат\w*|карабин\w*|оружи\w*|пулемёт\w*|пулемет\w*|"
-    r"拳銃|手枪|步枪|小銃|ピストル|라이플|권총)(?![^\W_])", re.IGNORECASE)
-COMMON = frozenset("""kolibri colibri kolibry hummingbird bravo romeo python cobra viper scorpion hornet eagle falcon hawk wolf bear tiger panther lynx cougar puma jaguar mamba anaconda raptor
-ranger patriot defender sentinel guardian shadow ghost phantom spirit thunder lightning storm hurricane tornado apache comanche mustang bulldog rhino wasp spider bobcat badger fox owl
-sparrow swift starling raven crow dragon lion leopard cheetah wildcat coyote ocelot stinger sting arrow dart lancer spear sabre saber rapier dagger hammer anvil
-колибри кобра гюрза удав стриж ирбис рысь тигр вихрь буря гроза гром""".split())
-OTHER_THINGS = re.compile(
-    r"(?<![^\W_])(?:birds?|hummingbirds?|typewriters?|carpets?|rugs?|earrings?|necklaces?|pendants?|boats?|yachts?|coins?|markers?|dental|tips|polycarbonate|tattoo|mattress|hotel|restaurant|"
-    r"птиц\w*|пишущ\w*|ковёр|ковер|серьги|лодк\w*)(?![^\W_])", re.IGNORECASE)
+_WORDS = words.load("name_gate")  # this module's word lists: data/words_name_gate.toml
+
+GUN_WORDS = re.compile(r"(?<![^\W_])(?:" + "|".join(_WORDS["gun_words"]) + r")(?![^\W_])", re.IGNORECASE)
+COMMON = frozenset(_WORDS["common"])
+OTHER_THINGS = re.compile(r"(?<![^\W_])(?:" + "|".join(_WORDS["other_things"]) + r")(?![^\W_])", re.IGNORECASE)
 _SPLIT = re.compile(r"[\s\-–—_/.,:;()\[\]\"'«»]+")
 
 

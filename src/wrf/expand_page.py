@@ -8,6 +8,9 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 
 from wrf import config, fullsize
+from wrf import words
+
+_WORDS = words.load("expand_page")  # this module's word lists: data/words_expand_page.toml
 
 PER_PAGE = config.EXPAND_PAGE_PER_PAGE
 
@@ -16,22 +19,11 @@ IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff")
 _LAZY = ("data-src", "data-original", "data-lazy-src", "data-url", "data-full", "data-large",
          "data-zoom-image", "data-lb-src", "data-image", "data-full-url", "data-hi-res-src")
 
-_JUNK = re.compile(
-    r"avatar|emoji|emoticon|smilie|icon|logo|sprite|banner|badge|favicon|spacer|blank\.|loader|"
-    r"placeholder|gravatar|captcha|/ads?/|advert|/flags?/|/rank|/badges?/|pixel|tracking|1x1|"
-    r"facebook\.com/tr(?:[/?]|$)|doubleclick|google-analytics|googletagmanager|dropdown|chevron|caret|hamburger|spinner|(?<![a-z])arrow[-_]?(?:down|up|left|right)",
-    re.IGNORECASE,
-)
+_JUNK = re.compile("|".join(_WORDS["junk"]), re.IGNORECASE)
 
 # Blocks that are not the page's own gallery: related / similar / recommended / other listings, sidebars, menus, footers, comments ...
 # Pictures inside them belong to OTHER guns (an auction lot page lists a dozen unrelated lots), so they are not collected.
-_SKIP_BLOCK = re.compile(
-    r"related|similar|recommend|also[-_ ]?(viewed|bought|like|seen)|you[-_ ]?(may|might)|more[-_ ]?(from|like|items|products)|"
-    r"other[-_ ]?(listings|items|products|lots|guns|offers|auctions)|suggest|upsell|cross[-_ ]?sell|sidebar|widget|footer|"
-    r"navigation|(^|[-_ ])nav([-_ ]|$)|menu|comment|advert|promo|recently|popular|trending|latest[-_ ]|top[-_ ]?(sellers|rated)|"
-    r"you[-_ ]?viewed|history|newsletter|breadcrumb|(^|[-_ ])ads?([-_ ]|$)|adsbygoogle|sponsor|banner|partner|(^|[-_ ])ad[-_ ]?(box|unit|slot|container|wrap)",
-    re.IGNORECASE,
-)
+_SKIP_BLOCK = re.compile("|".join(_WORDS["skip_block"]), re.IGNORECASE)
 
 # 0.20.6: when a page has an article (an <article> element or a content-body class), only pictures INSIDE it are taken: never the sidebar, the ad boxes or the other
 # items around it (the Canik ad on tacretailer.com). A page without such a block is read as before.
@@ -42,8 +34,7 @@ _SKIP_TAGS = {"aside", "nav", "footer", "header"}
 
 _VOID_TAGS = {"img", "br", "hr", "input", "meta", "link", "source", "area", "base", "col", "embed", "param", "track", "wbr"}
 
-_NEXT_TEXT = {"next", "next page", "next »", "›", "»", "→", ">", "следующая", "далее", "вперед", "weiter",
-              "další", "dalsi", "dalej", "następna", "nastepna"}
+_NEXT_TEXT = set(_WORDS["next_text"])
 
 _HALF_SCHEME = re.compile(r"^https?:/(?!/)", re.I)
 

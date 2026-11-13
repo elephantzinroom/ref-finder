@@ -17,30 +17,16 @@ from wrf import config
 import re
 from html.parser import HTMLParser
 
+from wrf import words
+
+_WORDS = words.load("spam")  # this module's word lists: data/words_spam.toml
+
 BLOCK_POINTS = config.SPAM_BLOCK_POINTS
 
-STRONG = (
-    "casino", "casinos", "kasino", "casinò", "cassino", "казино", "betting", "sportsbook", "sports betting", "bookmaker", "bet365", "parimatch", "1xbet", "букмекер",
-    "ставки на спорт", "apuestas deportivas", "scommesse", "sportwetten", "paris sportifs", "slots", "slot machine", "slot machines", "slot gacor", "игровые автоматы",
-    "spielautomaten", "tragamonedas", "caça-níqueis", "jackpot", "payday loan", "payday loans", "loans online", "instant loans", "займ", "займы", "микрозайм", "микрозаймы",
-    "pożyczki", "pozyczki", "půjčka", "půjčky", "prêt rapide", "kredit ohne schufa", "viagra", "cialis", "tadalafil", "online pharmacy", "pharmacie en ligne", "аптека",
-    "apotheke online", "farmacia online", "escort", "escorts", "dating", "dating site", "знакомства", "rencontres", "partnersuche", "citas online", "incontri",
-)
-WEAK = (
-    "fashion", "clothing", "clothes", "outfit", "outfits", "dress", "dresses", "jacket", "jackets", "trousers", "handbag", "handbags", "mode femme", "mode homme", "vêtements",
-    "pantalon", "pantalons", "robe", "robes", "veste", "vestes", "manteau", "manteaux", "chaussures", "camisole", "kleid", "kleider", "damenmode", "bekleidung", "одежда",
-    "платья", "платье", "куртки", "куртка", "женская одежда", "sukienki", "sukienka", "oblečení", "šaty", "ropa de mujer", "vestido", "vestidos", "abiti", "abbigliamento",
-    "elbise", "giyim",
-)
-ON_TOPIC = (
-    "gun", "guns", "rifle", "rifles", "pistol", "pistols", "revolver", "firearm", "firearms", "weapon", "weapons", "arms", "armour", "armor", "militaria", "military", "ammunition",
-    "shooting", "hunting", "museum", "museums", "auction", "auctions", "forum", "collection", "collections", "collector", "collectors", "antique", "antiques", "heritage", "archive",
-    "waffen", "waffe", "gewehr", "pistole", "büchse", "schiesssport", "armes", "arme", "fusil", "arma", "armas", "armi", "fucile", "pistola", "оружие", "оружия", "винтовка", "пистолет",
-    "музей", "аукцион", "форум", "коллекция", "охота", "зброя", "рушниця", "zbraň", "zbraně", "zbrane", "broń", "karabin", "muzeum", "sbírka", "puška", "fegyver", "silah", "müze",
-    "historica", "historisch", "histórico", "historique", "militär", "militare", "sammlung", "kolekcja", "aukce", "aste", "casa d'aste", "antiquités", "cultural", "culture", "europeana",
-    "bonhams", "ordnance", "shop", "store", "zbraní", "múzeum", "muzeum", "museo", "musée", "musee", "museu", "muzej", "muzeu", "muzea", "militär", "tactical", "defence", "defense",
-)
-FAMILY = {"cs": {"sk"}, "sk": {"cs"}, "ru": {"uk", "be"}, "uk": {"ru", "be"}, "be": {"ru", "uk"}, "sr": {"hr", "bs", "sl"}, "hr": {"sr", "bs", "sl"}, "bs": {"sr", "hr"}, "sl": {"hr", "sr"}, "no": {"da", "sv"}, "da": {"no", "sv"}, "sv": {"no", "da"}}  # close languages: a Slovak museum in the Czech region is fine
+STRONG = tuple(_WORDS["strong"])
+WEAK = tuple(_WORDS["weak"])
+ON_TOPIC = tuple(_WORDS["on_topic"])
+FAMILY = {k: set(v) for k, v in _WORDS["family"].items()}  # close languages: a Slovak museum in the Czech region is fine
 
 
 class _Head(HTMLParser):

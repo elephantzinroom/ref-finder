@@ -16,6 +16,9 @@ import numpy as np
 
 from wrf.models import ImageRecord
 from wrf.regions_base import Query
+from wrf import words
+
+_WORDS = words.load("magazines")  # this module's word lists: data/words_magazines.toml
 
 # Calibrated on real boards of 0.18.0: 29 whole-pistol pictures (PL-15), 20 pictures of an AK-74 "magazines" section and the 4 of a Glock 17 one, 9 of them real magazines.
 # The first prompt sets called half of the whole pistols magazines (median 0.80); this pair at 0.85: all 9 magazines found, 4 of 75 other pictures (stocks, a
@@ -26,7 +29,7 @@ NOT_MAGAZINE = ("a photo of a pistol", "a photo of a rifle", "a photo of a handg
                 "a disassembled pistol", "a photo of a gun with its magazine inserted", "a holster", "a printed magazine cover", "a shop front or a store",
                 "a whole submachine gun with a drum magazine", "a complete machine pistol lying on a table", "a soldier with a submachine gun", "a close-up of the stock of a rifle", "a close-up of a muzzle or a barrel", "a close-up of a part of a rifle such as a handguard or a receiver", "a folding stock")
 SCALE = config.MAGAZINES_SCALE
-BELT_FED = re.compile(r"(?i)(?<![a-z0-9])(?:machine\s*gun|lmg|mg\s?-?(?:34|42|3|08)|pkm?s?|pk|rpd|rpk|dp-?(?:27|28)|dpm|m60|m249|minimi|negev|bren|ксм|пулемет|пулемёт|пулемет\w*)(?![a-z0-9])")
+BELT_FED = re.compile(r"(?i)(?<![a-z0-9])(?:" + "|".join(_WORDS["belt_fed"]) + r")(?![a-z0-9])")
 
 
 def _unit(group):
@@ -43,9 +46,9 @@ NOT_LAUNCHER_AMMO = ("a soldier firing a grenade launcher", "a photo of a rifle"
 
 
 # (0.26, A9) Words that make a text a magazine's: drums and boxes too, in the languages of the boards.
-MAGAZINE_WORDS = re.compile(r"(?i)(?<![^\W_])(?:magazines?|mags?|drums?|trommel\w*|box\s+mag\w*|clips?|магазин\w*|бубен\w*|диск\w*|короб\w*|рожок\w*|zásobník\w*|magazyn\w*|ładownik\w*|tár\w*|şarjör\w*|cargador\w*|caricatore|chargeur\w*)(?![^\W_])")
+MAGAZINE_WORDS = re.compile(r"(?i)(?<![^\W_])(?:" + "|".join(_WORDS["magazine_words"]) + r")(?![^\W_])")
 # ... and words of parts that are NOT magazines (a tube-fed shotgun has stocks, forends and heat shields, not magazines).
-NOT_MAGAZINE_PARTS = re.compile(r"(?i)(?<![^\W_])(?:stocks?|butt\s?stocks?|fore-?ends?|fore-?arms?|handguards?|heat\s+shields?|grips?|приклад\w*|цевь\w*|накладк\w*|schaft|vorderschaft|kolba|předpažbí)(?![^\W_])")
+NOT_MAGAZINE_PARTS = re.compile(r"(?i)(?<![^\W_])(?:" + "|".join(_WORDS["not_magazine_parts"]) + r")(?![^\W_])")
 
 
 def magazine_text(text: str) -> bool:
@@ -57,9 +60,7 @@ MIN_REVOLVER_PICTURES = config.MAGAZINES_MIN_REVOLVER_PICTURES
 KIND = "box"  # (0.28.5) the feed of this run's gun: "box" (a magazine), "revolver" (cylinders, speedloaders, moon clips, loading gates), "none" (a break-action: no section)
 
 
-REVOLVER_WORDS = re.compile(r"(?i)(?<![^\W_])(?:revolvers?|rewolwer\w*|револьвер\w*|наган\w*|nagant|single\s+action\s+army|saa|peacemaker|python|anaconda|king\s+cobra|detective\s+special|new\s+service|"
-                            r"webley|lemat|schofield|dragoon|walker\s+colt|colt\s+(?:navy|1851|1860|army\s+1860)|remington\s+(?:1858|new\s+model\s+army)|vaquero|blackhawk|redhawk|gp100|sp101|"
-                            r"smith\s*&\s*wesson\s+model\s+(?:10|15|19|27|29|36|60|66|586|629|686)|taurus\s+judge|mateba|chief\s+special|police\s+positive|cattleman|1873\s+colt)(?![^\W_])")
+REVOLVER_WORDS = re.compile(r"(?i)(?<![^\W_])(?:" + "|".join(_WORDS["revolver_words"]) + r")(?![^\W_])")
 
 
 def feed_kind(gun: str, where=None) -> str:
@@ -87,8 +88,7 @@ NOT_REVOLVER_PARTS = ("a photo of a whole revolver", "a hand holding a revolver"
 _BOX_TITLE = re.compile(r"(?<![^\W_])(?:magazines?\s+(?:for|fits?|fit)\b|\d+\s*(?:rd|rds|round|rounds|rnd|shot)\w*\s+(?:[\w.\-]+\s+)?(?:magazines?|mags?)\b|(?:magazines?|mags?)\s+\d+\s*(?:rd|rds|round|rnd)|"
                         r"(?:[\w.\-/]+\s+){0,5}(?:magazines?|mags?)\s*(?:\d+\s*(?:rd|rds|round)|in\s+\w|[-|\u2013]|$)|магазин(?:ы|а)?\s+(?:для|к|на|от)|запасн\w+\s+магазин\w*|"
                         r"magazin\s+(?:für|fur|for)|magazin\b|chargeurs?\b|zásobník\w*|magazyn\w*)", re.IGNORECASE)
-_PUBLICATION = re.compile(r"(?i)(?:handloader|on\s+target|american\s+rifleman|rifleman|shooting\s+times|gun\s+world|guns|gunsmith\w*|small\s+arms|soldier\s+of\s+fortune|tactical|recoil|firearms\s+news|"
-                          r"shotgun\s+news|american\s+handgunner|handguns|shooter\w*|outdoor\s+life|field\s*&\s*stream|ammoland|nra\s+\w+|gun\s+digest|guns\s*&\s*ammo|man\s+at\s+arms|wheelgun|survival\s+\w+)\s+magazines?\b")
+_PUBLICATION = re.compile(r"(?i)(?:" + "|".join(_WORDS["publication"]) + r")\s+magazines?\b")
 _NOT_MAG = re.compile(r"(?i)(?:magazines?\s+(?:article|review|cover|issue|rack|pouch|subscription|archive|ad\b)|купить\s+в\s+магазине|"
                       r"\bwith\s+(?:a\s+|an\s+|the\s+|its\s+|one\s+|two\s+|three\s+|\d+\s+)?(?:matching\s+|spare\s+|extra\s+|original\s+|detachable\s+|loaded\s+)?(?:magazines?|mags?)\b|"
                       r"\band\s+(?:a\s+|\d+\s+)?(?:matching\s+|spare\s+)?magazines?\b|\bincl(?:uding|udes?)?\s+(?:a\s+|\d+\s+)?magazines?\b)")
@@ -110,8 +110,7 @@ def title_hit(cand) -> bool:
     return bool((_STRICT if video else _BOX_TITLE).search(text))
 
 
-NO_MAGAZINE_WORDS = ("over/under", "over and under", "over-under", "side by side", "side-by-side", "double barrel", "double-barrel", "double-barreled", "double barreled", "break action", "break-action", "derringer",
-                     "двуствол", "горизонталк", "вертикалк", "toz-34", "тоз-34", "toz 34", "тоз 34", "иж-27", "иж 27", "ij-27", "ij 27", "мр-27", "mp-27", "иж-43", "ij-43", "тоз-106")
+NO_MAGAZINE_WORDS = tuple(_WORDS["no_magazine_words"])
 
 
 def has_magazine(gun: str, where=None) -> bool:

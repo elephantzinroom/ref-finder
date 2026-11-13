@@ -1,0 +1,31 @@
+# The word lists of src/wrf/documents.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# documents.FIREARM_WORD (pattern pieces, in this order)
+firearm_word = [
+  'rifles?', 'pistols?', 'revolvers?', 'carbines?', 'shotguns?', 'firearms?', 'handguns?', 'machine\s?guns?', 'submachine', 'weapons?', 'grenades?',
+  'launchers?', 'ammunition', 'cartridges?', 'armou?rers?', 'small\s+arms', 'muskets?', 'ordnance', 'munition\w*', 'gewehr\w*', 'pistole\w*',
+  'waffe\w*', 'granatwerfer\w*', 'fusil\w*', 'гранатомёт\w*', 'гранатомет\w*', 'оружи\w*', 'винтовк\w*', 'пистолет\w*', 'револьвер\w*', 'автомат\w*',
+  'карабин\w*', 'патрон\w*', 'затвор\w*', 'ствол\w*',
+]
+
+# documents.FIREARM_WORDS
+firearm_words = [
+  'rifle', 'rifles', 'pistol', 'pistols', 'firearm', 'firearms', 'handgun', 'carbine', 'revolver', 'shotgun', 'ammunition', 'cartridge', 'barrel',
+  'trigger', 'magazine', 'bolt', 'receiver', 'sight', 'safety', 'muzzle', 'stock', 'gewehr', 'pistole', 'waffe', 'fusil', 'pistolet', 'arme',
+  'fucile', 'pistola', 'винтовка', 'пистолет', 'автомат', 'оружие', 'карабин', 'ствол', 'затвор', 'puška', 'pistole', 'zbraň', 'karabin', 'broń',
+]
+
+# documents.MANUAL_WORDS (pattern pieces, in this order)
+manual_words = [
+  'manuals?', 'instructions?', 'instruction\s+book', "owner'?s?", "operator'?s?", 'operating', 'handbook', 'user\s+guide', 'bedienungsanleitung',
+  'anleitung', 'manuale', 'istruzioni', 'manuel', 'notice', 'руководство', 'наставление', 'инструкция', 'návod', 'navod', 'instrukcja',
+  'parts?\s+(?:list|diagram|breakdown)', 'exploded', 'schematic', 'technical\s+(?:manual|data)',
+]
+
+# documents.PRICE_WORDS (pattern pieces, in this order)
+price_words = [
+  'price\s*-?\s*lists?', 'pricelist', 'catalogs?', 'catalogues?', 'preisliste', 'listino', 'catalogo', 'catálogo', 'прайс', 'каталог', 'ceník',
+  'cenník', 'cennik',
+]

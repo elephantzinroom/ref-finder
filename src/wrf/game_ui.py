@@ -21,6 +21,9 @@ import numpy as np
 
 from wrf import clip_prompts, config, ocr_games
 from wrf.models import ImageRecord
+from wrf import words
+
+_WORDS = words.load("game_ui")  # this module's word lists: data/words_game_ui.toml
 
 BUDGET_SECONDS = config.GAME_UI_BUDGET_SECONDS
 MIN_SIGNS = config.GAME_UI_MIN_SIGNS
@@ -29,26 +32,8 @@ AMMO = re.compile(r"(?<![\d/])\d{1,4}\s*/\s*\d{1,4}\s*/\s*\d{1,4}(?![\d/])")
 UPGRADE = re.compile(r"[^\W\d_]{2,}[\w\-.]*\s*[|:\[(]?\s*\+\s*\d{1,3}(?!\d)")
 NUMBERS = re.compile(r"\d[\d.,]*\s*(?:кг|kg|lb|lbs|%|m|м)?\b")
 
-STAT_WORDS = (
-    # en
-    "damage", "upgrade", "durability", "fire rate", "firerate", "recoil", "accuracy", "ergonomics", "magazine size", "reload speed", "attachments", "level",
-    # ru / uk
-    "урон", "уровень", "улучшение", "прочность", "скорострельность", "отдача", "точность", "эргономика", "шкода", "рівень", "покращення", "міцність",
-    # de
-    "schaden", "stufe", "verbesserung", "haltbarkeit", "feuerrate", "rückstoß", "genauigkeit",
-    # cs / sk / pl
-    "poškození", "úroveň", "vylepšení", "odolnost", "přesnost", "obrażenia", "poziom", "ulepszenie", "wytrzymałość", "celność",
-    # fr / es / it / pt
-    "dégâts", "niveau", "amélioration", "précision", "daño", "nivel", "mejora", "precisión", "danni", "livello", "miglioramento", "dano", "nível", "melhoria",
-    # tr / others
-    "hasar", "seviye", "geliştirme", "hasar", "ダメージ", "レベル", "伤害", "等级", "升级", "데미지", "레벨",
-)
-HEADERS = (
-    "автоматы", "штурмовые винтовки", "пистолеты", "пистолеты-пулеметы", "дробовики", "снайперские винтовки", "пулеметы", "assault rifles", "pistols",
-    "submachine guns", "shotguns", "sniper rifles", "machine guns", "sturmgewehre", "pistolen", "maschinenpistolen", "schrotflinten", "scharfschützengewehre",
-    "útočné pušky", "pistole", "samopaly", "brokovnice", "karabiny szturmowe", "pistolety", "strzelby", "штурмові гвинтівки", "пістолети", "fusils d'assaut",
-    "pistolets", "fusiles de asalto", "pistolas", "fucili d'assalto", "tüfekler", "saldırı tüfekleri",
-)
+STAT_WORDS = tuple(_WORDS["stat_words"])
+HEADERS = tuple(_WORDS["headers"])
 
 
 def ui_scores(records: list[ImageRecord], gun: str) -> None:

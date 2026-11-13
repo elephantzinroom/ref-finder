@@ -1,0 +1,45 @@
+# The word lists of src/wrf/ambiguity.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# ambiguity.WEAPON_WORD (pattern pieces, in this order)
+weapon_word = [
+  'pistols?', 'pistole', 'pistola', 'pistolet', 'rifles?', 'revolvers?', 'carbines?', 'shotguns?', 'firearms?', 'handguns?', 'machine\s?guns?',
+  'submachine', 'smg', 'sidearm', 'guns?', 'weapons?', 'gewehr', 'flinte', 'fusil', 'grenades?', 'launchers?', 'rocket', 'rpg', 'ammunition', 'ammo',
+  'cartridges?', 'magazines?', 'holsters?', 'granatwerfer\w*', 'waffe\w*', 'пистолет\w*', 'винтовк\w*', 'ружь\w*', 'ружьё', 'револьвер\w*',
+  'автомат\w*', 'карабин\w*', 'оружи\w*', 'пулемёт\w*', 'пулемет\w*', 'гранатомёт\w*', 'гранатомет\w*', 'граната\w*', 'выстрел\w*', 'патрон\w*',
+  'ствол\w*', '拳銃', '手枪', '步枪', '小銃', 'ピストル', '라이플', '권총',
+]
+
+# ambiguity.NEUTRAL
+neutral = [
+  'photo', 'photos', 'image', 'images', 'review', 'reviews', 'picture', 'pictures', 'video', 'videos', 'wallpaper', 'wallpapers', 'download', 'free',
+  'price', 'prices', 'sale', 'model', 'models', 'version', 'versions', 'specs', 'specifications', 'manual', 'parts', 'accessories', 'generation',
+  'custom', 'original', 'tactical', 'black', 'white', 'official',
+]
+
+# ambiguity._STOP
+stop = [
+  'the', 'a', 'an', 'and', 'of', 'for', 'to', 'in', 'on', 'with', 'by', 'from', 'at', 'is', 'are', 'this', 'that', 'these', 'those', 'new', 'best',
+  'buy', 'купить', 'цена', 'цены', 'в', 'на', 'для', 'и', 'с', 'из', 'по', 'от', 'the',
+]
+
+# ambiguity.TYPE_EN
+[type_en]
+"pistol" = 'pistol'
+"revolver" = 'revolver'
+"rifle" = 'rifle'
+"smg" = 'submachine gun'
+"shotgun" = 'shotgun'
+"mg" = 'machine gun'
+"launcher" = 'grenade launcher'
+
+# ambiguity.TYPE_RU
+[type_ru]
+"pistol" = 'пистолет'
+"revolver" = 'револьвер'
+"rifle" = 'винтовка'
+"smg" = 'пистолет-пулемёт'
+"shotgun" = 'ружьё'
+"mg" = 'пулемёт'
+"launcher" = 'гранатомёт'

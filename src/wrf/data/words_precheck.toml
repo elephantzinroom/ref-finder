@@ -1,0 +1,58 @@
+# The word lists of src/wrf/precheck.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# precheck.KIT_WORDS
+kit_words = [
+  'abrams', 'tank', 'tanks', 'apc', 'ifv', 'bmp', 'btr', 'uniform', 'uniforms', 'camo', 'camouflage', 'helmet', 'vest', 'jet', 'fighter',
+  'helicopter', 'aircraft', 'warship', 'destroyer', 'frigate', 'submarine', 'truck', 'humvee', 'jeep', 'missile', 'rocket', 'bomber', 'howitzer',
+  'mortar', 'leopard', 'panzer', 'tiger', 'sherman', 't-72', 't72', 't-90', 't90', 't-34', 't34', 'boots', 'backpack', 'plate', 'carrier',
+]
+
+# precheck.ENGINE_BIAS
+engine_bias = ['RU', 'SU', 'BY', 'UA', 'KZ']
+
+# precheck.TLD
+[tld]
+"tr" = 'TR'
+"rs" = 'RS'
+"cz" = 'CZ'
+"sk" = 'SK'
+"pl" = 'PL'
+"ru" = 'RU'
+"su" = 'SU'
+"ua" = 'UA'
+"by" = 'BY'
+"de" = 'DE'
+"at" = 'AT'
+"ch" = 'CH'
+"fr" = 'FR'
+"it" = 'IT'
+"es" = 'ES'
+"pt" = 'PT'
+"se" = 'SE'
+"fi" = 'FI'
+"no" = 'NO'
+"dk" = 'DK'
+"hu" = 'HU'
+"ro" = 'RO'
+"bg" = 'BG'
+"hr" = 'HR'
+"si" = 'SI'
+"gr" = 'GR'
+"il" = 'IL'
+"jp" = 'JP'
+"cn" = 'CN'
+"kr" = 'KR'
+"br" = 'BR'
+"in" = 'IN'
+"za" = 'ZA'
+"ir" = 'IR'
+"pk" = 'PK'
+"be" = 'BE'
+"nl" = 'NL'
+"uk" = 'GB'
+"ge" = 'GE'
+"am" = 'AM'
+"az" = 'AZ'
+"kz" = 'KZ'

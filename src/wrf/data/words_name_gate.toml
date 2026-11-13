@@ -1,0 +1,27 @@
+# The word lists of src/wrf/name_gate.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# name_gate.GUN_WORDS (pattern pieces, in this order)
+gun_words = [
+  'pistols?', 'pistole', 'pistola', 'pistolet', 'rifles?', 'revolvers?', 'carbines?', 'shotguns?', 'firearms?', 'handguns?', 'machine\s?guns?',
+  'submachine', 'smg', 'sidearm', 'guns?', 'gewehr', 'flinte', 'büchse', 'fusil', 'fucile', 'fusile', 'escopeta', 'rifle', 'karabin', 'pistolety',
+  'пистолет\w*', 'винтовк\w*', 'ружь\w*', 'ружьё', 'ружье', 'револьвер\w*', 'автомат\w*', 'карабин\w*', 'оружи\w*', 'пулемёт\w*', 'пулемет\w*', '拳銃',
+  '手枪', '步枪', '小銃', 'ピストル', '라이플', '권총',
+]
+
+# name_gate.COMMON
+common = [
+  'kolibri', 'colibri', 'kolibry', 'hummingbird', 'bravo', 'romeo', 'python', 'cobra', 'viper', 'scorpion', 'hornet', 'eagle', 'falcon', 'hawk',
+  'wolf', 'bear', 'tiger', 'panther', 'lynx', 'cougar', 'puma', 'jaguar', 'mamba', 'anaconda', 'raptor', 'ranger', 'patriot', 'defender', 'sentinel',
+  'guardian', 'shadow', 'ghost', 'phantom', 'spirit', 'thunder', 'lightning', 'storm', 'hurricane', 'tornado', 'apache', 'comanche', 'mustang',
+  'bulldog', 'rhino', 'wasp', 'spider', 'bobcat', 'badger', 'fox', 'owl', 'sparrow', 'swift', 'starling', 'raven', 'crow', 'dragon', 'lion',
+  'leopard', 'cheetah', 'wildcat', 'coyote', 'ocelot', 'stinger', 'sting', 'arrow', 'dart', 'lancer', 'spear', 'sabre', 'saber', 'rapier', 'dagger',
+  'hammer', 'anvil', 'колибри', 'кобра', 'гюрза', 'удав', 'стриж', 'ирбис', 'рысь', 'тигр', 'вихрь', 'буря', 'гроза', 'гром',
+]
+
+# name_gate.OTHER_THINGS (pattern pieces, in this order)
+other_things = [
+  'birds?', 'hummingbirds?', 'typewriters?', 'carpets?', 'rugs?', 'earrings?', 'necklaces?', 'pendants?', 'boats?', 'yachts?', 'coins?', 'markers?',
+  'dental', 'tips', 'polycarbonate', 'tattoo', 'mattress', 'hotel', 'restaurant', 'птиц\w*', 'пишущ\w*', 'ковёр', 'ковер', 'серьги', 'лодк\w*',
+]

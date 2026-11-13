@@ -26,6 +26,9 @@ import httpx
 
 from wrf import blocklist, config, makers, runctl
 from wrf.origin import bundled_table, normalise
+from wrf import words
+
+_WORDS = words.load("precheck")  # this module's word lists: data/words_precheck.toml
 
 CACHE_DAYS = config.PRECHECK_CACHE_DAYS
 MIN_PICTURES = config.PRECHECK_MIN_PICTURES
@@ -34,9 +37,7 @@ SAMPLE = config.PRECHECK_SAMPLE
 THUMB_BYTES = config.PRECHECK_THUMB_BYTES
 MIN_VOTES = config.PRECHECK_MIN_VOTES
 MAJORITY = config.PRECHECK_MAJORITY
-TLD = {"tr": "TR", "rs": "RS", "cz": "CZ", "sk": "SK", "pl": "PL", "ru": "RU", "su": "SU", "ua": "UA", "by": "BY", "de": "DE", "at": "AT", "ch": "CH", "fr": "FR", "it": "IT",
-       "es": "ES", "pt": "PT", "se": "SE", "fi": "FI", "no": "NO", "dk": "DK", "hu": "HU", "ro": "RO", "bg": "BG", "hr": "HR", "si": "SI", "gr": "GR", "il": "IL", "jp": "JP",
-       "cn": "CN", "kr": "KR", "br": "BR", "in": "IN", "za": "ZA", "ir": "IR", "pk": "PK", "be": "BE", "nl": "NL", "uk": "GB", "ge": "GE", "am": "AM", "az": "AZ", "kz": "KZ"}
+TLD = dict(_WORDS["tld"])
 # The app's scope is small arms (pistols, rifles, SMGs, shotguns, machine guns, man-portable launchers such as the RPG-7, and their attachments): cannons, artillery
 # and guns mounted on vehicles or aircraft are NOT weapons here, they are on the "other" side together with tanks, uniforms and warships (R37).
 WEAPON = ("a photo of a firearm", "a machine gun", "a rocket launcher carried by a soldier", "a technical drawing of a gun",
@@ -47,9 +48,7 @@ OTHER = ("a piece of fruit or a vegetable", "a pizza or a meal", "an animal", "a
          "soldiers in uniform marching or posing", "a missile")
 # Words after (or before) a gun-like name that say the search is about a vehicle, an aircraft, a missile or kit, not a small arm: "m1 abrams" is not an M1 Garand.
 # A name with one of them is pre-checked even when part of it is a gun in the table (a search of its pictures decides, as for any unknown name).
-KIT_WORDS = {"abrams", "tank", "tanks", "apc", "ifv", "bmp", "btr", "uniform", "uniforms", "camo", "camouflage", "helmet", "vest", "jet", "fighter", "helicopter", "aircraft",
-             "warship", "destroyer", "frigate", "submarine", "truck", "humvee", "jeep", "missile", "rocket", "bomber", "howitzer", "mortar", "leopard", "panzer", "tiger", "sherman",
-             "t-72", "t72", "t-90", "t90", "t-34", "t34", "boots", "backpack", "plate", "carrier"}
+KIT_WORDS = set(_WORDS["kit_words"])
 
 
 def kit_words(text: str) -> list[str]:
@@ -143,7 +142,7 @@ def suggestions(name: str, limit: int = 3) -> list[str]:
     return [labels[c] for c in close]
 
 
-ENGINE_BIAS = {"RU", "SU", "BY", "UA", "KZ"}  # the built-in search is Yandex-heavy: Russian domains and Cyrillic titles say little about where a gun is from
+ENGINE_BIAS = set(_WORDS["engine_bias"])  # the built-in search is Yandex-heavy: Russian domains and Cyrillic titles say little about where a gun is from
 
 
 def guess_country(cands, typed_cyrillic: bool = False) -> tuple[str | None, int]:

@@ -1,0 +1,25 @@
+# The word lists of src/wrf/expand_page.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# expand_page._JUNK (pattern pieces, in this order)
+junk = [
+  'avatar', 'emoji', 'emoticon', 'smilie', 'icon', 'logo', 'sprite', 'banner', 'badge', 'favicon', 'spacer', 'blank\.', 'loader', 'placeholder',
+  'gravatar', 'captcha', '/ads?/', 'advert', '/flags?/', '/rank', '/badges?/', 'pixel', 'tracking', '1x1', 'facebook\.com/tr(?:[/?]|$)',
+  'doubleclick', 'google-analytics', 'googletagmanager', 'dropdown', 'chevron', 'caret', 'hamburger', 'spinner',
+  '(?<![a-z])arrow[-_]?(?:down|up|left|right)',
+]
+
+# expand_page._SKIP_BLOCK (pattern pieces, in this order)
+skip_block = [
+  'related', 'similar', 'recommend', 'also[-_ ]?(viewed|bought|like|seen)', 'you[-_ ]?(may|might)', 'more[-_ ]?(from|like|items|products)',
+  'other[-_ ]?(listings|items|products|lots|guns|offers|auctions)', 'suggest', 'upsell', 'cross[-_ ]?sell', 'sidebar', 'widget', 'footer',
+  'navigation', '(^|[-_ ])nav([-_ ]|$)', 'menu', 'comment', 'advert', 'promo', 'recently', 'popular', 'trending', 'latest[-_ ]',
+  'top[-_ ]?(sellers|rated)', 'you[-_ ]?viewed', 'history', 'newsletter', 'breadcrumb', '(^|[-_ ])ads?([-_ ]|$)', 'adsbygoogle', 'sponsor', 'banner',
+  'partner', '(^|[-_ ])ad[-_ ]?(box|unit|slot|container|wrap)',
+]
+
+# expand_page._NEXT_TEXT
+next_text = [
+  'next', 'next page', 'next »', '›', '»', '→', '>', 'следующая', 'далее', 'вперед', 'weiter', 'další', 'dalsi', 'dalej', 'następna', 'nastepna',
+]

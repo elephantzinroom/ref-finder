@@ -11,12 +11,11 @@ import re
 from urllib.parse import unquote, urlparse
 
 from wrf import config, rivals
+from wrf import words
 
-LISTING_FOLDERS = {
-    "catalog", "catalogue", "katalog", "category", "categories", "kategoriya", "kategorie", "kategorien", "product-category", "product_category", "collections",
-    "collection", "tag", "tags", "brand", "brands", "razdel", "section", "rubrika", "shop", "store", "market", "offers", "listing", "listings", "browse",
-    "firearms", "handguns", "rifles", "shotguns", "pistols", "guns", "weapons", "oruzhie", "orujie", "assortiment", "cennik", "price", "prices", "pricing", "prays", "preise", "ceny",  # (0.26, A6: shop category and price pages)
-}
+_WORDS = words.load("listings")  # this module's word lists: data/words_listings.toml
+
+LISTING_FOLDERS = set(_WORDS["listing_folders"])
 
 
 def folders(url: str | None) -> list[str]:
@@ -52,7 +51,7 @@ def drop_listing_pages(candidates: list, gun: str, on_drop=None) -> tuple[list, 
 
 _SEARCHY = re.compile(r"(?i)(?:/search|/poisk|/suche|[?&](?:q|s|query|text|search|keyword|k)=|поиск)")
 _GENERIC_TITLE = re.compile(r"(?i)^(?:купля[- ]продажа|pin on|pinterest\s*$|other\s*$|log in|перейти на страницу)")  # forum category pages, pins and button texts used as titles
-_GENERIC_PAGE_HOSTS = ("pinterest.", "pinimg.com")
+_GENERIC_PAGE_HOSTS = tuple(_WORDS["generic_page_hosts"])
 # (0.26, A6) a list of guns, not a page about one: "50 Most Popular Guns", "Top 10 ...", "Топ-35 ...", "The best 12 ..."
 _LISTICLE = re.compile(r"(?i)(?:\b\d{1,3}\s+(?:most|best|greatest|top|popular|famous|coolest)\b|\b(?:top|best)[\s-]*\d{1,3}\b|топ[\s-]*\d{1,3}|\b\d{1,3}\s+(?:лучших|самых))")
 

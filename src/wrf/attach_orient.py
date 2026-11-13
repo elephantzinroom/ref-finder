@@ -16,13 +16,13 @@ from pathlib import Path
 import numpy as np
 
 from wrf import orientation
+from wrf import words
+
+_WORDS = words.load("attach_orient")  # this module's word lists: data/words_attach_orient.toml
 
 # Only modern riflescopes with a real objective bell. NOT the ACOG (its sloped sight housing is tallest at the REAR) and NOT the Soviet scopes (PSO-1, 1P29,
 # POSP: the wide rubber eyecup makes the eyepiece the wider end): on the real boards the thickness cue pointed the wrong way for all of them (W4 real runs).
-BELL = frozenset({  # attachments.json first names
-    "Leupold Mark 4", "Leupold Mark 4 LR", "Leupold Mark 5HD", "Schmidt & Bender PM II", "Nightforce ATACR", "Nightforce NXS", "Kahles K318i",
-    "Vortex Razor HD Gen II", "Hensoldt FF 4-16x56", "March Tactical 3-24x42",
-})
+BELL = frozenset(_WORDS["bell"])
 END = config.ATTACH_ORIENT_END
 MIN_THICK = config.ATTACH_ORIENT_MIN_THICK
 MIN_ASPECT = config.ATTACH_ORIENT_MIN_ASPECT

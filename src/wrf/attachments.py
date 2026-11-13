@@ -18,29 +18,19 @@ from pathlib import Path
 
 from wrf import config, origin_rules
 from wrf.origin import Table, normalise
+from wrf import words
+
+_WORDS = words.load("attachments")  # this module's word lists: data/words_attachments.toml
 
 DATA_FILE = Path(__file__).parent / "data" / "attachments.json"
 
-TYPE_WORDS = {  # words that may be added to an attachment name without changing what it is
-    "scope", "optic", "optics", "sight", "suppressor", "silencer", "bipod", "light", "laser", "mount", "rail", "grip", "stock", "brace", "handguard",
-    "прицел", "глушитель", "сошки", "фонарь", "kolimator", "schalldämpfer", "zielfernrohr", "zweibein", "tlumič", "zaměřovač", "tłumik", "celownik",
-}
+TYPE_WORDS = set(_WORDS["type_words"])
 GROUP = {  # the sub-labels of the "Attachments" section on a gun board
     "optic": "Optics", "mount": "Optics", "suppressor": "Suppressors & muzzle devices", "muzzle": "Suppressors & muzzle devices",
     "light": "Lights & lasers", "laser": "Lights & lasers", "grip": "Grips, bipods & stocks", "bipod": "Grips, bipods & stocks", "stock": "Grips, bipods & stocks",
 }
 GROUP_ORDER = ("Optics", "Suppressors & muzzle devices", "Lights & lasers", "Grips, bipods & stocks")
-QUERY_TERMS = {  # words added to an attachment name to find the views the board sections need
-    "optic": ("mount", "reticle", "markings", "disassembly", "lens", "side view"),
-    "suppressor": ("baffles", "disassembled", "mount", "markings", "end view", "side view"),
-    "muzzle": ("mount", "markings", "end view", "side view", "disassembled"),
-    "light": ("switch", "markings", "mount", "disassembled", "side view"),
-    "laser": ("switch", "markings", "mount", "disassembled", "side view"),
-    "grip": ("mount", "side view", "markings", "disassembled"),
-    "bipod": ("legs", "mount", "folded", "side view", "markings"),
-    "stock": ("mount", "side view", "markings", "folded"),
-    "mount": ("mounted on rifle", "side view", "markings", "screws"),
-}
+QUERY_TERMS = {k: tuple(v) for k, v in _WORDS["query_terms"].items()}
 SECTION_LABELS = {  # board section names of an attachment board (the gun sections are in pur.SECTION_LABELS)
     "top": "Top views", "ends": "Ends (lens, bore, emitter)", "mounts": "Mounts and interfaces", "markings": "Markings", "mounted": "Mounted on a gun",
     "attachments": "Attachments (optics, suppressors, lights, grips ...)",
@@ -92,14 +82,10 @@ def find_with_variant(query: str) -> tuple[dict | None, str]:
 
 
 # (0.26, A5) Makers of optics / lights / suppressors: a name that starts with one of them and is not in any table is an UNLISTED attachment of that maker, never an unknown gun.
-OPTIC_MAKERS = {"steiner", "vortex", "eotech", "aimpoint", "trijicon", "leupold", "holosun", "primary", "nightforce", "schmidt", "zeiss", "swarovski", "pulsar", "atn", "silencerco",
-                "surefire", "streamlight", "burris", "bushnell", "hensoldt", "sightmark", "sig electro", "elcan", "meopta", "athlon", "nikon", "kahles", "swampfox", "american defense",
-                "insight", "crimson", "cloud defensive", "modlite", "olight", "inforce", "viridian", "lasermax", "dnt", "tango", "daniel", "hawke", "yukon", "pard", "agm", "guide", "infiray", "hikmicro"}
-MAKER_TYPE = {"silencerco": "suppressor", "surefire": "light", "streamlight": "light", "modlite": "light", "olight": "light", "inforce": "light", "insight": "light", "cloud": "light",
-              "crimson": "laser", "viridian": "laser", "lasermax": "laser"}
-MAKER_COUNTRY = {"zeiss": "DE", "schmidt": "DE", "hensoldt": "DE", "swarovski": "AT", "kahles": "AT", "meopta": "CZ", "pulsar": "LT", "yukon": "LT", "atn": "US", "guide": "CN", "infiray": "CN", "hikmicro": "CN", "pard": "CN", "agm": "CN"}
-TYPE_GUESS = (("suppressor", ("suppressor", "silencer", "moderator")), ("light", ("flashlight", "light", "torch")), ("laser", ("laser",)), ("mount", ("mount", "rail")),
-              ("bipod", ("bipod",)), ("grip", ("grip", "foregrip")), ("stock", ("stock", "brace")))
+OPTIC_MAKERS = set(_WORDS["optic_makers"])
+MAKER_TYPE = dict(_WORDS["maker_type"])
+MAKER_COUNTRY = dict(_WORDS["maker_country"])
+TYPE_GUESS = tuple((k, tuple(v)) for k, v in _WORDS["type_guess"].items())
 
 
 def _unlisted_by_maker(tokens: list[str], query: str) -> dict | None:
@@ -116,7 +102,7 @@ def _unlisted_by_maker(tokens: list[str], query: str) -> dict | None:
             "v": "a name that starts with an optics / attachment maker and is in no table (0.26, A5)"}
 
 
-_CODE_NOT_A_MODEL = {"gen", "mk", "mod", "type", "model", "version", "ver", "no", "mark"}
+_CODE_NOT_A_MODEL = set(_WORDS["code_not_a_model"])
 
 
 @lru_cache(maxsize=1)
@@ -188,21 +174,8 @@ def query_terms(entry: dict) -> tuple[str, ...]:
     return QUERY_TERMS.get(entry.get("type", ""), QUERY_TERMS["optic"])
 
 
-ANCHOR = {  # one word that says what the thing is: added to the queries of an ambiguous name
-    "optic": "sight", "suppressor": "suppressor", "muzzle": "muzzle device", "light": "weapon light", "laser": "laser sight", "grip": "foregrip", "bipod": "bipod",
-    "stock": "stock", "mount": "rail handguard",
-}
-ANCHOR_WORDS = {  # words of a title that confirm the type (a weak name only counts together with one of them or the maker)
-    "optic": ("sight", "scope", "optic", "optics", "collimator", "reflex", "red dot", "holographic", "night vision", "прицел", "коллиматор", "kolimator", "visier", "zielfernrohr", "celownik", "mira"),
-    "suppressor": ("suppressor", "silencer", "глушитель", "schalldämpfer", "tlumič", "tłumik", "moderator"),
-    "muzzle": ("muzzle", "brake", "compensator", "flash hider", "дульный", "mündungsbremse"),
-    "light": ("light", "flashlight", "torch", "фонарь", "taschenlampe", "lampe"),
-    "laser": ("laser", "лазер", "целеуказатель", "aiming"),
-    "grip": ("grip", "foregrip", "рукоятка", "handstop"),
-    "bipod": ("bipod", "сошки", "zweibein", "dvojnožka"),
-    "stock": ("stock", "brace", "приклад", "schaft", "kolba"),
-    "mount": ("mount", "rail", "handguard", "планка", "цевье", "handschutz"),
-}
+ANCHOR = dict(_WORDS["anchor"])
+ANCHOR_WORDS = {k: tuple(v) for k, v in _WORDS["anchor_words"].items()}
 
 
 def is_weak(typed: str, entry: dict | None = None) -> bool:

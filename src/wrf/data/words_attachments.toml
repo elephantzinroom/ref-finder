@@ -1,0 +1,101 @@
+# The word lists of src/wrf/attachments.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# attachments.TYPE_WORDS
+type_words = [
+  # words that may be added to an attachment name without changing what it is
+  'scope', 'optic', 'optics', 'sight', 'suppressor', 'silencer', 'bipod', 'light', 'laser', 'mount', 'rail', 'grip', 'stock', 'brace', 'handguard',
+  'прицел', 'глушитель', 'сошки', 'фонарь', 'kolimator', 'schalldämpfer', 'zielfernrohr', 'zweibein', 'tlumič', 'zaměřovač', 'tłumik', 'celownik',
+]
+
+# attachments.OPTIC_MAKERS
+optic_makers = [
+  'steiner', 'vortex', 'eotech', 'aimpoint', 'trijicon', 'leupold', 'holosun', 'primary', 'nightforce', 'schmidt', 'zeiss', 'swarovski', 'pulsar',
+  'atn', 'silencerco', 'surefire', 'streamlight', 'burris', 'bushnell', 'hensoldt', 'sightmark', 'sig electro', 'elcan', 'meopta', 'athlon', 'nikon',
+  'kahles', 'swampfox', 'american defense', 'insight', 'crimson', 'cloud defensive', 'modlite', 'olight', 'inforce', 'viridian', 'lasermax', 'dnt',
+  'tango', 'daniel', 'hawke', 'yukon', 'pard', 'agm', 'guide', 'infiray', 'hikmicro',
+]
+
+# attachments._CODE_NOT_A_MODEL
+code_not_a_model = ['gen', 'mk', 'mod', 'type', 'model', 'version', 'ver', 'no', 'mark']
+
+# attachments.QUERY_TERMS
+[query_terms]
+# words added to an attachment name to find the views the board sections need
+"optic" = ['mount', 'reticle', 'markings', 'disassembly', 'lens', 'side view']
+"suppressor" = ['baffles', 'disassembled', 'mount', 'markings', 'end view', 'side view']
+"muzzle" = ['mount', 'markings', 'end view', 'side view', 'disassembled']
+"light" = ['switch', 'markings', 'mount', 'disassembled', 'side view']
+"laser" = ['switch', 'markings', 'mount', 'disassembled', 'side view']
+"grip" = ['mount', 'side view', 'markings', 'disassembled']
+"bipod" = ['legs', 'mount', 'folded', 'side view', 'markings']
+"stock" = ['mount', 'side view', 'markings', 'folded']
+"mount" = ['mounted on rifle', 'side view', 'markings', 'screws']
+
+# attachments.MAKER_TYPE
+[maker_type]
+"silencerco" = 'suppressor'
+"surefire" = 'light'
+"streamlight" = 'light'
+"modlite" = 'light'
+"olight" = 'light'
+"inforce" = 'light'
+"insight" = 'light'
+"cloud" = 'light'
+"crimson" = 'laser'
+"viridian" = 'laser'
+"lasermax" = 'laser'
+
+# attachments.MAKER_COUNTRY
+[maker_country]
+"zeiss" = 'DE'
+"schmidt" = 'DE'
+"hensoldt" = 'DE'
+"swarovski" = 'AT'
+"kahles" = 'AT'
+"meopta" = 'CZ'
+"pulsar" = 'LT'
+"yukon" = 'LT'
+"atn" = 'US'
+"guide" = 'CN'
+"infiray" = 'CN'
+"hikmicro" = 'CN'
+"pard" = 'CN'
+"agm" = 'CN'
+
+# attachments.ANCHOR
+[anchor]
+# one word that says what the thing is: added to the queries of an ambiguous name
+"optic" = 'sight'
+"suppressor" = 'suppressor'
+"muzzle" = 'muzzle device'
+"light" = 'weapon light'
+"laser" = 'laser sight'
+"grip" = 'foregrip'
+"bipod" = 'bipod'
+"stock" = 'stock'
+"mount" = 'rail handguard'
+
+# attachments.ANCHOR_WORDS
+[anchor_words]
+# words of a title that confirm the type (a weak name only counts together with one of them or the maker)
+"optic" = ['sight', 'scope', 'optic', 'optics', 'collimator', 'reflex', 'red dot', 'holographic', 'night vision', 'прицел', 'коллиматор', 'kolimator', 'visier', 'zielfernrohr', 'celownik', 'mira']
+"suppressor" = ['suppressor', 'silencer', 'глушитель', 'schalldämpfer', 'tlumič', 'tłumik', 'moderator']
+"muzzle" = ['muzzle', 'brake', 'compensator', 'flash hider', 'дульный', 'mündungsbremse']
+"light" = ['light', 'flashlight', 'torch', 'фонарь', 'taschenlampe', 'lampe']
+"laser" = ['laser', 'лазер', 'целеуказатель', 'aiming']
+"grip" = ['grip', 'foregrip', 'рукоятка', 'handstop']
+"bipod" = ['bipod', 'сошки', 'zweibein', 'dvojnožka']
+"stock" = ['stock', 'brace', 'приклад', 'schaft', 'kolba']
+"mount" = ['mount', 'rail', 'handguard', 'планка', 'цевье', 'handschutz']
+
+# attachments.TYPE_GUESS: the first type whose word is in the typed name wins, so the order counts
+[type_guess]
+"suppressor" = ['suppressor', 'silencer', 'moderator']
+"light" = ['flashlight', 'light', 'torch']
+"laser" = ['laser']
+"mount" = ['mount', 'rail']
+"bipod" = ['bipod']
+"grip" = ['grip', 'foregrip']
+"stock" = ['stock', 'brace']

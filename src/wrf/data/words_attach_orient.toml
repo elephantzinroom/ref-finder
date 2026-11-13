@@ -1,0 +1,10 @@
+# The word lists of src/wrf/attach_orient.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# attach_orient.BELL
+bell = [
+  # attachments.json first names
+  'Leupold Mark 4', 'Leupold Mark 4 LR', 'Leupold Mark 5HD', 'Schmidt & Bender PM II', 'Nightforce ATACR', 'Nightforce NXS', 'Kahles K318i',
+  'Vortex Razor HD Gen II', 'Hensoldt FF 4-16x56', 'March Tactical 3-24x42',
+]

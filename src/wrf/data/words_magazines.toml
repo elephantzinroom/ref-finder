@@ -43,3 +43,43 @@ no_magazine_words = [
   'double barreled', 'break action', 'break-action', 'derringer', 'двуствол', 'горизонталк', 'вертикалк', 'toz-34', 'тоз-34', 'toz 34', 'тоз 34',
   'иж-27', 'иж 27', 'ij-27', 'ij 27', 'мр-27', 'mp-27', 'иж-43', 'ij-43', 'тоз-106',
 ]
+
+# magazines.MAGAZINE
+magazine = [
+  'a photo of a single detached gun magazine', 'a close-up of a drum magazine', 'an empty pistol magazine lying alone',
+  'a banana-shaped rifle magazine on a plain background', 'a rifle magazine lying next to cartridges',
+]
+
+# magazines.NOT_MAGAZINE
+not_magazine = [
+  'a photo of a pistol', 'a photo of a rifle', 'a photo of a handgun with a silencer', 'a hand holding a pistol',
+  'a pistol and cartridges lying on grass', 'a disassembled pistol', 'a photo of a gun with its magazine inserted', 'a holster',
+  'a printed magazine cover', 'a shop front or a store', 'a whole submachine gun with a drum magazine', 'a complete machine pistol lying on a table',
+  'a soldier with a submachine gun', 'a close-up of the stock of a rifle', 'a close-up of a muzzle or a barrel',
+  'a close-up of a part of a rifle such as a handguard or a receiver', 'a folding stock',
+]
+
+# magazines.LAUNCHER_AMMO
+launcher_ammo = [
+  'a photo of a single rocket or grenade round lying alone', 'a rocket-propelled grenade with its warhead', 'a 40 mm grenade cartridge',
+  'an inert training rocket on a plain background', 'a cutaway of a rocket round', 'a rocket for a launcher on display in a museum',
+]
+
+# magazines.NOT_LAUNCHER_AMMO
+not_launcher_ammo = [
+  'a soldier firing a grenade launcher', 'a photo of a rifle', 'a photo of a pistol', 'a photo of a rocket launcher tube',
+  'a printed magazine cover', 'a shop front or a store', 'a hand holding a launcher', 'a person in a uniform', 'a vehicle or a tank',
+]
+
+# magazines.REVOLVER_PARTS
+revolver_parts = [
+  'a photo of a single revolver speedloader', 'a revolver moon clip loaded with cartridges', 'a revolver cylinder taken out of the frame',
+  'a close-up of the loading gate of a revolver', 'a speed loader lying next to cartridges', 'an empty revolver cylinder with chambers',
+]
+
+# magazines.NOT_REVOLVER_PARTS
+not_revolver_parts = [
+  'a photo of a whole revolver', 'a hand holding a revolver', 'a revolver in a holster', 'a cowboy with a revolver', 'a printed magazine cover',
+  'an article about guns', 'a shop front or a store', 'a rifle', 'a pistol', 'a close-up of a revolver grip',
+  'a revolver on a table with cartridges', 'an engraved revolver on display',
+]

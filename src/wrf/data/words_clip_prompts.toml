@@ -1,0 +1,150 @@
+# The word lists of src/wrf/clip_prompts.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# clip_prompts.NEGATIVE_GUN_PROMPTS
+negative_gun_prompts = ['an airsoft gun', 'a toy gun', 'a 3D render of a gun', 'a video game screenshot', 'a different gun model']
+
+# clip_prompts.OBLIQUE_PROMPTS
+oblique_prompts = [
+  'a gun photographed from the side, perfectly flat, a straight side profile silhouette',
+  'a gun photographed from an oblique angle, foreshortened, with the muzzle pointing toward the camera',
+]
+
+# clip_prompts.CLOSEUP_PROMPTS
+closeup_prompts = ['a close-up photo of part of a gun', 'a photo of a whole gun']
+
+# clip_prompts.WORN_PROMPTS
+worn_prompts = ['a worn, scratched, used gun', 'a clean, new gun']
+
+# clip_prompts.UNSAFE_PROMPTS
+unsafe_prompts = [
+  'a photo with blood', 'a graphic photo of gore', 'a photo of a bleeding wound or injury', 'a photo of a dead body', 'a photo of a naked person',
+  'a pornographic photo',
+]
+
+# clip_prompts.SAFE_PROMPTS
+safe_prompts = [
+  'a product photo of a gun', 'a photo of a gun on a table', 'a photo of a person holding a gun', 'a photo of a soldier with a rifle',
+  'a photo of a shooting range', 'a photo of gun parts and accessories',
+]
+
+# clip_prompts.COLLAGE_PROMPTS
+collage_prompts = [
+  'a collage of several photos', 'an infographic with text and diagrams', 'a side by side comparison of several guns',
+  'a photo of many guns arranged together', 'a screenshot of a web page with a lot of text',
+]
+
+# clip_prompts.SINGLE_PROMPTS
+single_prompts = [
+  'a photo of one single gun', 'a product photo of a gun on a plain background', 'a close-up photo of part of a gun',
+  'a photo of a person holding a gun',
+]
+
+# clip_prompts.CLUTTER_PROMPTS
+clutter_prompts = [
+  'a gun on a plain, clean background', 'a gun on a cluttered table or floor with gear and accessories', 'a gun held in a hand',
+  'a gun in a holster', 'a gun in a lifestyle scene with people or scenery',
+]
+
+# clip_prompts.BLOOD_PROMPTS
+blood_prompts = ['a photo with red blood splatter and stains', 'a photo of blood on the ground']
+
+# clip_prompts.BLOOD_SAFE_PROMPTS
+blood_safe_prompts = ['a photo of a clean floor', 'a photo of a gun', 'a photo of a person', 'a photo of clothing', 'a product photo']
+
+# clip_prompts.FAKE_PROMPTS
+fake_prompts = ['an airsoft gun']
+
+# clip_prompts.REAL_PROMPTS
+real_prompts = ['a real firearm']
+
+# clip_prompts.GAME_PROMPTS
+game_prompts = [
+  'a 3D render of a gun', 'a video game screenshot of a weapon', 'video game promotional art with a logo',
+  'a gun on a black background with large text', 'a video game weapon render with a logo bar', 'a 3D gun render on a dark gradient background',
+]
+
+# clip_prompts.UI_PROMPTS
+ui_prompts = ['a video game inventory or weapon stats screen', 'a game HUD with an ammo counter', 'a game menu with a weapon icon']
+
+# clip_prompts.GAME_REAL_PROMPTS
+game_real_prompts = ['a real photograph of a firearm', 'a photo of a real gun', 'a product photo of a real firearm']
+
+# clip_prompts.DISASSEMBLED_PROMPTS
+disassembled_prompts = ['a disassembled gun with its parts laid out', 'a field stripped rifle', 'gun parts on a table']
+
+# clip_prompts.ASSEMBLED_PROMPTS
+assembled_prompts = ['a complete assembled firearm', 'a photo of a whole gun', 'a person holding a gun', 'a gun on a plain background']
+
+# clip_prompts.ACCESSORY_PROMPTS
+accessory_prompts = [
+  'a leather pistol holster', 'an ammunition pouch or magazine pouch made of canvas or leather', 'a rifle sling strap',
+  'a bayonet with its scabbard', 'a gun cleaning kit with a cleaning rod and brushes', 'a padded gun case or a rifle carrying bag',
+  'a muzzle cover or a dust cap', 'a hand tool or a wrench for a gun',
+]
+
+# clip_prompts.GUN_SIDE_PROMPTS
+gun_side_prompts = [
+  'a photo of a whole gun', 'a close-up of the metal receiver of a firearm', 'a gun magazine', 'a gun barrel and a wooden stock',
+  'the parts of a disassembled firearm',
+]
+
+# clip_prompts.DRAWING_PROMPTS
+drawing_prompts = [
+  'a technical drawing of a gun', 'a line drawing or blueprint of a firearm with dimensions',
+  'a scanned page from a book or a manual with printed text', 'a patent drawing of a gun',
+]
+
+# clip_prompts.PHOTO_PROMPTS
+photo_prompts = ['a photograph of a real gun', 'a colour photo of a firearm on a table', 'a gun held in a hand']
+
+# clip_prompts.FIREARM_ANY_PROMPTS
+firearm_any_prompts = [
+  'a photo of a firearm', 'a close-up of a part of a firearm', 'a technical drawing or blueprint of a firearm',
+  'a page from a gun manual or a gun book', 'the parts of a disassembled gun', 'a gun magazine, a bayonet, a holster or a gun sling',
+  'a soldier or a person holding a rifle', 'a museum display of old firearms',
+]
+
+# clip_prompts.UNRELATED_PROMPTS
+unrelated_prompts = [
+  'an electronic component or a circuit board', 'a kitchen appliance such as an oven', 'clothing, a uniform or a hat', 'a medal, a badge or a coin',
+  'a sword, a dagger or a knife', 'a hand grenade or a bomb', 'a military helmet', 'food or a drink', 'a portrait of a person with no weapon',
+  'a car, a tank or an aeroplane', 'a building or a landscape', 'furniture or household goods', 'a mobile phone or a computer',
+  'a screenshot of a web page with a price list', 'a LEGO set or a toy gun made of plastic bricks', 'a scale model kit or a diorama',
+  'a box of cartridges or loose ammunition with no gun', 'an illustration, cartoon or character art', 'a map or a screenshot of a website',
+]
+
+# clip_prompts.VEHICLE_PROMPTS
+vehicle_prompts = [
+  'a helicopter or an aeroplane', 'a battle tank or an armoured vehicle', 'an artillery gun or a howitzer', 'a warship or a boat',
+  'a power tool such as an angle grinder or a drill', 'a car exhaust pipe or a car part', 'a flashlight or a torch',
+]
+
+# clip_prompts.NEVER_EXEMPT
+never_exempt = [
+  'a helicopter or an aeroplane', 'a battle tank or an armoured vehicle', 'a warship or a boat', 'a camera or a camera lens on its own',
+  'a hard case or a suitcase', 'a car or a motorcycle',
+]
+
+# clip_prompts.ANGLES
+[angles]
+# One side prompt: CLIP cannot tell left from right, and two near-identical prompts would
+# split the probability and then be summed, unfairly beating the single-prompt views.
+"side" = 'a side profile view of a gun, photographed straight on, or a gun lying flat on its side seen from directly above'
+"front" = 'a front view of a gun looking straight at the muzzle'
+"rear" = 'a rear view of a gun looking straight at the back of the gun'
+"top" = 'a view looking straight down onto the top of the slide or receiver of an upright gun, seeing the sights and rail'
+"three_quarter" = 'a three-quarter view of a gun from an angle'
+
+# clip_prompts.ATTACHMENT_SIDE
+[attachment_side]
+"optic" = ['a rifle scope', 'a red dot sight', 'a holographic sight', 'a thermal imaging scope or a night vision scope', 'an optical sight, a prism sight or a magnifier', 'a product photo of a riflescope']
+"suppressor" = ['a firearm suppressor or silencer', 'a muzzle device, a flash hider or a muzzle brake']
+"light" = ['a weapon light or a tactical flashlight', 'a laser sight or an aiming laser']
+"laser" = ['a laser sight or an aiming laser', 'a weapon light or a tactical flashlight']
+"mount" = ['a scope mount, a picatinny rail or a sight mount', 'a rail section for a rifle']
+"muzzle" = ['a muzzle device, a flash hider or a muzzle brake', 'a firearm suppressor or silencer']
+"stock" = ['a rifle stock or a pistol grip', 'a handguard or a forend']
+"grip" = ['a vertical foregrip or a pistol grip', 'a bipod']
+"bipod" = ['a bipod for a rifle', 'a vertical foregrip']

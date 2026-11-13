@@ -14,18 +14,13 @@ They only place pictures inside an ATTACHMENT board (attachments.assign_section)
 from __future__ import annotations
 
 import numpy as np
+from wrf import words
 
-MOUNTED = ("a whole rifle with a scope on top", "a rifle with a suppressor on the muzzle", "a person holding a rifle",
-           "a rifle with a scope attached, seen from the side", "a soldier aiming a rifle", "an assault rifle with an optic on it", "a sniper rifle lying on the ground")
-ALONE = ("a scope on its own", "a single gun accessory without a gun", "a product photo of an optic")
-VIEWS = {
-    "side": ("a side profile photo of a scope, suppressor or gun accessory", "a sideways photo of a single accessory on a plain background", "a flat profile view of an optic"),
-    "top": ("a top-down photo of a scope or accessory lying flat", "a bird's eye view of an optic", "an overhead photo of an accessory on a table"),
-    "ends": ("a photo looking straight into the lens end of a scope", "a photo of the front end of a suppressor showing the bore", "a head-on view of the end of an accessory"),
-    "mounts": ("a close-up of the mounting bracket and clamp of a scope", "a close-up of the rail interface of an accessory", "the underside mount of an optic"),
-    "markings": ("a close-up of engraved text and numbers on a metal part", "a close-up of a serial number and a stamp", "a close-up of the turret markings"),
-    "angled": ("a three-quarter angled photo of a scope", "an accessory photographed from an oblique angle", "a perspective product photo of an optic"),
-}
+_WORDS = words.load("attach_clip")  # this module's word lists: data/words_attach_clip.toml
+
+MOUNTED = tuple(_WORDS["mounted"])
+ALONE = tuple(_WORDS["alone"])
+VIEWS = {k: tuple(v) for k, v in _WORDS["views"].items()}
 
 
 def _unit(group):

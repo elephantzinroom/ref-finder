@@ -8,12 +8,13 @@ import numpy as np
 
 from wrf import config, rivals
 from wrf.origin import normalise
+from wrf import words
 
-MODERN = ("a modern AR-15 rifle with a flat-top upper receiver and a rail", "an AR-15 with a free-float handguard and an optic on the rail",
-          "a modern sporting rifle with an M-LOK handguard and a collapsible stock")
-VINTAGE = ("an M16 rifle with a carry handle and a triangular handguard", "a vintage Colt AR-15 with a fixed carry handle and a fixed stock",
-           "an old military M16A1 with a triangular handguard and a short flash hider")
-VINTAGE_WORDS = {"colt", "sp1", "sp 1", "armalite", "vintage", "m16", "xm16", "a1", "a2", "sporter", "1960s", "1964", "1950s", "military"}
+_WORDS = words.load("ar_style")  # this module's word lists: data/words_ar_style.toml
+
+MODERN = tuple(_WORDS["modern"])
+VINTAGE = tuple(_WORDS["vintage"])
+VINTAGE_WORDS = set(_WORDS["vintage_words"])
 
 
 def want(gun: str) -> str | None:

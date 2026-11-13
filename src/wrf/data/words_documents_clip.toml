@@ -1,0 +1,22 @@
+# The word lists of src/wrf/documents_clip.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# documents_clip.DRAWING
+drawing = [
+  'an exploded view drawing of a gun with part numbers', 'a technical line drawing of a firearm', 'a parts diagram or a parts table of a gun',
+  'a blueprint with dimensions',
+]
+
+# documents_clip.NOT_A_GUN_DRAWING
+not_a_gun_drawing = [
+  # a drawing that is not about a gun (R2: a trench diagram "Окоп для стрельбы лежа" got in)
+  'a drawing of a trench or a fortification', 'a map, a floor plan or a diagram of a building',
+  'a technical drawing of a vehicle, an aircraft or a machine that is not a gun', 'a flowchart, a graph or a chart',
+]
+
+# documents_clip.TEXT_OR_COVER
+text_or_cover = [
+  'a page of printed text with paragraphs', 'a book cover or title page with a photo and a title', 'a table of contents or an index page',
+  'a page of an advertisement or a price list',
+]

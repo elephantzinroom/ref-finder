@@ -1,0 +1,51 @@
+# The word lists of src/wrf/subject_clip.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# subject_clip.PERSON
+person = [
+  "a portrait photo of a person's face", 'a close-up selfie of a smiling person', 'a hunter posing next to a dead animal', 'a group photo of people',
+  'a person standing and smiling for the camera',
+]
+
+# subject_clip.GUN
+gun = [
+  'a photo of a firearm', 'a person holding a gun', 'a soldier aiming a rifle', 'a close-up of a gun part', 'a pistol lying on a table',
+  'a rifle lying on the ground',
+]
+
+# subject_clip.SUGGESTIVE
+suggestive = [
+  'a woman in a bikini holding a gun', 'a model in lingerie posing', 'a glamour pin-up photo of a woman', 'a sexy girl posing with a rifle',
+  'a topless model',
+]
+
+# subject_clip.NORMAL
+normal = [
+  'a gun on a table', 'a soldier in uniform holding a rifle', 'a hunter in camouflage', 'a gun shop display',
+  'a person at a shooting range wearing safety gear',
+]
+
+# subject_clip.ILLUSTRATION
+illustration = [
+  'an anime girl illustration', 'a cartoon drawing', 'a digital painting or concept art', 'an AI-generated artwork',
+  'a stylised fantasy illustration',
+]
+
+# subject_clip.PHOTO
+photo = ['a real photograph of a firearm', 'a product photo of a gun', 'a museum photograph of an old rifle']
+
+# subject_clip.MAIN_PERSON
+main_person = [
+  'a soldier firing a weapon', 'a person holding a gun', 'a soldier carrying a weapon', 'a photo of a person with a weapon',
+  'people standing around a weapon',
+]
+
+# subject_clip.ALONE
+alone = [
+  'a firearm on a plain background', 'a product photo of a gun', 'a photo of a firearm seen from the front', 'a gun lying on a table',
+  'a studio photo of a rifle',
+]
+
+# subject_clip.TECHNICAL
+technical = ['a technical line drawing of a firearm with labels', 'an exploded view drawing of a gun', 'a patent drawing of a firearm']

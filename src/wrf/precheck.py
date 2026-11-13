@@ -40,12 +40,8 @@ MAJORITY = config.PRECHECK_MAJORITY
 TLD = dict(_WORDS["tld"])
 # The app's scope is small arms (pistols, rifles, SMGs, shotguns, machine guns, man-portable launchers such as the RPG-7, and their attachments): cannons, artillery
 # and guns mounted on vehicles or aircraft are NOT weapons here, they are on the "other" side together with tanks, uniforms and warships (R37).
-WEAPON = ("a photo of a firearm", "a machine gun", "a rocket launcher carried by a soldier", "a technical drawing of a gun",
-          "a close photo of a rifle held by a person", "a gun magazine or a gun part", "an old pistol or revolver in a museum")
-OTHER = ("a piece of fruit or a vegetable", "a pizza or a meal", "an animal", "a portrait of a person", "a landscape or a building", "a car or a vehicle",
-         "an electronic device", "a logo or a cartoon", "a household object", "a plant or a flower", "clothing or a bag", "a plug or a cable",
-         "a tank", "an armored vehicle", "a military truck", "a warship", "a fighter jet or a helicopter", "artillery or a cannon", "a military uniform",
-         "soldiers in uniform marching or posing", "a missile")
+WEAPON = tuple(_WORDS["weapon"])
+OTHER = tuple(_WORDS["other"])
 # Words after (or before) a gun-like name that say the search is about a vehicle, an aircraft, a missile or kit, not a small arm: "m1 abrams" is not an M1 Garand.
 # A name with one of them is pre-checked even when part of it is a gun in the table (a search of its pictures decides, as for any unknown name).
 KIT_WORDS = set(_WORDS["kit_words"])
@@ -55,17 +51,7 @@ def kit_words(text: str) -> list[str]:
     """The words of the typed name that point to a vehicle, aircraft, missile or kit (empty for a normal gun name)."""
     return [w for w in normalise(text).split() if w in KIT_WORDS] + [w for w in re.findall(r"[a-z]+-?\d+", text.casefold()) if w in KIT_WORDS]
 ATTACHMENT_SHARE_MIN = config.PRECHECK_ATTACHMENT_SHARE_MIN
-ATTACHMENT_KINDS = {  # CLIP prompts per attachment type (attachments.QUERY_TERMS keys)
-    "optic": ("a rifle scope", "a red dot sight", "a holographic weapon sight", "a night vision monocular", "a reflex sight on a table"),
-    "suppressor": ("a gun suppressor", "a silencer for a rifle", "a sound suppressor tube"),
-    "muzzle": ("a muzzle brake", "a flash hider", "a compensator for a rifle"),
-    "light": ("a weapon flashlight", "a tactical light for a pistol rail"),
-    "laser": ("a laser aiming module", "an infrared laser pointer for a rifle"),
-    "grip": ("a vertical foregrip for a rifle", "an angled grip"),
-    "bipod": ("a rifle bipod", "folding bipod legs"),
-    "stock": ("a rifle buttstock", "a folding stock"),
-    "mount": ("a picatinny rail handguard", "a scope mount", "a free float rail"),
-}
+ATTACHMENT_KINDS = {k: tuple(v) for k, v in _WORDS["attachment_kinds"].items()}
 _TURKISH = re.compile(r"[ıİşŞğĞ]")
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")
 

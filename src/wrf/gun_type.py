@@ -14,14 +14,12 @@ import numpy as np
 
 from wrf import config, trace
 from wrf.models import ImageRecord
+from wrf import words
+
+_WORDS = words.load("gun_type")  # this module's word lists: data/words_gun_type.toml
 
 KINDS = ("pistol", "rifle", "smg", "shotgun")
-PROMPTS = {
-    "pistol": ("a photo of a pistol", "a photo of a handgun", "a photo of a revolver"),
-    "rifle": ("a photo of a rifle", "a photo of an assault rifle", "a photo of a long gun with a wooden stock"),
-    "smg": ("a photo of a submachine gun", "a photo of a compact machine pistol with a folding stock"),
-    "shotgun": ("a photo of a shotgun", "a photo of a pump-action shotgun"),
-}
+PROMPTS = {k: tuple(v) for k, v in _WORDS["prompts"].items()}
 
 
 LONG_GUNS = {"rifle", "smg", "shotgun"}

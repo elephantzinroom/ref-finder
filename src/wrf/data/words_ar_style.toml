@@ -1,0 +1,18 @@
+# The word lists of src/wrf/ar_style.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# ar_style.MODERN
+modern = [
+  'a modern AR-15 rifle with a flat-top upper receiver and a rail', 'an AR-15 with a free-float handguard and an optic on the rail',
+  'a modern sporting rifle with an M-LOK handguard and a collapsible stock',
+]
+
+# ar_style.VINTAGE
+vintage = [
+  'an M16 rifle with a carry handle and a triangular handguard', 'a vintage Colt AR-15 with a fixed carry handle and a fixed stock',
+  'an old military M16A1 with a triangular handguard and a short flash hider',
+]
+
+# ar_style.VINTAGE_WORDS
+vintage_words = ['colt', 'sp1', 'sp 1', 'armalite', 'vintage', 'm16', 'xm16', 'a1', 'a2', 'sporter', '1960s', '1964', '1950s', 'military']

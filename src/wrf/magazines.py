@@ -23,11 +23,8 @@ _WORDS = words.load("magazines")  # this module's word lists: data/words_magazin
 # Calibrated on real boards of 0.18.0: 29 whole-pistol pictures (PL-15), 20 pictures of an AK-74 "magazines" section and the 4 of a Glock 17 one, 9 of them real magazines.
 # The first prompt sets called half of the whole pistols magazines (median 0.80); this pair at 0.85: all 9 magazines found, 4 of 75 other pictures (stocks, a
 # muzzle, a rifle with its magazine) wrongly above 0.8. A first calibration on one afternoon of pictures: look at the Magazines section of a new board.
-MAGAZINE = ("a photo of a single detached gun magazine", "a close-up of a drum magazine", "an empty pistol magazine lying alone",
-            "a banana-shaped rifle magazine on a plain background", "a rifle magazine lying next to cartridges")
-NOT_MAGAZINE = ("a photo of a pistol", "a photo of a rifle", "a photo of a handgun with a silencer", "a hand holding a pistol", "a pistol and cartridges lying on grass",
-                "a disassembled pistol", "a photo of a gun with its magazine inserted", "a holster", "a printed magazine cover", "a shop front or a store",
-                "a whole submachine gun with a drum magazine", "a complete machine pistol lying on a table", "a soldier with a submachine gun", "a close-up of the stock of a rifle", "a close-up of a muzzle or a barrel", "a close-up of a part of a rifle such as a handguard or a receiver", "a folding stock")
+MAGAZINE = tuple(_WORDS["magazine"])
+NOT_MAGAZINE = tuple(_WORDS["not_magazine"])
 SCALE = config.MAGAZINES_SCALE
 BELT_FED = re.compile(r"(?i)(?<![a-z0-9])(?:" + "|".join(_WORDS["belt_fed"]) + r")(?![a-z0-9])")
 
@@ -39,10 +36,8 @@ def _unit(group):
     return v / np.linalg.norm(v)
 
 
-LAUNCHER_AMMO = ("a photo of a single rocket or grenade round lying alone", "a rocket-propelled grenade with its warhead", "a 40 mm grenade cartridge", "an inert training rocket on a plain background",
-                 "a cutaway of a rocket round", "a rocket for a launcher on display in a museum")
-NOT_LAUNCHER_AMMO = ("a soldier firing a grenade launcher", "a photo of a rifle", "a photo of a pistol", "a photo of a rocket launcher tube", "a printed magazine cover", "a shop front or a store",
-                     "a hand holding a launcher", "a person in a uniform", "a vehicle or a tank")
+LAUNCHER_AMMO = tuple(_WORDS["launcher_ammo"])
+NOT_LAUNCHER_AMMO = tuple(_WORDS["not_launcher_ammo"])
 
 
 # (0.26, A9) Words that make a text a magazine's: drums and boxes too, in the languages of the boards.
@@ -80,10 +75,8 @@ def set_kind(gun: str, where=None) -> str:
     return KIND
 
 
-REVOLVER_PARTS = ("a photo of a single revolver speedloader", "a revolver moon clip loaded with cartridges", "a revolver cylinder taken out of the frame", "a close-up of the loading gate of a revolver",
-                  "a speed loader lying next to cartridges", "an empty revolver cylinder with chambers")
-NOT_REVOLVER_PARTS = ("a photo of a whole revolver", "a hand holding a revolver", "a revolver in a holster", "a cowboy with a revolver", "a printed magazine cover", "an article about guns",
-                      "a shop front or a store", "a rifle", "a pistol", "a close-up of a revolver grip", "a revolver on a table with cartridges", "an engraved revolver on display")
+REVOLVER_PARTS = tuple(_WORDS["revolver_parts"])
+NOT_REVOLVER_PARTS = tuple(_WORDS["not_revolver_parts"])
 
 _BOX_TITLE = re.compile(r"(?<![^\W_])(?:magazines?\s+(?:for|fits?|fit)\b|\d+\s*(?:rd|rds|round|rounds|rnd|shot)\w*\s+(?:[\w.\-]+\s+)?(?:magazines?|mags?)\b|(?:magazines?|mags?)\s+\d+\s*(?:rd|rds|round|rnd)|"
                         r"(?:[\w.\-/]+\s+){0,5}(?:magazines?|mags?)\s*(?:\d+\s*(?:rd|rds|round)|in\s+\w|[-|\u2013]|$)|магазин(?:ы|а)?\s+(?:для|к|на|от)|запасн\w+\s+магазин\w*|"

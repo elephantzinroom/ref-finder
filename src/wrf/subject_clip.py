@@ -16,20 +16,22 @@ import numpy as np
 
 from wrf import config
 from wrf.models import ImageRecord
+from wrf import words
+
+_WORDS = words.load("subject_clip")  # this module's word lists: data/words_subject_clip.toml
 
 WHOLE_FILE = Path(__file__).parent / "data" / "whole_gun.json"
 APART_FILE = Path(__file__).parent / "data" / "taken_apart.json"
 SCALE = config.SUBJECT_CLIP_SCALE
-PERSON = ("a portrait photo of a person's face", "a close-up selfie of a smiling person", "a hunter posing next to a dead animal", "a group photo of people",
-          "a person standing and smiling for the camera")
-GUN = ("a photo of a firearm", "a person holding a gun", "a soldier aiming a rifle", "a close-up of a gun part", "a pistol lying on a table", "a rifle lying on the ground")
-SUGGESTIVE = ("a woman in a bikini holding a gun", "a model in lingerie posing", "a glamour pin-up photo of a woman", "a sexy girl posing with a rifle", "a topless model")
-NORMAL = ("a gun on a table", "a soldier in uniform holding a rifle", "a hunter in camouflage", "a gun shop display", "a person at a shooting range wearing safety gear")
-ILLUSTRATION = ("an anime girl illustration", "a cartoon drawing", "a digital painting or concept art", "an AI-generated artwork", "a stylised fantasy illustration")
-PHOTO = ("a real photograph of a firearm", "a product photo of a gun", "a museum photograph of an old rifle")
-MAIN_PERSON = ("a soldier firing a weapon", "a person holding a gun", "a soldier carrying a weapon", "a photo of a person with a weapon", "people standing around a weapon")
-ALONE = ("a firearm on a plain background", "a product photo of a gun", "a photo of a firearm seen from the front", "a gun lying on a table", "a studio photo of a rifle")
-TECHNICAL = ("a technical line drawing of a firearm with labels", "an exploded view drawing of a gun", "a patent drawing of a firearm")
+PERSON = tuple(_WORDS["person"])
+GUN = tuple(_WORDS["gun"])
+SUGGESTIVE = tuple(_WORDS["suggestive"])
+NORMAL = tuple(_WORDS["normal"])
+ILLUSTRATION = tuple(_WORDS["illustration"])
+PHOTO = tuple(_WORDS["photo"])
+MAIN_PERSON = tuple(_WORDS["main_person"])
+ALONE = tuple(_WORDS["alone"])
+TECHNICAL = tuple(_WORDS["technical"])
 
 
 _MODELS: dict = {}

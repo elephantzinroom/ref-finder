@@ -1,0 +1,10 @@
+# The word lists of src/wrf/gun_type.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# gun_type.PROMPTS
+[prompts]
+"pistol" = ['a photo of a pistol', 'a photo of a handgun', 'a photo of a revolver']
+"rifle" = ['a photo of a rifle', 'a photo of an assault rifle', 'a photo of a long gun with a wooden stock']
+"smg" = ['a photo of a submachine gun', 'a photo of a compact machine pistol with a folding stock']
+"shotgun" = ['a photo of a shotgun', 'a photo of a pump-action shotgun']

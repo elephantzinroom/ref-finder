@@ -5,25 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+from wrf import words
 
-DRAWING = (
-    "an exploded view drawing of a gun with part numbers",
-    "a technical line drawing of a firearm",
-    "a parts diagram or a parts table of a gun",
-    "a blueprint with dimensions",
-)
-NOT_A_GUN_DRAWING = (  # a drawing that is not about a gun (R2: a trench diagram "Окоп для стрельбы лежа" got in)
-    "a drawing of a trench or a fortification",
-    "a map, a floor plan or a diagram of a building",
-    "a technical drawing of a vehicle, an aircraft or a machine that is not a gun",
-    "a flowchart, a graph or a chart",
-)
-TEXT_OR_COVER = (
-    "a page of printed text with paragraphs",
-    "a book cover or title page with a photo and a title",
-    "a table of contents or an index page",
-    "a page of an advertisement or a price list",
-)
+_WORDS = words.load("documents_clip")  # this module's word lists: data/words_documents_clip.toml
+
+DRAWING = tuple(_WORDS["drawing"])
+NOT_A_GUN_DRAWING = tuple(_WORDS["not_a_gun_drawing"])
+TEXT_OR_COVER = tuple(_WORDS["text_or_cover"])
 
 
 def drawing_probability(paths: list[Path]) -> list[float]:

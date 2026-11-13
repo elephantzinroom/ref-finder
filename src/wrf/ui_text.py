@@ -6,17 +6,7 @@ from __future__ import annotations
 from wrf import connectivity, filters, funnel, notices, wikimedia
 from wrf.report import RunReport
 
-# Progress messages from pipeline.run -> percent complete (prefix match, in run order).
-_STAGES = (
-    ("searching", 5),
-    ("downloading", 20),
-    ("checking", 55),
-    ("looking", 60),
-    ("removing", 65),
-    ("classifying", 70),
-    ("sorting", 90),
-    ("writing", 95),
-)
+from wrf.run_setup import STAGES as _STAGES, stage_percent  # noqa: E402,F401  (B7: the table lives in run_setup.py; re-exported)
 
 # one checkbox per switchable filter; checked = the filter is ON (default)
 FILTER_TEXT = {
@@ -52,13 +42,6 @@ def manuals_question(count: int, linked_in: str = "") -> tuple[str, str]:
 PATENT_TEXT = ("Photos + patents", "Photos only", "Patents only")  # the search mode dropdown (R21), in settings.PATENT_MODES order
 PATENT_TIP = "Photos + patents: web photos and, when the app has them, patent drawings. Patents only: no web search, just the drawings of the gun's patents from the app's list."
 
-
-def stage_percent(message: str) -> int | None:
-    """Map a pipeline progress message to 0-100, or None if it is not a known stage."""
-    for prefix, percent in _STAGES:
-        if message.startswith(prefix):
-            return percent
-    return None
 
 def summary(report: RunReport) -> str:
     """One plain sentence about what the run produced."""

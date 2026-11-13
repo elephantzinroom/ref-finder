@@ -50,7 +50,7 @@ def _child(conn, gun: str, provider_name: str, options: dict, folders: dict, att
     """Runs in the worker process."""
     try:
         from wrf import breadcrumb, paths, settings
-        from wrf.__main__ import make_provider
+        from wrf.run_setup import make_provider, with_own_searxng
         from wrf.pipeline import run as run_pipeline
         from wrf.resume import ResumeProvider, file_for
 
@@ -77,11 +77,7 @@ def _child(conn, gun: str, provider_name: str, options: dict, folders: dict, att
 
             threading.Timer(float(os.environ.get("WRF_TEST_CRASH_AFTER", "0.2")), crash).start()
         provider, score_fn = make_provider(provider_name)
-        if provider_name == "builtin" and prefs.searxng_on:  # (0.27, Advanced) the user's own SearXNG as an extra engine; the built-in search carries on alone if it stops answering
-            from wrf.providers.combined import CombinedProvider
-            from wrf.providers.searxng import SearXNGProvider
-
-            provider = CombinedProvider(provider, SearXNGProvider(base_url=prefs.searxng_url))
+        provider = with_own_searxng(provider, provider_name, prefs)  # (0.27, Advanced) the user's own SearXNG as an extra engine
         provider = ResumeProvider(provider, file_for(cache, run_id))  # a restarted worker is answered from the file
 
         def listen() -> None:

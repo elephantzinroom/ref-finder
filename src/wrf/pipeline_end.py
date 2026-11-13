@@ -42,9 +42,9 @@ def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) ->
 
 def _percent_of(message: str) -> int | None:
     """How far the run was (0-100) when its last status line was said."""
-    from wrf import ui_text
+    from wrf import run_setup
 
-    return ui_text.stage_percent(message or "")
+    return run_setup.stage_percent(message or "")
 
 
 def ctl_stopped() -> bool:

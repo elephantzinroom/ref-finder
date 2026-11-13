@@ -12,14 +12,11 @@ from wrf.pipeline import RunReport, run
 Runner = Callable[[str, Callable[[str], None], settings.Settings], RunReport]
 
 def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Settings) -> RunReport:
-    from wrf.__main__ import make_provider
-
     from dataclasses import asdict
 
-    from wrf import runctl, supervised
+    from wrf import run_setup, runctl, supervised
 
-    options = dict(board_size=prefs.board_size, allow=list(prefs.allow) + (['patents'] if prefs.patents in ('both', 'only') else []) + (['pdf_link'] if prefs.pdf == 'link' else []), deep=prefs.deep, debug=prefs.debug,
-                   patents_only=prefs.patents == "only")
+    options = run_setup.run_options(prefs.board_size, prefs.allow, prefs.deep, prefs.debug, with_patents=prefs.patents in ("both", "only"), patents_only=prefs.patents == "only", pdf_link=prefs.pdf == "link")
     with runctl.running(progress, runctl.budget_for(bool(prefs.deep))) as control:  # the window's Stop button cancels this control; the worker process is told
         return supervised.run(gun, "builtin", options, progress, folders={"prefs": asdict(prefs)}, control=control)
 

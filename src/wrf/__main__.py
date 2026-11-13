@@ -7,6 +7,7 @@ import sys
 
 from wrf import precheck, effort, filters, funnel, launch, notices, paths, runctl, single, settings as settings_mod
 from wrf.pipeline import RunReport, run
+from wrf.run_setup import make_provider, run_options, with_own_searxng  # noqa: F401  (make_provider is re-exported: tests and tools take it from here)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -53,23 +54,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--per-row", type=int, default=None, metavar="N", help="pictures per row in every section of the board (2-30; default: the saved Preferences choice, 8)")
     parser.add_argument("--layout", choices=("vertical", "horizontal"), default=None, help="board layout: sections top to bottom (vertical) or left to right (horizontal). Default: the saved Preferences choice.")
     return parser
-
-
-def make_provider(name: str):
-    """Return (provider, score_fn). score_fn None means the real CLIP classifier."""
-    if name == "fixtures":
-        from wrf.providers.fixtures import FixturesProvider, fixture_scorer
-
-        return FixturesProvider(), fixture_scorer()
-    if name == "builtin":
-        from wrf.providers.builtin import BuiltinProvider
-
-        return BuiltinProvider(), None
-    if name == "searxng":
-        from wrf.providers.searxng import SearXNGProvider
-
-        return SearXNGProvider(), None
-    raise ValueError(f"unknown provider {name!r}")
 
 
 def board_size_for_space(args, prefs) -> int:
@@ -188,11 +172,7 @@ def _run_cli(args) -> int:
     try:
         provider, score_fn = make_provider(args.provider)
         prefs = settings_mod.load()
-        if args.provider == "builtin" and prefs.searxng_on:  # (0.27, Advanced) the user's own SearXNG as an extra engine
-            from wrf.providers.combined import CombinedProvider
-            from wrf.providers.searxng import SearXNGProvider
-
-            provider = CombinedProvider(provider, SearXNGProvider(base_url=prefs.searxng_url))
+        provider = with_own_searxng(provider, args.provider, prefs)  # (0.27, Advanced) the user's own SearXNG as an extra engine
         paths.configure(prefs)  # the folders chosen in Preferences ...
         paths.override(args.output, args.cache, args.layout, args.per_row)  # ... unless this run says otherwise
         low = paths.low_space(paths.output_dir(), board_size_for_space(args, prefs))
@@ -200,8 +180,6 @@ def _run_cli(args) -> int:
             print(f"Warning: only {paths.size_text(low[0])} free on the drive of {paths.output_dir()}; this board needs about {paths.size_text(low[1])}. Use --output to pick another folder.", flush=True)
         board_size = args.board if args.board is not None else prefs.board_size
         allow = list(args.allow if args.allow is not None else prefs.allow)
-        if args.patents_only and "patents" not in allow:
-            allow.append("patents")
         deep = args.deep if args.deep is not None else prefs.deep
         for line in notices.warnings(deep, board_size):  # the same warnings as the window, once, before the search starts
             print(line, flush=True)
@@ -214,7 +192,7 @@ def _run_cli(args) -> int:
             except ValueError:  # not the main thread (tests): no handler
                 previous = None
             try:
-                options = dict(max_images=args.max, board_size=board_size, allow=allow, deep=deep, debug=(args.debug or prefs.debug) and not args.no_debug, saved_pages=args.page, patents_only=args.patents_only)
+                options = run_options(board_size, allow, deep, (args.debug or prefs.debug) and not args.no_debug, with_patents=args.patents_only, patents_only=args.patents_only, max_images=args.max, saved_pages=args.page)
                 if args.provider == "fixtures" or os.environ.get("WRF_NO_WORKER"):  # (the offline test provider, and WRF_NO_WORKER=1 for debugging: the run stays in this process)
                     report = run(args.gun, provider, score_fn=score_fn, progress=progress, **options)
                 else:  # 0.21.2: the search runs in a worker process: a native crash of a picture library cannot take this program down

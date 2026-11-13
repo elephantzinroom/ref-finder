@@ -61,7 +61,7 @@ def run_once(gun: str, mode: str, folder: Path, board: int, allow: list[str], de
     replay_tape.install(mode, tape)
     try:
         from wrf import connectivity, origin_pick, paths, runctl
-        from wrf.__main__ import make_provider
+        from wrf.run_setup import make_provider
         from wrf.pipeline import run
 
         if mode == "replay":

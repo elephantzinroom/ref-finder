@@ -1,6 +1,5 @@
 {
  "_about": "Internal switches (note M, 0.22 / 0.23): every new source or query style sits behind its own flag, so one edit switches it off. Not a user setting. For an experiment the environment variable WRF_FLAGS (comma list, e.g. WRF_FLAGS=query_exact,query_minus or WRF_FLAGS=-commons_categories) overrides this file for one run.",
- "_patents_live": "OFF since 0.28.6 and it stays off. Reason (user, 2026-11-12): image search engines ignore site:, so the live patent search never found a single patent; it still cost 15 to 57 seconds per run and made Yandex retry, which wastes the search budget. The built-in patent list (patent_index.json) is the only patent source. The user decided to delete the live code (patents_live.py, its call in patents.py, its tests, this flag): step C8 of docs/CLEANUP_PLAN.md. Do not switch it on, also not with WRF_FLAGS.",
  "flags": {
   "query_exact": false,
   "query_minus": false,
@@ -8,7 +7,6 @@
   "met_api": true,
   "dumdum_oembed": true,
   "action_shots_commons_only": false,
-  "archive_docs": true,
-  "patents_live": false
+  "archive_docs": true
  }
 }

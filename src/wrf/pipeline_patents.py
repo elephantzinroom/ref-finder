@@ -9,20 +9,18 @@ from wrf.sorter import sort_records
 NO_PATENTS = "The app's list has no patents for {gun} yet. Choose \"Photos + patents\" to search the web."
 
 
-def only(report, *, gun, typed, searched, where, sites, out_dir, cache_dir, download_kwargs, board_size, progress, lap, seeds, store, store_path, page_fetch, provider=None, attachment=False):
-    """The finished RunReport of a patents-only run: no image search, no photo board, only the patents' drawing sheets (the app's list and, with a web search, the patent pages
-    the engines name). Raises precheck.NoPatents only when nothing can be searched (no web search) and the app's list has none."""
+def only(report, *, gun, typed, searched, where, sites, out_dir, cache_dir, download_kwargs, board_size, progress, lap, seeds, store, store_path, page_fetch, provider=None):
+    """The finished RunReport of a patents-only run: no image search, no photo board, only the drawing sheets of the patents in the app's list.
+    Raises precheck.NoPatents when the app's list has none and the provider is the offline one (or missing). With a real search provider the run goes on and finishes with
+    an empty board and the note "Patents: none for this gun in the app's list.": that is what 0.28.8 did while the live patent search was switched off, and deleting
+    that search (docs/RULES.md section 10) did not change it."""
     names = (searched, *where.names)
-    live = provider is not None and getattr(provider, "name", "") != "fixtures"
-    if not live and not patents.candidates(gun, getattr(where, "manufacturer", "") or "", names=names):
+    web = provider is not None and getattr(provider, "name", "") != "fixtures"
+    if not web and not patents.candidates(gun, getattr(where, "manufacturer", "") or "", names=names):
         raise precheck.NoPatents(typed)
     report.patents_only = True
-    from wrf import expand, guard
-
     images_dir = cache_dir or paths.cache_dir() / "images"
-    fetch = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None)
-    scored = patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, names,
-                                     provider=provider if live else None, fetch=fetch, attachment=attachment, live_name=searched)
+    scored = patents.drawing_records(gun, getattr(where, "manufacturer", "") or "", images_dir, report, download_kwargs, progress, names)
     lap("patents")
     progress("sorting")
     board = sort_records(scored, sites)

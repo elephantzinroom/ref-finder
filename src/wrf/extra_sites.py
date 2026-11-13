@@ -8,6 +8,8 @@ every other seed). The domains join the once-per-release hijack check (seedcheck
 
 from __future__ import annotations
 
+from wrf import config
+
 import tomllib
 from functools import lru_cache
 from pathlib import Path
@@ -15,7 +17,7 @@ from pathlib import Path
 from wrf.origin import Origin, normalise
 
 DATA = Path(__file__).parent / "data" / "extra_sites.toml"
-MAX_PER_RUN = 8  # extra sites read in one run (each costs a search page and a few item pages at one request per second)
+MAX_PER_RUN = config.EXTRA_SITES_MAX_PER_RUN
 KIND_ORDER = {"country": 0, "maker": 1, "enthusiast": 2, "range": 3, "other": 4}  # the sites closest to the gun are read first
 
 

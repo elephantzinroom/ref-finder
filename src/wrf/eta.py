@@ -7,13 +7,15 @@ single number. A small history of finished runs (the last HISTORY_MAX) is kept w
 
 from __future__ import annotations
 
+from wrf import config
+
 import statistics
 
 from wrf import effort
 
 STAGES = ("searching", "downloading", "checking", "looking", "removing", "classifying", "sorting", "writing")
 SHARE = {"searching": 0.0, "downloading": 0.30, "checking": 0.42, "looking": 0.45, "removing": 0.57, "classifying": 0.58, "sorting": 0.78, "writing": 0.93}  # share of the total at which a stage begins (rough, first run)
-HISTORY_MAX = 12
+HISTORY_MAX = config.ETA_HISTORY_MAX
 SPREAD = (0.8, 1.25)  # the low and the high end of the range
 
 

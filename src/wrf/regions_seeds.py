@@ -6,7 +6,7 @@ from wrf import config
 from wrf.origin import Origin, normalise
 
 
-MAX_GLOBAL_SEEDS = 2  # museum seeds searched per run: the first one always, the others rotate with the gun
+MAX_GLOBAL_SEEDS = config.REGIONS_SEEDS_MAX_GLOBAL_SEEDS
 
 
 def pick_global(gun: str, seeds: list[dict], count: int = MAX_GLOBAL_SEEDS) -> list[dict]:
@@ -63,7 +63,7 @@ def seed_applies(seed: dict, gun: str, origin: Origin | None, old: bool) -> bool
     return any(normalise(t, False) in text for t in terms)
 
 
-DEEP_QUERIES = 24  # seeds that only an engine can reach (no search page of their own) cost queries and gave no pictures at 12: only from this budget
+DEEP_QUERIES = config.REGIONS_SEEDS_DEEP_QUERIES
 
 
 def direct_seeds(gun: str, origin: Origin | None, regions: dict, old: bool) -> dict[str, str]:

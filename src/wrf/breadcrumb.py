@@ -13,6 +13,8 @@ power cut leave a note that is only ever deleted. The poison list is written int
 
 from __future__ import annotations
 
+from wrf import config
+
 import hashlib
 import json
 import threading
@@ -20,8 +22,8 @@ import time
 from pathlib import Path
 
 NL = chr(10)
-POISON_AFTER = 2  # crashes a picture must have been in flight at
-EXPIRE_DAYS = 30
+POISON_AFTER = config.BREADCRUMB_POISON_AFTER
+EXPIRE_DAYS = config.BREADCRUMB_EXPIRE_DAYS
 NOTE_NAME, POISON_NAME, TRACE_NAME, CRASH_NOTE_NAME = "inflight.json", "poison.json", "crash_trace.txt", "last_crash.txt"
 
 _NOTE: Path | None = None

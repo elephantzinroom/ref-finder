@@ -9,7 +9,7 @@ from urllib.parse import urljoin, urlparse
 
 from wrf import config, fullsize
 
-PER_PAGE = 60  # candidates taken from one page
+PER_PAGE = config.EXPAND_PAGE_PER_PAGE
 
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff")
 

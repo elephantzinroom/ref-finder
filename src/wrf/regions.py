@@ -27,8 +27,8 @@ from wrf.regions_seeds import (  # noqa: F401
     DEEP_QUERIES, MAX_GLOBAL_SEEDS, direct_limits, direct_seeds, global_picks, is_old, pick_global, seed_applies,
 )
 
-DETAIL_SHARE = 0.30  # of the budget, at least one query when there is room
-HIGH_SITE_SHARE = 0.25  # at most this share of the remaining budget goes to the user's top sites
+DETAIL_SHARE = config.REGIONS_DETAIL_SHARE
+HIGH_SITE_SHARE = config.REGIONS_HIGH_SITE_SHARE
 _PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
@@ -104,7 +104,7 @@ def _forum_terms(regions: dict, region: dict) -> list[str]:
     return list(regions.get("forum_terms", {}).get(lang, []))
 
 
-HOME_SHARE = 0.25  # of the regional budget for the gun's home-country region (regions.toml home_share)
+HOME_SHARE = config.REGIONS_HOME_SHARE
 
 
 def _launcher(gun: str, origin) -> bool:

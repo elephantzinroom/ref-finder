@@ -10,13 +10,15 @@ Each choice has a name, the kind of gun, the country, and the text the run then 
 
 from __future__ import annotations
 
+from wrf import config
+
 from dataclasses import dataclass
 
 from wrf import origin, rivals
 
 SAME_COUNTRY = {"YU": "RS", "SU": "RU", "CS": "CZ", "DD": "DE"}  # one lineage: Zastava M70 (RS / YU) is not two guns
 KINDS = {"pistol": "pistol", "rifle": "rifle", "smg": "submachine gun", "shotgun": "shotgun"}
-MAX_CHOICES = 4
+MAX_CHOICES = config.ORIGIN_PICK_MAX_CHOICES
 
 
 @dataclass(frozen=True)

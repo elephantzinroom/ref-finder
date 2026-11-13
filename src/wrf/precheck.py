@@ -27,13 +27,13 @@ import httpx
 from wrf import blocklist, config, makers, runctl
 from wrf.origin import bundled_table, normalise
 
-CACHE_DAYS = 30
-MIN_PICTURES = 5  # fewer readable pictures than this: no verdict (the run goes on as for any unknown name)
-GUN_SHARE_MIN = 0.30
-SAMPLE = 12
-THUMB_BYTES = 300 * 1024
-MIN_VOTES = 3
-MAJORITY = 0.5
+CACHE_DAYS = config.PRECHECK_CACHE_DAYS
+MIN_PICTURES = config.PRECHECK_MIN_PICTURES
+GUN_SHARE_MIN = config.PRECHECK_GUN_SHARE_MIN
+SAMPLE = config.PRECHECK_SAMPLE
+THUMB_BYTES = config.PRECHECK_THUMB_BYTES
+MIN_VOTES = config.PRECHECK_MIN_VOTES
+MAJORITY = config.PRECHECK_MAJORITY
 TLD = {"tr": "TR", "rs": "RS", "cz": "CZ", "sk": "SK", "pl": "PL", "ru": "RU", "su": "SU", "ua": "UA", "by": "BY", "de": "DE", "at": "AT", "ch": "CH", "fr": "FR", "it": "IT",
        "es": "ES", "pt": "PT", "se": "SE", "fi": "FI", "no": "NO", "dk": "DK", "hu": "HU", "ro": "RO", "bg": "BG", "hr": "HR", "si": "SI", "gr": "GR", "il": "IL", "jp": "JP",
        "cn": "CN", "kr": "KR", "br": "BR", "in": "IN", "za": "ZA", "ir": "IR", "pk": "PK", "be": "BE", "nl": "NL", "uk": "GB", "ge": "GE", "am": "AM", "az": "AZ", "kz": "KZ"}
@@ -55,7 +55,7 @@ KIT_WORDS = {"abrams", "tank", "tanks", "apc", "ifv", "bmp", "btr", "uniform", "
 def kit_words(text: str) -> list[str]:
     """The words of the typed name that point to a vehicle, aircraft, missile or kit (empty for a normal gun name)."""
     return [w for w in normalise(text).split() if w in KIT_WORDS] + [w for w in re.findall(r"[a-z]+-?\d+", text.casefold()) if w in KIT_WORDS]
-ATTACHMENT_SHARE_MIN = 0.4  # of the judged pictures: this many look like attachments and the name is an attachment search, not "no gun found"
+ATTACHMENT_SHARE_MIN = config.PRECHECK_ATTACHMENT_SHARE_MIN
 ATTACHMENT_KINDS = {  # CLIP prompts per attachment type (attachments.QUERY_TERMS keys)
     "optic": ("a rifle scope", "a red dot sight", "a holographic weapon sight", "a night vision monocular", "a reflex sight on a table"),
     "suppressor": ("a gun suppressor", "a silencer for a rifle", "a sound suppressor tube"),

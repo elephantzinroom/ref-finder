@@ -25,8 +25,8 @@ import httpx
 from wrf import config, download, expand, runctl
 from wrf.models import Candidate, ImageRecord
 
-MAX_LOOKUPS = 8  # Yandex pages per run
-YANDEX_DELAY = 3.0
+MAX_LOOKUPS = config.RECOVER_MAX_LOOKUPS
+YANDEX_DELAY = config.RECOVER_YANDEX_DELAY
 SEARCH = "https://yandex.ru/images/search"
 
 
@@ -68,9 +68,9 @@ def copy_for(page: str, image_url: str) -> str:
 
 
 VK_HOSTS = ("vk.com", "vk.ru", "vk.me", "userapi.com", "vkuser.net", "vk-cdn.net", "vkontakte.ru")
-MAX_BIGGER = 10  # VK pictures per run that get a bigger copy from the results page
-BIGGER_MIN_SIDE = 1200  # the copy must be at least this big on its long side (the floor of the board) ...
-BIGGER_RATIO = 1.5  # ... and at least this many times the pixels of the VK picture
+MAX_BIGGER = config.RECOVER_MAX_BIGGER
+BIGGER_MIN_SIDE = config.RECOVER_BIGGER_MIN_SIDE
+BIGGER_RATIO = config.RECOVER_BIGGER_RATIO
 
 
 def is_vk(url: str) -> bool:

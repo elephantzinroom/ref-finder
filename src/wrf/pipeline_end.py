@@ -123,7 +123,7 @@ def orient_board(board: dict, asked: tuple, left_hand: bool, progress: Callable[
     return decided
 
 
-FEW_FULL_SIZE = 30  # (0.26.1) fewer full-size pictures than this on the board: the sharp 800-1199 px ones stay (ranked below), and the finish block says so
+FEW_FULL_SIZE = config.PIPELINE_END_FEW_FULL_SIZE
 
 
 def trim_small(board: dict, report: RunReport) -> dict:

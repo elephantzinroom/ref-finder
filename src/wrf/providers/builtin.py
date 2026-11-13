@@ -26,11 +26,11 @@ from wrf.origin import normalise
 
 log = logging.getLogger(__name__)
 
-ENGINE_DELAY = 2.0  # seconds between two requests to the same engine
-RETRY_PAUSE = 20.0  # seconds before the one retry of a dropped connection
-MIN_RELEVANT = 0.1  # share of the first results that must mention a query word, else the answer counts as unrelated
-EMPTY_AFTER = 4  # an engine that returned nothing at all for its first queries of a run is left out for the rest of it (R24: Startpage gave 0 results in ~30 requests)
-UNRELATED_LIMIT = 2  # unrelated answers IN A ROW before an engine is called blocked (one odd answer, e.g. to a condition query, is not)
+ENGINE_DELAY = config.BUILTIN_ENGINE_DELAY
+RETRY_PAUSE = config.BUILTIN_RETRY_PAUSE
+MIN_RELEVANT = config.BUILTIN_MIN_RELEVANT
+EMPTY_AFTER = config.BUILTIN_EMPTY_AFTER
+UNRELATED_LIMIT = config.BUILTIN_UNRELATED_LIMIT
 _BING_ITEM = re.compile(r'class="iusc"[^>]*\sm="([^"]+)"')
 _BING_SIZE = re.compile(r'class="img_info[^"]*"><span class="nowrap">(\d+)(?:&#215;|x|×)(\d+)</span>')
 

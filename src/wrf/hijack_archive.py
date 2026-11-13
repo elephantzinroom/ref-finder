@@ -9,6 +9,8 @@ paths, and the pictures of the matching pages become candidates that go through 
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 from functools import lru_cache
@@ -18,8 +20,8 @@ from wrf.models import Candidate
 from wrf.origin import Origin, normalise
 
 INDEX = Path(__file__).parent / "data" / "hijack_archive.json"
-MIN_NAME = 5  # shorter names ("m1", "ak") would match half the pages
-MAX_PICTURES = 60  # per run
+MIN_NAME = config.HIJACK_ARCHIVE_MIN_NAME
+MAX_PICTURES = config.HIJACK_ARCHIVE_MAX_PICTURES
 
 
 @lru_cache(maxsize=1)

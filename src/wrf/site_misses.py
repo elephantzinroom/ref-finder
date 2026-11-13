@@ -4,12 +4,14 @@ query) for MUTE_DAYS; then it is tried again. A tiny JSON file in the cache fold
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import time
 from pathlib import Path
 
-MUTE_AFTER = 2
-MUTE_DAYS = 14
+MUTE_AFTER = config.SITE_MISSES_MUTE_AFTER
+MUTE_DAYS = config.SITE_MISSES_MUTE_DAYS
 
 
 def load(path: Path | None) -> dict[str, dict]:

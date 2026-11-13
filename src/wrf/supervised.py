@@ -12,6 +12,8 @@ The child makes its own provider and CLIP scorer (they are not passed across), a
 
 from __future__ import annotations
 
+from wrf import config
+
 import multiprocessing
 import os
 import threading
@@ -22,8 +24,8 @@ from pathlib import Path
 
 from wrf import jobobject
 
-STOP_GRACE = 60  # seconds a worker gets after Stop to hand back what it has; the picture-check processes are ended at once
-MAX_CRASHES = 2  # restarts after a confirmed crash: the second crash is what poisons a picture, the third worker skips it
+STOP_GRACE = config.SUPERVISED_STOP_GRACE
+MAX_CRASHES = config.SUPERVISED_MAX_CRASHES
 
 
 def looks_like_crash(exitcode: int | None) -> bool:

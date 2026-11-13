@@ -17,8 +17,8 @@ import httpx
 
 from wrf import config, version
 
-TIMEOUT = 5.0
-MAX_BYTES = 8192
+TIMEOUT = config.UPDATES_TIMEOUT
+MAX_BYTES = config.UPDATES_MAX_BYTES
 
 
 @dataclass(frozen=True)

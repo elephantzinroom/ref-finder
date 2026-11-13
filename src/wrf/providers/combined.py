@@ -5,13 +5,15 @@ like any other result. If SearXNG stops answering during a run it is left out fo
 
 from __future__ import annotations
 
+from wrf import config
+
 import logging
 
 from wrf.models import Candidate
 from wrf.providers.searxng import SearXNGProvider, SearXNGUnavailable
 
 log = logging.getLogger(__name__)
-FAILS_ALLOWED = 2  # answers in a row that may fail before SearXNG is left out for the rest of the run
+FAILS_ALLOWED = config.COMBINED_FAILS_ALLOWED
 KEY = "searxng"
 
 

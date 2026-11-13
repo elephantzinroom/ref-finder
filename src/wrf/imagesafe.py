@@ -10,17 +10,19 @@ Set WRF_IN_PROCESS=1 to skip the worker (tests, debugging).
 
 from __future__ import annotations
 
+from wrf import config
+
 import concurrent.futures as cf
 import multiprocessing
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
-MAX_PIXELS = 100_000_000
-MAX_BYTES = 60_000_000
-JOB_SECONDS = 30
-JPEG_QUALITY = 95
-WORKERS = 3
+MAX_PIXELS = config.IMAGESAFE_MAX_PIXELS
+MAX_BYTES = config.IMAGESAFE_MAX_BYTES
+JOB_SECONDS = config.IMAGESAFE_JOB_SECONDS
+JPEG_QUALITY = config.IMAGESAFE_JPEG_QUALITY
+WORKERS = config.IMAGESAFE_WORKERS
 
 
 def sniff(head: bytes) -> str | None:

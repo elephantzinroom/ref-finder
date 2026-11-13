@@ -8,6 +8,8 @@ licence go into sources.csv. Only Commons file pages are read, at most MAX_PAGES
 
 from __future__ import annotations
 
+from wrf import config
+
 import re
 from functools import lru_cache
 from urllib.parse import urlparse
@@ -15,8 +17,8 @@ from urllib.parse import urlparse
 from wrf.models import ImageRecord
 from wrf.origin import load_regions
 
-MAX_PAGES = 15
-BONUS = 0.15  # added to the rank score of a priority photographer's image
+MAX_PAGES = config.CREDITS_MAX_PAGES
+BONUS = config.CREDITS_BONUS
 
 
 @lru_cache(maxsize=1)

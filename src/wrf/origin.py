@@ -9,6 +9,8 @@ queries. Nothing here is user-facing.
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 import tomllib
@@ -25,7 +27,7 @@ TABLE_FILE = DATA_DIR / "origins.json"
 REGIONS_FILE = DATA_DIR / "regions.toml"
 LANGS = ("ru", "cs", "de", "pl", "zh", "uk", "sr", "hr", "bg", "hu", "ro", "fi", "sv", "it", "fr", "es", "pt",
          "tr", "he", "ja", "ko", "ka", "hy", "az", "sr-cyrl")  # languages of the local gun names in origins.json
-MAX_NGRAM = 6  # longest run of query words tried against the table
+MAX_NGRAM = config.ORIGIN_MAX_NGRAM
 _UKRAINIAN = re.compile(r"[іїєґІЇЄҐ]")  # letters only Ukrainian has (Russian: и ы э ё)
 _CYRILLIC = re.compile(r"[Ѐ-ӿ]")
 _TOKEN = re.compile(r"[^\W_]+", re.UNICODE)

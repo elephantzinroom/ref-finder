@@ -19,7 +19,7 @@ from wrf.blocklist import _term_pattern
 from wrf.models import Candidate, ImageRecord
 
 DATA = Path(__file__).parent / "data" / "accessories.toml"
-TEXT_FLOOR = 0.3  # CLIP must already find the picture somewhat accessory-like before a word can raise it
+TEXT_FLOOR = config.ACCESSORIES_TEXT_FLOOR
 
 
 @lru_cache(maxsize=1)

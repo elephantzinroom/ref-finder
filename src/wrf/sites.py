@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -10,9 +12,9 @@ from urllib.parse import urlparse
 from wrf.config import SiteList
 
 PRIORITY_SCORE = {"high": 1.0, "medium": 0.75, "low": 0.55}
-UNLISTED = 0.5
-KNOWN = 0.6  # a site the user's runs learned and the checks of tools/promote_learned.py passed (data/known_sites.json): ranked a little above an unknown site, below the sites of the user's own list
-MAINSTREAM = 0.15
+UNLISTED = config.SITES_UNLISTED
+KNOWN = config.SITES_KNOWN
+MAINSTREAM = config.SITES_MAINSTREAM
 
 
 def normalise(domain: str) -> str:

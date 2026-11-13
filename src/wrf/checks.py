@@ -14,8 +14,8 @@ from wrf.models import Candidate, ImageRecord
 
 # Sharpness is measured on a copy scaled to this long side, so a big photo and a small
 # photo of equal quality get comparable scores.
-BLUR_MEASURE_SIDE = 800
-MIN_SIDE = 8  # a picture thinner than this (a 1 px image, a 2000 x 1 strip) is not a photo and would give a zero-size resize
+BLUR_MEASURE_SIDE = config.CHECKS_BLUR_MEASURE_SIDE
+MIN_SIDE = config.CHECKS_MIN_SIDE
 
 
 @dataclass

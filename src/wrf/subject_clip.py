@@ -19,7 +19,7 @@ from wrf.models import ImageRecord
 
 WHOLE_FILE = Path(__file__).parent / "data" / "whole_gun.json"
 APART_FILE = Path(__file__).parent / "data" / "taken_apart.json"
-SCALE = 100.0  # CLIP's logit scale
+SCALE = config.SUBJECT_CLIP_SCALE
 PERSON = ("a portrait photo of a person's face", "a close-up selfie of a smiling person", "a hunter posing next to a dead animal", "a group photo of people",
           "a person standing and smiling for the camera")
 GUN = ("a photo of a firearm", "a person holding a gun", "a soldier aiming a rifle", "a close-up of a gun part", "a pistol lying on a table", "a rifle lying on the ground")

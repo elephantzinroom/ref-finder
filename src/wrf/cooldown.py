@@ -11,7 +11,7 @@ from pathlib import Path
 
 from wrf import config
 
-HOURS = 24
+HOURS = config.COOLDOWN_HOURS
 SLOW_DOWN = (429, 503)  # the answers that mean "too many requests / come back later"
 WHY = "asked us to slow down twice (HTTP 429 / 503): left alone for 24 hours"
 

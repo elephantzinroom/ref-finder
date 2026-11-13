@@ -9,6 +9,8 @@ The old outline method is gone for guns; `silhouette` stays for the attachment b
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 import tempfile
@@ -26,10 +28,10 @@ LEFT_HAND = re.compile(
     r"(?<![^\W_])(?:left[\s\-_]?hand(?:ed)?|lefty|lh[\s\-_]?(?:model|version|rifle|variant)|linksh(?:ä|ae)nder\w*|linkshand\w*|links[\s\-_]?(?:ausf|version)\w*"
     r"|левш\w+|для\s+левш\w+|леворук\w+|gaucher\w*|zurdo\w*|mancino\w*|lev[ée]\s?(?:ruk|hand)\w*|leworęczn\w+|leworeczn\w+|levák\w*|levacky\w*)(?![^\W_])",
     re.IGNORECASE)
-MAX_SIDE = 320  # the picture is looked at at this long side (attachment outlines)
-MIN_FILL = 0.03  # silhouette area / picture area
-MAX_FILL = 0.75
-BORDER_STD = 15.0  # the border colour may vary this much (a plain background)
+MAX_SIDE = config.ORIENTATION_MAX_SIDE
+MIN_FILL = config.ORIENTATION_MIN_FILL
+MAX_FILL = config.ORIENTATION_MAX_FILL
+BORDER_STD = config.ORIENTATION_BORDER_STD
 
 
 @dataclass
@@ -146,8 +148,8 @@ def scores_for(paths: list[Path]) -> list[float]:
     return [0.0 if h is None else float((h[0] - h[1]) @ w) for h in half_embeddings(paths)]
 
 
-MIRROR_BELOW = 1.2  # a picture the plain score reads this clearly needs no second look; weaker ones are read mirrored too
-MIN_DIRECTION = 0.5  # (0.26, A10) below this the direction is not stated: the picture goes after Left and Right as "Side (direction unclear)"
+MIRROR_BELOW = config.ORIENTATION_MIRROR_BELOW
+MIN_DIRECTION = config.ORIENTATION_MIN_DIRECTION
 
 
 def mirror_scores(paths: list[Path], scores: list[float]) -> list[float]:

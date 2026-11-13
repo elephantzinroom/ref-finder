@@ -46,7 +46,7 @@ TYPES = {
 SINGLE_NAMES = {"cetme", "famas", "galil", "garand", "carcano", "arisaka", "mosin", "tavor", "minimi", "fnc", "vector", "scorpion"} - {"vector", "scorpion"}
 # submachine guns that turn up on pages about the PPSh-41 and are not in the table under their short names (0.21.0; "sten" alone is Danish for "stone": only with a gun word)
 SINGLE_NAMES |= {"thompson", "tommy gun", "uzi", "sten gun", "sten mk", "sten mk2", "sten mk3", "sten mk5", "sten smg", "pps 50", "pps50", "томпсон", "стен смг"}
-MAX_RIVALS = 28
+MAX_RIVALS = config.RIVALS_MAX_RIVALS
 
 
 def _digits(text: str) -> set[str]:
@@ -427,7 +427,7 @@ class KeySet(set):
     weak: frozenset = frozenset()  # (0.24.4) 3-letter names of the gun itself (AKM, RPD): they name it only together with a gun word or a longer name
 
 
-SHORT_KEY = 6  # letters and digits: "ks 23", "ks23", "ks 23m"
+SHORT_KEY = config.RIVALS_SHORT_KEY
 GUN_WORDS = frozenset({"gun", "guns", "shotgun", "carbine", "rifle", "firearm", "firearms", "pistol", "weapon", "drozd", "strzelba", "karabin", "puska", "flinta", "gewehr", "fusil", "escopeta",
                        "ружье", "ружьё", "карабин", "дробовик", "дрозд", "оружие", "винтовка", "автомат", "пулемет", "пулемёт", "пистолет", "магазин", "патрон", "ствол",
                        "ммг", "схп", "охолощенныи", "охолощеныи", "деактив", "деактивированныи"})  # (as normalise() writes them: й -> и, ё -> е)

@@ -8,12 +8,14 @@ The search's first real request is the confirmation when Windows says "connected
 
 from __future__ import annotations
 
+from wrf import config
+
 import os
 import socket
 import sys
 
 PROBE_HOSTS = ("yandex.com", "www.bing.com", "web.archive.org")  # any one that resolves means the connection is there
-DNS_SECONDS = 3.0
+DNS_SECONDS = config.CONNECTIVITY_DNS_SECONDS
 
 NO_INTERNET = "No internet connection. Connect and try again."
 LOST = "The internet connection was lost at {percent}%."

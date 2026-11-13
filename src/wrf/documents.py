@@ -24,20 +24,20 @@ import httpx
 from wrf import blocklist, config, runctl, runfiles
 from wrf.models import Candidate
 
-MAX_PDFS = 3  # per run
-MAX_SAVED_PDFS = 8  # per run when the PDFs are linked from a page the user saved
-MAX_BYTES = 50 * 1024 * 1024
+MAX_PDFS = config.DOCUMENTS_MAX_PDFS
+MAX_SAVED_PDFS = config.DOCUMENTS_MAX_SAVED_PDFS
+MAX_BYTES = config.DOCUMENTS_MAX_BYTES
 from wrf.archive_docs import RIGHTS, TITLES  # noqa: E402  (the rights and names of Internet Archive documents)
 VIA: dict[str, str] = {}  # document address -> how it was fetched ("archive.org" / "wayback")
 FAILED: dict[str, int] = {}  # (0.26.1) PDF address -> HTTP status of this run's failed downloads (0 = no answer): the Wayback Machine is asked only about 404 / 410
-MAX_PAGES = 40  # pages looked at per PDF
-MAX_RENDERED = 10  # drawing pages rendered per PDF
-MAX_PHOTOS = 12  # embedded photos taken per PDF
-MIN_PHOTO_SIDE = 600  # smaller embedded pictures are icons, logos, thumbnails
-TEXT_MAX_CHARS = 350  # a page with less text than this counts as a drawing page
-RENDER_SCALE = 2.0  # 72 dpi x 2 = 144 dpi
-MIN_INK = 0.01  # less than 1 % of the page inked: blank
-COVER_INK = 0.30  # a first page that is this inked (a big picture with a title) is a cover
+MAX_PAGES = config.DOCUMENTS_MAX_PAGES
+MAX_RENDERED = config.DOCUMENTS_MAX_RENDERED
+MAX_PHOTOS = config.DOCUMENTS_MAX_PHOTOS
+MIN_PHOTO_SIDE = config.DOCUMENTS_MIN_PHOTO_SIDE
+TEXT_MAX_CHARS = config.DOCUMENTS_TEXT_MAX_CHARS
+RENDER_SCALE = config.DOCUMENTS_RENDER_SCALE
+MIN_INK = config.DOCUMENTS_MIN_INK
+COVER_INK = config.DOCUMENTS_COVER_INK
 
 
 @dataclass
@@ -138,8 +138,8 @@ def skip_page(index: int, chars: int, ink: float) -> str:
 FIREARM_WORDS = ("rifle", "rifles", "pistol", "pistols", "firearm", "firearms", "handgun", "carbine", "revolver", "shotgun", "ammunition", "cartridge", "barrel", "trigger",
                  "magazine", "bolt", "receiver", "sight", "safety", "muzzle", "stock", "gewehr", "pistole", "waffe", "fusil", "pistolet", "arme", "fucile", "pistola",
                  "винтовка", "пистолет", "автомат", "оружие", "карабин", "ствол", "затвор", "puška", "pistole", "zbraň", "karabin", "broń")
-FIREARM_HITS_MIN = 6  # without the gun's name in the text: this many firearm words in the first pages (a crypto whitepaper has none)
-TEXT_PAGES = 12
+FIREARM_HITS_MIN = config.DOCUMENTS_FIREARM_HITS_MIN
+TEXT_PAGES = config.DOCUMENTS_TEXT_PAGES
 
 
 def pdf_text(pdf: Path, pages: int = TEXT_PAGES) -> str:

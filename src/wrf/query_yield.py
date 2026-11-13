@@ -9,16 +9,18 @@ Nothing here is a setting; the file is local, small and can be deleted.
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 from pathlib import Path
 
 from wrf.regions_base import Query, query_pattern
 
-DECAY = 0.85  # what an earlier run still counts per new run
-MIN_RUNS = 3  # planned in at least this many (decayed) runs before a pattern may be judged
-DEAD_BELOW = 0.2  # board pictures per query
-STRONG_ABOVE = 2.0
-EXPLORE_EVERY = 4  # every 4th run asks the left-out patterns again
+DECAY = config.QUERY_YIELD_DECAY
+MIN_RUNS = config.QUERY_YIELD_MIN_RUNS
+DEAD_BELOW = config.QUERY_YIELD_DEAD_BELOW
+STRONG_ABOVE = config.QUERY_YIELD_STRONG_ABOVE
+EXPLORE_EVERY = config.QUERY_YIELD_EXPLORE_EVERY
 PROTECTED_KINDS = ("plain",)
 
 

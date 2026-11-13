@@ -3,14 +3,16 @@ re-saved screenshots). Such a picture is never a reference photo. Pure numpy on 
 
 from __future__ import annotations
 
+from wrf import config
+
 import numpy as np
 
-BLOCK = 160  # side of the corner window (pixels at the picture's own size)
-MIN_LEVEL = 100  # both squares must be light-to-mid grey (editors use white / light grey; dark themes mid / dark grey)
+BLOCK = config.CHECKERBOARD_BLOCK
+MIN_LEVEL = config.CHECKERBOARD_MIN_LEVEL
 LEVEL_GAP = (10, 120)  # the two grey levels differ by this much (white 255 on grey 204 ...)
 MIN_SQUARE, MAX_SQUARE = 4, 48  # square side in pixels
-MATCH = 0.85  # share of the pixels that follow the checker rule
-CORNERS_NEEDED = 2
+MATCH = config.CHECKERBOARD_MATCH
+CORNERS_NEEDED = config.CHECKERBOARD_CORNERS_NEEDED
 
 
 def _runs(row: np.ndarray) -> list[int]:

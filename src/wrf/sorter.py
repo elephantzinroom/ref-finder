@@ -16,7 +16,7 @@ from wrf.sites import candidate_is_mainstream, domain_score
 
 SECTIONS = ("side", "top", "ends", "orthos", "angles", "mounts", "markings", "disassembled", "magazines", "closeups", "wear", "mounted", "diagrams", "patents", "attachments", "accessories")  # fixed board order; accessories only with the filter off; top / ends / mounts / markings / mounted belong to attachment boards, attachments to gun boards (D4)
 
-BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
+BLUR_HALF = config.SORTER_BLUR_HALF
 
 # Weights per section; each row sums to 1. Terms are explained in rank_score().
 # `size` (real pixels) carries 15-20%: big originals beat small ones, MIN_LONG_SIDE is the floor.

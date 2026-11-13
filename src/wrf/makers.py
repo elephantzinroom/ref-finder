@@ -8,6 +8,8 @@ maker (Arsenal: Bulgaria or Italy) is skipped; the country is only a hint (the n
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 from dataclasses import dataclass
 from functools import lru_cache
@@ -16,7 +18,7 @@ from pathlib import Path
 from wrf.origin import normalise
 
 DATA = Path(__file__).parent / "data" / "makers.json"
-SHORT_CODE = 3  # an alias this short (letters) needs a model after it
+SHORT_CODE = config.MAKERS_SHORT_CODE
 
 
 @dataclass(frozen=True)

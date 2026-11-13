@@ -12,10 +12,10 @@ from dataclasses import dataclass
 
 from wrf import config
 
-DEFAULT_COUNT = 60  # the effort of the normal run (12 queries)
-CEILING_COUNT = 1000  # counts above this (and Max) search as hard as it
-MAX_QUERIES_CEILING = 36
-DEEP_QUERIES_CEILING = 60
+DEFAULT_COUNT = config.EFFORT_DEFAULT_COUNT
+CEILING_COUNT = config.EFFORT_CEILING_COUNT
+MAX_QUERIES_CEILING = config.EFFORT_MAX_QUERIES_CEILING
+DEEP_QUERIES_CEILING = config.EFFORT_DEEP_QUERIES_CEILING
 
 
 @dataclass(frozen=True)

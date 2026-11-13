@@ -16,9 +16,9 @@ from pathlib import Path
 
 from wrf import config, notices, runctl
 
-LIMIT = 10  # search weights per hour
-WINDOW = 3600.0
-DEEP_WEIGHT = 3
+LIMIT = config.PACING_LIMIT
+WINDOW = config.PACING_WINDOW
+DEEP_WEIGHT = config.PACING_DEEP_WEIGHT
 
 
 def weight(deep: bool) -> int:

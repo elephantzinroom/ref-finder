@@ -19,9 +19,9 @@ import httpx
 from wrf import blocklist, config, download, learned
 from wrf.models import Candidate, ImageRecord
 
-HOST_SECONDS = 120.0  # the waiting one site may cost this step (its Crawl-delay x pages): forum.guns.ru asks 30 s a page, so only 4 of its pages are followed
-TOTAL_SECONDS = 300.0  # the whole step stops asking for pages after this long
-PAGE_BYTES = 512 * 1024  # enough to reach <head>, small enough to be polite
+HOST_SECONDS = config.ORIGINALS_HOST_SECONDS
+TOTAL_SECONDS = config.ORIGINALS_TOTAL_SECONDS
+PAGE_BYTES = config.ORIGINALS_PAGE_BYTES
 _META_KEYS = {"og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"}
 
 

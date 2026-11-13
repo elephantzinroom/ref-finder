@@ -9,6 +9,8 @@ gallery folder; every file in that folder becomes a candidate: the live full-siz
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 from functools import lru_cache
@@ -19,7 +21,7 @@ from wrf.origin import Origin, normalise
 
 INDEX = Path(__file__).parent / "data" / "archive_index.json"
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
-MIN_SLUG = 5  # shorter names ("m1", "ak") would match half the archive
+MIN_SLUG = config.ARCHIVE_INDEX_MIN_SLUG
 
 
 @lru_cache(maxsize=1)

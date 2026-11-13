@@ -6,12 +6,14 @@ Plain text only (no Qt), so the window, the command line and the run summary use
 
 from __future__ import annotations
 
+from wrf import config
+
 GRAPHIC_NOTE = "⚠ Results may include graphic content."
 PUREREF_TIP = "Tip: in PureRef, select any picture and press Ctrl+Shift+O to open the page it came from."  # (checked by the user on a 0.10.0 board; every picture stores its page address, pur.source_of)
 BOARD_TIP = "Tip: select any picture and press Ctrl+Shift+O to open the page it came from."  # the line ON the board (already inside PureRef: no "in PureRef")
 DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it often can get you temporarily limited by search engines."
 LARGE_WARNING = "⚠ Large boards take longer and can use several hundred MB of disk space."
-LARGE_BOARD = 120  # a board size above this (or Max) gets the large-board warning
+LARGE_BOARD = config.NOTICES_LARGE_BOARD
 ENGINE_NAMES = {"searxng": "SearXNG", "yandex": "Yandex", "bing": "Bing", "startpage": "Startpage", "brave": "Brave"}
 ENGINE_EMPTY = "{engine} {verb} nothing for the first searches and {was} left out of this one."
 ENGINE_LIMITING = "{engine} {verb} limiting searches from your connection. Results may be thinner for a while, so try again later."

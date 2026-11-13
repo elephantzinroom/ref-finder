@@ -7,6 +7,8 @@ searched). Every row's `t` holds the gun's name words. A gun matches a row when 
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 from functools import lru_cache
@@ -17,7 +19,7 @@ from wrf.models import Candidate
 from wrf.origin import Origin, normalise
 
 INDEX = Path(__file__).parent / "data" / "site_indexes.json"
-MAX_ROWS = 4
+MAX_ROWS = config.SITE_INDEX_MAX_ROWS
 TYPE_WORDS = {"rifle", "pistol", "handgun", "shotgun", "carbine", "revolver", "gun", "smg", "machine", "submachine", "semiautomatic", "firearm", "model", "type", "mark", "mod"}  # rows read per site and gun
 
 

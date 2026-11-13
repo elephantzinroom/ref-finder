@@ -8,15 +8,17 @@
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 from collections import defaultdict
 from pathlib import Path
 
 POP_FILE = Path(__file__).parent / "data" / "popularity.json"
-MIN_LEAD = 8  # articles the best-known gun must have at least
-FACTOR = 3  # ... and times the runner-up's
-ALIAS_NAMES = 12  # the first names of an entry that count (as in tools/audit_table.py)
+MIN_LEAD = config.ORIGIN_POP_MIN_LEAD
+FACTOR = config.ORIGIN_POP_FACTOR
+ALIAS_NAMES = config.ORIGIN_POP_ALIAS_NAMES
 
 
 def merge_popularity(data: dict, path: Path | None = None) -> dict:

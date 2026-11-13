@@ -8,6 +8,8 @@ unavailable. Sites whose search page is disallowed (digitaltmuseum.org: /search/
 
 from __future__ import annotations
 
+from wrf import config
+
 import re
 from urllib.parse import quote, quote_plus, urljoin, urlparse
 
@@ -16,7 +18,7 @@ from wrf.models import Candidate
 from wrf.origin import Origin, normalise
 from wrf.origin import load_regions
 
-MAX_ITEMS = 6  # item pages followed per site
+MAX_ITEMS = config.DIRECT_MAX_ITEMS
 _LINK = re.compile(r"""<a\s[^>]*href=["']([^"'#]+)["'][^>]*>(.*?)</a>""", re.IGNORECASE | re.DOTALL)
 
 

@@ -15,10 +15,10 @@ from pathlib import Path
 from wrf import config
 from wrf.models import ImageRecord
 
-MAX_READ = 40
-BUDGET_SECONDS = 30.0
-MIN_BOX_HEIGHT = 0.07  # of the picture's height
-MIN_LETTER_COLOUR = 0.55  # saturation x brightness of the strongest eighth of the box's pixels
+MAX_READ = config.TITLE_CARD_MAX_READ
+BUDGET_SECONDS = config.TITLE_CARD_BUDGET_SECONDS
+MIN_BOX_HEIGHT = config.TITLE_CARD_MIN_BOX_HEIGHT
+MIN_LETTER_COLOUR = config.TITLE_CARD_MIN_LETTER_COLOUR
 
 
 def is_thumbnail(rec: ImageRecord) -> bool:

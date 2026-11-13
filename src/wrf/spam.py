@@ -12,10 +12,12 @@ The word lists are in the languages of the regions (en, fr, de, es, it, pt, ru, 
 
 from __future__ import annotations
 
+from wrf import config
+
 import re
 from html.parser import HTMLParser
 
-BLOCK_POINTS = 2
+BLOCK_POINTS = config.SPAM_BLOCK_POINTS
 
 STRONG = (
     "casino", "casinos", "kasino", "casinò", "cassino", "казино", "betting", "sportsbook", "sports betting", "bookmaker", "bet365", "parimatch", "1xbet", "букмекер",

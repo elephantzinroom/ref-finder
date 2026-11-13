@@ -39,7 +39,7 @@ def mark(cands: list[Candidate]) -> int:
 
 
 OEMBED = "https://www.youtube.com/oembed"  # youtube.com/robots.txt (checked 2026-11-06) has no rule against /oembed; it answers with the channel's address and needs no key
-MAX_LOOKUPS = 12  # per run
+MAX_LOOKUPS = config.CHANNELS_MAX_LOOKUPS
 _VIDEO = re.compile(r"(?:[?&]v=|youtu\.be/|/vi/|/embed/)([\w-]{11})")
 
 

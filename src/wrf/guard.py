@@ -23,11 +23,11 @@ from wrf.config import SiteList
 from wrf.models import Candidate
 from wrf.origin import load_regions
 
-PAGE_BYTES = 400 * 1024  # default cap per page
-GAME_HITS = 2  # game / render words in the title, description and headings (one stray "3D models" is fine)
-BODY_HITS = 3  # airsoft words in the page body (outside title/description/headings) that trip it
-MAX_CRAWL_DELAY = 30.0  # seconds; longer Crawl-delay values are shortened to this (Royal Armouries asks 20)
-PAGES_PER_SITE = 20  # pages a run may read from one site: a Crawl-delay x this must fit the site's share of the time budget
+PAGE_BYTES = config.GUARD_PAGE_BYTES
+GAME_HITS = config.GUARD_GAME_HITS
+BODY_HITS = config.GUARD_BODY_HITS
+MAX_CRAWL_DELAY = config.GUARD_MAX_CRAWL_DELAY
+PAGES_PER_SITE = config.GUARD_PAGES_PER_SITE
 DISALLOWED = object()  # fetch result: robots.txt forbids the page (we then trust the image text only)
 
 Fetch = Callable[[str], "str | object | None"]

@@ -22,8 +22,8 @@ import numpy as np
 from wrf import clip_prompts, config, ocr_games
 from wrf.models import ImageRecord
 
-BUDGET_SECONDS = 40.0
-MIN_SIGNS = 2
+BUDGET_SECONDS = config.GAME_UI_BUDGET_SECONDS
+MIN_SIGNS = config.GAME_UI_MIN_SIGNS
 
 AMMO = re.compile(r"(?<![\d/])\d{1,4}\s*/\s*\d{1,4}\s*/\s*\d{1,4}(?![\d/])")
 UPGRADE = re.compile(r"[^\W\d_]{2,}[\w\-.]*\s*[|:\[(]?\s*\+\s*\d{1,3}(?!\d)")

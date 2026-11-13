@@ -9,6 +9,8 @@ downloaded. The licence lives in regions.toml [licenses] (domain -> text) and en
 
 from __future__ import annotations
 
+from wrf import config
+
 import re
 from dataclasses import replace
 from functools import lru_cache
@@ -18,7 +20,7 @@ from wrf import blocklist
 from wrf.models import Candidate
 from wrf.origin import load_regions
 
-FULL_SIDE = 4000  # the largest size the museum serves
+FULL_SIDE = config.MUSEUMS_FULL_SIDE
 _DIMU = re.compile(r"^(https://ems\.dimu\.org/image/[A-Za-z0-9]+)\?dimension=\d+x\d+$")
 
 

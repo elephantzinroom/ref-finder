@@ -8,6 +8,8 @@ Stored locally only (cache/learned_sites.json); nothing is sent anywhere.
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 from dataclasses import dataclass, field  # noqa: F401
 from pathlib import Path
@@ -18,14 +20,14 @@ from wrf.models import Candidate, ImageRecord
 from wrf.sites import is_mainstream, normalise
 
 VERSION = 1
-DECAY = 0.9  # every stored score is multiplied by this on each run
-BLEND = 0.5  # weight of the new observation when a domain was already known
-CONFIDENCE = 0.6  # n kept images -> confidence 1 - CONFIDENCE**n (1 image = 0.4, 3 = 0.78)
-DROP_BELOW = 0.05  # entries that decayed below this are forgotten
-USE_MIN = 0.38  # needed before a learned domain is queried: one image never (unless ~perfect),
+DECAY = config.LEARNED_DECAY
+BLEND = config.LEARNED_BLEND
+CONFIDENCE = config.LEARNED_CONFIDENCE
+DROP_BELOW = config.LEARNED_DROP_BELOW
+USE_MIN = config.LEARNED_USE_MIN
 #                 two decent ones (mean >= 0.6) yes, three modest ones (mean >= 0.5) yes
-PER_REGION = 3  # at most this many learned domains per region
-MAX_PAGES = 3  # sample pages remembered per domain for the guard (guard.py)
+PER_REGION = config.LEARNED_PER_REGION
+MAX_PAGES = config.LEARNED_MAX_PAGES
 
 # Platforms and aggregators are results, never "sources" worth a query of their own.
 NOT_SOURCES = (

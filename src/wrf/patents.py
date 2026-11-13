@@ -9,6 +9,8 @@ carries the patent's number, title, applicant, year and address as its note on t
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 from functools import lru_cache
@@ -19,9 +21,9 @@ from wrf.models import Candidate, ImageRecord
 from wrf.origin import normalise
 
 INDEX = Path(__file__).parent / "data" / "patent_index.json"
-MAX_PATENTS = 8  # patents per board
-MAX_SHEETS = 4  # drawing sheets per patent (the first ones show the whole gun)
-MIN_SIDE = 600  # a drawing sheet is smaller than a photo: the usual 1200 px floor does not apply
+MAX_PATENTS = config.PATENTS_MAX_PATENTS
+MAX_SHEETS = config.PATENTS_MAX_SHEETS
+MIN_SIDE = config.PATENTS_MIN_SIDE
 SOURCE = "patent"
 
 

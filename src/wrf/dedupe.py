@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from wrf import config
+
 from collections.abc import Callable
 from pathlib import Path
 
@@ -11,7 +13,7 @@ from PIL import Image
 from wrf.models import ImageRecord
 
 # 64-bit pHash: same picture re-encoded/resized lands at 0-4; unrelated photos at 20+.
-MAX_DISTANCE = 8
+MAX_DISTANCE = config.DEDUPE_MAX_DISTANCE
 
 
 def phash(path: Path) -> imagehash.ImageHash:

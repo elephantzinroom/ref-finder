@@ -9,6 +9,8 @@ Everything else (red dots, suppressors, lasers, grips, mounts ...) goes to "Othe
 
 from __future__ import annotations
 
+from wrf import config
+
 from pathlib import Path
 
 import numpy as np
@@ -21,10 +23,10 @@ BELL = frozenset({  # attachments.json first names
     "Leupold Mark 4", "Leupold Mark 4 LR", "Leupold Mark 5HD", "Schmidt & Bender PM II", "Nightforce ATACR", "Nightforce NXS", "Kahles K318i",
     "Vortex Razor HD Gen II", "Hensoldt FF 4-16x56", "March Tactical 3-24x42",
 })
-END = 0.12  # each end window is this share of the silhouette's length
-MIN_THICK = 0.12  # |end thickness difference| needed (scope objective bell against the eyepiece; light head against the tail cap)
-MIN_ASPECT = 1.4  # a scope or light lying roughly horizontal is longer than tall (a scope with its mount below it is only about 1.5)
-MAX_TILT = 30.0
+END = config.ATTACH_ORIENT_END
+MIN_THICK = config.ATTACH_ORIENT_MIN_THICK
+MIN_ASPECT = config.ATTACH_ORIENT_MIN_ASPECT
+MAX_TILT = config.ATTACH_ORIENT_MAX_TILT
 
 
 def cue(scores) -> str:

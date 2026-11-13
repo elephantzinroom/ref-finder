@@ -25,12 +25,12 @@ from wrf.models import Candidate
 from wrf.origin import normalise
 
 COMMONS = "https://commons.wikimedia.org/w/api.php"
-THUMB_WIDTH = 2560  # one of the standard thumbnail widths of Wikimedia (0.26, A8)
+THUMB_WIDTH = config.API_SOURCES_THUMB_WIDTH
 MET = "https://collectionapi.metmuseum.org/public/collection/v1.1"
 TAGS = {"commons_categories": "commons-api", "met_api": "met-api"}
-GAP = 1.0  # seconds between two requests to one host
-MAX_COMMONS_FILES = 120
-MAX_MET_OBJECTS = 12
+GAP = config.API_SOURCES_GAP
+MAX_COMMONS_FILES = config.API_SOURCES_MAX_COMMONS_FILES
+MAX_MET_OBJECTS = config.API_SOURCES_MAX_MET_OBJECTS
 _TAG = re.compile(r"<[^>]+>")
 _PICTURE = ("image/jpeg", "image/png", "image/webp", "image/tiff")
 
@@ -96,7 +96,7 @@ class Api:
         self.client.close()
 
 
-CACHE_DAYS = 7  # a Commons answer (file lists, picture addresses) is kept this long: the same gun again asks Wikimedia nothing
+CACHE_DAYS = config.API_SOURCES_CACHE_DAYS
 
 
 def _cache_file(url: str, params: dict):

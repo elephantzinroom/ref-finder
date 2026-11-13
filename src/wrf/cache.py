@@ -10,6 +10,8 @@ Nothing here ever touches an output folder. There is no setting: this is how the
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import os
 import shutil
@@ -17,9 +19,9 @@ import time
 from pathlib import Path
 
 INDEX_NAME = "rejected.json"
-KEEP_USED_DAYS = 7
-KEEP_REJECTED_DAYS = 90
-MAX_INDEX = 100_000
+KEEP_USED_DAYS = config.CACHE_KEEP_USED_DAYS
+KEEP_REJECTED_DAYS = config.CACHE_KEEP_REJECTED_DAYS
+MAX_INDEX = config.CACHE_MAX_INDEX
 # Reasons that are about the picture alone. 'wrong gun', rival, cluster, duplicate and board-size cuts depend on the search, so they are not remembered.
 ALWAYS = {"broken"}
 UNLESS_ALLOWED = {"blurry": "blurry", "graphic": "graphic", "accessory": "accessories", "small": "small"}  # the reason is ignored when the user switched that filter off

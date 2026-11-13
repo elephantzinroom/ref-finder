@@ -6,6 +6,8 @@ are cached per prompt set. `score_features` is pure numpy so it is testable with
 
 from __future__ import annotations
 
+from wrf import config
+
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -18,7 +20,7 @@ from wrf.models import ImageRecord, Scores
 # the wrong activation and quietly lose accuracy (open_clip warns about this).
 MODEL_NAME = "ViT-B-32-quickgelu"
 PRETRAINED = "openai"
-BATCH_SIZE = 16
+BATCH_SIZE = config.CLASSIFY_BATCH_SIZE
 
 from wrf.clip_prompts import (  # noqa: F401  (re-exported: other modules and tests use classify.<PROMPTS>)
     NEGATIVE_GUN_PROMPTS,

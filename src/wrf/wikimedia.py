@@ -15,10 +15,10 @@ from pathlib import Path
 
 from wrf import config
 
-BACKOFF_HOURS = 3
-HOUR_CAP = 240  # requests to *.wikimedia.org in a rolling hour, all runs together
-MAX_RETRY_AFTER = 30.0  # a Retry-After longer than this is not waited for: Wikimedia is left alone instead
-THUMB_WIDTH = 1920  # one of the widths Wikimedia lists (fullsize.WIKI_WIDTHS)
+BACKOFF_HOURS = config.WIKIMEDIA_BACKOFF_HOURS
+HOUR_CAP = config.WIKIMEDIA_HOUR_CAP
+MAX_RETRY_AFTER = config.WIKIMEDIA_MAX_RETRY_AFTER
+THUMB_WIDTH = config.WIKIMEDIA_THUMB_WIDTH
 NOTE = "Wikimedia asked us to slow down; its pictures were skipped this time."
 SKIPPED = "skipped: wikimedia asked us to slow down"
 _ORIGINAL = re.compile(r"^(https?://upload\.wikimedia\.org/wikipedia/[a-z]+)/([0-9a-f]/[0-9a-f]{2})/([^/?#]+)$", re.IGNORECASE)

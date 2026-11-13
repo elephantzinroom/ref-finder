@@ -8,13 +8,15 @@ takes none with other numbers (so "M14A1" never becomes a name of "M14" and "Glo
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 from functools import lru_cache
 from pathlib import Path
 
 FILE = Path(__file__).parent / "data" / "synonyms.json"
-MAX_ADDED = 24  # per gun
+MAX_ADDED = config.SYNONYMS_MAX_ADDED
 
 
 @lru_cache(maxsize=1)

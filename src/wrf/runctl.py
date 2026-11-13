@@ -11,14 +11,16 @@ Without a RunControl in place the helpers behave like plain sleeps, so modules s
 
 from __future__ import annotations
 
+from wrf import config
+
 import asyncio
 import threading
 import time
 from collections.abc import Callable
 from contextlib import contextmanager
 
-NORMAL_BUDGET = 20 * 60  # seconds a run may take before the optional rest is dropped (0.21.2: Max too: the whole run is limited to about 20 minutes)
-LONG_BUDGET = 45 * 60  # the Deeper search only
+NORMAL_BUDGET = config.RUNCTL_NORMAL_BUDGET
+LONG_BUDGET = config.RUNCTL_LONG_BUDGET
 
 
 def budget_for(deep: bool) -> int:
@@ -26,11 +28,11 @@ def budget_for(deep: bool) -> int:
     return LONG_BUDGET if deep else NORMAL_BUDGET
 PHASE_SHARE = {"search": 0.55, "download": 0.75, "expand": 0.80}  # (0.27) the share of the budget by which a phase must be over: what is left is the work that cannot be cut (picture checks, CLIP,
 # writing the board, about 10 minutes for a big board), so a whole run stays inside about 23 minutes (the Colt 1911 run of 0.27 took 26: search 850 s, then everything after it)
-OFFLINE_AFTER = 10.0  # seconds of connection errors with nothing answered before the system is asked whether the connection is gone (0.28)
-OFFLINE_AT_START = 3.0  # ... when nothing has been answered yet in this run
-SITE_WAIT_SHARE = 0.4  # one site may use at most this share of the budget in polite waiting
-SAY_EVERY = 20.0  # seconds before the same site's wait is announced again
-ANNOUNCE_AFTER = 3.0  # waits shorter than this are not announced
+OFFLINE_AFTER = config.RUNCTL_OFFLINE_AFTER
+OFFLINE_AT_START = config.RUNCTL_OFFLINE_AT_START
+SITE_WAIT_SHARE = config.RUNCTL_SITE_WAIT_SHARE
+SAY_EVERY = config.RUNCTL_SAY_EVERY
+ANNOUNCE_AFTER = config.RUNCTL_ANNOUNCE_AFTER
 
 
 class RunControl:

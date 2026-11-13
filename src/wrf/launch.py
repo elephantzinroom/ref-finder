@@ -8,13 +8,15 @@ entries inside the install folder.
 
 from __future__ import annotations
 
+from wrf import config
+
 import os
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-DUPLICATE_SECONDS = 60.0  # the same board is never opened twice within this time (one launch per run)
+DUPLICATE_SECONDS = config.LAUNCH_DUPLICATE_SECONDS
 _PREFIXES = ("QT_", "QML", "PYSIDE", "SHIBOKEN", "PYTHON", "PYI", "_PYI", "_MEIPASS")
 _last: dict[str, float] = {}
 

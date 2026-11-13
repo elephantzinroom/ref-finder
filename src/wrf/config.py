@@ -163,6 +163,332 @@ CHANGELOG_URL = "https://example.invalid/weapon-reference-finder/changelog"  # "
 # Wikimedia (and other sites) refuse the old "WeaponRefFinder/0.1": a name with the real version and the contact address
 USER_AGENT = f"WeaponReferenceFinder/{_version.version()} (+{CONTACT_URL}; reference-photo tool for 3D artists)"
 
+# ==== Limits of single modules (cleanup step B3) ====
+# Each module still has the name it always had (EXPAND_PAGES in expand.py); it now takes the value from here.
+# Change a value HERE. Names are <MODULE>_<NAME>.
+# ---- accessories.py ----
+ACCESSORIES_TEXT_FLOOR = 0.3  # CLIP must already find the picture somewhat accessory-like before a word can raise it
+
+# ---- ambiguity.py ----
+AMBIGUITY_SHARE = 0.75  # of the titles of the first query without a weapon word ...
+AMBIGUITY_TOPIC_SHARE = 0.4  # ... and a word that stands in this share of ALL the titles
+AMBIGUITY_MIN_TITLES = 12
+
+# ---- api_sources.py ----
+API_SOURCES_THUMB_WIDTH = 2560  # one of the standard thumbnail widths of Wikimedia (0.26, A8)
+API_SOURCES_GAP = 1.0  # seconds between two requests to one host
+API_SOURCES_MAX_COMMONS_FILES = 120
+API_SOURCES_MAX_MET_OBJECTS = 12
+API_SOURCES_CACHE_DAYS = 7  # a Commons answer (file lists, picture addresses) is kept this long: the same gun again asks Wikimedia nothing
+
+# ---- archive_docs.py ----
+ARCHIVE_DOCS_MAX_QUERIES = 8
+ARCHIVE_DOCS_MAX_ITEMS = 10
+ARCHIVE_DOCS_MAX_NAMES = 8
+ARCHIVE_DOCS_GRACE = 90  # seconds the last step (reading the downloaded documents) may still take when the run's time limit came first
+ARCHIVE_DOCS_GRACE_DOCS = 4  # ... and then at most this many documents are read (about 18 s each)
+ARCHIVE_DOCS_MAX_PDF_BYTES = 40 * 1024 * 1024
+ARCHIVE_DOCS_MAX_WAYBACK = 3
+
+# ---- archive_index.py ----
+ARCHIVE_INDEX_MIN_SLUG = 5  # shorter names ("m1", "ak") would match half the archive
+
+# ---- attach_orient.py ----
+ATTACH_ORIENT_END = 0.12  # each end window is this share of the silhouette's length
+ATTACH_ORIENT_MIN_THICK = 0.12  # |end thickness difference| needed (scope objective bell against the eyepiece; light head against the tail cap)
+ATTACH_ORIENT_MIN_ASPECT = 1.4  # a scope or light lying roughly horizontal is longer than tall (a scope with its mount below it is only about 1.5)
+ATTACH_ORIENT_MAX_TILT = 30.0
+
+# ---- breadcrumb.py ----
+BREADCRUMB_POISON_AFTER = 2  # crashes a picture must have been in flight at
+BREADCRUMB_EXPIRE_DAYS = 30
+
+# ---- cache.py ----
+CACHE_KEEP_USED_DAYS = 7
+CACHE_KEEP_REJECTED_DAYS = 90
+CACHE_MAX_INDEX = 100_000
+
+# ---- channels.py ----
+CHANNELS_MAX_LOOKUPS = 12  # per run
+
+# ---- checkerboard.py ----
+CHECKERBOARD_BLOCK = 160  # side of the corner window (pixels at the picture's own size)
+CHECKERBOARD_MIN_LEVEL = 100  # both squares must be light-to-mid grey (editors use white / light grey; dark themes mid / dark grey)
+CHECKERBOARD_MATCH = 0.85  # share of the pixels that follow the checker rule
+CHECKERBOARD_CORNERS_NEEDED = 2
+
+# ---- checks.py ----
+CHECKS_BLUR_MEASURE_SIDE = 800
+CHECKS_MIN_SIDE = 8  # a picture thinner than this (a 1 px image, a 2000 x 1 strip) is not a photo and would give a zero-size resize
+
+# ---- classify.py ----
+CLASSIFY_BATCH_SIZE = 16
+
+# ---- connectivity.py ----
+CONNECTIVITY_DNS_SECONDS = 3.0
+
+# ---- cooldown.py ----
+COOLDOWN_HOURS = 24
+
+# ---- credits.py ----
+CREDITS_MAX_PAGES = 15
+CREDITS_BONUS = 0.15  # added to the rank score of a priority photographer's image
+
+# ---- dedupe.py ----
+DEDUPE_MAX_DISTANCE = 8
+
+# ---- direct.py ----
+DIRECT_MAX_ITEMS = 6  # item pages followed per site
+
+# ---- disassembled.py ----
+DISASSEMBLED_TEXT_FLOOR = 0.5  # CLIP "taken apart" probability a picture needs before a title word may lift it to the bar
+
+# ---- documents.py ----
+DOCUMENTS_MAX_PDFS = 3  # per run
+DOCUMENTS_MAX_SAVED_PDFS = 8  # per run when the PDFs are linked from a page the user saved
+DOCUMENTS_MAX_BYTES = 50 * 1024 * 1024
+DOCUMENTS_MAX_PAGES = 40  # pages looked at per PDF
+DOCUMENTS_MAX_RENDERED = 10  # drawing pages rendered per PDF
+DOCUMENTS_MAX_PHOTOS = 12  # embedded photos taken per PDF
+DOCUMENTS_MIN_PHOTO_SIDE = 600  # smaller embedded pictures are icons, logos, thumbnails
+DOCUMENTS_TEXT_MAX_CHARS = 350  # a page with less text than this counts as a drawing page
+DOCUMENTS_RENDER_SCALE = 2.0  # 72 dpi x 2 = 144 dpi
+DOCUMENTS_MIN_INK = 0.01  # less than 1 % of the page inked: blank
+DOCUMENTS_COVER_INK = 0.30  # a first page that is this inked (a big picture with a title) is a cover
+DOCUMENTS_FIREARM_HITS_MIN = 6  # without the gun's name in the text: this many firearm words in the first pages (a crypto whitepaper has none)
+DOCUMENTS_TEXT_PAGES = 12
+
+# ---- effort.py ----
+EFFORT_DEFAULT_COUNT = 60  # the effort of the normal run (12 queries)
+EFFORT_CEILING_COUNT = 1000  # counts above this (and Max) search as hard as it
+EFFORT_MAX_QUERIES_CEILING = 36
+EFFORT_DEEP_QUERIES_CEILING = 60
+
+# ---- eta.py ----
+ETA_HISTORY_MAX = 12
+
+# ---- expand.py ----
+EXPAND_EXPAND_PAGES = 12  # source pages expanded per run
+EXPAND_PER_DOMAIN = 2  # ... at most this many from one site, so one forum cannot use the whole budget
+EXPAND_THREAD_PAGES = 3  # pages followed per forum thread (the first one included)
+EXPAND_BUDGET_SECONDS = 90.0  # time spent fetching pages; the rest of the pages are skipped
+EXPAND_MAX_NEW = 150  # candidates per run
+EXPAND_WAYBACK_MAX = 15  # dead links retried through the Web Archive per run
+EXPAND_PAGE_BYTES = 1_500_000  # forum pages are long
+EXPAND_MAX_PAGE_WORKERS = 8  # sites read at the same time; one site is always read by one worker, one request at a time, with its delay
+
+# ---- expand_page.py ----
+EXPAND_PAGE_PER_PAGE = 60  # candidates taken from one page
+
+# ---- extra_sites.py ----
+EXTRA_SITES_MAX_PER_RUN = 8  # extra sites read in one run (each costs a search page and a few item pages at one request per second)
+
+# ---- game_ui.py ----
+GAME_UI_BUDGET_SECONDS = 40.0
+GAME_UI_MIN_SIGNS = 2
+
+# ---- guard.py ----
+GUARD_PAGE_BYTES = 400 * 1024  # default cap per page
+GUARD_GAME_HITS = 2  # game / render words in the title, description and headings (one stray "3D models" is fine)
+GUARD_BODY_HITS = 3  # airsoft words in the page body (outside title/description/headings) that trip it
+GUARD_MAX_CRAWL_DELAY = 30.0  # seconds; longer Crawl-delay values are shortened to this (Royal Armouries asks 20)
+GUARD_PAGES_PER_SITE = 20  # pages a run may read from one site: a Crawl-delay x this must fit the site's share of the time budget
+
+# ---- hijack_archive.py ----
+HIJACK_ARCHIVE_MIN_NAME = 5  # shorter names ("m1", "ak") would match half the pages
+HIJACK_ARCHIVE_MAX_PICTURES = 60  # per run
+
+# ---- imagesafe.py ----
+IMAGESAFE_MAX_PIXELS = 100_000_000
+IMAGESAFE_MAX_BYTES = 60_000_000
+IMAGESAFE_JOB_SECONDS = 30
+IMAGESAFE_JPEG_QUALITY = 95
+IMAGESAFE_WORKERS = 3
+
+# ---- launch.py ----
+LAUNCH_DUPLICATE_SECONDS = 60.0  # the same board is never opened twice within this time (one launch per run)
+
+# ---- learned.py ----
+LEARNED_DECAY = 0.9  # every stored score is multiplied by this on each run
+LEARNED_BLEND = 0.5  # weight of the new observation when a domain was already known
+LEARNED_CONFIDENCE = 0.6  # n kept images -> confidence 1 - CONFIDENCE**n (1 image = 0.4, 3 = 0.78)
+LEARNED_DROP_BELOW = 0.05  # entries that decayed below this are forgotten
+LEARNED_USE_MIN = 0.38  # needed before a learned domain is queried: one image never (unless ~perfect),
+LEARNED_PER_REGION = 3  # at most this many learned domains per region
+LEARNED_MAX_PAGES = 3  # sample pages remembered per domain for the guard (guard.py)
+
+# ---- magazines.py ----
+MAGAZINES_SCALE = 100.0
+MAGAZINES_MIN_REVOLVER_PICTURES = 3
+
+# ---- makers.py ----
+MAKERS_SHORT_CODE = 3  # an alias this short (letters) needs a model after it
+
+# ---- museums.py ----
+MUSEUMS_FULL_SIDE = 4000  # the largest size the museum serves
+
+# ---- notices.py ----
+NOTICES_LARGE_BOARD = 120  # a board size above this (or Max) gets the large-board warning
+
+# ---- ocr_games.py ----
+OCR_GAMES_MAX_READ = 25  # pictures read per run: the most render-like first
+OCR_GAMES_BUDGET_SECONDS = 25.0  # and no more than this much time (about a second per picture; the AK-74 check spent 165 s reading 40 pictures for nothing)
+
+# ---- orientation.py ----
+ORIENTATION_MAX_SIDE = 320  # the picture is looked at at this long side (attachment outlines)
+ORIENTATION_MIN_FILL = 0.03  # silhouette area / picture area
+ORIENTATION_MAX_FILL = 0.75
+ORIENTATION_BORDER_STD = 15.0  # the border colour may vary this much (a plain background)
+ORIENTATION_MIRROR_BELOW = 1.2  # a picture the plain score reads this clearly needs no second look; weaker ones are read mirrored too
+ORIENTATION_MIN_DIRECTION = 0.5  # (0.26, A10) below this the direction is not stated: the picture goes after Left and Right as "Side (direction unclear)"
+
+# ---- origin.py ----
+ORIGIN_MAX_NGRAM = 6  # longest run of query words tried against the table
+
+# ---- origin_pick.py ----
+ORIGIN_PICK_MAX_CHOICES = 4
+
+# ---- origin_pop.py ----
+ORIGIN_POP_MIN_LEAD = 8  # articles the best-known gun must have at least
+ORIGIN_POP_FACTOR = 3  # ... and times the runner-up's
+ORIGIN_POP_ALIAS_NAMES = 12  # the first names of an entry that count (as in tools/audit_table.py)
+
+# ---- origin_rules.py ----
+ORIGIN_RULES_TYPO_MIN = 0.8  # similarity for repairing a typo in a word of the query
+ORIGIN_RULES_MIN_MAKER_LABELS = 3  # a word that starts at least this many labels is a maker word (glock, colt, walther, heckler ...)
+
+# ---- originals.py ----
+ORIGINALS_HOST_SECONDS = 120.0  # the waiting one site may cost this step (its Crawl-delay x pages): forum.guns.ru asks 30 s a page, so only 4 of its pages are followed
+ORIGINALS_TOTAL_SECONDS = 300.0  # the whole step stops asking for pages after this long
+ORIGINALS_PAGE_BYTES = 512 * 1024  # enough to reach <head>, small enough to be polite
+
+# ---- pacing.py ----
+PACING_LIMIT = 10  # search weights per hour
+PACING_WINDOW = 3600.0
+PACING_DEEP_WEIGHT = 3
+
+# ---- patents.py ----
+PATENTS_MAX_PATENTS = 8  # patents per board
+PATENTS_MAX_SHEETS = 4  # drawing sheets per patent (the first ones show the whole gun)
+PATENTS_MIN_SIDE = 600  # a drawing sheet is smaller than a photo: the usual 1200 px floor does not apply
+
+# ---- pipeline_end.py ----
+PIPELINE_END_FEW_FULL_SIZE = 30  # (0.26.1) fewer full-size pictures than this on the board: the sharp 800-1199 px ones stay (ranked below), and the finish block says so
+
+# ---- precheck.py ----
+PRECHECK_CACHE_DAYS = 30
+PRECHECK_MIN_PICTURES = 5  # fewer readable pictures than this: no verdict (the run goes on as for any unknown name)
+PRECHECK_GUN_SHARE_MIN = 0.30
+PRECHECK_SAMPLE = 12
+PRECHECK_THUMB_BYTES = 300 * 1024
+PRECHECK_MIN_VOTES = 3
+PRECHECK_MAJORITY = 0.5
+PRECHECK_ATTACHMENT_SHARE_MIN = 0.4  # of the judged pictures: this many look like attachments and the name is an attachment search, not "no gun found"
+
+# ---- providers.builtin.py ----
+BUILTIN_ENGINE_DELAY = 2.0  # seconds between two requests to the same engine
+BUILTIN_RETRY_PAUSE = 20.0  # seconds before the one retry of a dropped connection
+BUILTIN_MIN_RELEVANT = 0.1  # share of the first results that must mention a query word, else the answer counts as unrelated
+BUILTIN_EMPTY_AFTER = 4  # an engine that returned nothing at all for its first queries of a run is left out for the rest of it (R24: Startpage gave 0 results in ~30 requests)
+BUILTIN_UNRELATED_LIMIT = 2  # unrelated answers IN A ROW before an engine is called blocked (one odd answer, e.g. to a condition query, is not)
+
+# ---- providers.combined.py ----
+COMBINED_FAILS_ALLOWED = 2  # answers in a row that may fail before SearXNG is left out for the rest of the run
+
+# ---- query_yield.py ----
+QUERY_YIELD_DECAY = 0.85  # what an earlier run still counts per new run
+QUERY_YIELD_MIN_RUNS = 3  # planned in at least this many (decayed) runs before a pattern may be judged
+QUERY_YIELD_DEAD_BELOW = 0.2  # board pictures per query
+QUERY_YIELD_STRONG_ABOVE = 2.0
+QUERY_YIELD_EXPLORE_EVERY = 4  # every 4th run asks the left-out patterns again
+
+# ---- recover.py ----
+RECOVER_MAX_LOOKUPS = 8  # Yandex pages per run
+RECOVER_YANDEX_DELAY = 3.0
+RECOVER_MAX_BIGGER = 10  # VK pictures per run that get a bigger copy from the results page
+RECOVER_BIGGER_MIN_SIDE = 1200  # the copy must be at least this big on its long side (the floor of the board) ...
+RECOVER_BIGGER_RATIO = 1.5  # ... and at least this many times the pixels of the VK picture
+
+# ---- regions.py ----
+REGIONS_DETAIL_SHARE = 0.30  # of the budget, at least one query when there is room
+REGIONS_HIGH_SITE_SHARE = 0.25  # at most this share of the remaining budget goes to the user's top sites
+REGIONS_HOME_SHARE = 0.25  # of the regional budget for the gun's home-country region (regions.toml home_share)
+
+# ---- regions_seeds.py ----
+REGIONS_SEEDS_MAX_GLOBAL_SEEDS = 2  # museum seeds searched per run: the first one always, the others rotate with the gun
+REGIONS_SEEDS_DEEP_QUERIES = 24  # seeds that only an engine can reach (no search page of their own) cost queries and gave no pictures at 12: only from this budget
+
+# ---- rivals.py ----
+RIVALS_MAX_RIVALS = 28
+RIVALS_SHORT_KEY = 6  # letters and digits: "ks 23", "ks23", "ks 23m"
+
+# ---- runctl.py ----
+RUNCTL_NORMAL_BUDGET = 20 * 60  # seconds a run may take before the optional rest is dropped (0.21.2: Max too: the whole run is limited to about 20 minutes)
+RUNCTL_LONG_BUDGET = 45 * 60  # the Deeper search only
+RUNCTL_OFFLINE_AFTER = 10.0  # seconds of connection errors with nothing answered before the system is asked whether the connection is gone (0.28)
+RUNCTL_OFFLINE_AT_START = 3.0  # ... when nothing has been answered yet in this run
+RUNCTL_SITE_WAIT_SHARE = 0.4  # one site may use at most this share of the budget in polite waiting
+RUNCTL_SAY_EVERY = 20.0  # seconds before the same site's wait is announced again
+RUNCTL_ANNOUNCE_AFTER = 3.0  # waits shorter than this are not announced
+
+# ---- saved_pages.py ----
+SAVED_PAGES_MAX_PER_PAGE = 600  # a saved page may be a whole gallery
+
+# ---- searxng_check.py ----
+SEARXNG_CHECK_TOOL_TIMEOUT = 8.0  # seconds a docker / podman call may take
+SEARXNG_CHECK_PROBE_TIMEOUT = 6.0
+
+# ---- site_index.py ----
+SITE_INDEX_MAX_ROWS = 4
+
+# ---- site_misses.py ----
+SITE_MISSES_MUTE_AFTER = 2
+SITE_MISSES_MUTE_DAYS = 14
+
+# ---- sites.py ----
+SITES_UNLISTED = 0.5
+SITES_KNOWN = 0.6  # a site the user's runs learned and the checks of tools/promote_learned.py passed (data/known_sites.json): ranked a little above an unknown site, below the sites of the user's own list
+SITES_MAINSTREAM = 0.15
+
+# ---- sorter.py ----
+SORTER_BLUR_HALF = 500.0  # blur value that counts as "half detail" (untuned)
+
+# ---- spam.py ----
+SPAM_BLOCK_POINTS = 2
+
+# ---- subject_clip.py ----
+SUBJECT_CLIP_SCALE = 100.0  # CLIP's logit scale
+
+# ---- suggest.py ----
+SUGGEST_MAX_LINES = 10
+SUGGEST_MAX_VERSIONS = 6
+SUGGEST_NAMES_PER_ENTRY = 40  # the names of an entry that are indexed (labels, aliases, versions)
+SUGGEST_TYPO_MIN = 0.8
+SUGGEST_TYPO_MAX = 2
+
+# ---- supervised.py ----
+SUPERVISED_STOP_GRACE = 60  # seconds a worker gets after Stop to hand back what it has; the picture-check processes are ended at once
+SUPERVISED_MAX_CRASHES = 2  # restarts after a confirmed crash: the second crash is what poisons a picture, the third worker skips it
+
+# ---- synonyms.py ----
+SYNONYMS_MAX_ADDED = 24  # per gun
+
+# ---- title_card.py ----
+TITLE_CARD_MAX_READ = 40
+TITLE_CARD_BUDGET_SECONDS = 30.0
+TITLE_CARD_MIN_BOX_HEIGHT = 0.07  # of the picture's height
+TITLE_CARD_MIN_LETTER_COLOUR = 0.55  # saturation x brightness of the strongest eighth of the box's pixels
+
+# ---- updates.py ----
+UPDATES_TIMEOUT = 5.0
+UPDATES_MAX_BYTES = 8192
+
+# ---- wikimedia.py ----
+WIKIMEDIA_BACKOFF_HOURS = 3
+WIKIMEDIA_HOUR_CAP = 240  # requests to *.wikimedia.org in a rolling hour, all runs together
+WIKIMEDIA_MAX_RETRY_AFTER = 30.0  # a Retry-After longer than this is not waited for: Wikimedia is left alone instead
+WIKIMEDIA_THUMB_WIDTH = 1920  # one of the widths Wikimedia lists (fullsize.WIKI_WIDTHS)
+
 PRIORITIES = ("high", "medium", "low")
 
 

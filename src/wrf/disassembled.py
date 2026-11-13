@@ -17,7 +17,7 @@ from wrf.models import Candidate, ImageRecord
 from wrf.origin import load_regions
 
 
-TEXT_FLOOR = 0.5  # CLIP "taken apart" probability a picture needs before a title word may lift it to the bar
+TEXT_FLOOR = config.DISASSEMBLED_TEXT_FLOOR
 
 
 @lru_cache(maxsize=1)

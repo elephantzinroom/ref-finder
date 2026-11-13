@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 from collections import Counter
@@ -20,8 +22,8 @@ GENERIC_WORDS = {"model", "type", "mk", "mark", "no", "mod", "m", "gun", "guns",
                  "and", "gen", "series", "version", "variant", "ver", "pattern", "number", "army", "military", "original", "new", "old"}
 # short maker spellings people type -> the word that stands in the table's labels
 MAKER_ABBREV = {"hk": "heckler", "h&k": "heckler", "fn": "fn", "cz": "cz", "sig": "sig", "s&w": "smith", "bren": "bren", "kbp": "kbp", "izhmash": "izhmash"}
-TYPO_MIN = 0.8  # similarity for repairing a typo in a word of the query
-MIN_MAKER_LABELS = 3  # a word that starts at least this many labels is a maker word (glock, colt, walther, heckler ...)
+TYPO_MIN = config.ORIGIN_RULES_TYPO_MIN
+MIN_MAKER_LABELS = config.ORIGIN_RULES_MIN_MAKER_LABELS
 
 
 def merge_extra(data: dict, path: Path | None = None) -> dict:

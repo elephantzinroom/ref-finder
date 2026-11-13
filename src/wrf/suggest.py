@@ -10,6 +10,8 @@ Picking a line searches its `run_as` name: the exact gun (and its maker, when th
 
 from __future__ import annotations
 
+from wrf import config
+
 import threading
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -17,11 +19,11 @@ from functools import lru_cache
 
 from wrf import attachments, origin, rivals, variants
 
-MAX_LINES = 10
-MAX_VERSIONS = 6
-NAMES_PER_ENTRY = 40  # the names of an entry that are indexed (labels, aliases, versions)
-TYPO_MIN = 0.8
-TYPO_MAX = 2
+MAX_LINES = config.SUGGEST_MAX_LINES
+MAX_VERSIONS = config.SUGGEST_MAX_VERSIONS
+NAMES_PER_ENTRY = config.SUGGEST_NAMES_PER_ENTRY
+TYPO_MIN = config.SUGGEST_TYPO_MIN
+TYPO_MAX = config.SUGGEST_TYPO_MAX
 NOT_IN_LIST = "Not in the list. Press Search to look it up anyway."
 EXACT, STARTS, WORDS = 0, 1, 2
 COUNTRIES = {

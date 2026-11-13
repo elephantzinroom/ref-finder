@@ -19,7 +19,7 @@ from wrf.models import Candidate
 from wrf.origin import Origin, normalise
 
 SAVED_FROM = re.compile(r"<!--\s*saved from url=\(\d+\)(\S+?)\s*-->", re.IGNORECASE)
-MAX_PER_PAGE = 600  # a saved page may be a whole gallery
+MAX_PER_PAGE = config.SAVED_PAGES_MAX_PER_PAGE
 _CANONICAL = (
     re.compile(r"""<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']""", re.IGNORECASE),
     re.compile(r"""<meta[^>]+property=["']og:url["'][^>]*content=["']([^"']+)["']""", re.IGNORECASE),

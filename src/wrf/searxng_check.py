@@ -17,8 +17,8 @@ import httpx
 from wrf import config
 
 DEFAULT_URL = "http://localhost:8888"
-TOOL_TIMEOUT = 8.0  # seconds a docker / podman call may take
-PROBE_TIMEOUT = 6.0
+TOOL_TIMEOUT = config.SEARXNG_CHECK_TOOL_TIMEOUT
+PROBE_TIMEOUT = config.SEARXNG_CHECK_PROBE_TIMEOUT
 JSON_LINE = "formats: [html, json]"  # what settings.yml needs under `search:` (the line the page lets the user copy)
 
 # connection answers

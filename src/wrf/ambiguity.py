@@ -8,6 +8,8 @@ The "collisions" section of data/banned_words.json is the fallback: names on it 
 
 from __future__ import annotations
 
+from wrf import config
+
 import json
 import re
 import time
@@ -26,9 +28,9 @@ NEUTRAL = frozenset("photo photos image images review reviews picture pictures v
 _STOP = frozenset("the a an and of for to in on with by from at is are this that these those new best buy купить цена цены в на для и с из по от the".split())
 TYPE_EN = {"pistol": "pistol", "revolver": "revolver", "rifle": "rifle", "smg": "submachine gun", "shotgun": "shotgun", "mg": "machine gun", "launcher": "grenade launcher"}
 TYPE_RU = {"pistol": "пистолет", "revolver": "револьвер", "rifle": "винтовка", "smg": "пистолет-пулемёт", "shotgun": "ружьё", "mg": "пулемёт", "launcher": "гранатомёт"}
-SHARE = 0.75  # of the titles of the first query without a weapon word ...
-TOPIC_SHARE = 0.4  # ... and a word that stands in this share of ALL the titles
-MIN_TITLES = 12
+SHARE = config.AMBIGUITY_SHARE
+TOPIC_SHARE = config.AMBIGUITY_TOPIC_SHARE
+MIN_TITLES = config.AMBIGUITY_MIN_TITLES
 
 
 def _collisions() -> list[dict]:

@@ -38,13 +38,13 @@ from wrf.expand_page import (  # noqa: F401  (re-exported: callers and tests use
     parse_page,
 )
 
-EXPAND_PAGES = 12  # source pages expanded per run
-PER_DOMAIN = 2  # ... at most this many from one site, so one forum cannot use the whole budget
-THREAD_PAGES = 3  # pages followed per forum thread (the first one included)
-BUDGET_SECONDS = 90.0  # time spent fetching pages; the rest of the pages are skipped
-MAX_NEW = 150  # candidates per run
-WAYBACK_MAX = 15  # dead links retried through the Web Archive per run
-PAGE_BYTES = 1_500_000  # forum pages are long
+EXPAND_PAGES = config.EXPAND_EXPAND_PAGES
+PER_DOMAIN = config.EXPAND_PER_DOMAIN
+THREAD_PAGES = config.EXPAND_THREAD_PAGES
+BUDGET_SECONDS = config.EXPAND_BUDGET_SECONDS
+MAX_NEW = config.EXPAND_MAX_NEW
+WAYBACK_MAX = config.EXPAND_WAYBACK_MAX
+PAGE_BYTES = config.EXPAND_PAGE_BYTES
 
 
 # Pages that list one person's posts or a search / tag / category feed are not "the page of this gun": expanding them pulls in pictures of
@@ -102,7 +102,7 @@ def parse_pdfs(html: str, base_url: str) -> list[str]:
     return out
 
 
-MAX_PAGE_WORKERS = 8  # sites read at the same time; one site is always read by one worker, one request at a time, with its delay
+MAX_PAGE_WORKERS = config.EXPAND_MAX_PAGE_WORKERS
 
 
 def _read_site(pages: list[Candidate], fetch: guard.Fetch, bl: blocklist.Blocklist, thread_pages: int, deadline: float,

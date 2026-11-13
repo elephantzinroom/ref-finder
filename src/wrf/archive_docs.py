@@ -14,6 +14,8 @@ At most MAX_QUERIES searches and MAX_ITEMS item lookups per run, one request a s
 
 from __future__ import annotations
 
+from wrf import config
+
 import re
 from dataclasses import dataclass
 from urllib.parse import quote, urlparse
@@ -26,13 +28,13 @@ METADATA = "https://archive.org/metadata/"
 DOWNLOAD = "https://archive.org/download/"
 CDX = "https://web.archive.org/cdx/search/cdx"
 WAYBACK = "https://web.archive.org/web/"
-MAX_QUERIES = 8
-MAX_ITEMS = 10
-MAX_NAMES = 8
-GRACE = 90  # seconds the last step (reading the downloaded documents) may still take when the run's time limit came first
-GRACE_DOCS = 4  # ... and then at most this many documents are read (about 18 s each)
-MAX_PDF_BYTES = 40 * 1024 * 1024
-MAX_WAYBACK = 3
+MAX_QUERIES = config.ARCHIVE_DOCS_MAX_QUERIES
+MAX_ITEMS = config.ARCHIVE_DOCS_MAX_ITEMS
+MAX_NAMES = config.ARCHIVE_DOCS_MAX_NAMES
+GRACE = config.ARCHIVE_DOCS_GRACE
+GRACE_DOCS = config.ARCHIVE_DOCS_GRACE_DOCS
+MAX_PDF_BYTES = config.ARCHIVE_DOCS_MAX_PDF_BYTES
+MAX_WAYBACK = config.ARCHIVE_DOCS_MAX_WAYBACK
 TAG = "archive.org"  # the source tag of its documents (sources.csv fetched_via)
 
 # the words that say what is wanted, by the gun's usual languages (the first of each list is searched first)

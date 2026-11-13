@@ -14,8 +14,8 @@ from pathlib import Path
 from wrf import blocklist, config
 from wrf.models import ImageRecord
 
-MAX_READ = 25  # pictures read per run: the most render-like first
-BUDGET_SECONDS = 25.0  # and no more than this much time (about a second per picture; the AK-74 check spent 165 s reading 40 pictures for nothing)
+MAX_READ = config.OCR_GAMES_MAX_READ
+BUDGET_SECONDS = config.OCR_GAMES_BUDGET_SECONDS
 _CACHE: dict[str, str] = {}
 
 

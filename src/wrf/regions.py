@@ -26,6 +26,9 @@ from wrf.regions_engines import ENGINE_ROTATION, GOOGLE, YANDEX, assign_engines,
 from wrf.regions_seeds import (  # noqa: F401
     DEEP_QUERIES, MAX_GLOBAL_SEEDS, direct_limits, direct_seeds, global_picks, is_old, pick_global, seed_applies,
 )
+from wrf import words
+
+_WORDS = words.load("regions")  # this module's word lists: data/words_regions.toml
 
 DETAIL_SHARE = config.REGIONS_DETAIL_SHARE
 HIGH_SITE_SHARE = config.REGIONS_HIGH_SITE_SHARE
@@ -36,12 +39,9 @@ _PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 # Names that are short or carry no gun word collide with other things (Stgw 57 = an IGBT transistor, PPK = a company, FAL = a word): for these
 # the plan asks "<name> firearm" and "<name> <gun word in the home language>" and always gives the origin table's full name (Sturmgewehr 57) a slot.
-_GUN_WORDS = {"rifle", "pistol", "gun", "carbine", "revolver", "shotgun", "smg", "firearm", "gewehr", "pistole", "karabiner", "flinte", "maschinenpistole",
-              "винтовка", "автомат", "пистолет", "карабин", "револьвер", "ружье", "ружьё", "пулемет", "пулемёт", "fusil", "pistolet", "carabine",
-              "fucile", "pistola", "escopeta", "puska", "pušk", "puška", "zbraň", "broń", "karabin"}
-_NOT_NAMES = {"gen", "mk", "mod", "model", "type", "no", "mkii", "mkiii", "version", "ver"}
-HOME_GUN_WORD = {"de": "Gewehr", "ru": "оружие", "cs": "zbraň", "pl": "broń", "fr": "arme", "it": "arma", "es": "arma", "pt": "arma", "sv": "gevär",
-                 "hu": "fegyver", "uk": "зброя", "hr": "oružje", "nl": "wapen", "no": "våpen", "da": "våben", "af": "geweer", "fi": "ase", "tr": "silah", "id": "senjata", "ro": "armă"}
+_GUN_WORDS = set(_WORDS["gun_words"])
+_NOT_NAMES = set(_WORDS["not_names"])
+HOME_GUN_WORD = dict(_WORDS["home_gun_word"])
 
 
 def is_ambiguous(gun: str) -> bool:
@@ -54,11 +54,7 @@ def is_ambiguous(gun: str) -> bool:
 
 
 # a local view query ("pohled zepředu", "widok z przodu") finds buildings, churches and locomotives from Wikimedia unless it also says WHAT is seen (0.20.6, PPSh-41 run)
-GUN_WORD = {"cs": ("samopal", "zbraň"), "pl": ("pistolet maszynowy", "broń"), "de": ("Waffe", "Waffe"), "fr": ("arme", "arme"), "it": ("arma", "arma"), "es": ("arma", "arma"), "hr": ("oružje", "oružje"),
-            "uk": ("зброя", "зброя"), "ru": ("оружие", "оружие"), "zh": ("枪", "枪"),
-            "pt": ("submetralhadora", "arma"), "nl": ("machinepistool", "wapen"), "no": ("maskinpistol", "våpen"), "da": ("maskinpistol", "våben"), "af": ("masjienpistool", "geweer"),
-            "sv": ("kulsprutepistol", "vapen"), "fi": ("konepistooli", "ase"), "tr": ("hafif makineli tüfek", "silah"), "hu": ("géppisztoly", "fegyver"), "ro": ("pistol mitralieră", "armă"),
-            "bg": ("оръжие", "оръжие"), "id": ("senapan", "senjata"), "ko": ("기관단총", "총"), "ja": ("短機関銃", "銃"), "he": ("נשק", "נשק"), "ar": ("سلاح", "سلاح")}
+GUN_WORD = {k: tuple(v) for k, v in _WORDS["gun_word"].items()}
 
 
 def with_gun_word(name: str, lang: str, gun: str) -> str:

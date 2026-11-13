@@ -18,6 +18,9 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 
 from wrf import attachments, origin, rivals, variants
+from wrf import words
+
+_WORDS = words.load("suggest")  # this module's word lists: data/words_suggest.toml
 
 MAX_LINES = config.SUGGEST_MAX_LINES
 MAX_VERSIONS = config.SUGGEST_MAX_VERSIONS
@@ -26,20 +29,9 @@ TYPO_MIN = config.SUGGEST_TYPO_MIN
 TYPO_MAX = config.SUGGEST_TYPO_MAX
 NOT_IN_LIST = "Not in the list. Press Search to look it up anyway."
 EXACT, STARTS, WORDS = 0, 1, 2
-COUNTRIES = {
-    "US": "United States", "RU": "Russia", "DE": "Germany", "SU": "Soviet Union", "IT": "Italy", "FR": "France", "AT": "Austria", "GB": "United Kingdom", "CN": "China",
-    "CH": "Switzerland", "BE": "Belgium", "JP": "Japan", "PL": "Poland", "ES": "Spain", "BR": "Brazil", "FI": "Finland", "SE": "Sweden", "CS": "Czechoslovakia",
-    "IL": "Israel", "CZ": "Czech Republic", "TR": "Turkey", "UA": "Ukraine", "YU": "Yugoslavia", "RS": "Serbia", "AR": "Argentina", "HR": "Croatia", "KR": "South Korea",
-    "ZA": "South Africa", "HU": "Hungary", "DK": "Denmark", "IN": "India", "RO": "Romania", "AU": "Australia", "NO": "Norway", "TW": "Taiwan", "ID": "Indonesia",
-    "SG": "Singapore", "MX": "Mexico", "CA": "Canada", "AM": "Armenia", "PH": "Philippines", "AZ": "Azerbaijan", "BG": "Bulgaria", "SK": "Slovakia", "BY": "Belarus",
-    "DD": "East Germany", "IR": "Iran", "PT": "Portugal", "GR": "Greece", "PE": "Peru", "KP": "North Korea", "EE": "Estonia", "MM": "Myanmar", "VN": "Vietnam",
-    "CL": "Chile", "CU": "Cuba", "TH": "Thailand", "MY": "Malaysia", "ME": "Montenegro", "CO": "Colombia", "SI": "Slovenia", "AF": "Afghanistan", "DO": "Dominican Republic",
-    "NZ": "New Zealand", "LI": "Liechtenstein", "PK": "Pakistan", "GT": "Guatemala", "NL": "Netherlands", "KZ": "Kazakhstan", "GE": "Georgia", "LU": "Luxembourg",
-    "LV": "Latvia", "AE": "United Arab Emirates", "BA": "Bosnia and Herzegovina", "UY": "Uruguay",
-}
-GUN_KINDS = {"pistol": "pistol", "rifle": "rifle", "smg": "submachine gun", "shotgun": "shotgun"}
-ATTACHMENT_KINDS = {"optic": "optic", "suppressor": "suppressor", "mount": "mount", "muzzle": "muzzle device", "stock": "stock", "grip": "grip", "light": "light",
-                    "laser": "laser", "bipod": "bipod"}
+COUNTRIES = dict(_WORDS["countries"])
+GUN_KINDS = dict(_WORDS["gun_kinds"])
+ATTACHMENT_KINDS = dict(_WORDS["attachment_kinds"])
 
 
 @dataclass(frozen=True)

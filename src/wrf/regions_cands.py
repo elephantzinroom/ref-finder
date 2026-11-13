@@ -7,6 +7,9 @@ import re
 from wrf import search_name
 from wrf.origin import Origin, has_cyrillic, normalise, sr_latin
 from wrf.regions_base import Query
+from wrf import words
+
+_WORDS = words.load("regions_cands")  # this module's word lists: data/words_regions_cands.toml
 
 _CYR_NUMBER = re.compile(r"([А-Яа-яЁё]{2,})(\d)")
 
@@ -22,7 +25,7 @@ def hyphenated(text: str) -> str | None:
     return out if out != text else None
 
 
-_CYR_TYPE = {"pistol": "пистолет", "rifle": "винтовка", "smg": "пистолет-пулемёт", "mg": "пулемёт", "shotgun": "ружьё", "revolver": "револьвер", "carbine": "карабин"}
+_CYR_TYPE = dict(_WORDS["cyr_type"])
 
 
 def short_code_with_type(label: str, gun: str) -> str:

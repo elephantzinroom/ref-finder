@@ -1,0 +1,13 @@
+# The word lists of src/wrf/regions_cands.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# regions_cands._CYR_TYPE
+[cyr_type]
+"pistol" = 'пистолет'
+"rifle" = 'винтовка'
+"smg" = 'пистолет-пулемёт'
+"mg" = 'пулемёт'
+"shotgun" = 'ружьё'
+"revolver" = 'револьвер'
+"carbine" = 'карабин'

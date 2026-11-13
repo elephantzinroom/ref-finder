@@ -136,8 +136,8 @@ def cmd_baseline(args) -> int:
     folder = home(args) / slug(args.gun)
     result, misses = _replay(folder)
     (folder / "baseline.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-    kept = sum(1 for p in result["pictures"].values() if p["final"]["kept"] == "yes")
-    print(f"baseline of {args.gun}: {len(result['pictures'])} pictures seen, {kept} kept, {len(result['board'])} on the board; {len(misses)} requests were not on the tape")
+    kept = sum(1 for p in result["pictures"].values() if p["final"]["kept"] not in ("", "no"))  # "board" or "extra (over the board size)"
+    print(f"baseline of {args.gun}: {len(result['pictures'])} pictures seen, {kept} kept, {len(result['board'])} listed in sources.csv; {len(misses)} requests were not on the tape")
     return 0
 
 

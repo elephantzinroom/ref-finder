@@ -69,7 +69,7 @@ class PickMixin:
 
         self.bar.setValue(0)
         self.status.setTextFormat(Qt.PlainText)
-        self.status.setText(pipeline_patents.NO_PATENTS.format(gun=name))
+        self.status.setText(pipeline_patents.NO_PATENTS)
         self._hide_run_widgets()
         if self.on_finished:
             self.on_finished(None, f"no patents: {name}")

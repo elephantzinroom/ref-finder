@@ -156,6 +156,8 @@ def _run(
         report.timing_detail[name] = report.timing_detail.get(name, 0.0) + now - inside[0]
         inside[0] = now
 
+    if patents_only and gun != "gun":
+        pipeline_patents.require_listed(gun, typed)  # (0.28.8) "Patents only" and none in the app's list: said at once, before any search (also the unknown-name check)
     where, gun, regions_data = pipeline_pre.resolve_origin(gun, typed, asked, provider, real_scorer, progress, report)
     regions_base.set_name_words([typed, gun, *(where.names or [])])  # (0.28) query-learning keys never keep a form of the gun's name
     searched = search_name.for_origin(gun, where)  # R18b: the sites' own search pages get the full name too, not the typed text (the local indexes and saved pages keep the typed one)
@@ -168,7 +170,7 @@ def _run(
     # domains the guard blocked in earlier runs are treated like airsoft shops from now on
     seeds = learned.all_seeds(regions_data)
     if patents_only and gun != "gun":
-        return pipeline_patents.only(report, gun=gun, typed=typed, searched=searched, where=where, sites=sites, out_dir=out_dir, cache_dir=cache_dir, download_kwargs=download_kwargs, provider=provider,
+        return pipeline_patents.only(report, gun=gun, typed=typed, searched=searched, where=where, sites=sites, out_dir=out_dir, cache_dir=cache_dir, download_kwargs=download_kwargs,
                                      board_size=board_size, progress=progress, lap=lap, seeds=seeds, store=store, store_path=store_path, page_fetch=page_fetch)
     bl = blocklist.load().with_blocked(d for d, why in store.blocked.items() if not learned.is_seed(d, seeds) and not str(why).startswith("hijacked"))
     bl = bl.with_hijacked(d for d, why in store.blocked.items() if str(why).startswith("hijacked"))  # a hijacked domain is blocked even when it is a seed

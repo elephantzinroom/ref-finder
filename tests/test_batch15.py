@@ -362,7 +362,29 @@ def test_patents_only_without_tagged_patents_says_so_at_once(app, tmp_path, monk
         pipeline.run("AK-74", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(), patents_only=True)
     w = window(tmp_path)
     w._on_no_patents("AK-74")
-    assert "no patents for AK-74" in w.status.text() and "Photos + patents" in w.status.text()
+    assert w.status.text() == "No patents for this gun in the app's list."
+
+
+def test_patents_only_without_listed_patents_never_searches_whatever_the_provider(tmp_path, monkeypatch):
+    """(user decision 2026-11-13) Until then a run with a real search provider went on and finished with an empty board."""
+    from wrf import pipeline, precheck
+
+    class RealEngine:
+        name = "builtin"  # not the offline provider: the run takes its real paths
+
+        def search(self, *a, **k):
+            raise AssertionError("nothing may be searched")
+
+    def no_check(*a, **k):
+        raise AssertionError("the unknown-name check is a search too")
+
+    monkeypatch.setattr("wrf.patents.candidates", lambda *a, **k: [])
+    monkeypatch.setattr(precheck, "run", no_check)
+    for typed in ("AK-74", "Brandname Xq-41"):  # a gun of the table, and a name the table does not know (it would get the one name-check search first)
+        with pytest.raises(precheck.NoPatents) as caught:
+            pipeline.run(typed, RealEngine(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", patents_only=True, allow=["patents"])
+        assert caught.value.name == typed
+    assert not (tmp_path / "o").exists()  # no board folder, no files
 
 
 def test_patents_only_skips_the_web_and_builds_a_board_of_patents(tmp_path, monkeypatch):

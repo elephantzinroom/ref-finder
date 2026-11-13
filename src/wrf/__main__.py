@@ -227,7 +227,7 @@ def _run_cli(args) -> int:
     except precheck.NoPatents as exc:  # "Patents only" and the app has none for this gun
         from wrf import pipeline_patents
 
-        print("wrf: " + pipeline_patents.NO_PATENTS.format(gun=exc.name), file=sys.stderr)
+        print("wrf: " + pipeline_patents.NO_PATENTS, file=sys.stderr)
         return 4
     except precheck.NotAGun as exc:  # not a gun: say so and offer the close names
         print(f"wrf: {exc}", file=sys.stderr)

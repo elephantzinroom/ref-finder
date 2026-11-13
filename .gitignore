@@ -23,6 +23,7 @@ tests/panel/*
 
 site_cooldown.json
 wikimedia_state.json
+searches.json
 
 # PureRef boards (also covered by output/ and tests/panel/, kept here to be safe)
 *.pur

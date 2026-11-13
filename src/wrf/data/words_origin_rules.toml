@@ -1,0 +1,61 @@
+# The word lists of src/wrf/origin_rules.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# origin_rules.GENERIC_WORDS
+generic_words = [
+  'model', 'type', 'mk', 'mark', 'no', 'mod', 'm', 'gun', 'guns', 'rifle', 'pistol', 'revolver', 'shotgun', 'carbine', 'machine', 'the', 'a', 'of',
+  'and', 'gen', 'series', 'version', 'variant', 'ver', 'pattern', 'number', 'army', 'military', 'original', 'new', 'old',
+]
+
+# origin_rules.COMPANY_WORDS
+company_words = [
+  'arms', 'firearms', 'weapons', 'weapon', 'industries', 'industry', 'works', 'company', 'manufacturing', 'armament', 'armory', 'defense', 'defence',
+  'systems', 'group', 'corporation', 'international', 'nationale', 'fabrique', 'mannlicher',
+]
+
+# origin_rules.CYRILLIC_LANGS
+cyrillic_langs = ['ru', 'uk', 'bg', 'sr-cyrl', 'sr']
+
+# origin_rules.LATIN_LANGS
+latin_langs = ['cs', 'de', 'pl', 'hu', 'ro', 'fi', 'sv', 'it', 'fr', 'es', 'pt', 'tr', 'hr', 'az']
+
+# origin_rules.MAKER_ABBREV
+[maker_abbrev]
+"hk" = 'heckler'
+"h&k" = 'heckler'
+"fn" = 'fn'
+"cz" = 'cz'
+"sig" = 'sig'
+"s&w" = 'smith'
+"bren" = 'bren'
+"kbp" = 'kbp'
+"izhmash" = 'izhmash'
+
+# origin_rules.CYRILLIC_MAKERS
+[cyrillic_makers]
+# (0.28) how Russian typists write a maker or gun name: "глок 19" is a Glock 19
+"глок" = 'glock'
+"кольт" = 'colt'
+"беретта" = 'beretta'
+"вальтер" = 'walther'
+"маузер" = 'mauser'
+"ругер" = 'ruger'
+"моссберг" = 'mossberg'
+"ремингтон" = 'remington'
+"винчестер" = 'winchester'
+"зауэр" = 'sauer'
+"сиг" = 'sig'
+"смит" = 'smith'
+"веблей" = 'webley'
+"браунинг" = 'browning'
+"ингрэм" = 'ingram'
+"узи" = 'uzi'
+"кларк" = 'clark'
+"макаров" = 'makarov'
+"токарев" = 'tokarev'
+"калашников" = 'kalashnikov'
+"мосин" = 'mosin'
+"драгунов" = 'dragunov'
+"стечкин" = 'stechkin'
+"ппш" = 'ppsh'

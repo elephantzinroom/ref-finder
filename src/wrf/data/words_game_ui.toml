@@ -4,12 +4,20 @@
 
 # game_ui.STAT_WORDS
 stat_words = [
+  # en
   'damage', 'upgrade', 'durability', 'fire rate', 'firerate', 'recoil', 'accuracy', 'ergonomics', 'magazine size', 'reload speed', 'attachments',
-  'level', 'урон', 'уровень', 'улучшение', 'прочность', 'скорострельность', 'отдача', 'точность', 'эргономика', 'шкода', 'рівень', 'покращення',
-  'міцність', 'schaden', 'stufe', 'verbesserung', 'haltbarkeit', 'feuerrate', 'rückstoß', 'genauigkeit', 'poškození', 'úroveň', 'vylepšení',
-  'odolnost', 'přesnost', 'obrażenia', 'poziom', 'ulepszenie', 'wytrzymałość', 'celność', 'dégâts', 'niveau', 'amélioration', 'précision', 'daño',
-  'nivel', 'mejora', 'precisión', 'danni', 'livello', 'miglioramento', 'dano', 'nível', 'melhoria', 'hasar', 'seviye', 'geliştirme', 'hasar', 'ダメージ',
-  'レベル', '伤害', '等级', '升级', '데미지', '레벨',
+  'level',
+  # ru / uk
+  'урон', 'уровень', 'улучшение', 'прочность', 'скорострельность', 'отдача', 'точность', 'эргономика', 'шкода', 'рівень', 'покращення', 'міцність',
+  # de
+  'schaden', 'stufe', 'verbesserung', 'haltbarkeit', 'feuerrate', 'rückstoß', 'genauigkeit',
+  # cs / sk / pl
+  'poškození', 'úroveň', 'vylepšení', 'odolnost', 'přesnost', 'obrażenia', 'poziom', 'ulepszenie', 'wytrzymałość', 'celność',
+  # fr / es / it / pt
+  'dégâts', 'niveau', 'amélioration', 'précision', 'daño', 'nivel', 'mejora', 'precisión', 'danni', 'livello', 'miglioramento', 'dano', 'nível',
+  'melhoria',
+  # tr / others
+  'hasar', 'seviye', 'geliştirme', 'hasar', 'ダメージ', 'レベル', '伤害', '等级', '升级', '데미지', '레벨',
 ]
 
 # game_ui.HEADERS

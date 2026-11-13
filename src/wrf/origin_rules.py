@@ -16,12 +16,14 @@ import re
 from collections import Counter
 from difflib import SequenceMatcher
 from pathlib import Path
+from wrf import words
+
+_WORDS = words.load("origin_rules")  # this module's word lists: data/words_origin_rules.toml
 
 EXTRA_FILE = Path(__file__).parent / "data" / "origins_extra.json"
-GENERIC_WORDS = {"model", "type", "mk", "mark", "no", "mod", "m", "gun", "guns", "rifle", "pistol", "revolver", "shotgun", "carbine", "machine", "the", "a", "of",
-                 "and", "gen", "series", "version", "variant", "ver", "pattern", "number", "army", "military", "original", "new", "old"}
+GENERIC_WORDS = set(_WORDS["generic_words"])
 # short maker spellings people type -> the word that stands in the table's labels
-MAKER_ABBREV = {"hk": "heckler", "h&k": "heckler", "fn": "fn", "cz": "cz", "sig": "sig", "s&w": "smith", "bren": "bren", "kbp": "kbp", "izhmash": "izhmash"}
+MAKER_ABBREV = dict(_WORDS["maker_abbrev"])
 TYPO_MIN = config.ORIGIN_RULES_TYPO_MIN
 MIN_MAKER_LABELS = config.ORIGIN_RULES_MIN_MAKER_LABELS
 
@@ -134,11 +136,7 @@ def typo_fix(table, tokens: list[str]) -> list[str] | None:
     return fixed if changed else None
 
 
-CYRILLIC_MAKERS = {  # (0.28) how Russian typists write a maker or gun name: "глок 19" is a Glock 19
-    "глок": "glock", "кольт": "colt", "беретта": "beretta", "вальтер": "walther", "маузер": "mauser", "ругер": "ruger", "моссберг": "mossberg", "ремингтон": "remington",
-    "винчестер": "winchester", "зауэр": "sauer", "сиг": "sig", "смит": "smith", "веблей": "webley", "браунинг": "browning", "ингрэм": "ingram", "узи": "uzi", "кларк": "clark",
-    "макаров": "makarov", "токарев": "tokarev", "калашников": "kalashnikov", "мосин": "mosin", "драгунов": "dragunov", "стечкин": "stechkin", "ппш": "ppsh",
-}
+CYRILLIC_MAKERS = dict(_WORDS["cyrillic_makers"])
 
 
 def translit_fix(tokens: list[str]) -> list[str] | None:
@@ -178,8 +176,7 @@ def maker_ok(table, entry: dict, rest: list[str]) -> bool:
     return all(m in have for m in makers)
 
 
-COMPANY_WORDS = {"arms", "firearms", "weapons", "weapon", "industries", "industry", "works", "company", "manufacturing", "armament", "armory", "defense", "defence", "systems", "group",
-                 "corporation", "international", "nationale", "fabrique", "mannlicher"}  # the plain words of company names: "arms" in "Steyr Arms" names no gun
+COMPANY_WORDS = set(_WORDS["company_words"])  # the plain words of company names: "arms" in "Steyr Arms" names no gun
 
 
 def maker_explains(entry: dict, rest: list[str]) -> bool:
@@ -202,8 +199,8 @@ def prefix_match(table, tokens: list[str]) -> dict | None:
 # -- variants (B7): SR-3M is a variant of SR-3, AK-74M of AK-74, MP7A1 of MP7 ------------------------------------------------
 
 _LATIN_TO_CYRILLIC = dict(zip("ABCEHKMOPTXY", "АВСЕНКМОРТХУ"))  # letters that look the same: the suffix of СР-3М, АК-74М, ВСС
-CYRILLIC_LANGS = {"ru", "uk", "bg", "sr-cyrl", "sr"}
-LATIN_LANGS = {"cs", "de", "pl", "hu", "ro", "fi", "sv", "it", "fr", "es", "pt", "tr", "hr", "az"}
+CYRILLIC_LANGS = set(_WORDS["cyrillic_langs"])
+LATIN_LANGS = set(_WORDS["latin_langs"])
 
 
 def variant_suffix(typed: list[str], entry: dict) -> str:

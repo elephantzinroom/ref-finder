@@ -16,24 +16,21 @@ from functools import lru_cache
 
 from wrf import makers, origin_rules
 from wrf.origin import Origin, normalise
+from wrf import words
+
+_WORDS = words.load("search_name")  # this module's word lists: data/words_search_name.toml
 
 # the legal / long form of a maker -> the short form people type and websites use
-SHORT_MAKER = {
-    "heckler & koch": "HK", "heckler und koch": "HK", "h&k": "HK",
-    "fabrique nationale de herstal": "FN", "fabrique nationale": "FN", "fn herstal": "FN",
-    "ceska zbrojovka": "CZ", "česká zbrojovka": "CZ",
-    "daewoo precision industries": "Daewoo",
-}
+SHORT_MAKER = dict(_WORDS["short_maker"])
 _LEGAL = re.compile(r"\b(ges\.?\s?m\.?\s?b\.?\s?h\.?|gmbh|inc\.?|ltd\.?|llc|corporation|corp\.?|s\.?p\.?a\.?|a\.?s\.?|ag|co\.?|company|concern|plant|works)\b\.?", re.I)
 # state plants, concerns and design bureaus: the maker field of the table names them, but nobody types or writes them in front of a model
-CATALOGUE_MAKERS = {"kalashnikov", "izhmash", "izhevsk", "tula", "tulamashzavod", "tsniitochmash", "tskib", "kbp", "degtyarev", "molot", "vyatskiye", "kovrov", "zavod", "obukhov",
-                    "arsenal", "royal", "fegyver", "zastava", "swiss", "sig", "mauser", "birmingham", "manufacture"}
+CATALOGUE_MAKERS = set(_WORDS["catalogue_makers"])
 # a short typed label (letters, a number, a variant letter): "m7", "mp7", "k2", "g3", "pm"
 BARE = re.compile(r"^[a-z]{1,3}\d{0,4}[a-z]{0,2}$")
 # designations that carry their own maker / designer, and names that need a hand-made form: searched as they are (typed text normalised -> the name)
-OWN_DESIGNATION = {"ak", "aks", "akm", "akms", "aku", "rpk", "rpg", "svd", "sks", "ppsh", "pps", "dp", "pkm", "pk", "vss", "val", "sv", "gp", "bk"}
-EXCEPTIONS = {"mosin": "Mosin-Nagant M91/30", "mosin nagant": "Mosin-Nagant M91/30", "pl 15": "Lebedev PL-15", "pl15": "Lebedev PL-15"}
-_GENERIC = {"rifle", "pistol", "gun", "carbine", "revolver", "shotgun", "smg", "firearm", "machine", "submachine", "model", "the", "of"}
+OWN_DESIGNATION = set(_WORDS["own_designation"])
+EXCEPTIONS = dict(_WORDS["exceptions"])
+_GENERIC = set(_WORDS["generic"])
 
 
 def shorten(name: str) -> str:
@@ -81,13 +78,7 @@ _TRAIL_BRACKET = re.compile(r"\s*\([^()]*\)\s*$")
 _TRAIL_TYPE = re.compile(r"\s+(?:assault rifles?|battle rifles?|sniper rifles?|rifles?|pistols?|submachine guns?|light machine guns?|machine guns?|carbines?|shotguns?|revolvers?|guns?|pump[- ]action|semi[- ]automatic|automatic)\s*$", re.I)
 
 
-_COUNTRY_WORDS = (
-    "usa|us|uk|united states|united kingdom|england|scotland|germany|west germany|east germany|gdr|france|italy|spain|portugal|belgium|netherlands|luxembourg|switzerland|austria|"
-    "sweden|norway|denmark|finland|iceland|ireland|poland|czechoslovakia|czech republic|czechia|slovakia|hungary|romania|bulgaria|serbia|yugoslavia|croatia|slovenia|bosnia and herzegovina|"
-    "bosnia|macedonia|north macedonia|montenegro|albania|greece|turkey|cyprus|russia|ussr|soviet union|ukraine|belarus|lithuania|latvia|estonia|georgia|armenia|azerbaijan|kazakhstan|"
-    "uzbekistan|israel|iran|iraq|egypt|syria|jordan|lebanon|saudi arabia|uae|libya|algeria|morocco|tunisia|sudan|ethiopia|south africa|rhodesia|nigeria|kenya|china|pr china|prc|taiwan|"
-    "japan|south korea|north korea|korea|vietnam|north vietnam|thailand|philippines|indonesia|malaysia|singapore|india|pakistan|bangladesh|sri lanka|myanmar|australia|new zealand|canada|"
-    "mexico|brazil|argentina|chile|colombia|peru|venezuela|cuba|nazi germany|third reich|austria-hungary|german empire|ottoman empire|russian empire|multinational|international")
+_COUNTRY_WORDS = "|".join(_WORDS["country_words"])
 _COUNTRIES = frozenset(_COUNTRY_WORDS.split("|"))
 
 
@@ -113,11 +104,7 @@ def strip_display(name: str) -> str:
 
 
 # Words for the TYPE of gun in the languages of the variant queries ("Strzelba KS-23", "Pistolet CZ 75", "Пистолет ТТ"): they are never part of a gun's name (0.24.1, notes V.1 / Y.2)
-TYPE_WORDS = frozenset({
-    "strzelba", "waffe", "pistolet", "karabin", "karabinek", "rewolwer", "bron", "pistole", "gewehr", "flinte", "revolver", "carabine", "fusil", "fucile", "pistola", "escopeta", "rifle", "pistol", "shotgun",
-    "carbine", "zbran", "puska", "pistole", "brokovnice", "kulomet", "samopal", "пистолет", "ружье", "ружьё", "винтовка", "карабин", "автомат", "дробовик", "пулемет", "пулемёт", "револьвер",
-    "пушка", "зброя", "рушниця", "пістолет", "кулемет",
-})
+TYPE_WORDS = frozenset(_WORDS["type_words"])
 
 
 def strip_type_words(text: str) -> str:

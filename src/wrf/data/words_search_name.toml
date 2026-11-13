@@ -1,0 +1,56 @@
+# The word lists of src/wrf/search_name.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# search_name.CATALOGUE_MAKERS
+catalogue_makers = [
+  'kalashnikov', 'izhmash', 'izhevsk', 'tula', 'tulamashzavod', 'tsniitochmash', 'tskib', 'kbp', 'degtyarev', 'molot', 'vyatskiye', 'kovrov',
+  'zavod', 'obukhov', 'arsenal', 'royal', 'fegyver', 'zastava', 'swiss', 'sig', 'mauser', 'birmingham', 'manufacture',
+]
+
+# search_name.OWN_DESIGNATION
+own_designation = ['ak', 'aks', 'akm', 'akms', 'aku', 'rpk', 'rpg', 'svd', 'sks', 'ppsh', 'pps', 'dp', 'pkm', 'pk', 'vss', 'val', 'sv', 'gp', 'bk']
+
+# search_name._GENERIC
+generic = ['rifle', 'pistol', 'gun', 'carbine', 'revolver', 'shotgun', 'smg', 'firearm', 'machine', 'submachine', 'model', 'the', 'of']
+
+# search_name.TYPE_WORDS
+type_words = [
+  'strzelba', 'waffe', 'pistolet', 'karabin', 'karabinek', 'rewolwer', 'bron', 'pistole', 'gewehr', 'flinte', 'revolver', 'carabine', 'fusil',
+  'fucile', 'pistola', 'escopeta', 'rifle', 'pistol', 'shotgun', 'carbine', 'zbran', 'puska', 'pistole', 'brokovnice', 'kulomet', 'samopal',
+  'пистолет', 'ружье', 'ружьё', 'винтовка', 'карабин', 'автомат', 'дробовик', 'пулемет', 'пулемёт', 'револьвер', 'пушка', 'зброя', 'рушниця',
+  'пістолет', 'кулемет',
+]
+
+# search_name._COUNTRY_WORDS (pattern pieces, in this order)
+country_words = [
+  'usa', 'us', 'uk', 'united states', 'united kingdom', 'england', 'scotland', 'germany', 'west germany', 'east germany', 'gdr', 'france', 'italy',
+  'spain', 'portugal', 'belgium', 'netherlands', 'luxembourg', 'switzerland', 'austria', 'sweden', 'norway', 'denmark', 'finland', 'iceland',
+  'ireland', 'poland', 'czechoslovakia', 'czech republic', 'czechia', 'slovakia', 'hungary', 'romania', 'bulgaria', 'serbia', 'yugoslavia',
+  'croatia', 'slovenia', 'bosnia and herzegovina', 'bosnia', 'macedonia', 'north macedonia', 'montenegro', 'albania', 'greece', 'turkey', 'cyprus',
+  'russia', 'ussr', 'soviet union', 'ukraine', 'belarus', 'lithuania', 'latvia', 'estonia', 'georgia', 'armenia', 'azerbaijan', 'kazakhstan',
+  'uzbekistan', 'israel', 'iran', 'iraq', 'egypt', 'syria', 'jordan', 'lebanon', 'saudi arabia', 'uae', 'libya', 'algeria', 'morocco', 'tunisia',
+  'sudan', 'ethiopia', 'south africa', 'rhodesia', 'nigeria', 'kenya', 'china', 'pr china', 'prc', 'taiwan', 'japan', 'south korea', 'north korea',
+  'korea', 'vietnam', 'north vietnam', 'thailand', 'philippines', 'indonesia', 'malaysia', 'singapore', 'india', 'pakistan', 'bangladesh',
+  'sri lanka', 'myanmar', 'australia', 'new zealand', 'canada', 'mexico', 'brazil', 'argentina', 'chile', 'colombia', 'peru', 'venezuela', 'cuba',
+  'nazi germany', 'third reich', 'austria-hungary', 'german empire', 'ottoman empire', 'russian empire', 'multinational', 'international',
+]
+
+# search_name.SHORT_MAKER
+[short_maker]
+"heckler & koch" = 'HK'
+"heckler und koch" = 'HK'
+"h&k" = 'HK'
+"fabrique nationale de herstal" = 'FN'
+"fabrique nationale" = 'FN'
+"fn herstal" = 'FN'
+"ceska zbrojovka" = 'CZ'
+"česká zbrojovka" = 'CZ'
+"daewoo precision industries" = 'Daewoo'
+
+# search_name.EXCEPTIONS
+[exceptions]
+"mosin" = 'Mosin-Nagant M91/30'
+"mosin nagant" = 'Mosin-Nagant M91/30'
+"pl 15" = 'Lebedev PL-15'
+"pl15" = 'Lebedev PL-15'

@@ -6,8 +6,10 @@
 listing_folders = [
   'catalog', 'catalogue', 'katalog', 'category', 'categories', 'kategoriya', 'kategorie', 'kategorien', 'product-category', 'product_category',
   'collections', 'collection', 'tag', 'tags', 'brand', 'brands', 'razdel', 'section', 'rubrika', 'shop', 'store', 'market', 'offers', 'listing',
-  'listings', 'browse', 'firearms', 'handguns', 'rifles', 'shotguns', 'pistols', 'guns', 'weapons', 'oruzhie', 'orujie', 'assortiment', 'cennik',
-  'price', 'prices', 'pricing', 'prays', 'preise', 'ceny',
+  'listings', 'browse',
+  # (0.26, A6: shop category and price pages)
+  'firearms', 'handguns', 'rifles', 'shotguns', 'pistols', 'guns', 'weapons', 'oruzhie', 'orujie', 'assortiment', 'cennik', 'price', 'prices',
+  'pricing', 'prays', 'preise', 'ceny',
 ]
 
 # listings._GENERIC_PAGE_HOSTS

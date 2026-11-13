@@ -14,38 +14,16 @@ from functools import lru_cache
 
 from wrf import config, origin, origin_rules, search_name, variants
 from wrf.origin import normalise
+from wrf import words
 
-COMMON = ["AR-15 rifle", "AK-47 rifle", "Glock 17 pistol", "Remington 870 pump-action shotgun", "M1911 pistol", "Mosin-Nagant rifle"]
-TYPES = {
-    "shotgun": (("shotgun", "spas", "benelli", "mossberg", "remington 870", "winchester 1897", "ithaca", "saiga 12", "ksg", "aa 12", "striker",
-                 "m1014", "model 12", "browning auto 5", "stoeger", "beretta 1301", "m4 super 90"),
-                ["Remington 870 pump-action shotgun", "Mossberg 500 pump-action shotgun", "Benelli M4 semi-automatic shotgun", "Franchi SPAS-15",
-                 "Winchester Model 1897 trench shotgun", "Ithaca 37 pump shotgun", "Saiga-12 shotgun", "KelTec KSG shotgun",
-                 "Browning Auto-5 shotgun", "double-barreled shotgun", "a generic pump-action shotgun"]),
-    "pistol": (("pistol", "revolver", "glock", "m1911", "colt 1911", "hi power", "luger", "walther", "beretta 92", "sig sauer p", "makarov",
-                "tokarev", "cz 75", "usp", "python", "smith wesson", "mauser c96", "tt 33", "browning"),
-               ["Glock 17 pistol", "Colt M1911 pistol", "Beretta 92 pistol", "SIG Sauer P226 pistol", "Walther PPK pistol", "CZ 75 pistol",
-                "Makarov PM pistol", "Tokarev TT-33 pistol", "Luger P08 pistol", "Smith & Wesson Model 29 revolver", "Colt Python revolver",
-                "Browning Hi-Power pistol", "Heckler & Koch USP pistol"]),
-    "smg": (("submachine", "smg", "mp5", "mp 5", "uzi", "thompson", "mp40", "mp 40", "ppsh", "sten", "m3 grease", "mac 10", "sterling", "skorpion"),
-            ["Heckler & Koch MP5 submachine gun", "Uzi submachine gun", "Thompson submachine gun", "MP 40 submachine gun", "PPSh-41 submachine gun",
-             "Sten submachine gun", "M3 Grease Gun", "MAC-10 submachine gun", "Skorpion vz. 61"]),
-    "mg": (("machine gun", "mg 42", "mg 34", "m60", "pkm", "m249", "browning m2", "lewis gun", "vickers", "maxim", "dp 28", "bren"),
-           ["MG 42 machine gun", "M60 machine gun", "PKM machine gun", "M249 SAW", "Browning M2 machine gun", "Lewis gun", "Bren gun"]),
-    "bolt": (("bolt action", "mosin", "mauser 98", "kar98", "lee enfield", "springfield 1903", "model 70", "remington 700", "arisaka", "trapdoor",
-              "springfield 1873", "carcano", "sniper", "svd", "dragunov"),
-             ["Mosin-Nagant rifle", "Mauser Karabiner 98k", "Lee-Enfield rifle", "Springfield M1903 rifle", "Winchester Model 70 hunting rifle",
-              "Remington 700 rifle", "Springfield Model 1873 trapdoor rifle", "Arisaka rifle", "Carcano rifle", "Dragunov SVD",
-              "a scoped bolt-action rifle"]),
-    "rifle": (("rifle", "carbine", "ak 47", "akm", "ak 74", "ar 15", "m16", "m4", "fal", "g3", "scar", "aug", "famas", "sks", "m14", "stgw",
-               "sig 55", "sg 550", "sg 55", "sturmgewehr", "stg 44", "galil", "vz 58", "cetme", "mr762", "mr 762", "hk 416", "garand", "m1 carbine"),
-              ["AR-15 rifle", "AK-47 rifle", "M16 rifle", "FN FAL rifle", "Heckler & Koch G3 rifle", "Heckler & Koch MR762 rifle", "M14 rifle",
-               "SKS carbine", "StG 44", "Steyr AUG", "FAMAS", "SIG SG 550", "FN SCAR rifle", "Galil rifle", "M1 Garand", "AR-15 pistol"]),
-}
+_WORDS = words.load("rivals")  # this module's word lists: data/words_rivals.toml
+
+COMMON = list(_WORDS["common"])
+TYPES = {k: (tuple(v["words"]), list(v["prompts"])) for k, v in _WORDS["types"].items()}
 # One-word gun names that are never part of another gun's title: a title naming one of them is that gun (an AR-15 board must not get a CETME sporter).
-SINGLE_NAMES = {"cetme", "famas", "galil", "garand", "carcano", "arisaka", "mosin", "tavor", "minimi", "fnc", "vector", "scorpion"} - {"vector", "scorpion"}
+SINGLE_NAMES = set(_WORDS["single_names"])
 # submachine guns that turn up on pages about the PPSh-41 and are not in the table under their short names (0.21.0; "sten" alone is Danish for "stone": only with a gun word)
-SINGLE_NAMES |= {"thompson", "tommy gun", "uzi", "sten gun", "sten mk", "sten mk2", "sten mk3", "sten mk5", "sten smg", "pps 50", "pps50", "томпсон", "стен смг"}
+SINGLE_NAMES |= set(_WORDS["single_names_smg"])
 MAX_RIVALS = config.RIVALS_MAX_RIVALS
 
 
@@ -102,7 +80,7 @@ def pick(gun: str, table: origin.Table | None = None) -> list[str]:
     return out[:MAX_RIVALS]
 
 
-COARSE = {"pistol": "pistol", "smg": "smg", "shotgun": "shotgun", "rifle": "rifle", "bolt": "rifle"}
+COARSE = dict(_WORDS["coarse"])
 
 
 def gun_type(gun: str, table: origin.Table | None = None) -> str | None:
@@ -155,10 +133,10 @@ def _index() -> dict[str, int]:
 
 # The civilian (modern) AR-15 is not the military M16 / M4 family: M16, M16A1 / A2 / A4, XM16E1, M4, M4A1 ... (normalised text: "m 16a1", "m 4a1").
 _M16_FAMILY = re.compile(r"(?:^| )(?:xm )?m (?:16|4)(?:a\d|e\d)?(?= |$)")
-_NOT_MODERN = {"colt", "sp1", "sp 1", "armalite", "vintage", "m16", "xm16", "m4", "a1", "a2", "sporter", "1960s", "1964", "1950s", "military"}
+_NOT_MODERN = set(_WORDS["not_modern"])
 
 
-TUBE_WORDS = ("rpg", "panzerfaust", "carl gustaf", "carl gustav", "bazooka", "rocket launcher", "recoilless", "m72", "at4", "at 4", "javelin", "stinger", "grenade launcher", "pzf", "spg 9", "nlaw", "law 80")
+TUBE_WORDS = tuple(_WORDS["tube_words"])
 
 
 def is_tube_weapon(gun: str, table: origin.Table | None = None) -> bool:
@@ -194,9 +172,7 @@ def _glued(toks: list[str]) -> list[str]:
     return out
 
 
-CALIBRE_WORDS = {"acp", "auto", "lr", "nato", "mm", "win", "winchester", "rem", "remington", "mag", "magnum", "fury", "parabellum", "luger", "special", "spl", "spec", "x", "r",
-                 "short", "long", "colt", "creedmoor", "blackout", "blk", "wsm", "swiss", "mauser", "para", "cal", "caliber", "calibre", "rimfire", "kurz", "makarov", "tokarev",
-                 "grendel", "gauge", "ga", "cartridge", "round", "rounds", "ammo", "ammunition", "sp", "sig", "sauer", "express", "wby", "weatherby", "norma", "savage", "swedish"}
+CALIBRE_WORDS = set(_WORDS["calibre_words"])
 _CALIBRE_TOKEN = re.compile(r"\d+(?:mm|x\d*r?|in|cal|gr|grain)?")
 
 
@@ -387,8 +363,8 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     return keys
 
 
-PPSH_WORDS = {"ppsh", "ппш", "ppš", "ppsz", "ppsch", "ppsj"}
-PPSH_DESIGNER = {"ппш", "shpagin", "spagin", "špagin", "szpagin", "шпагин", "шпагина", "шпагіна"}
+PPSH_WORDS = set(_WORDS["ppsh_words"])
+PPSH_DESIGNER = set(_WORDS["ppsh_designer"])
 
 
 def _ppsh_rules(gun: str, keys: set[str]) -> set[str]:
@@ -428,9 +404,7 @@ class KeySet(set):
 
 
 SHORT_KEY = config.RIVALS_SHORT_KEY
-GUN_WORDS = frozenset({"gun", "guns", "shotgun", "carbine", "rifle", "firearm", "firearms", "pistol", "weapon", "drozd", "strzelba", "karabin", "puska", "flinta", "gewehr", "fusil", "escopeta",
-                       "ружье", "ружьё", "карабин", "дробовик", "дрозд", "оружие", "винтовка", "автомат", "пулемет", "пулемёт", "пистолет", "магазин", "патрон", "ствол",
-                       "ммг", "схп", "охолощенныи", "охолощеныи", "деактив", "деактивированныи"})  # (as normalise() writes them: й -> и, ё -> е)
+GUN_WORDS = frozenset(_WORDS["gun_words"])
 
 
 def names_ours(text: str, keys: set[str]) -> bool:
@@ -452,7 +426,7 @@ def names_ours(text: str, keys: set[str]) -> bool:
     return bool(hits)
 
 
-AGGREGATOR_HOSTS = ("mavink.com", "wiki2.org", "wiki2.com")  # (0.28) pages that only re-show pictures of other sites and whose titles / addresses just repeat the search words
+AGGREGATOR_HOSTS = tuple(_WORDS["aggregator_hosts"])  # (0.28) pages that only re-show pictures of other sites and whose titles / addresses just repeat the search words
 
 
 def is_aggregator(c) -> bool:

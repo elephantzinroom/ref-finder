@@ -26,14 +26,15 @@ def test_a_word_file_loads_and_its_module_reads_it(module):
 
 @pytest.mark.parametrize("module", FILES)
 def test_a_word_file_holds_only_words(module):
-    def is_words(value):
-        return isinstance(value, list) and value and all(isinstance(w, str) and w and w == w.strip() for w in value)
+    def ok(value, depth=0):
+        if isinstance(value, dict):  # a table of words, of word lists, or (one level more) of such tables: rivals.TYPES
+            return bool(value) and depth < 3 and all(ok(v, depth + 1) for v in value.values())
+        if isinstance(value, list):
+            return bool(value) and all(isinstance(w, str) and w and w == w.strip() for w in value)
+        return isinstance(value, str) and bool(value) and depth > 0
 
     for key, value in words.load(module).items():
-        if isinstance(value, dict):
-            assert value and all((isinstance(v, str) and v) or is_words(v) for v in value.values()), f"{module}: [{key}]"
-        else:
-            assert is_words(value), f"{module}: {key}"
+        assert ok(value), f"{module}: {key}"
 
 
 @pytest.mark.parametrize("module", FILES)

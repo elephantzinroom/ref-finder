@@ -1,0 +1,111 @@
+# The word lists of src/wrf/rivals.py, read once when the app starts (wrf/words.py).
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# rivals.COMMON
+common = ['AR-15 rifle', 'AK-47 rifle', 'Glock 17 pistol', 'Remington 870 pump-action shotgun', 'M1911 pistol', 'Mosin-Nagant rifle']
+
+# rivals._NOT_MODERN
+not_modern = ['colt', 'sp1', 'sp 1', 'armalite', 'vintage', 'm16', 'xm16', 'm4', 'a1', 'a2', 'sporter', '1960s', '1964', '1950s', 'military']
+
+# rivals.TUBE_WORDS
+tube_words = [
+  'rpg', 'panzerfaust', 'carl gustaf', 'carl gustav', 'bazooka', 'rocket launcher', 'recoilless', 'm72', 'at4', 'at 4', 'javelin', 'stinger',
+  'grenade launcher', 'pzf', 'spg 9', 'nlaw', 'law 80',
+]
+
+# rivals.CALIBRE_WORDS
+calibre_words = [
+  'acp', 'auto', 'lr', 'nato', 'mm', 'win', 'winchester', 'rem', 'remington', 'mag', 'magnum', 'fury', 'parabellum', 'luger', 'special', 'spl',
+  'spec', 'x', 'r', 'short', 'long', 'colt', 'creedmoor', 'blackout', 'blk', 'wsm', 'swiss', 'mauser', 'para', 'cal', 'caliber', 'calibre',
+  'rimfire', 'kurz', 'makarov', 'tokarev', 'grendel', 'gauge', 'ga', 'cartridge', 'round', 'rounds', 'ammo', 'ammunition', 'sp', 'sig', 'sauer',
+  'express', 'wby', 'weatherby', 'norma', 'savage', 'swedish',
+]
+
+# rivals.PPSH_WORDS
+ppsh_words = ['ppsh', 'ппш', 'ppš', 'ppsz', 'ppsch', 'ppsj']
+
+# rivals.PPSH_DESIGNER
+ppsh_designer = ['ппш', 'shpagin', 'spagin', 'špagin', 'szpagin', 'шпагин', 'шпагина', 'шпагіна']
+
+# rivals.GUN_WORDS
+gun_words = [
+  'gun', 'guns', 'shotgun', 'carbine', 'rifle', 'firearm', 'firearms', 'pistol', 'weapon', 'drozd', 'strzelba', 'karabin', 'puska', 'flinta',
+  'gewehr', 'fusil', 'escopeta', 'ружье', 'ружьё', 'карабин', 'дробовик', 'дрозд', 'оружие', 'винтовка', 'автомат', 'пулемет', 'пулемёт', 'пистолет',
+  'магазин', 'патрон', 'ствол',
+  # (as normalise() writes them: й -> и, ё -> е)
+  'ммг', 'схп', 'охолощенныи', 'охолощеныи', 'деактив', 'деактивированныи',
+]
+
+# rivals.AGGREGATOR_HOSTS
+aggregator_hosts = ['mavink.com', 'wiki2.org', 'wiki2.com']
+
+# rivals.SINGLE_NAMES, first part ("vector" and "scorpion" were on this list once and were taken off: both are ordinary words)
+single_names = ['cetme', 'famas', 'galil', 'garand', 'carcano', 'arisaka', 'mosin', 'tavor', 'minimi', 'fnc']
+
+# rivals.SINGLE_NAMES, second part: submachine guns that turn up on pages about the PPSh-41
+single_names_smg = [
+  'thompson', 'tommy gun', 'uzi', 'sten gun', 'sten mk', 'sten mk2', 'sten mk3', 'sten mk5', 'sten smg', 'pps 50', 'pps50', 'томпсон', 'стен смг',
+]
+
+# rivals.COARSE
+[coarse]
+"pistol" = 'pistol'
+"smg" = 'smg'
+"shotgun" = 'shotgun'
+"rifle" = 'rifle'
+"bolt" = 'rifle'
+
+# rivals.TYPES: per type of gun, the words that put a typed name into the type, and the guns it is compared with
+[types.shotgun]
+words = [
+  'shotgun', 'spas', 'benelli', 'mossberg', 'remington 870', 'winchester 1897', 'ithaca', 'saiga 12', 'ksg', 'aa 12', 'striker', 'm1014', 'model 12',
+  'browning auto 5', 'stoeger', 'beretta 1301', 'm4 super 90',
+]
+prompts = [
+  'Remington 870 pump-action shotgun', 'Mossberg 500 pump-action shotgun', 'Benelli M4 semi-automatic shotgun', 'Franchi SPAS-15',
+  'Winchester Model 1897 trench shotgun', 'Ithaca 37 pump shotgun', 'Saiga-12 shotgun', 'KelTec KSG shotgun', 'Browning Auto-5 shotgun',
+  'double-barreled shotgun', 'a generic pump-action shotgun',
+]
+
+[types.pistol]
+words = [
+  'pistol', 'revolver', 'glock', 'm1911', 'colt 1911', 'hi power', 'luger', 'walther', 'beretta 92', 'sig sauer p', 'makarov', 'tokarev', 'cz 75',
+  'usp', 'python', 'smith wesson', 'mauser c96', 'tt 33', 'browning',
+]
+prompts = [
+  'Glock 17 pistol', 'Colt M1911 pistol', 'Beretta 92 pistol', 'SIG Sauer P226 pistol', 'Walther PPK pistol', 'CZ 75 pistol', 'Makarov PM pistol',
+  'Tokarev TT-33 pistol', 'Luger P08 pistol', 'Smith & Wesson Model 29 revolver', 'Colt Python revolver', 'Browning Hi-Power pistol',
+  'Heckler & Koch USP pistol',
+]
+
+[types.smg]
+words = ['submachine', 'smg', 'mp5', 'mp 5', 'uzi', 'thompson', 'mp40', 'mp 40', 'ppsh', 'sten', 'm3 grease', 'mac 10', 'sterling', 'skorpion']
+prompts = [
+  'Heckler & Koch MP5 submachine gun', 'Uzi submachine gun', 'Thompson submachine gun', 'MP 40 submachine gun', 'PPSh-41 submachine gun',
+  'Sten submachine gun', 'M3 Grease Gun', 'MAC-10 submachine gun', 'Skorpion vz. 61',
+]
+
+[types.mg]
+words = ['machine gun', 'mg 42', 'mg 34', 'm60', 'pkm', 'm249', 'browning m2', 'lewis gun', 'vickers', 'maxim', 'dp 28', 'bren']
+prompts = ['MG 42 machine gun', 'M60 machine gun', 'PKM machine gun', 'M249 SAW', 'Browning M2 machine gun', 'Lewis gun', 'Bren gun']
+
+[types.bolt]
+words = [
+  'bolt action', 'mosin', 'mauser 98', 'kar98', 'lee enfield', 'springfield 1903', 'model 70', 'remington 700', 'arisaka', 'trapdoor',
+  'springfield 1873', 'carcano', 'sniper', 'svd', 'dragunov',
+]
+prompts = [
+  'Mosin-Nagant rifle', 'Mauser Karabiner 98k', 'Lee-Enfield rifle', 'Springfield M1903 rifle', 'Winchester Model 70 hunting rifle',
+  'Remington 700 rifle', 'Springfield Model 1873 trapdoor rifle', 'Arisaka rifle', 'Carcano rifle', 'Dragunov SVD', 'a scoped bolt-action rifle',
+]
+
+[types.rifle]
+words = [
+  'rifle', 'carbine', 'ak 47', 'akm', 'ak 74', 'ar 15', 'm16', 'm4', 'fal', 'g3', 'scar', 'aug', 'famas', 'sks', 'm14', 'stgw', 'sig 55', 'sg 550',
+  'sg 55', 'sturmgewehr', 'stg 44', 'galil', 'vz 58', 'cetme', 'mr762', 'mr 762', 'hk 416', 'garand', 'm1 carbine',
+]
+prompts = [
+  'AR-15 rifle', 'AK-47 rifle', 'M16 rifle', 'FN FAL rifle', 'Heckler & Koch G3 rifle', 'Heckler & Koch MR762 rifle', 'M14 rifle', 'SKS carbine',
+  'StG 44', 'Steyr AUG', 'FAMAS', 'SIG SG 550', 'FN SCAR rifle', 'Galil rifle', 'M1 Garand', 'AR-15 pistol',
+]

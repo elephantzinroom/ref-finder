@@ -19,6 +19,15 @@ def _no_real_saved_pages(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_settings(tmp_path_factory, monkeypatch):
+    """Tests never read or write the developer's own settings.json. (2026-11-13: with a custom output folder chosen in Preferences, the tests that run the command line
+    wrote their made-up boards into that folder and one of them failed.) A test that needs a settings file sets its own path."""
+    from wrf import config
+
+    monkeypatch.setattr(config, "SETTINGS_FILE", tmp_path_factory.mktemp("no_settings") / "settings.json")
+
+
+@pytest.fixture(autouse=True)
 def _own_data_dir(tmp_path_factory, monkeypatch):
     """Tests take their instance lock in their own folder, so a program the developer has running never makes a test refuse to start."""
     from wrf import config

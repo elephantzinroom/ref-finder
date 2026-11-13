@@ -21,7 +21,7 @@ import httpx
 import numpy as np
 from PIL import Image
 
-from wrf import (ambiguity, api_sources, archive_index, blocklist, direct, hijack_archive, imagesafe, listings, name_gate, origin, pipeline, pipeline_pre, poster, reference_match,
+from wrf import (ambiguity, api_sources, archive_index, blocklist, direct, hijack_archive, imagesafe, listings, name_gate, origin, picture_checks, pipeline, pipeline_pre, poster, reference_match,
                  rivals, runfiles, saved_pages, site_index, stages, trace)
 from wrf.config import SiteList
 from wrf.models import Candidate, ImageRecord, Placement, Scores
@@ -222,26 +222,26 @@ def test_the_run_puts_every_source_through_the_four_text_checks_in_order(tmp_pat
 
     order, seen = [], {}
 
-    def spy(module, name):
-        real = getattr(module, name)
+    def spy(name):
+        real = picture_checks.CHECKS[name]
 
-        def wrapper(per_query, *a, **k):
-            order.append(name)
-            seen[name] = {c.source for lst in per_query for c in lst}
-            return real(per_query, *a, **k)
+        def wrapper(cands, ctx):
+            order.append(name) if name not in order else None
+            seen.setdefault(name, set()).update(c.source for c in cands)
+            return real(cands, ctx)
 
-        monkeypatch.setattr(module, name, wrapper)
+        monkeypatch.setitem(picture_checks.CHECKS, name, wrapper)
 
-    for module, name in ((pipeline_pre, "hard_filters"), (pipeline_pre, "ambiguity_gate"), (pipeline, "source_gate"), (name_gate, "apply")):
-        spy(module, name)
+    for name in picture_checks.SOURCES["search"]:
+        spy(name)
 
     report = pipeline.run(GUN, Engine(first, usable=False), sites=SiteList(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=good_scores,
                           page_fetch=lambda url: None, download_kwargs={"transport": serve_pictures([]), "delay": 0})
 
     joined = {"own-pages", "museum-pages", "keyless-api", "site-index", "saved-page", "archive-gallery", "archive-copy"}
-    assert order == ["hard_filters", "ambiguity_gate", "source_gate", "apply"]
-    assert joined <= seen["hard_filters"]  # every extra source is in the list BEFORE the hard filters ...
-    assert not joined & seen["ambiguity_gate"]  # ... and its bad result is gone after them
+    assert order == ["bigger_version", "icons", "banned_words", "other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"]  # (B5) the eight checks of the main search, in this order
+    assert joined <= seen["bigger_version"] and joined <= seen["banned_words"]  # every extra source is in the list BEFORE the checks ...
+    assert not joined & seen["other_gun"] and not joined & seen["ambiguous_name"]  # ... and its bad result is gone after the banned-words check
     assert report.blocked_text == len(joined) and report.placed == 1
 
 
@@ -333,10 +333,10 @@ def run_source():
 
 
 def reject_rule(gun, bl, gun_keys):
-    """The reject rule of the reference match, exactly as pipeline._run builds it today: `reject_added = lambda r: ...`, a function made inside the run.
-    Its text is taken out of the run's own source, so the test runs the app's rule, not a copy. (When the rule moves into a function of its own, only this helper changes.)"""
+    """The reject rule of the reference match: (B5) picture_checks.reference_reject, which pipeline._run calls to make `reject_added` (checked right below)."""
     node = next(n for n in ast.walk(run_source()) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "reject_added" for t in n.targets))
-    return eval(compile(ast.Expression(node.value), "<reject_added>", "eval"), {"rivals": rivals, "blocklist": blocklist, "listings": listings, "gun": gun, "bl": bl, "gun_keys": gun_keys})
+    assert ast.unparse(node.value) == "picture_checks.reference_reject(gun, bl, gun_keys)"
+    return picture_checks.reference_reject(gun, bl, gun_keys)
 
 
 def test_the_run_hands_its_reject_rule_to_both_reference_matches():
@@ -374,6 +374,19 @@ def test_reference_match_never_adds_what_the_text_checks_would_drop():
     unchecked = RunReport(gun=GUN, out_dir=None)
     reference_match.extend(is_named, records, unchecked, reject=None)
     assert unchecked.similar_added == 5  # without the rule every look-alike would count as a picture of the gun
+
+
+def test_the_table_of_checks_per_source_is_what_was_agreed():
+    """(B5) THE table. A change here changes which pictures are kept: it needs the user's decision (docs/CLEANUP_PLAN.md C1 to C6) and then this test changes with it."""
+    assert picture_checks.SOURCES == {
+        "search": ("bigger_version", "icons", "banned_words", "other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"),
+        "expansion_found": ("bigger_version", "banned_words"),
+        "expansion_download": ("other_gun", "listing_page"),
+        "originals": ("banned_words",),
+    }
+    assert picture_checks.QUIET == ("expansion_found", "expansion_download", "originals") and picture_checks.UNCOUNTED == ("expansion_found", "originals")
+    assert all(name in picture_checks.CHECKS for names in picture_checks.SOURCES.values() for name in names)
+    assert pipeline_pre.HARD_FILTERS == picture_checks.SOURCES["search"][:5]
 
 
 # ---- today's gaps: checks that page expansion does NOT run (each line of the table in docs/ARCHITECTURE.md) -----------------------------------------

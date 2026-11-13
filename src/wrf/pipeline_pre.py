@@ -16,8 +16,8 @@ from wrf import saved_pages as saved_pages_mod
 from wrf.gather import gather
 from wrf.report import RunReport
 
-BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
-               blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate", blocklist.HIJACKED: "safety", blocklist.BANNED: "game"}
+from wrf import picture_checks  # noqa: E402
+from wrf.picture_checks import BLOCK_STAGE  # noqa: E402,F401  (re-exported)
 
 
 def close_names(typed: str, limit: int = 3) -> list[str]:
@@ -32,7 +32,7 @@ def close_names(typed: str, limit: int = 3) -> list[str]:
     return out[:limit]
 
 
-_ICON_URL = re.compile(r"(?i)\.(?:svg|ico)(?:[?#]|$)|/(?:icons?|sprites?|share|social)[/_-]|(?:share|social|favicon|sprite)[-_.]")
+_ICON_URL = picture_checks.ICON_URL
 
 
 def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: RunReport):
@@ -211,49 +211,17 @@ def saved_and_archived(per_query, gun, where, provider, saved_pages, report: Run
 
 
 def ambiguity_gate(per_query, gun, where, report: RunReport):
-    """(0.28.8) An ambiguous name: every title / address must hold a weapon word, a maker word or the gun's local name; the words of the collision (cable, SSD ...) drop a title outright."""
-    if not report.ambiguous:
-        return per_query
-    from wrf import ambiguity
-    from wrf.origin import has_cyrillic
+    """(0.28.8) The ambiguous-name gate over every result list (the check itself: picture_checks.ambiguous_name)."""
+    ctx = picture_checks.context_for("search", gun=gun, bl=None, report=report, where=where)
+    return [picture_checks.CHECKS["ambiguous_name"](lst, ctx) for lst in per_query]
 
-    tr = trace.current()
-    entry = ambiguity.collision_for(gun)
-    maker = {w for w in origin_lookup.normalise(getattr(where, "manufacturer", "") or "").split() if len(w) > 2}
-    local = {v for v in (getattr(where, "labels", None) or {}).values() if v and has_cyrillic(v)} | {n for n in (getattr(where, "names", None) or []) if has_cyrillic(n)}
-    out = []
-    for lst in per_query:
-        kept = []
-        for c in lst:
-            text = rivals.candidate_text(c)
-            hit = ambiguity.collision_hit(text, entry) if entry else None
-            if hit or (report.ambiguous_strict and not ambiguity.title_ok(text + " " + (c.domain or ""), maker, local)):
-                report.other_gun += 1
-                report.ambiguity_dropped += 1
-                tr.drop([c], "name_rival", f"ambiguous name ({report.ambiguous}): " + (f"the word '{hit}'" if hit else "the title has no weapon word, maker or local name"))
-            else:
-                kept.append(c)
-        out.append(kept)
-    return out
+
+HARD_FILTERS = ("bigger_version", "icons", "banned_words", "other_gun", "listing_page")  # the first five checks of picture_checks.SOURCES["search"]
 
 
 def hard_filters(per_query, gun, bl, report: RunReport):
-    """Stock photo sites, watermark markers, airsoft / replica / toy / game words and titles that name another gun: dropped before any download."""
-    tr = trace.current()
-    per_query = [fullsize.upgrade(museums.full_size(lst)) for lst in per_query]  # known bigger versions first
-    per_query = [[c for c in lst if not _ICON_URL.search(c.image_url or "")] for lst in per_query]  # (0.28.6) vector images, icons and share buttons are never pictures of a gun
-    for n, lst in enumerate(per_query):
-        per_query[n], counts = blocklist.filter_candidates(lst, bl, on_drop=lambda c, why: tr.drop([c], BLOCK_STAGE.get(why, "airsoft"), why if why != blocklist.BANNED else f"banned word: {blocklist.banned_hit(blocklist.candidate_banned_text(c))}"))
-        report.blocked_stock += counts.get(blocklist.STOCK, 0) + counts.get(blocklist.WATERMARK, 0)
-        report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(
-            blocklist.AIRSOFT_TEXT, 0
-        )
-        report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
-        report.blocked_text += counts.get(blocklist.UNLAWFUL, 0) + counts.get(blocklist.HIJACKED, 0)  # counted with the other text blocks
-        report.blocked_games += counts.get(blocklist.BANNED, 0)  # (banned words: anime, fan art, AI art ... counted with the game / render drops)
-        report.not_gun += counts.get(blocklist.NOT_GUN, 0)
-        per_query[n], other = rivals.drop_other_gun(per_query[n], gun, on_drop=lambda c, o: tr.drop([c], "name_rival", f"title / address names another gun: {o}"))  # not ours
-        report.other_gun += other
-        per_query[n], listed = listings.drop_listing_pages(per_query[n], gun, on_drop=lambda c, why: tr.drop([c], "name_rival", why))
-        report.listing_pages += listed
+    """Stock photo sites, watermark markers, airsoft / replica / toy / game words and titles that name another gun: dropped before any download (the checks: picture_checks.py)."""
+    ctx = picture_checks.context_for("search", gun=gun, bl=bl, report=report)
+    for name in HARD_FILTERS:
+        per_query = [picture_checks.CHECKS[name](lst, ctx) for lst in per_query]
     return per_query

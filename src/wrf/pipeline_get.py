@@ -101,7 +101,9 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
         progress(f"looking for full-size originals ({min(len(thumbnails), eff.upgrades)} pages)")
         originals_ = originals.upgrade(thumbnails, images_dir, limit=eff.upgrades, **polite)
         report.upgrade_tried = len(originals_)
-        allowed = {c.image_url for c in blocklist.filter_candidates([r.candidate for r in originals_], bl)[0]}
+        from wrf import picture_checks
+
+        allowed = {c.image_url for c in picture_checks.run("originals", [r.candidate for r in originals_], picture_checks.context_for("originals", gun="", bl=bl, report=report))}
         originals_ = [r for r in originals_ if r.candidate.image_url in allowed]  # no stock CDNs
         better, _ = checks.basic(originals_, floor, keep_blurry="blurry" in off)
         report.upgraded = len(better)

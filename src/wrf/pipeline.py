@@ -70,7 +70,7 @@ from wrf import (
     wear_clip,
 )
 from wrf import origin as origin_lookup
-from wrf import connectivity, name_gate, precheck
+from wrf import connectivity, name_gate, picture_checks, precheck
 from wrf import saved_pages as saved_pages_mod
 from wrf.config import SiteList
 from wrf.gather import _accepts, _accepts_hints, cap_per_host, gather, host_cap_for, interleave, low_value  # noqa: F401  (re-exported)
@@ -248,11 +248,9 @@ def _run(
 
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
-    per_query = pipeline_pre.hard_filters(per_query, gun, bl, report)
-    per_query = pipeline_pre.ambiguity_gate(per_query, gun, where, report)  # (0.28.8) a name that is also used for something else needs a weapon word, a maker or the local name
-    per_query = source_gate(per_query, gun, gun_keys, att_board, real_scorer, tr, report)  # (0.28.6) Commons results and repost pages are judged like engine results
     gate = name_gate.for_gun(parsed.gun if asked else gun, where, report.name_known, gun_keys) if real_scorer else None  # (0.28) unknown / ordinary-word / short-numbered names: the title must hold the name
-    per_query, report.name_gated = name_gate.apply(per_query, gate, on_drop=lambda c, mode: tr.drop([c], "name_rival", f"title / address does not hold the name ({mode} name rule)"))
+    checks_ctx = picture_checks.context_for("search", gun=gun, bl=bl, report=report, gun_keys=gun_keys, where=where, att_board=att_board, real_scorer=real_scorer, gate=gate)
+    per_query = picture_checks.run_lists("search", per_query, checks_ctx)  # every check of the main search, in the order of picture_checks.SOURCES["search"]
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
@@ -318,9 +316,7 @@ def _run(
         fetch_pages = page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if deep else config.LONG_CRAWL_DELAY)
         if expand_pages:  # priority photographers' Commons files: read the credit on the file page
             report.priority_credits = credits.mark(scored, fetch_pages)
-        reject_added = lambda r: bool(rivals.names_other_gun(rivals.candidate_text(r.candidate), gun) or rivals.names_other_gun(rivals.file_text(r.candidate), gun, glued=True)  # noqa: E731 (0.26, A6)
-                                       or blocklist.check(r.candidate, bl)
-                                       or (gun_keys and (listings.unspecific_page(r.candidate, gun_keys) or (any(h in (r.candidate.domain or "") for h in listings._GENERIC_PAGE_HOSTS) and not rivals.names_ours(rivals.candidate_text(r.candidate), gun_keys)))))
+        reject_added = picture_checks.reference_reject(gun, bl, gun_keys)  # (0.26, A6) the text checks of a picture that only LOOKS like the named ones
         named_only = rivals.evidence_filter(scored, gun, report) if (gun != "gun" and real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
         evidence = reference_match.extend(named_only, scored, report, reject=reject_added) if named_only else None  # ... and the pictures that look like them
         bonus = None  # (0.28.7) a version of a family (CZ 75 Compact, 0.24) gets no rank bonus: the board is filled in tiers (select_board_tiered)
@@ -403,25 +399,8 @@ def _sort(*args, **kwargs):
 def source_gate(per_query, gun, gun_keys, att_board, real_scorer, tr, report):
     """(0.28.6) Pictures from the Commons API must name our gun in their title / file name (a "CZ Standard division handgun" names no 75); a repost page (mavink, wiki2) that names ANOTHER model
     needs the picture's own address to name ours. Everything else is as before."""
-    if not (gun_keys and real_scorer) or att_board or gun == "gun":
-        return per_query
-    out = []
-    for lst in per_query:
-        kept = []
-        for c in lst:
-            text = rivals.candidate_text(c) + " " + (getattr(c, "alt", "") or "")
-            why = None
-            if c.source == "commons-api" and not rivals.names_ours(text, gun_keys):
-                why = "a Commons picture whose title and file name do not name the gun"
-            elif rivals.is_aggregator(c) and rivals.names_other_gun(f"{c.title or ''} {c.page_url or ''}", gun) and not rivals.names_ours(text, gun_keys):
-                why = "a repost page that names another model, and the picture's own address does not name ours"
-            if why is None:
-                kept.append(c)
-            else:
-                report.other_gun += 1
-                tr.drop([c], "name_rival", why)
-        out.append(kept)
-    return out
+    ctx = picture_checks.Context(gun=gun, bl=None, report=report, gun_keys=gun_keys, att_board=att_board, real_scorer=real_scorer, tr=tr)
+    return [picture_checks.CHECKS["source_gate"](lst, ctx) for lst in per_query]
 
 
 def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunReport:

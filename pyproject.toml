@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wrf"
-version = "0.29.0"
+version = "0.29.1"
 description = "Weapon Reference Finder: best reference photos of an exact gun, sorted into a PureRef board"
 requires-python = ">=3.12"
 dependencies = [
@@ -40,7 +40,7 @@ wrf-gui = "wrf.ui:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-wrf = ["data/*.toml", "data/*.json", "data/*.gz"]
+wrf = ["data/*.toml", "data/*.json", "data/*.gz", "data/app_icon.png", "data/app_icon.ico"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

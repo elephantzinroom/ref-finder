@@ -3,22 +3,29 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from wrf import about, launch
+from wrf import about, app_icon, launch
 
 
 class Logo(QWidget):
-    """A plain logo tile drawn in code (no picture file): the letters WRF on the accent colour."""
+    """The app's icon (app_icon.png). Without the file: a plain tile drawn in code, the letters WRF on the accent colour."""
 
     def __init__(self):
         super().__init__()
         self.setFixedSize(96, 96)
+        self.picture = QPixmap(str(app_icon.PNG)) if app_icon.PNG.is_file() else QPixmap()
 
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        if not self.picture.isNull():
+            p.setRenderHint(QPainter.SmoothPixmapTransform)
+            scaled = self.picture.scaled(self.size() * self.devicePixelRatioF(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            scaled.setDevicePixelRatio(self.devicePixelRatioF())
+            p.drawPixmap(0, 0, scaled)
+            return
         p.setPen(Qt.NoPen)
         p.setBrush(self.palette().highlight().color())
         p.drawRoundedRect(self.rect().adjusted(2, 2, -2, -2), 14, 14)

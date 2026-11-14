@@ -11,6 +11,7 @@ from __future__ import annotations
 import sys
 
 from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -28,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from wrf import about, effort, filters, launch, paths, settings, single, ui_selftest, ui_single, version
+from wrf import about, app_icon, effort, filters, launch, paths, settings, single, ui_selftest, ui_single, version
 from wrf.pipeline import run
 from wrf.ui_about import AboutMixin
 from wrf.ui_bar import MovingBar
@@ -253,7 +254,10 @@ def main(argv: list[str] | None = None) -> int:
             return run(gun, FixturesProvider(), score_fn=fixture_scorer(),
                        board_size=prefs.board_size, progress=progress)
 
+    app_icon.use_own_taskbar_icon()
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    if app_icon.ICO.is_file():
+        app.setWindowIcon(QIcon(str(app_icon.ICO)))  # every window of the app, and its taskbar button
     lock = single.InstanceLock()
     if not lock.acquire():  # one copy at a time: bring the running window to the front and leave
         ui_single.raise_running_window()

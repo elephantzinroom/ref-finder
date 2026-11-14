@@ -16,6 +16,6 @@ gui, cli = analysis("wrf_gui.py"), analysis("wrf_cli.py")
 for a in (gui, cli):  # OpenCV's video-reading library is not needed (no video is read any more)
     a.binaries = [b for b in a.binaries if "opencv_videoio" not in b[0]]
 MERGE((gui, "wrf_gui", "wrf-gui"), (cli, "wrf_cli", "wrf"))
-exe_gui = EXE(PYZ(gui.pure), gui.scripts, [], exclude_binaries=True, name="WeaponReferenceFinder", console=False, upx=False)
-exe_cli = EXE(PYZ(cli.pure), cli.scripts, [], exclude_binaries=True, name="wrf", console=True, upx=False)
+exe_gui = EXE(PYZ(gui.pure), gui.scripts, [], exclude_binaries=True, name="WeaponReferenceFinder", console=False, icon="../src/wrf/data/app_icon.ico", upx=False)
+exe_cli = EXE(PYZ(cli.pure), cli.scripts, [], exclude_binaries=True, name="wrf", console=True, icon="../src/wrf/data/app_icon.ico", upx=False)
 coll = COLLECT(exe_gui, gui.binaries, gui.datas, exe_cli, cli.binaries, cli.datas, name="WeaponReferenceFinder", upx=False)

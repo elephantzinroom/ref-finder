@@ -1,7 +1,7 @@
 ; Inno Setup script: per-user install (no admin rights), unsigned first release. Built by tools/build_installer.py.
 #define AppName "Weapon Reference Finder"
 #ifndef AppVersion
-  #define AppVersion "0.29.0"  ; (tools/build_installer.py passes the number from pyproject.toml)
+  #define AppVersion "0.29.1"  ; (tools/build_installer.py passes the number from pyproject.toml)
 #endif
 [Setup]
 AppId={{6F3C2F0E-5C0B-4C1D-9A55-WRF000000001}
@@ -18,6 +18,7 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\WeaponReferenceFinder.exe
+SetupIconFile=..\src\wrf\data\app_icon.ico
 ; a running copy is closed (the wizard asks; a silent install closes it by itself) instead of the install failing with "unable to close all applications"
 CloseApplications=force
 RestartApplications=no

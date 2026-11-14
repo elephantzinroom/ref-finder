@@ -28,6 +28,11 @@ def test_bofors_artillery_titles_are_dropped_for_the_ak5():
     for title in ("40mm Bofors anti-aircraft guns aboard the USS Yorktown", "Bofors SAK 40/L70 Mk.3 naval gun", "20-мм автоматические пушки Бофорс"):
         assert ambiguity.collision_hit(title, entry), title
     assert not ambiguity.collision_hit("Ak 5C with Aimpoint, Swedish Army", entry)
+    # (0.29.4) "AK 5.45" / "AK 5.56" are Kalashnikov calibres, not the Ak 5: the user's run let AK magazines and Vepr rifles in through them
+    for title in ("Магазин для АК 5.45 на 30 патронов", "Khyber Pass Steel Ribbed AK 5.56 30rd Magazine", "Vepr FM AK-74 5.45x39mm", "PSA AK-V 9mm Review"):
+        assert ambiguity.collision_hit(title, entry), title
+    for title in ("Ak5. Автоматический карабин. (Швеция)", "File:Ak 5 early production example, AM.009994, 01.jpg", "Automatkarbin 5 - Wikipedia"):
+        assert not ambiguity.collision_hit(title, entry), title
 
 
 def test_the_malyuk_has_no_volcano_names_and_its_other_meanings_are_dropped():

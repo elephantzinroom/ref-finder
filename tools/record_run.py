@@ -194,4 +194,9 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    # Python orders a set of words differently in every process unless the hash seed is fixed. The app has rules that take "the first
+    # other gun named" from such a set, so the NAME in a drop reason could differ between two replays (the decision never did). Every
+    # run of this tool therefore starts itself again with a fixed seed.
+    if os.environ.get("PYTHONHASHSEED") != "0":
+        raise SystemExit(subprocess.run([sys.executable, *sys.argv], env={**os.environ, "PYTHONHASHSEED": "0"}).returncode)
     raise SystemExit(main())

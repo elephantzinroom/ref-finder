@@ -568,6 +568,7 @@ def test_a_newer_version_is_offered_a_skipped_or_older_one_is_not():
     raw = json.dumps({"version": "0.22.0", "date": "2026-11-02", "whats_new": "better boards", "url": "https://shop.example/library"})
     u = updates.newer("", "0.21.1", raw)
     assert u and u.version == "0.22.0" and updates.message(u) == "Version 0.22.0 is available: better boards."
+    assert updates.message(updates.Update("0.30.0", "", "Better boards.", "")) == "Version 0.30.0 is available: Better boards."  # one full stop, not two
     assert updates.newer("0.22.0", "0.21.1", raw) is None and updates.newer("", "0.22.0", raw) is None and updates.newer("", "0.21.1", "junk") is None
     assert updates.parse(json.dumps({"version": "0.22.0", "url": "javascript:alert(1)"})).url == ""
 

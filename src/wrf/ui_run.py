@@ -111,6 +111,7 @@ class RunMixin:
             pass
         elif report.pur_path is not None and not self._open_board(report.pur_path):
             self.status.setText(self.status.text() + f" Open it yourself: {report.pur_path}")
+            self._offer_pureref(report)  # (2026-11-14) most often PureRef is simply not installed: say so, with the folder and a way to get it
         if not self._closing:
             self._offer_failed_list(report)
             self._offer_manuals(report)

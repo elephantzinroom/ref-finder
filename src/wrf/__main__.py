@@ -218,7 +218,12 @@ def _run_cli(args) -> int:
         return 1
     print_report(report)
     if report.pur_path and not launch.open_board(report.pur_path):
-        print("  (could not open the board automatically; open the .pur file yourself)")
+        if launch.has_app_for(report.pur_path):
+            print("  (could not open the board automatically; open the .pur file yourself)")
+        else:  # (2026-11-14) PureRef is not installed
+            print()
+            print(notices.pureref_missing(report.placed, report.out_dir))
+            print(f"PureRef: {notices.PUREREF_URL}")
     return 0
 
 

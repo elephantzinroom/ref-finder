@@ -98,7 +98,8 @@ def newer(skipped: str = "", current: str | None = None, raw: str | None = None)
 
 
 def message(update: Update) -> str:
-    return f"Version {update.version} is available: {update.whats_new}." if update.whats_new else f"Version {update.version} is available."
+    # (2026-11-14) a note that already ends in a full stop ("... its own icon.") does not get a second one
+    return f"Version {update.version} is available: {update.whats_new.rstrip('.')}." if update.whats_new else f"Version {update.version} is available."
 
 
 # ---- the update check window (0.24.1, note Z) ----------------------------------------------------------------------------------------------------------------

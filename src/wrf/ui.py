@@ -35,6 +35,7 @@ from wrf.ui_about import AboutMixin
 from wrf.ui_bar import MovingBar
 from wrf.ui_logs import LogsMixin
 from wrf.ui_pick import PickMixin
+from wrf.ui_pureref import PureRefMixin
 from wrf.ui_run import RunMixin
 from wrf.ui_spin import IntBox
 from wrf.ui_prefs import PrefsMixin
@@ -52,7 +53,7 @@ from wrf.ui_text import PATENT_TEXT, PATENT_TIP, FILTER_HELP, FILTER_TEXT, _STAG
 BAR_TEXT_WIDTH = 210  # the label right of the progress bar has this width: a long time-left text is cut (...), the bar never shrinks to nothing
 
 
-class MainWindow(RunMixin, OfflineMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
+class MainWindow(RunMixin, PureRefMixin, OfflineMixin, SuggestMixin, UpdateMixin, AboutMixin, LogsMixin, StopMixin, SizeMixin, PickMixin, PrefsMixin, QWidget):
     def __init__(
         self,
         runner: Runner = default_runner,

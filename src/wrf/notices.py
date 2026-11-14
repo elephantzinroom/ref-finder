@@ -11,6 +11,17 @@ from wrf import config
 GRAPHIC_NOTE = "⚠ Results may include graphic content."
 # (checked by the user on a 0.10.0 board; every picture stores its page address, pur.source_of)
 PUREREF_TIP = "Tip: in PureRef, select any picture and press Ctrl+Shift+O to open the page it came from."
+# (2026-11-14) PureRef is not installed: the pictures are fine, only the board cannot be shown. The window shows this with two buttons, the
+# command line prints it.
+PUREREF_URL = "https://www.pureref.com/download.php"
+
+
+def pureref_missing(pictures: int, folder) -> str:
+    """What to tell a user who has no PureRef: the pictures are ready in folders, and how to see them as a board."""
+    return (f"Your {pictures} pictures are ready, sorted into folders in:\n{folder}\n\n"
+            "To see them as a board, install PureRef (free) from pureref.com, then open the .pur file in that folder.")
+
+
 # the line ON the board (already inside PureRef: no "in PureRef")
 BOARD_TIP = "Tip: select any picture and press Ctrl+Shift+O to open the page it came from."
 DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it often can get you temporarily limited by search engines."

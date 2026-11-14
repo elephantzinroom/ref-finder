@@ -205,7 +205,7 @@ def test_country_region_maps_to_existing_regions_and_each_code_once():
             assert code not in seen, code
             seen[code] = name
     for code, name in {"RS": "sr", "HR": "balkans", "GE": "cau", "AZ": "cau", "CN": "zh", "UA": "uk", "JP": "ja", "KR": "ko", "IL": "he", "BR": "pt",
-                       "FI": "nordic", "SE": "nordic", "IT": "it", "TR": "tr", "SU": "ru", "CS": "cz"}.items():
+                       "FI": "nordic", "SE": "se", "IT": "it", "TR": "tr", "SU": "ru", "CS": "cz"}.items():
         assert regions.home_region(origin_in(code), REGIONS) == name
     assert regions.home_region(origin_in(None), REGIONS) is None and regions.home_region(None, REGIONS) is None
     assert regions.home_region(origin_in("XX"), REGIONS) is None

@@ -554,9 +554,32 @@
     "Malyuk rifle",
     "IPI Malyuk",
     "Малюк штурмова гвинтівка",
-    "Interproinvest Malyuk"
+    "Interproinvest Malyuk",
+    "Малюк автомат",
+    "автомат Малюк",
+    "Malyuk assault rifle"
    ],
-   "m": "Interproinvest (IPI)"
+   "m": "Interproinvest (IPI)",
+   "remove_names": [
+    "Vulcan",
+    "Vulcan-M",
+    "Вулкан-М",
+    "Vulkan-M",
+    "Vulkan",
+    "Вулкан (автомат)",
+    "Вулькан-М",
+    "Вулкан"
+   ],
+   "l": {
+    "uk": "Малюк",
+    "ru": "Малюк",
+    "cs": "Malyuk",
+    "de": "Maljuk",
+    "zh": "馬柳克突擊步槍",
+    "fi": "Maljuk",
+    "pt": "Malyuk",
+    "ja": "Malyuk"
+   }
   },
   "Q20077332": {
    "names": [
@@ -2144,6 +2167,36 @@
     "rg 6 gas",
     "rg 23",
     "rg 14"
+   ]
+  },
+  "MF:bofors-ak5-eng": {
+   "names": [
+    "Ak 5",
+    "Ak5",
+    "AK 5",
+    "AK5",
+    "Ak 5B",
+    "Ak 5C",
+    "Ak 5D",
+    "Automatkarbin 5",
+    "Bofors Ak 5",
+    "FFV Ak 5",
+    "Bofors Carl Gustaf Ak 5"
+   ],
+   "label": "Ak 5",
+   "m": "Bofors Carl Gustaf",
+   "mc": [
+    "SE"
+   ],
+   "l": {
+    "sv": "Ak 5"
+   },
+   "search": "Ak 5"
+  },
+  "Q908320": {
+   "remove_names": [
+    "AK5",
+    "Ak 5"
    ]
   }
  },

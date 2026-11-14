@@ -253,7 +253,8 @@ cau = ["GE", "AM", "AZ"]
 bg = ["BG"]
 hu = ["HU"]
 ro = ["RO", "MD"]
-nordic = ["FI", "SE"]
+nordic = ["FI"]
+se = ["SE"]  # (2026-11-14) Sweden on its own: Swedish words first (the Ak 5 got Finnish queries in the shared Nordic region)
 it = ["IT"]
 fr = ["FR", "BE", "LU", "MC"]
 es = ["ES", "AR", "MX"]
@@ -284,6 +285,13 @@ langs = ["no", "en"]
 engines = [
   { provider = "searxng", engines = "google images,startpage images", language = "no" },
   { provider = "searxng", engines = "google images,startpage images", language = "en" },
+]
+seeds = []
+
+[regions.se]
+langs = ["sv", "en"]
+engines = [
+  { provider = "searxng", engines = "google images,startpage images", language = "sv" },
 ]
 seeds = []
 

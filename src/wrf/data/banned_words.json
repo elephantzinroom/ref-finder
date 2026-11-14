@@ -2009,6 +2009,79 @@
     "stallion",
     "pony"
    ]
+  },
+  {
+   "names": [
+    "bofors ak5",
+    "bofors ak 5",
+    "ak 5",
+    "ak5",
+    "ak 5b",
+    "ak 5c",
+    "ak 5d",
+    "ffv ak 5"
+   ],
+   "other": "Bofors artillery",
+   "words": [
+    "40 mm",
+    "40mm",
+    "40-mm",
+    "57 mm",
+    "57mm",
+    "120 mm",
+    "120mm",
+    "l/70",
+    "l70",
+    "l/60",
+    "anti-aircraft",
+    "antiaircraft",
+    "aa gun",
+    "naval gun",
+    "flak",
+    "howitzer",
+    "haubits",
+    "archer",
+    "cannon",
+    "пушка",
+    "пушки",
+    "зенитн",
+    "kalashnikov",
+    "калашников"
+   ]
+  },
+  {
+   "names": [
+    "malyuk",
+    "малюк",
+    "maliuk",
+    "maljuk",
+    "ipi malyuk",
+    "interproinvest malyuk"
+   ],
+   "other": "SBU chief and baby food",
+   "words": [
+    "sbu",
+    "сбу",
+    "сбу",
+    "василь",
+    "василий",
+    "vasyl",
+    "vasily",
+    "head of the",
+    "zelensky",
+    "зеленск",
+    "смесь",
+    "суміш",
+    "молочн",
+    "дитяч",
+    "детск",
+    "formula",
+    "prebiotic",
+    "пребиотик",
+    "вулкан",
+    "volcano"
+   ],
+   "strict": true
   }
  ]
 }

@@ -58,6 +58,13 @@ def merge_extra(data: dict, path: Path | None = None) -> dict:
     from wrf import synonyms
 
     synonyms.apply(entries)  # (0.26, A1) the gun's other common names, as its own names
+    # (2026-11-14) a name a patch removes stays removed: the synonyms must not bring it back ("Вулкан (автомат)" on the Malyuk)
+    for e in entries:
+        removed = {re.sub(r"\W+", "", n.casefold()) for n in (extra.get("patch", {}).get(e.get("q")) or {}).get("remove_names", [])}
+        if removed:
+            e["n"] = [n for n in e.get("n", []) if re.sub(r"\W+", "", n.casefold()) not in removed]
+            if "syn" in e:
+                e["syn"] = [n for n in e["syn"] if re.sub(r"\W+", "", n.casefold()) not in removed]
     return {**data, "entries": fold_label_twins(entries)}
 
 

@@ -1,7 +1,7 @@
 {
-    "version":  "0.29.2",
-    "date":  "2026-11-14",
-    "whats_new":  "A clear message when PureRef is not installed. The app has its own icon.",
+    "version":  "1.0.0",
+    "date":  "2026-11-15",
+    "whats_new":  "The first release. Better Ak 5 and Malyuk boards.",
     "url":  "https://gumroad.com/library",
     "data":  {
                  "gun_table":  "2026-11-06",

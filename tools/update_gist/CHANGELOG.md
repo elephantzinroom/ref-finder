@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (2026-11-15)
+
+- The first release. Better Ak 5 and Malyuk boards.
+
 ## 0.29.2 (2026-11-14)
 
 - A clear message when PureRef is not installed: where your pictures are, and where to get PureRef. The app has its own icon.

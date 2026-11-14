@@ -156,7 +156,7 @@ def rec_h0206(title="", fake=0.0, game=0.0, **kw):
 
 def test_no_video_frames_feature_is_left_in_the_repository():
     words = ("video" + ".frame", "scene" + "detect", "ff" + "mpeg", "yt" + ".dlp")
-    out = subprocess.run(["git", "grep", "-n", "-i", "-E", "|".join(words), "--", ".", ":!docs/archive/DECISIONS.md", ":!docs/WRF_Handoff_Plan.xlsx", ":!tests/test_hotfix_0206.py"],
+    out = subprocess.run(["git", "grep", "-n", "-i", "-E", "|".join(words), "--", ".", ":!docs/archive/DECISIONS.md", ":!docs/WRF_Handoff_Plan.xlsx", ":!tests/test_blocking_rules.py"],
                          cwd=ROOT, capture_output=True, text=True).stdout
     assert out.strip() == "", out[:500]
     for name in ("video", "video_step", "video_archive", "video_sampling", "video_youtube"):

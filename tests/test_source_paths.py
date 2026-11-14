@@ -384,7 +384,7 @@ def test_the_table_of_checks_per_source_is_what_was_agreed():
     """(B5) THE table. A change here changes which pictures are kept: it needs the user's decision (docs/CLEANUP_PLAN.md C1 to C6) and then this test changes with it."""
     assert picture_checks.SOURCES == {
         "search": ("bigger_version", "icons", "banned_words", "other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"),
-        "expansion_found": ("bigger_version", "banned_words"),
+        "expansion_found": ("bigger_version", "icons", "banned_words"),  # icons: C2, approved 2026-11-14
         "expansion_download": ("other_gun", "listing_page"),
         "originals": ("banned_words",),
     }
@@ -396,12 +396,19 @@ def test_the_table_of_checks_per_source_is_what_was_agreed():
 # ---- today's gaps: checks that page expansion does NOT run (each line of the table in docs/ARCHITECTURE.md) -----------------------------------------
 # Every test below states today's behaviour on purpose. Closing a gap (cleanup plan C1 to C6) is the user's decision and changes one of them.
 
-def test_gap_expansion_does_not_run_the_button_and_vector_address_filter(tmp_path, monkeypatch):
+def test_expansion_runs_the_button_and_vector_address_filter(tmp_path, monkeypatch):
+    """(C2, approved 2026-11-14) share / social buttons and vector files of an expanded page are not downloaded, as in the main search."""
     html = ('<title>Glock 17 photos</title><a href="/a1.jpg">x</a><a href="/icons/share.png">i</a><a href="/img/share-facebook.png">s</a>'
             '<a href="/social/twitter.png">t</a><img src="/img/pic.svg">')
     out, _, asked, _, _ = expansion(tmp_path, monkeypatch, {GOOD_PAGE: html})
-    assert "share.png" not in asked  # the page reader's OWN rule (expand_page._JUNK: icon, logo, sprite, favicon ...) skips a plain icon address
-    assert asked == ["a1.jpg", "share-facebook.png", "twitter.png", "pic.svg"]  # share / social buttons and vector files are downloaded; the main search drops all four
+    assert out == asked == ["a1.jpg"]  # (a plain icon address was skipped before too, by the page reader's own rule expand_page._JUNK)
+
+
+def test_expansion_does_not_ask_for_a_visitor_counter(tmp_path, monkeypatch):
+    """(approved 2026-11-14) Yandex's visitor counter on an expanded page is not a picture: it is not asked for at all."""
+    html = '<title>Glock 17 photos</title><a href="/a1.jpg">x</a><img src="https://mc.yandex.ru/watch/87750640"><img src="//mc.yandex.com/watch/1">'
+    out, _, asked, _, _ = expansion(tmp_path, monkeypatch, {GOOD_PAGE: html})
+    assert out == asked == ["a1.jpg"]
 
 
 def test_gap_expansion_does_not_run_the_ambiguity_gate(tmp_path, monkeypatch):

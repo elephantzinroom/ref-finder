@@ -9,7 +9,8 @@ that leaves a check out says so by not listing it: the list is the whole truth (
 always a deliberate change of one test).
 
 Sources that do NOT run every check today (docs/CLEANUP_PLAN.md, C1 to C6: closing a gap changes which pictures are kept, so each is the user's decision):
-page expansion runs no icon filter, no ambiguous-name gate, no source gate and no name gate, and writes no line into the debug table for what it drops here.
+page expansion runs no ambiguous-name gate, no source gate and no name gate, and writes no line into the debug table for what it drops here.
+(The icon filter runs there since C2, 2026-11-14.)
 """
 
 from __future__ import annotations
@@ -159,7 +160,7 @@ SOURCES = {
     # APIs, the site indexes, saved pages and the archive galleries
     "search": ("bigger_version", "icons", "banned_words", "other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"),
     # the pictures found on expanded pages, in two steps: before the per-site cap and the "rejected in an earlier run" list ...
-    "expansion_found": ("bigger_version", "banned_words"),
+    "expansion_found": ("bigger_version", "icons", "banned_words"),  # (C2, approved 2026-11-14) the icon / share-button / vector address filter here too
     # ... and after them, before the download
     "expansion_download": ("other_gun", "listing_page"),
     # full-size originals found for thumbnails: they keep the title and page of a result that already passed "search"

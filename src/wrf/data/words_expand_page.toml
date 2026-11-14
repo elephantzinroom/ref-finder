@@ -8,6 +8,8 @@ junk = [
   'gravatar', 'captcha', '/ads?/', 'advert', '/flags?/', '/rank', '/badges?/', 'pixel', 'tracking', '1x1', 'facebook\.com/tr(?:[/?]|$)',
   'doubleclick', 'google-analytics', 'googletagmanager', 'dropdown', 'chevron', 'caret', 'hamburger', 'spinner',
   '(?<![a-z])arrow[-_]?(?:down|up|left|right)',
+  # (approved 2026-11-14) Yandex's visitor counter, found on many Russian pages: not a picture, and asking for it tells Yandex about the visit
+  'mc\.yandex\.',
 ]
 
 # expand_page._SKIP_BLOCK (pattern pieces, in this order)

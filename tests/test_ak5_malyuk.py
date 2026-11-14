@@ -46,6 +46,11 @@ def test_the_malyuk_has_no_volcano_names_and_its_other_meanings_are_dropped():
     for title in ("Глава СБУ Малюк заочно арестован", "Ukraine's spy chief Vasyl Maliuk resigns", "Malyuk Premium-1 сухая детская молочная смесь"):
         assert ambiguity.collision_hit(title, entry), title
     assert not ambiguity.collision_hit("How Ukraine's indigenous rifle Malyuk is helping its special forces", entry)
+    # (0.29.5) the SBU chief in news titles: his name declined, his dismissal, his air-defence claims
+    for title in ("Увольнение Малюка на грани срыва", "Знищено 48% систем ППО Панцир, - Малюк"):
+        assert ambiguity.collision_hit(title, entry), title
+    for title in ('Фото Военнослужащий демонстрирует автомат "Малюк"', 'Тест украинского автомата МАЛЮК'):
+        assert not ambiguity.collision_hit(title, entry), title
     assert "Вулкан" not in plan_view.text("Malyuk", 60, False)
 
 

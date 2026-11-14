@@ -209,6 +209,7 @@ def expand_pass(
     progress: Callable[[str], None] = lambda msg: None,
     keys: set[str] | None = None,
     att_type: str | None = None,
+    check_values: dict | None = None,
 ) -> list[ImageRecord]:
     """Dig into the source pages of the best images; return `scored` plus what they added.
 
@@ -243,7 +244,7 @@ def expand_pass(
     cands, _ = _pipeline.cap_per_host(cands, _pipeline.host_cap_for(report.board_size), only=lambda c: _pipeline.low_value(c, sites))
     cands, report.skipped_known_expand = cache_.skip_known(cands, images_dir, off)
     # a page titled "Franchi Spas 15" is not a SPAS-12 page; a category page found by expansion names no gun either
-    cands = picture_checks.run("expansion_download", cands, picture_checks.context_for("expansion_download", gun=gun, bl=bl, report=report))
+    cands = picture_checks.run("expansion_download", cands, picture_checks.context_for("expansion_download", gun=gun, bl=bl, report=report, **(check_values or {})))
     kwargs = download_kwargs or {}
     polite = {k: v for k, v in kwargs.items() if k in ("delay", "transport")}
     kept: list[ImageRecord] = []

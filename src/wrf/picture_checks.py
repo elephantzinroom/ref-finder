@@ -9,8 +9,8 @@ that leaves a check out says so by not listing it: the list is the whole truth (
 always a deliberate change of one test).
 
 Sources that do NOT run every check today (docs/CLEANUP_PLAN.md, C1 to C6: closing a gap changes which pictures are kept, so each is the user's decision):
-page expansion runs no ambiguous-name gate, no source gate and no name gate, and writes no line into the debug table for what it drops here.
-(The icon filter runs there since C2, 2026-11-14.)
+page expansion writes no line into the debug table for what it drops here, and does not count its banned-words drops.
+(Since C2 to C5, 2026-11-14, it runs every text check of the main search.)
 """
 
 from __future__ import annotations
@@ -165,7 +165,8 @@ SOURCES = {
     # (C2, approved 2026-11-14) the icon / share-button / vector address filter here too
     "expansion_found": ("bigger_version", "icons", "banned_words"),
     # ... and after them, before the download
-    "expansion_download": ("other_gun", "listing_page"),
+    # (C3 to C5, 2026-11-14) with the three name checks of the main search: the ambiguous-name gate, the Commons / repost-page gate and the name gate
+    "expansion_download": ("other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"),
     # full-size originals found for thumbnails: they keep the title and page of a result that already passed "search"
     "originals": ("banned_words",),
 }

@@ -333,7 +333,9 @@ def _stage_pick(s: RunState) -> None:
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
     # (0.28) unknown / ordinary-word / short-numbered names: the title must hold the name
     gate = name_gate.for_gun(s.parsed.gun if s.asked else gun, s.where, report.name_known, s.gun_keys) if s.real_scorer else None
-    checks_ctx = picture_checks.context_for("search", gun=gun, bl=s.bl, report=report, gun_keys=s.gun_keys, where=s.where, att_board=s.att_board, real_scorer=s.real_scorer, gate=gate)
+    # what the name checks need to know about the run: the main search here, page expansion later (stages.expand_pass)
+    s.check_values = dict(gun_keys=s.gun_keys, where=s.where, att_board=s.att_board, real_scorer=s.real_scorer, gate=gate)
+    checks_ctx = picture_checks.context_for("search", gun=gun, bl=s.bl, report=report, **s.check_values)
     # every check of the main search, in the order of picture_checks.SOURCES["search"]
     per_query = picture_checks.run_lists("search", s.per_query, checks_ctx)
     filtered = []
@@ -465,7 +467,7 @@ def _stage_expand(s: RunState) -> None:
         s.scored = stages.expand_pass(
             s.scored, s.board, gun=gun, sites=s.sites, bl=s.bl, off=s.off, report=report, images_dir=s.images_dir,
             score_fn=s.score_fn, fetch=s.fetch_pages,
-            keys=gun_keys, att_type=att_board.get("type") if att_board else None,
+            keys=gun_keys, att_type=att_board.get("type") if att_board else None, check_values=getattr(s, "check_values", None),
             effort=s.eff, yandex=s.yandex, extra_pdfs=s.saved_pdfs, pre_pdfs=s.pre_pdfs, docs_only=docs_only, known_urls={c.image_url for c in s.candidates} | {c.image_url for c in s.thumbnails}, out_dir=s.out_dir, download_kwargs=s.download_kwargs, progress=s.progress,
         )
         # (0.28) a page about SEVERAL guns ("Soviet pistols: Tokarev, Makarov, Stechkin") or another product page (a 1911 on a CZ 75 Compact

@@ -247,7 +247,7 @@ def test_the_run_puts_every_source_through_the_four_text_checks_in_order(tmp_pat
 
 # ---- page expansion: its own list of text checks -----------------------------------------------------------------------------------------------------
 
-def expansion(tmp_path, monkeypatch, pages, gun=GUN, ambiguous=""):
+def expansion(tmp_path, monkeypatch, pages, gun=GUN, ambiguous="", known=True):
     """stages.expand_pass over made-up pages: (the records it returns, the report, the picture addresses it downloaded, the debug table, the calls of the two file steps)."""
     asked: list[str] = []
     board = {"side": []}
@@ -262,7 +262,9 @@ def expansion(tmp_path, monkeypatch, pages, gun=GUN, ambiguous=""):
         monkeypatch.setattr(module, name, (lambda real, key: lambda *a, **k: (calls.__setitem__(key, calls[key] + 1), real(*a, **k))[1])(getattr(module, name), name))
     with trace.tracing(True) as tr:
         out = stages.expand_pass([], board, gun=gun, sites=SiteList(), bl=blocklist.load(), off=frozenset(), report=report, images_dir=tmp_path / "img", score_fn=good_scores,
-                                 fetch=lambda u: pages.get(u), known_urls=set(), download_kwargs={"transport": serve_pictures(asked), "delay": 0}, keys=rivals.naming_keys(gun))
+                                 fetch=lambda u: pages.get(u), known_urls=set(), download_kwargs={"transport": serve_pictures(asked), "delay": 0}, keys=rivals.naming_keys(gun),
+                                 check_values=dict(gun_keys=rivals.naming_keys(gun), where=origin.lookup(gun), att_board=None, real_scorer=True,
+                                                   gate=name_gate.for_gun(gun, origin.lookup(gun), known, rivals.naming_keys(gun))))
         table = {name_of(k): dict(v["verdict"]) for k, v in tr.rows.items()}
     return [name_of(r.candidate.image_url) for r in out], report, [name_of(u) for u in asked], table, calls
 
@@ -385,7 +387,7 @@ def test_the_table_of_checks_per_source_is_what_was_agreed():
     assert picture_checks.SOURCES == {
         "search": ("bigger_version", "icons", "banned_words", "other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"),
         "expansion_found": ("bigger_version", "icons", "banned_words"),  # icons: C2, approved 2026-11-14
-        "expansion_download": ("other_gun", "listing_page"),
+        "expansion_download": ("other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"),  # the last three: C3 to C5, 2026-11-14
         "originals": ("banned_words",),
     }
     assert picture_checks.QUIET == ("expansion_found", "expansion_download", "originals") and picture_checks.UNCOUNTED == ("expansion_found", "originals")
@@ -411,22 +413,27 @@ def test_expansion_does_not_ask_for_a_visitor_counter(tmp_path, monkeypatch):
     assert out == asked == ["a1.jpg"]
 
 
-def test_gap_expansion_does_not_run_the_ambiguity_gate(tmp_path, monkeypatch):
+def test_expansion_runs_the_ambiguity_gate(tmp_path, monkeypatch):
+    """(C3, 2026-11-14) a page of the other meaning of an ambiguous name is not downloaded from, as in the main search."""
     out, _, asked, _, _ = expansion(tmp_path, monkeypatch, {"https://shop.example/item/5": '<title>RG-6 coaxial cable 75 ohm</title><a href="/e1.jpg">x</a>'},
                                     gun="RG-6", ambiguous="coaxial cable")
-    assert out == asked == ["e1.jpg"]  # (the main search drops this title: test_main_search_ambiguity_gate_...)
+    assert out == asked == []
 
 
-def test_gap_expansion_does_not_run_the_source_gate(tmp_path, monkeypatch):
+def test_expansion_runs_the_source_gate(tmp_path, monkeypatch):
+    """(C5, 2026-11-14) a repost page that names another model: its picture must name ours, as in the main search."""
     out, report, asked, _, _ = expansion(tmp_path, monkeypatch, {"https://mavink.com/explore/Glock-19-Gen-5": '<title>Glock 19 Gen 5 pictures</title><a href="https://cdn.example/abc.jpg">x</a>'})
-    assert out == asked == ["abc.jpg"] and report.other_gun == 0  # a repost page that names another model (the main search drops it in source_gate)
+    assert out == asked == [] and report.other_gun >= 1
 
 
-def test_gap_expansion_does_not_run_the_name_gate(tmp_path, monkeypatch):
+def test_expansion_runs_the_name_gate(tmp_path, monkeypatch):
+    """(C4, 2026-11-14) the name gate for short-number and unknown names, as in the main search."""
     out, _, asked, _, _ = expansion(tmp_path, monkeypatch, {"https://blog.example/post/9": '<title>Gallery page 17</title><a href="/d1.jpg">x</a>'})
-    assert out == asked == ["d1.jpg"]  # a bare "17" (short-number rule)
-    out, _, asked, _, _ = expansion(tmp_path, monkeypatch, {"https://blog.example/post/3": '<title>Red dot sights overview</title><a href="/f1.jpg">x</a>'}, gun="Vortex Zzz-9")
-    assert out == asked == ["f1.jpg"]  # a title without an unknown name
+    assert out == asked == []  # a bare "17" (short-number rule)
+    out, _, asked, _, _ = expansion(tmp_path, monkeypatch, {"https://blog.example/post/3": '<title>Red dot sights overview</title><a href="/f1.jpg">x</a>'}, gun="Vortex Zzz-9", known=False)
+    assert out == asked == []  # a title without an unknown name
+    out, _, asked, _, _ = expansion(tmp_path, monkeypatch, {GOOD_PAGE: '<title>Glock 17 photos</title><a href="/a1.jpg">x</a>'})
+    assert out == asked == ["a1.jpg"]  # a page that names the gun passes all three
 
 
 def test_expansion_runs_the_file_safety_helper_and_gap_not_the_poster_cut(tmp_path, monkeypatch):

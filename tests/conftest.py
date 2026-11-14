@@ -28,6 +28,15 @@ def _no_real_settings(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_update_file(monkeypatch):
+    """Tests never ask the real update file (the GitHub Gist, set in config.VERSION_URL on 2026-11-14): its address is a placeholder here, which the
+    update check knows as "not set up" and never asks. A test that needs an answer sets WRF_VERSION_URL to its own server on this PC."""
+    from wrf import config
+
+    monkeypatch.setattr(config, "VERSION_URL", "https://example.invalid/weapon-reference-finder/version.json")
+
+
+@pytest.fixture(autouse=True)
 def _own_data_dir(tmp_path_factory, monkeypatch):
     """Tests take their instance lock in their own folder, so a program the developer has running never makes a test refuse to start."""
     from wrf import config

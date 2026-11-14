@@ -55,7 +55,8 @@ def item_links(html: str, base: str, names: list[str]) -> list[str]:
     need = [set(normalise(n).split()) for n in names if normalise(n)]
     out: list[str] = []
     for href, text in _LINK.findall(html or ""):
-        url = quote(urljoin(base, href.replace("&amp;", "&")), safe=":/?&=%#+@,;~-_.!*()'")  # (Hermann Historica writes a space into its result links)
+        # (Hermann Historica writes a space into its result links)
+        url = quote(urljoin(base, href.replace("&amp;", "&")), safe=":/?&=%#+@,;~-_.!*()'")
         u = urlparse(url)
         if u.scheme not in ("http", "https") or (u.hostname or "") != host or url == base or url in out or _same_listing(url, base):
             continue

@@ -38,12 +38,16 @@ THUMB_BYTES = config.PRECHECK_THUMB_BYTES
 MIN_VOTES = config.PRECHECK_MIN_VOTES
 MAJORITY = config.PRECHECK_MAJORITY
 TLD = dict(_WORDS["tld"])
-# The app's scope is small arms (pistols, rifles, SMGs, shotguns, machine guns, man-portable launchers such as the RPG-7, and their attachments): cannons, artillery
-# and guns mounted on vehicles or aircraft are NOT weapons here, they are on the "other" side together with tanks, uniforms and warships (R37).
+# The app's scope is small arms (pistols, rifles, SMGs, shotguns, machine guns, man-portable launchers such as the RPG-7, and their
+# attachments): cannons, artillery
+# and guns mounted on vehicles or aircraft are NOT weapons here, they are on the "other" side together with tanks, uniforms and warships
+# (R37).
 WEAPON = tuple(_WORDS["weapon"])
 OTHER = tuple(_WORDS["other"])
-# Words after (or before) a gun-like name that say the search is about a vehicle, an aircraft, a missile or kit, not a small arm: "m1 abrams" is not an M1 Garand.
-# A name with one of them is pre-checked even when part of it is a gun in the table (a search of its pictures decides, as for any unknown name).
+# Words after (or before) a gun-like name that say the search is about a vehicle, an aircraft, a missile or kit, not a small arm: "m1
+# abrams" is not an M1 Garand.
+# A name with one of them is pre-checked even when part of it is a gun in the table (a search of its pictures decides, as for any unknown
+# name).
 KIT_WORDS = set(_WORDS["kit_words"])
 
 
@@ -128,7 +132,8 @@ def suggestions(name: str, limit: int = 3) -> list[str]:
     return [labels[c] for c in close]
 
 
-ENGINE_BIAS = set(_WORDS["engine_bias"])  # the built-in search is Yandex-heavy: Russian domains and Cyrillic titles say little about where a gun is from
+# the built-in search is Yandex-heavy: Russian domains and Cyrillic titles say little about where a gun is from
+ENGINE_BIAS = set(_WORDS["engine_bias"])
 
 
 def guess_country(cands, typed_cyrillic: bool = False) -> tuple[str | None, int]:
@@ -219,7 +224,8 @@ def run(name: str, provider, cache_path: Path | None = None, *, fetch=_fetch, ju
     cache_path = cache_path or config.DATA_DIR / "precheck.json"
     key = normalise(name)
     now = time.time() if now is None else now
-    if kinds is None and judge is weapon_probability:  # the real CLIP judge: also tell attachments from other things (tests pass their own judge and kinds)
+    # the real CLIP judge: also tell attachments from other things (tests pass their own judge and kinds)
+    if kinds is None and judge is weapon_probability:
         kinds = attachment_kinds
     cache = _load_cache(cache_path)
     hit = cache.get(key)

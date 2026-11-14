@@ -46,13 +46,15 @@ class Gate:
         have = _word_set(text)
         flat = squash(text)
         if self.mode == "unknown":
-            return all(w in have or (len(w) >= 6 and w in flat) for w in self.words)  # (a long word may sit inside a domain: vortexoptics.com)
+            # (a long word may sit inside a domain: vortexoptics.com)
+            return all(w in have or (len(w) >= 6 and w in flat) for w in self.words)
         has_gun_word = bool(GUN_WORDS.search(text))
         if self.mode == "common":
             if OTHER_THINGS.search(text) and not has_gun_word:
                 return False
             return has_gun_word or any(c in have or (len(c) > 4 and c in flat) for c in self.companions)
-        # short model number: only a text that holds the number ("34", "a34") but not the gun is a clash; a text without the number is not this rule's business
+        # short model number: only a text that holds the number ("34", "a34") but not the gun is a clash; a text without the number is not
+        # this rule's business
         from wrf import rivals
 
         if not any(d in flat for d in self.digits):
@@ -63,7 +65,8 @@ class Gate:
 def for_gun(gun: str, where, name_known: bool, keys=None) -> Gate | None:
     """The gate for this run's gun, or None (nothing is checked beyond the usual filters)."""
     gun = (gun or "").strip()
-    if not gun or gun == "gun" or (name_known and getattr(where, "attachment", None)):  # (a known attachment has its own rule: attachments.name_rule)
+    # (a known attachment has its own rule: attachments.name_rule)
+    if not gun or gun == "gun" or (name_known and getattr(where, "attachment", None)):
         return None
     words = [squash(t) for t in tokens(gun) if squash(t)]
     if not words:
@@ -76,7 +79,8 @@ def for_gun(gun: str, where, name_known: bool, keys=None) -> Gate | None:
     if any(w in COMMON for w in words):
         if maker & set(words):  # the typed name already holds the maker ("Colt Python"): its queries are specific enough, no gate
             return None
-        calibers = {c for name in (entry.get("n") or []) for c in _word_set(name) if re.fullmatch(r"\d+(?:mm|мм)", c)}  # "2 mm" / "2mm" / "2.7 mm" -> 2mm, 7mm
+        # "2 mm" / "2mm" / "2.7 mm" -> 2mm, 7mm
+        calibers = {c for name in (entry.get("n") or []) for c in _word_set(name) if re.fullmatch(r"\d+(?:mm|мм)", c)}
         return Gate("common", words, maker | calibers | {w for w in own_tokens if len(w) > 3 and w not in COMMON and w.isalpha()})
     short_digits = [w for w in words if w.isdigit() and len(w) <= 3] or [re.sub(r"\D", "", w) for w in words if re.search(r"[a-z]\d{1,3}$", w) and len(re.sub(r"\D", "", w)) <= 3]
     alpha = [w for w in words if w.isalpha()]

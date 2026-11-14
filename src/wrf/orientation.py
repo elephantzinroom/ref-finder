@@ -21,8 +21,10 @@ from pathlib import Path
 import numpy as np
 
 LABELS = ("left", "right", "other", "left_hand")  # the order of the rows: muzzle left first, then muzzle right, then no clear side
-TEXT = {"right": "Right side", "left": "Left side", "other": "Side (direction unclear)", "left_hand": "Other: left-hand models"}  # (0.26, A10: "other" is headed only in the Side section)
-SECTIONS = ("side", "angles", "closeups", "disassembled", "wear")  # sections whose pictures are read for the side rows (wear: not in a condition search)
+# (0.26, A10: "other" is headed only in the Side section)
+TEXT = {"right": "Right side", "left": "Left side", "other": "Side (direction unclear)", "left_hand": "Other: left-hand models"}
+# sections whose pictures are read for the side rows (wear: not in a condition search)
+SECTIONS = ("side", "angles", "closeups", "disassembled", "wear")
 MODEL = Path(__file__).parent / "data" / "side_model.json"
 LEFT_HAND = re.compile(
     r"(?<![^\W_])(?:left[\s\-_]?hand(?:ed)?|lefty|lh[\s\-_]?(?:model|version|rifle|variant)|linksh(?:ä|ae)nder\w*|linkshand\w*|links[\s\-_]?(?:ausf|version)\w*"
@@ -173,7 +175,9 @@ def mirror_scores(paths: list[Path], scores: list[float]) -> list[float]:
 def result_for(score: float, section: str | None = None) -> Result:
     _, minimum = model()
     minimum = max(minimum, MIN_DIRECTION)
-    minimum = max(minimum, section_minimums().get(section or "", 0.0))  # (0.26: also in Side; a profile whose direction is not clear is said so)  # 0.20.5: the limit is for angled shots, close-ups and the other sections
+    # (0.26: also in Side; a profile whose direction is not clear is said so)  # 0.20.5: the limit is for angled shots, close-ups and the
+    # other sections
+    minimum = max(minimum, section_minimums().get(section or "", 0.0))
     if abs(score) < minimum:
         return Result("other", score, 0.0, 0.0, f"no clear muzzle direction (score {score:+.2f}, needs {minimum:.2f})")
     label = "left" if score > 0 else "right"
@@ -198,7 +202,8 @@ def label_records(recs: list, asked_left: bool = False) -> list[Result]:
         recs[n].scores.side_score, recs[n].scores.side_read = sc, True
     for n in todo:  # (a picture already read by the sorter keeps its score: no second CLIP pass)
         got.setdefault(n, recs[n].scores.side_score)
-    mirrored = mirror_scores([Path(recs[n].path) for n in todo], [got[n] for n in todo])  # (0.26, A10) the direction is stated only when the picture and its mirror image agree
+    # (0.26, A10) the direction is stated only when the picture and its mirror image agree
+    mirrored = mirror_scores([Path(recs[n].path) for n in todo], [got[n] for n in todo])
     got.update(dict(zip(todo, mirrored)))
     for n, sc in ((n, got[n]) for n in todo):
         out[n] = result_for(sc, recs[n].placement.section if recs[n].placement is not None else None)

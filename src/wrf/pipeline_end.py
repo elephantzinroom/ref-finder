@@ -11,7 +11,8 @@ from wrf import rivals, magazines, patents, attachments, notices, paths, version
 from wrf.report import RunReport
 from wrf.sorter import SECTIONS, select_board, select_board_tiered
 
-GUN_SECTIONS = ("side", "orthos", "angles", "closeups", "wear", "disassembled", "magazines", "diagrams", "accessories")  # always listed in the run's section counts
+# always listed in the run's section counts
+GUN_SECTIONS = ("side", "orthos", "angles", "closeups", "wear", "disassembled", "magazines", "diagrams", "accessories")
 
 
 def size_summary(long_sides: list[int]) -> tuple[int, int, int]:
@@ -29,7 +30,8 @@ def save_manuals(report: RunReport, out_dir: Path, board: dict | None = None) ->
 
     placed = {r.candidate.page_url for sec in board.values() for r in sec if r.candidate.source == "pdf-diagram"} if board is not None else None
     try:
-        if report.pdf_link_only:  # R27 "Link only, don't save": the page lists the links, no PDF is copied (the board's drawing pages are pictures the app made)
+        # R27 "Link only, don't save": the page lists the links, no PDF is copied (the board's drawing pages are pictures the app made)
+        if report.pdf_link_only:
             saved = [m for m in report.manuals if m.path is not None and m.relevant and (placed is None or m.pdf_url in placed)]
         else:
             saved = documents.save_manuals(report.manuals, out_dir / export.MANUALS_DIR, placed, item=report.gun)
@@ -67,7 +69,8 @@ def mark_final(board: dict, extras: dict, scored: list, asked: tuple, minimum: f
     for rec in scored:
         if id(rec) not in placed:
             used = minimum or config.RIGHT_GUN_MIN
-            if rec.scores.right_gun >= used:  # 0.24.1 (note W.1): a high score is not the reason - the picture passed the right-gun check and was left out later
+            # 0.24.1 (note W.1): a high score is not the reason - the picture passed the right-gun check and was left out later
+            if rec.scores.right_gun >= used:
                 tr.final(rec, "", "no", f"not placed although right_gun {rec.scores.right_gun:.2f} passes the minimum {used:.2f}: its own text does not name the gun (the sections that need the name left it out) or no section took it")
             else:
                 tr.final(rec, "", "no", f"not placed: right_gun {rec.scores.right_gun:.2f} is below the minimum used in this run ({used:.2f})")
@@ -156,11 +159,13 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     from wrf import repro
 
     if not att_board and board.get("magazines") and not magazines.has_magazine(gun):
-        board["angles"] = list(board.get("angles", [])) + board.pop("magazines")  # (0.28) a gun without a magazine has no Magazines section: its pictures go to Other angles
+        # (0.28) a gun without a magazine has no Magazines section: its pictures go to Other angles
+        board["angles"] = list(board.get("angles", [])) + board.pop("magazines")
         board["magazines"] = []
     board, repro_extra = repro.split(board, gun)  # (0.24.4) reproductions of an antique gun: the extra folder
     report.repro_extra = sum(len(v) for v in repro_extra.values())
-    board, action_extra = action_shots.place(board, "small" in set(getattr(report, "filters_off", ()) or ()))  # (0.24.2) action shots: the end of Other angles, or the extra folder
+    # (0.24.2) action shots: the end of Other angles, or the extra folder
+    board, action_extra = action_shots.place(board, "small" in set(getattr(report, "filters_off", ()) or ()))
     if variant_keys:  # (0.28.7) a version was typed: its own pictures first, parent-only ones for the slots left
         from wrf import rivals as _r
 
@@ -185,7 +190,8 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     if country and not att_board:
         n_native, n_all = native.share(board, [country], seeds_home)
         report.native_share = (n_native, n_all, country)
-    report.sections = {name: len(board[name]) for name in SECTIONS if board[name] or name in GUN_SECTIONS}  # the attachment sections (D4) show only when a picture is in them
+    # the attachment sections (D4) show only when a picture is in them
+    report.sections = {name: len(board[name]) for name in SECTIONS if board[name] or name in GUN_SECTIONS}
     if asked:
         report.wear_labels = dict(Counter(r.placement.label for r in board["wear"] if r.placement))
     report.section_sizes = {
@@ -206,7 +212,9 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
     report.patents_html = patents.write_log(board, out_dir, report.stem)
     ctl = runctl.current()
     report.stopped_early, report.skipped_sites = ctl.reason if ctl.cancelled else "", dict(ctl.skipped_sites)
-    for r in scored:  # (0.28.6) a repost page (mavink, wiki2) shows a picture of another site: credit and link THAT site, so Ctrl+Shift+O opens the real source
+    # (0.28.6) a repost page (mavink, wiki2) shows a picture of another site: credit and link THAT site, so Ctrl+Shift+O opens the real
+    # source
+    for r in scored:
         c = r.candidate
         if rivals.is_aggregator(c) and c.image_url and urlparse(c.image_url).hostname and urlparse(c.image_url).hostname != urlparse(c.page_url or "").hostname:
             c.original_url = c.original_url or c.page_url or ""
@@ -217,12 +225,17 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
         report.offline_percent = _percent_of(ctl.last_message)
         report.skipped_sites = {}
     if not report.stopped_early and ctl.time_left() <= 0:
-        report.stopped_early = "time budget used up"  # (0.26) the time limit is always said in the finish block, even when the stop was not noted on the control
+        # (0.26) the time limit is always said in the finish block, even when the stop was not noted on the control
+        report.stopped_early = "time budget used up"
     report.slow_sites = ctl.slowest()
-    report.failed = failures.only_named(report.failed, gun, att_board)  # (0.28.6) only pictures that really passed the name check; no icons, vectors or share buttons
-    report.failed_path = failures.write([] if ctl.offline else report.failed, out_dir, report.skipped_sites, report.stem)  # (0.28) a lost connection makes no site look dead
+    # (0.28.6) only pictures that really passed the name check; no icons, vectors or share buttons
+    report.failed = failures.only_named(report.failed, gun, att_board)
+    # (0.28) a lost connection makes no site look dead
+    report.failed_path = failures.write([] if ctl.offline else report.failed, out_dir, report.skipped_sites, report.stem)
     all_on_board = [r for sec in board.values() for r in sec]
-    report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate) or max(r.width or 0, r.height or 0) >= config.MIN_LONG_SIDE)  # (0.28) "full-size" counts the pictures that ARE full size (1200 px and up), not only the ones an upgrade step found: the line said 0 % on boards of 256 full-size pictures
+    # (0.28) "full-size" counts the pictures that ARE full size (1200 px and up), not only the ones an upgrade step found: the line said 0 %
+    # on boards of 256 full-size pictures
+    report.board_originals = sum(1 for r in all_on_board if fullsize.is_original(r.candidate) or max(r.width or 0, r.height or 0) >= config.MIN_LONG_SIDE)
     report.expanded_kept = sum(
         1 for sec in (*board.values(), *extras.values()) for r in sec if r.candidate.source == "expand"
     )
@@ -258,7 +271,8 @@ def finish(report: RunReport, board: dict, scored: list, *, gun: str, asked: tup
         pur_file.unlink(missing_ok=True)
         report.pur_error = f"{type(exc).__name__}: {exc}"
     try:  # clean the picture cache: unused pictures go, remembered rejections stay in a small index (cache.py); never fails the run
-        report.cache_cleanup = cache.finish_run(images_dir, board, extras, {} if ctl_stopped() else report.rejected)  # (0.28) a stopped run remembers no rejected pictures
+        # (0.28) a stopped run remembers no rejected pictures
+        report.cache_cleanup = cache.finish_run(images_dir, board, extras, {} if ctl_stopped() else report.rejected)
         cache.enforce_limit(images_dir.parent, paths.cache_limit_bytes())  # the size limit of Preferences, on top of the usual clean-up
         report.cache_mb = cache.size_mb(images_dir.parent if images_dir.name == "images" else images_dir)
         with open(out_dir / runfiles.name(report.stem, "summary"), "a", encoding="utf-8") as fh:

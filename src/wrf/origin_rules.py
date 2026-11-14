@@ -36,7 +36,8 @@ def merge_extra(data: dict, path: Path | None = None) -> dict:
         return data
     drop = set(extra.get("drop", []))
     entries = [e for e in data.get("entries", []) if e.get("q") not in drop]
-    junk = [re.compile(p) for p in extra.get("drop_name_patterns", [])]  # slug-style names from web addresses ("walther p99 eng"): removed from every entry (R29)
+    # slug-style names from web addresses ("walther p99 eng"): removed from every entry (R29)
+    junk = [re.compile(p) for p in extra.get("drop_name_patterns", [])]
     if junk:
         for e in entries:
             names = e.get("n", [])
@@ -47,7 +48,8 @@ def merge_extra(data: dict, path: Path | None = None) -> dict:
             e["n"] = list(e.get("n", [])) + [n for n in patch.get("names", []) if n not in e.get("n", [])]
             if patch.get("label"):  # the entry's own label (first name): an English one where Wikidata has a foreign one
                 e["n"] = [patch["label"]] + [n for n in e["n"] if n != patch["label"]]
-            if patch.get("remove_names"):  # names that belong to another gun (R29 follow-up: "FN 150" on the Buck Mark, the rifle's name on the M70 pistol)
+            # names that belong to another gun (R29 follow-up: "FN 150" on the Buck Mark, the rifle's name on the M70 pistol)
+            if patch.get("remove_names"):
                 e["n"] = [n for n in e["n"] if n not in patch["remove_names"]]
             for key, value in patch.items():
                 if key not in ("names", "label", "remove_names"):  # m, c, mc, and the picker fields family / pick / run_as
@@ -79,11 +81,13 @@ def fold_label_twins(entries: list[dict]) -> list[dict]:
     for e in entries:
         names = e.get("n") or []
         found = first.get(normalise(clean_label(names[0])), []) if names and str(e.get("q", "")).startswith("MF:") and clean_label(names[0]) != names[0] else []
-        twin = found[0] if len(found) == 1 else None  # only when exactly one entry has that name ("Zastava M70" is both a rifle and a pistol: no merge)
+        # only when exactly one entry has that name ("Zastava M70" is both a rifle and a pistol: no merge)
+        twin = found[0] if len(found) == 1 else None
         if twin is None or twin is e:
             out.append(e)
             continue
-        # (the folded entry's other names are NOT added to the real entry: its list carries junk aliases such as "howa type" that would make every Howa "ours")
+        # (the folded entry's other names are NOT added to the real entry: its list carries junk aliases such as "howa type" that would make
+        # every Howa "ours")
     return out
 
 
@@ -124,7 +128,8 @@ def typo_fix(table, tokens: list[str]) -> list[str] | None:
     for i, t in enumerate(tokens):
         if not (t.isalpha() and len(t) >= 4) or t in table.by_token or t in GENERIC_WORDS:
             continue
-        short = len(t) == 4  # (0.28) a four-letter word ("glok") is repaired only to a MAKER the table knows ("glock"), and only when it is clearly that word
+        # (0.28) a four-letter word ("glok") is repaired only to a MAKER the table knows ("glock"), and only when it is clearly that word
+        short = len(t) == 4
         best, score = None, (0.85 if short else TYPO_MIN) - 1e-9
         for known in (maker_words(table) if short else table.by_token):
             if known.isalpha() and len(known) >= 4 and known[0] == t[0] and abs(len(known) - len(t)) <= (1 if short else 2):
@@ -248,7 +253,8 @@ def digits_explained(tokens: list[str], entry: dict) -> bool:
         if t == u:
             return True
         short, long_ = sorted((t, u), key=len)
-        return short.isdigit() and long_.startswith(short) and long_[len(short):][:1].isalpha()  # a letter continues the number (3 -> 3m, 590 -> 590a1); a digit would be another number
+        # a letter continues the number (3 -> 3m, 590 -> 590a1); a digit would be another number
+        return short.isdigit() and long_.startswith(short) and long_[len(short):][:1].isalpha()
 
     for k, t in enumerate(tokens):
         if not any(c.isdigit() for c in t):

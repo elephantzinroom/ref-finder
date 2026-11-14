@@ -26,8 +26,10 @@ LONG_BUDGET = config.RUNCTL_LONG_BUDGET
 def budget_for(deep: bool) -> int:
     """The whole-run time limit: about 20 minutes (a normal board and Max), 45 for the Deeper search. When it is hit the board is built from what is done."""
     return LONG_BUDGET if deep else NORMAL_BUDGET
-PHASE_SHARE = {"search": 0.55, "download": 0.75, "expand": 0.80}  # (0.27) the share of the budget by which a phase must be over: what is left is the work that cannot be cut (picture checks, CLIP,
-# writing the board, about 10 minutes for a big board), so a whole run stays inside about 23 minutes (the Colt 1911 run of 0.27 took 26: search 850 s, then everything after it)
+# (0.27) the share of the budget by which a phase must be over: what is left is the work that cannot be cut (picture checks, CLIP,
+PHASE_SHARE = {"search": 0.55, "download": 0.75, "expand": 0.80}
+# writing the board, about 10 minutes for a big board), so a whole run stays inside about 23 minutes (the Colt 1911 run of 0.27 took 26:
+# search 850 s, then everything after it)
 OFFLINE_AFTER = config.RUNCTL_OFFLINE_AFTER
 OFFLINE_AT_START = config.RUNCTL_OFFLINE_AT_START
 SITE_WAIT_SHARE = config.RUNCTL_SITE_WAIT_SHARE
@@ -42,12 +44,15 @@ class RunControl:
         self.reporter = reporter
         self._cancel = threading.Event()
         self.reason = ""  # why the run ended early: "stopped by the user" / "time budget used up"
-        self.waited: dict[str, float] = {}  # host -> seconds of polite waiting in this run (the summary names the slowest sites when the time limit is hit)
+        # host -> seconds of polite waiting in this run (the summary names the slowest sites when the time limit is hit)
+        self.waited: dict[str, float] = {}
         self.skipped_sites: dict[str, str] = {}  # host -> why nothing more was asked from it (did not answer / long wait)
         self.wikimedia_slowed = False  # (0.28) Wikimedia said 429 and was left alone for the rest of the run (and for hours after it)
-        self.offline = False  # (0.28) the internet connection was lost (or never there): the run is ended, writes what it has and teaches nothing
+        # (0.28) the internet connection was lost (or never there): the run is ended, writes what it has and teaches nothing
+        self.offline = False
         self.net_seen = False  # a request was answered at least once in this run
-        self.kill_at: float | None = None  # (0.28) "Close" during a run: the worker process is ended at this time (monotonic), whatever it is doing
+        # (0.28) "Close" during a run: the worker process is ended at this time (monotonic), whatever it is doing
+        self.kill_at: float | None = None
         self.last_message = ""  # the last status line (the percent where the connection was lost)
         self._net_fail_since: float | None = None
         self._lock = threading.Lock()

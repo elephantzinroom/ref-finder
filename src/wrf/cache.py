@@ -22,9 +22,11 @@ INDEX_NAME = "rejected.json"
 KEEP_USED_DAYS = config.CACHE_KEEP_USED_DAYS
 KEEP_REJECTED_DAYS = config.CACHE_KEEP_REJECTED_DAYS
 MAX_INDEX = config.CACHE_MAX_INDEX
-# Reasons that are about the picture alone. 'wrong gun', rival, cluster, duplicate and board-size cuts depend on the search, so they are not remembered.
+# Reasons that are about the picture alone. 'wrong gun', rival, cluster, duplicate and board-size cuts depend on the search, so they are not
+# remembered.
 ALWAYS = {"broken"}
-UNLESS_ALLOWED = {"blurry": "blurry", "graphic": "graphic", "accessory": "accessories", "small": "small"}  # the reason is ignored when the user switched that filter off
+# the reason is ignored when the user switched that filter off
+UNLESS_ALLOWED = {"blurry": "blurry", "graphic": "graphic", "accessory": "accessories", "small": "small"}
 OTHER = {"collage", "game", "fake", "unrelated", "other_type"}
 
 

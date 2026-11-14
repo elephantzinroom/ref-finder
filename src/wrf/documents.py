@@ -32,7 +32,8 @@ from wrf import words
 
 _WORDS = words.load("documents")  # this module's word lists: data/words_documents.toml
 VIA: dict[str, str] = {}  # document address -> how it was fetched ("archive.org" / "wayback")
-FAILED: dict[str, int] = {}  # (0.26.1) PDF address -> HTTP status of this run's failed downloads (0 = no answer): the Wayback Machine is asked only about 404 / 410
+# (0.26.1) PDF address -> HTTP status of this run's failed downloads (0 = no answer): the Wayback Machine is asked only about 404 / 410
+FAILED: dict[str, int] = {}
 MAX_PAGES = config.DOCUMENTS_MAX_PAGES
 MAX_RENDERED = config.DOCUMENTS_MAX_RENDERED
 MAX_PHOTOS = config.DOCUMENTS_MAX_PHOTOS
@@ -54,7 +55,8 @@ class Manual:
     saved_name: str = ""  # its name in "Diagrams & manuals" once saved
     pages_kept: int = 0  # drawing / exploded-view / parts-table pages that went on the board
     pages_skipped: int = 0  # covers, text pages, blank pages
-    relevant: bool = True  # False: the document's text names neither the gun nor firearms (a whitepaper, a catalogue of something else): nothing is taken from it
+    # False: the document's text names neither the gun nor firearms (a whitepaper, a catalogue of something else): nothing is taken from it
+    relevant: bool = True
 
 
 def title_of(pdf: Path, url: str = "") -> str:
@@ -302,15 +304,19 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
         finger = text_fingerprint(doc_text)
         if blocklist.banned_hit(title):
             continue  # (0.28.6) a banned word in the document's title
-        scanned_no_word = len(doc_text) < 200 and gun_keys is not None and not has_firearm_word(title, unquote(urlparse(url).path), (sources or {}).get(url, "")) and not (any(any(len(w) >= 4 and w.isalpha() for w in k.split()) for k in gun_keys) and text_names_gun(f"{title} {unquote(urlparse(url).path)}", gun_keys, strict))  # (a scan has no text to read: a bare model code in its title ("M203 SM TELEFUNKEN") is not enough; a firearm word or a name with a real word in it (Compact, Garand, Glock) is)
+        # (a scan has no text to read: a bare model code in its title ("M203 SM TELEFUNKEN") is not enough; a firearm word or a name with a
+        # real word in it (Compact, Garand, Glock) is)
+        scanned_no_word = len(doc_text) < 200 and gun_keys is not None and not has_firearm_word(title, unquote(urlparse(url).path), (sources or {}).get(url, "")) and not (any(any(len(w) >= 4 and w.isalpha() for w in k.split()) for k in gun_keys) and text_names_gun(f"{title} {unquote(urlparse(url).path)}", gun_keys, strict))
         no_firearm = (len(doc_text) >= 200 and not has_firearm_word(title, doc_text)) or scanned_no_word
-        if (finger and finger in seen_text) or no_firearm:  # a duplicate, or a document whose text has no firearm word (the concrete-plant manual)
+        # a duplicate, or a document whose text has no firearm word (the concrete-plant manual)
+        if (finger and finger in seen_text) or no_firearm:
             if manuals is not None:
                 manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))
             continue
         if finger:
             seen_text.add(finger)
-        if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys, strict)):  # (a scanned manual has no text: its name and address decide)
+        # (a scanned manual has no text: its name and address decide)
+        if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys, strict)):
             if manuals is not None:
                 manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))
             continue

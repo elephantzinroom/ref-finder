@@ -116,9 +116,11 @@ class PageFetcher:
         self._last: dict[str, float] = {}
         self._robots: dict[str, RobotFileParser | None] = {}
         self._slowed: set[str] = set()  # hosts that answered 429 once (we waited and retried)
-        self._cooling: set[str] = set(cooldown.active())  # hosts that answered 429 / 503 twice (this run, or in the last 24 hours): no requests
+        # hosts that answered 429 / 503 twice (this run, or in the last 24 hours): no requests
+        self._cooling: set[str] = set(cooldown.active())
         self._crawl: dict[str, float] = {}  # host -> Crawl-delay from its robots.txt (seconds)
-        self._quota: dict[str, int] = {}  # host -> pages it may still be asked for (a long Crawl-delay limits a site, it does not exclude it)
+        # host -> pages it may still be asked for (a long Crawl-delay limits a site, it does not exclude it)
+        self._quota: dict[str, int] = {}
         self._misses: dict[str, int] = {}  # consecutive "did not answer" per host
         self._client = httpx.Client(
             headers={"User-Agent": config.USER_AGENT},
@@ -158,7 +160,8 @@ class PageFetcher:
                     self._crawl[host] = min(float(asked), MAX_CRAWL_DELAY)
                     allowance = runctl.current().site_budget()
                     if self.skip_over is not None and float(asked) > self.skip_over:
-                        allowance = min(allowance, config.LONG_SITE_SECONDS)  # a normal run reads a few pages of a slow site; the Deeper search more
+                        # a normal run reads a few pages of a slow site; the Deeper search more
+                        allowance = min(allowance, config.LONG_SITE_SECONDS)
                     pages = int(allowance // self._crawl[host])
                     if pages < 1:
                         self._too_slow.add(host)  # not even one page fits
@@ -200,7 +203,8 @@ class PageFetcher:
                 return None
             with self._client.stream("GET", url) as r:
                 runctl.current().net_ok()
-                if r.status_code in cooldown.SLOW_DOWN:  # asked to slow down (429 / 503): wait (Retry-After, max 30 s), retry once, then stop for 24 hours (R25)
+                # asked to slow down (429 / 503): wait (Retry-After, max 30 s), retry once, then stop for 24 hours (R25)
+                if r.status_code in cooldown.SLOW_DOWN:
                     wait = min(MAX_CRAWL_DELAY, float(r.headers.get("retry-after", "") or 0) or 10.0)
                     r.close()
                     if host in self._slowed or not self.delay:
@@ -267,7 +271,8 @@ def vet(
                 if html is None:
                     failed = True
                     continue
-                reason = page_trips(html) or spam.hijack_reason(html, region_langs, domain)  # also: has the domain changed hands (casino, betting, a fashion shop ...)?
+                # also: has the domain changed hands (casino, betting, a fashion shop ...)?
+                reason = page_trips(html) or spam.hijack_reason(html, region_langs, domain)
                 if reason:
                     break
         return reason, failed

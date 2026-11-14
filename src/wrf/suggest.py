@@ -59,7 +59,8 @@ def _index(attachment: bool):
             if tokens:
                 names.append(_Name(tokens, i, 0 if rank == 0 else 1))
         fam = None if attachment else variants.family_for((entry.get("n") or [""])[0])
-        for var in (fam or {}).get("variants", []):  # the versions of a family (0.24) find the family's entry, so "cz 75 comp" offers the Compact
+        # the versions of a family (0.24) find the family's entry, so "cz 75 comp" offers the Compact
+        for var in (fam or {}).get("variants", []):
             for name in [var["name"], *var.get("aliases", [])]:
                 tokens = tuple(origin.normalise(name).split())
                 if tokens:
@@ -99,7 +100,8 @@ def versions_of(entry: dict) -> list[str]:
     """The gun's own other short Latin names that are real versions (G3A3, G3SG/1, G3K, HK91 ...): they carry a number that differs from the label's, and
     they are not the label again in another spelling (G17, G 17, Glock G17), a foreign word for the gun or a description."""
     label = origin.normalise(entry["n"][0]).split()
-    core = "".join(label[-2:] if label[-1:] and label[-1].isdigit() else label[-1:])  # "g3", "mp5", "glock17": a version contains the gun's model code
+    # "g3", "mp5", "glock17": a version contains the gun's model code
+    core = "".join(label[-2:] if label[-1:] and label[-1].isdigit() else label[-1:])
     out: list[str] = []
     seen: set[tuple[str, ...]] = {tuple(label)}
     for name in entry.get("n", [])[1:NAMES_PER_ENTRY]:
@@ -198,7 +200,8 @@ def _typo_lines(typed: tuple[str, ...]) -> list[Suggestion]:
 
 
 _WARM = threading.Lock()
-READY = threading.Event()  # set when the warm-up has built the lists: until then the window does not ask for a dropdown (it would wait for them on the UI thread)
+# set when the warm-up has built the lists: until then the window does not ask for a dropdown (it would wait for them on the UI thread)
+READY = threading.Event()
 
 
 def warm() -> None:

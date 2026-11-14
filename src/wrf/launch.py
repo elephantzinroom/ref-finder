@@ -76,7 +76,8 @@ def open_board(path: Path) -> bool:
         return True  # already opened a moment ago: one launch per run
     try:
         if sys.platform == "win32":
-            _popen(["cmd.exe", "/c", "start", "", str(path)])  # `start` hands the file to the shell, which launches its app with THIS clean environment
+            # `start` hands the file to the shell, which launches its app with THIS clean environment
+            _popen(["cmd.exe", "/c", "start", "", str(path)])
             _last[key] = now
             return True
     except OSError:

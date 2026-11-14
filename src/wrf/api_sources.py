@@ -157,7 +157,9 @@ def commons_categories(api: Api, names: list[str]) -> list[str]:
     return found[:2]
 
 
-FILE_CATEGORY: dict[str, str] = {}  # file title -> the Commons category it was listed in (0.24.2: a category called "... disassembled" is evidence for the Disassembled section)
+# file title -> the Commons category it was listed in (0.24.2: a category called "... disassembled" is evidence for the Disassembled
+# section)
+FILE_CATEGORY: dict[str, str] = {}
 
 
 def commons_files(api: Api, category: str, depth: int = 1) -> list[str]:
@@ -188,8 +190,11 @@ def commons_candidates(api: Api, titles: list[str]) -> list[Candidate]:
             title = file_title.removeprefix("File:").rsplit(".", 1)[0].replace("_", " ")
             category = FILE_CATEGORY.get(file_title, "").removeprefix("Category:")
             if category and disassembled.text_hit(Candidate("", None, "", None, None, "", title=category)):
-                title = f"{title} ({category})"  # the category says "field strip" / "disassembled": the words lift a picture CLIP already finds somewhat taken apart (disassembled.apply_text)
-            big = (info.get("width") or 0) > THUMB_WIDTH and info.get("thumburl")  # (0.26, A8: Wikimedia asks for a standard thumbnail width, not the huge original)
+                # the category says "field strip" / "disassembled": the words lift a picture CLIP already finds somewhat taken apart
+                # (disassembled.apply_text)
+                title = f"{title} ({category})"
+            # (0.26, A8: Wikimedia asks for a standard thumbnail width, not the huge original)
+            big = (info.get("width") or 0) > THUMB_WIDTH and info.get("thumburl")
             out.append(Candidate((info["thumburl"] if big else info["url"]).split("?")[0], info.get("descriptionurl"), "commons.wikimedia.org", min(info.get("width") or THUMB_WIDTH, THUMB_WIDTH) if big else info.get("width"), info.get("thumbheight") if big else info.get("height"), TAGS["commons_categories"], title=title,
                                  credit=_plain((meta.get("Artist") or {}).get("value", ""))[:80], licence=_plain((meta.get("LicenseShortName") or {}).get("value", ""))[:40]))
     return out
@@ -201,7 +206,8 @@ def met_candidates(api: Api, names: list[str]) -> list[Candidate]:
     ids: list[int] = []
     for name in names[:2]:
         data = api.get(f"{MET}/search", q=name, hasImages="true", departmentId=4)
-        ids += [i for i in ((data or {}).get("objectIDs") or [])[:30] if i not in ids]  # (the Met answers "objectIDs": null when nothing matches)
+        # (the Met answers "objectIDs": null when nothing matches)
+        ids += [i for i in ((data or {}).get("objectIDs") or [])[:30] if i not in ids]
     for oid in ids[: MAX_MET_OBJECTS * 2]:
         if len(out) >= MAX_MET_OBJECTS * 3:
             break
@@ -230,7 +236,8 @@ def run(gun: str, where, transport: httpx.BaseTransport | None = None, gap: floa
                           ("met_api", lambda: met_candidates(api, names))):
             if flag not in on:
                 continue
-            if flag == "met_api" and getattr(where, "year", None) and not regions_seeds.is_old(where):  # (a gun with a known modern year: the Met has nothing, so it is not asked; an unknown year is asked)
+            # (a gun with a known modern year: the Met has nothing, so it is not asked; an unknown year is asked)
+            if flag == "met_api" and getattr(where, "year", None) and not regions_seeds.is_old(where):
                 continue
             try:
                 got = job()

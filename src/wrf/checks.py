@@ -100,7 +100,8 @@ def basic(
             if not is_big_enough(rec.width, rec.height, min_long_side):
                 dropped.append(Dropped(rec, "small"))
                 continue
-            if checkerboard.has_fake_transparency(gray):  # R9: a cut-out picture with the editor's grey / white chequer baked into its background
+            # R9: a cut-out picture with the editor's grey / white chequer baked into its background
+            if checkerboard.has_fake_transparency(gray):
                 dropped.append(Dropped(rec, "checkerboard"))
                 continue
             rec.scores.blur = laplacian_variance(gray)

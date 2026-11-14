@@ -189,7 +189,8 @@ def find(gun: str, where, api: api_sources.Api | None = None) -> list[Doc]:
         return []
     api = api or api_sources.Api()
     manuals = list(getattr(where, "manuals", None) or [])
-    gate = name_gate.for_gun(gun, where, getattr(where, "source", "") in ("table", "alias", "attachment"), keys)  # (0.28) "Kolibri" typewriter manuals: an ordinary-word name needs the maker, a caliber or a gun word
+    # (0.28) "Kolibri" typewriter manuals: an ordinary-word name needs the maker, a caliber or a gun word
+    gate = name_gate.for_gun(gun, where, getattr(where, "source", "") in ("table", "alias", "attachment"), keys)
     own = normalise(" ".join([gun, str(getattr(where, "manufacturer", None) or ""), *(getattr(where, "names", None) or [])[:12]]))
     items: dict[str, str] = {}
     for q in queries(gun, where, manuals):
@@ -207,8 +208,10 @@ def find(gun: str, where, api: api_sources.Api | None = None) -> list[Doc]:
             continue
         from wrf import documents as _docs
 
-        real_keys = {k for k in keys if any(len(w) >= 4 and w.isalpha() for w in k.split())}  # (0.28.8) a bare code (RG-6, M203) in a title is not enough: "Philips RG-6 user manual"
-        if not _docs.has_firearm_word(title, about) and not rivals.names_ours(title, real_keys):  # (0.28.6) "TM 5-1050 Batching Plant": the item's title / description has no firearm word
+        # (0.28.8) a bare code (RG-6, M203) in a title is not enough: "Philips RG-6 user manual"
+        real_keys = {k for k in keys if any(len(w) >= 4 and w.isalpha() for w in k.split())}
+        # (0.28.6) "TM 5-1050 Batching Plant": the item's title / description has no firearm word
+        if not _docs.has_firearm_word(title, about) and not rivals.names_ours(title, real_keys):
             continue
         pdfs = [f for f in (data or {}).get("files") or [] if "pdf" in str(f.get("format", "")).lower() and str(f.get("name", "")).lower().endswith(".pdf")
                 and int(f.get("size") or 0) <= MAX_PDF_BYTES]
@@ -218,7 +221,9 @@ def find(gun: str, where, api: api_sources.Api | None = None) -> list[Doc]:
         url = f"{DOWNLOAD}{quote(item)}/{quote(str(pdfs[0]['name']))}"
         kind = kind_of(f"{title} {about}")
         rights = rights_of(meta, item, title)
-        RIGHTS[url], TITLES[url] = rights, (' '.join(title.split())[:100] or gun)  # (0.28.6) the document's OWN title, nothing prefixed, no invented type  # (0.28) the document keeps its OWN title ("CZ 75 Tactical Sport - manual"), not the typed gun's
+        # (0.28.6) the document's OWN title, nothing prefixed, no invented type  # (0.28) the document keeps its OWN title ("CZ 75 Tactical
+        # Sport - manual"), not the typed gun's
+        RIGHTS[url], TITLES[url] = rights, (' '.join(title.split())[:100] or gun)
         docs.append(Doc(url, title, item, rights, kind))
     return docs
 

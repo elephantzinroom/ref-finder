@@ -42,7 +42,8 @@ def _text(cand: Candidate) -> str:
     return " ".join([cand.title or "", unquote(cand.image_url or ""), unquote(cand.page_url or "")]).casefold()
 
 
-# "... rifle with sling", "mit Bajonett", "avec baïonnette", "con funda", "с ремнём": an accessory that is only attached to a gun is not the subject
+# "... rifle with sling", "mit Bajonett", "avec baïonnette", "con funda", "с ремнём": an accessory that is only attached to a gun is not the
+# subject
 _WITH = re.compile(r"(?<![^\W_])(?:with|w/|and|plus|incl|including|mit|und|avec|et|con|y|com|с|со)[\s/.]+(?:(?:a|an|the|der|die|das|le|la|el)\s+)?(?:[^\W_]+[\s\-]+){0,2}[^\W_]+", re.IGNORECASE)
 
 
@@ -86,7 +87,8 @@ def whole_gun(s) -> bool:
     bayonet or light attached is a normal view picture, not an accessory."""
     if s.accessory_forced:
         return False
-    return s.whole_gun >= config.WHOLE_GUN_MIN or (s.right_gun >= config.RIGHT_GUN_MIN and s.accessory - s.right_gun < config.ACCESSORY_MARGIN)  # (0.21.1: the whole gun in the frame is not an accessory picture)
+    # (0.21.1: the whole gun in the frame is not an accessory picture)
+    return s.whole_gun >= config.WHOLE_GUN_MIN or (s.right_gun >= config.RIGHT_GUN_MIN and s.accessory - s.right_gun < config.ACCESSORY_MARGIN)
 
 
 @lru_cache(maxsize=1)
@@ -128,7 +130,8 @@ def apply_text(records: list[ImageRecord]) -> int:
 
 
 def is_accessory(rec: ImageRecord) -> bool:
-    if rec.scores.attach and not rec.scores.accessory_forced:  # an attachment named by its text (optic, suppressor, light, bipod ...) is not a pouch or a sling (D4)
+    # an attachment named by its text (optic, suppressor, light, bipod ...) is not a pouch or a sling (D4)
+    if rec.scores.attach and not rec.scores.accessory_forced:
         return False
     return rec.scores.accessory_forced or (rec.scores.accessory >= config.ACCESSORY_MIN and not whole_gun(rec.scores))
 

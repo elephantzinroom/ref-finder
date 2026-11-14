@@ -221,7 +221,8 @@ class BuiltinProvider:
                 if judge:
                     self._health[engine]["unrelated"] = 0
             else:
-                # a site: query that finds junk is not a block (the site just has nothing on the name; found with "SVD" on SmugMug): its answer is
+                # a site: query that finds junk is not a block (the site just has nothing on the name; found with "SVD" on SmugMug): its
+                # answer is
                 # not used, but it does not count towards the quiet-block limit
                 if judge:
                     self._health[engine]["unrelated"] = self._health[engine].get("unrelated", 0) + 1
@@ -238,7 +239,8 @@ class BuiltinProvider:
         out = self._ask(chosen, q, query, limit, language, pages, judge=site is None)
         if not out and engines:  # the hinted engines gave nothing (blocked): ask the other working engines instead
             out = self._ask([n for n in self._selected(None) if n not in chosen], q, query, limit, language, pages, judge=site is None)
-        if not out and site is None and chosen and not any(self._health[n].get("unrelated", 0) for n in chosen):  # (0.26) a plain query that returned nothing is logged with the reason and asked once more
+        # (0.26) a plain query that returned nothing is logged with the reason and asked once more
+        if not out and site is None and chosen and not any(self._health[n].get("unrelated", 0) for n in chosen):
             states = {n: self._health[n]["status"] for n in chosen}
             log.info("query %r returned 0 results (engines: %s); asking once more", query, states)
             time.sleep(1.5)
@@ -270,7 +272,8 @@ class BuiltinProvider:
             if judge:  # (a site: query that finds nothing only means the site has nothing on the gun)
                 health["asked"] = health.get("asked", 0) + 1
             if health["status"] == "ok" and health["results"] == 0 and health["asked"] >= EMPTY_AFTER:
-                health["status"] = f"skipped for this run: no results for its first {EMPTY_AFTER} queries"  # its slots go to the engines that work
+                # its slots go to the engines that work
+                health["status"] = f"skipped for this run: no results for its first {EMPTY_AFTER} queries"
                 log.warning("builtin engine %s %s", engine, health["status"])
             per_engine.append(got)
         out: list[Candidate] = []

@@ -41,7 +41,8 @@ def drop_listing_pages(candidates: list, gun: str, on_drop=None) -> tuple[list, 
         return candidates, 0
     kept = []
     for c in candidates:
-        if unspecific_page(c, keys):  # (0.24.2: also a search page, a Pinterest pin or a category page of a forum that names no gun of ours)
+        # (0.24.2: also a search page, a Pinterest pin or a category page of a forum that names no gun of ours)
+        if unspecific_page(c, keys):
             if on_drop is not None:
                 on_drop(c, "a category / listing / search page or pin: its title names no gun")
         else:
@@ -50,7 +51,8 @@ def drop_listing_pages(candidates: list, gun: str, on_drop=None) -> tuple[list, 
 
 
 _SEARCHY = re.compile(r"(?i)(?:/search|/poisk|/suche|[?&](?:q|s|query|text|search|keyword|k)=|поиск)")
-_GENERIC_TITLE = re.compile(r"(?i)^(?:купля[- ]продажа|pin on|pinterest\s*$|other\s*$|log in|перейти на страницу)")  # forum category pages, pins and button texts used as titles
+# forum category pages, pins and button texts used as titles
+_GENERIC_TITLE = re.compile(r"(?i)^(?:купля[- ]продажа|pin on|pinterest\s*$|other\s*$|log in|перейти на страницу)")
 _GENERIC_PAGE_HOSTS = tuple(_WORDS["generic_page_hosts"])
 # (0.26, A6) a list of guns, not a page about one: "50 Most Popular Guns", "Top 10 ...", "Топ-35 ...", "The best 12 ..."
 _LISTICLE = re.compile(r"(?i)(?:\b\d{1,3}\s+(?:most|best|greatest|top|popular|famous|coolest)\b|\b(?:top|best)[\s-]*\d{1,3}\b|топ[\s-]*\d{1,3}|\b\d{1,3}\s+(?:лучших|самых))")
@@ -66,4 +68,5 @@ def unspecific_page(c, keys: set[str]) -> bool:
     host = (urlparse(url).hostname or "")
     return bool(_GENERIC_TITLE.search((c.title or "").strip()) or _SEARCHY.search(url) or _SEARCHY.search(c.title or "") or is_listing(c, keys)
                 or _LISTICLE.search(c.title or "")
-                or (bool((c.title or "").strip()) and any(h in (host or c.domain or "") for h in _GENERIC_PAGE_HOSTS)))  # (0.26, A6) a Pinterest board / pin with a title that names no gun of ours ("Tactical gear", "Guns")
+                # (0.26, A6) a Pinterest board / pin with a title that names no gun of ours ("Tactical gear", "Guns")
+                or (bool((c.title or "").strip()) and any(h in (host or c.domain or "") for h in _GENERIC_PAGE_HOSTS)))

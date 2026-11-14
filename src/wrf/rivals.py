@@ -20,9 +20,11 @@ _WORDS = words.load("rivals")  # this module's word lists: data/words_rivals.tom
 
 COMMON = list(_WORDS["common"])
 TYPES = {k: (tuple(v["words"]), list(v["prompts"])) for k, v in _WORDS["types"].items()}
-# One-word gun names that are never part of another gun's title: a title naming one of them is that gun (an AR-15 board must not get a CETME sporter).
+# One-word gun names that are never part of another gun's title: a title naming one of them is that gun (an AR-15 board must not get a CETME
+# sporter).
 SINGLE_NAMES = set(_WORDS["single_names"])
-# submachine guns that turn up on pages about the PPSh-41 and are not in the table under their short names (0.21.0; "sten" alone is Danish for "stone": only with a gun word)
+# submachine guns that turn up on pages about the PPSh-41 and are not in the table under their short names (0.21.0; "sten" alone is Danish
+# for "stone": only with a gun word)
 SINGLE_NAMES |= set(_WORDS["single_names_smg"])
 MAX_RIVALS = config.RIVALS_MAX_RIVALS
 
@@ -36,10 +38,12 @@ def _own_keys(entry: dict | None, gun: str) -> set[str]:
     'AK-74'; not 'Glock 19' for 'Glock 17'), so a family entry cannot make its sibling models "ours"."""
     keys = {normalise(gun)}
     if entry:
-        keys |= {normalise(n) for n in (entry.get("twin") or [])}  # the gun's other official names count whatever their numbers (M7 = MCX Spear)
+        # the gun's other official names count whatever their numbers (M7 = MCX Spear)
+        keys |= {normalise(n) for n in (entry.get("twin") or [])}
         mine = _digits(gun)
         sets = {frozenset(_digits(n)) for n in entry.get("n", [])[:40] if _digits(n)}
-        if len(sets) == 1:  # (0.26, A1) a single-model entry (AA-12 / AA12 / Auto Assault-12): typing its words-only name still counts its numbered names
+        # (0.26, A1) a single-model entry (AA-12 / AA12 / Auto Assault-12): typing its words-only name still counts its numbered names
+        if len(sets) == 1:
             mine = mine | set(next(iter(sets)))
         for n in [*entry.get("n", [])[:30], *entry.get("syn", [])]:  # (0.26: the synonyms of data/synonyms.json)
             if _digits(n) <= mine and (mine or True):
@@ -101,7 +105,8 @@ def evidence_filter(records: list, gun: str, report=None):
     (an unknown name, an obscure pistol): a function telling whether a picture's title / address names it, so that unnamed pictures (a S&W revolver on a
     Kolibri board) are not used to fill the board. `report.name_evidence` records which case it was."""
     nk = naming_keys(gun)
-    strict = bool(getattr(nk, "need_word", False))  # a short-code gun (KS-23): only pictures that name it, however many do (0.24.2: the KS-23 board was 86 of 110 unnamed pictures)
+    # a short-code gun (KS-23): only pictures that name it, however many do (0.24.2: the KS-23 board was 86 of 110 unnamed pictures)
+    strict = bool(getattr(nk, "need_word", False))
     keys = KeySet(k for k in (set(nk) | {normalise(gun), *origin_rules.distinctive(normalise(gun).split())}) if k)
     keys.need_word = strict
 
@@ -131,7 +136,8 @@ def _index() -> dict[str, int]:
     return idx
 
 
-# The civilian (modern) AR-15 is not the military M16 / M4 family: M16, M16A1 / A2 / A4, XM16E1, M4, M4A1 ... (normalised text: "m 16a1", "m 4a1").
+# The civilian (modern) AR-15 is not the military M16 / M4 family: M16, M16A1 / A2 / A4, XM16E1, M4, M4A1 ... (normalised text: "m 16a1", "m
+# 4a1").
 _M16_FAMILY = re.compile(r"(?:^| )(?:xm )?m (?:16|4)(?:a\d|e\d)?(?= |$)")
 _NOT_MODERN = set(_WORDS["not_modern"])
 
@@ -154,7 +160,8 @@ def is_modern_ar15(gun: str) -> bool:
     return "ar 15" in text and not any(w in toks or w in text for w in _NOT_MODERN)
 
 
-_M4_FAMILY = re.compile(r"(?<![a-z0-9])(?:m\s?4(?:\s?a\s?1)?|mk\s?18|cqb-?r|m\s?1\s?carbine)(?![a-z0-9])", re.I)  # the M4 family and the M1 carbine: not on an M16 board (0.20.6)
+# the M4 family and the M1 carbine: not on an M16 board (0.20.6)
+_M4_FAMILY = re.compile(r"(?<![a-z0-9])(?:m\s?4(?:\s?a\s?1)?|mk\s?18|cqb-?r|m\s?1\s?carbine)(?![a-z0-9])", re.I)
 
 
 def is_m16(gun: str) -> bool:
@@ -217,7 +224,8 @@ def _brand_rival(flat: str, entry: dict, own: set[str]) -> str | None:
     "brand_rivals" lists the maker words; text that names our own number is left alone."""
     brands = [normalise(b) for b in (entry.get("brand_rivals") or [])]
     padded = f" {flat} "
-    if not entry.get("brand_models_alone") and not any(f" {b} " in padded for b in brands):  # (a new gun nobody else numbers like: "M70AB2.jpg" alone is another Zastava)
+    # (a new gun nobody else numbers like: "M70AB2.jpg" alone is another Zastava)
+    if not entry.get("brand_models_alone") and not any(f" {b} " in padded for b in brands):
         return None
     if any(f" {o} " in padded for o in own if len(o) >= 4):
         return None  # ours is named too
@@ -238,7 +246,8 @@ def _listed_rival(plain: set[str], entry: dict, specific: set[str]) -> str | Non
     if not found:
         return None
     own_hits = [g for g in plain if g in specific]
-    if entry.get("model_only_protects"):  # (Gatling 1874) a model number is part of our name: the bare words ("gatling gun") do not protect a text that names a listed rival
+    # (Gatling 1874) a model number is part of our name: the bare words ("gatling gun") do not protect a text that names a listed rival
+    if entry.get("model_only_protects"):
         own_hits = [g for g in own_hits if _digits(g)]
     if not own_hits or all(any(o in h for h in found) for o in own_hits):
         return found[0]
@@ -260,9 +269,13 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
     if entry is None:
         return None  # a name we do not know (an alias such as Stgw 57): cannot tell what is "another" gun, so nothing is dropped
     ctx = variants.resolve(gun)
-    if ctx is not None and ctx.variant:  # a version of a family was typed (0.24): its own name keeps a picture, another version's name drops it, the family alone is judged as before
-        vgrams = {" ".join(toks[i:i + n]) for n in range(1, 9) for i in range(len(toks) - n + 1)}  # (0.28.5) version names have up to 7 words ("CZ 75 No. 1,000,001")
-        longer = [g for g in sorted(vgrams, key=len, reverse=True) if g in ctx.other_keys and any(k in g for k in ctx.own_keys)]  # another version's name that CONTAINS ours ("cz 75 compact shadow")
+    # a version of a family was typed (0.24): its own name keeps a picture, another version's name drops it, the family alone is judged as
+    # before
+    if ctx is not None and ctx.variant:
+        # (0.28.5) version names have up to 7 words ("CZ 75 No. 1,000,001")
+        vgrams = {" ".join(toks[i:i + n]) for n in range(1, 9) for i in range(len(toks) - n + 1)}
+        # another version's name that CONTAINS ours ("cz 75 compact shadow")
+        longer = [g for g in sorted(vgrams, key=len, reverse=True) if g in ctx.other_keys and any(k in g for k in ctx.own_keys)]
         if longer:
             return longer[0]
         if any(g in ctx.own_keys for g in vgrams):
@@ -272,7 +285,8 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
                 return g
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
     plain = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)}
-    if hit := _listed_rival(plain, entry, specific):  # (0.24.4) a listed rival is judged on the words as written: "M1A" is not "M1" + suffix A
+    # (0.24.4) a listed rival is judged on the words as written: "M1A" is not "M1" + suffix A
+    if hit := _listed_rival(plain, entry, specific):
         return hit
     if hit := _brand_rival(normalise(text), entry, own):
         return hit
@@ -294,7 +308,8 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
     twins = {normalise(n) for n in (entry.get("twin") or [])}
     if twins and any(g in twins or any(t in g for t in twins if len(t) >= 4) for g in grams):
         return None  # the gun's other official name (M7 / XM7 / NGSW-R for the MCX Spear)
-    for g in sorted(grams, key=len, reverse=True):  # the entry's own list of lookalikes of the same family (MCX Virtus, Rattler ... on the MCX Spear board)
+    # the entry's own list of lookalikes of the same family (MCX Virtus, Rattler ... on the MCX Spear board)
+    for g in sorted(grams, key=len, reverse=True):
         if any(g == normalise(r) for r in (entry.get("rivals") or [])):
             return g
     idx = _index()
@@ -306,7 +321,8 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
     for g in sorted(grams):  # one-word model names the index leaves out (a bare word is too generic for most guns)
         if g in SINGLE_NAMES and not any(g in o for o in own) and not is_calibre(g):
             return g
-    for g in sorted(t for t in toks if len(t) >= 5 and t not in SINGLE_NAMES):  # R7: the same names misspelled or transposed (CEMTE for CETME, Mozin, Garrand)
+    # R7: the same names misspelled or transposed (CEMTE for CETME, Mozin, Garrand)
+    for g in sorted(t for t in toks if len(t) >= 5 and t not in SINGLE_NAMES):
         close = get_close_matches(g, SINGLE_NAMES, n=1, cutoff=0.8)
         if close and not any(close[0] in o for o in own):
             return close[0]
@@ -344,18 +360,24 @@ def naming_keys(gun: str, table: origin.Table | None = None) -> set[str]:
     keys = set(_own_keys(entry, gun))
     where = origin.lookup(gun)
     mine = _digits(gun)
-    for text in list(where.labels.values()) + list(where.variants) + [search_name.for_origin(where.corrected or gun, where)]:  # (the search name: "HK G3")
+    # (the search name: "HK G3")
+    for text in list(where.labels.values()) + list(where.variants) + [search_name.for_origin(where.corrected or gun, where)]:
         if _digits(text) <= mine:
             keys.add(normalise(text))
-    own3 = {k for k in _own_keys(entry, gun) if len(k) == 3 and " " not in k}  # (0.24.4) a 3-letter name of the gun itself (AKM, FAL, АКМ) counts; other 3-letter bits of labels still do not
-    own2 = {k for k in (normalise(n) for n in ([*(entry.get("n") or [])[:40], *((entry.get("l") or {}).values())] if entry else [])) if re.fullmatch(r"[а-яё]{2}", k)}  # ПМ: a Cyrillic 2-letter name
+    # (0.24.4) a 3-letter name of the gun itself (AKM, FAL, АКМ) counts; other 3-letter bits of labels still do not
+    own3 = {k for k in _own_keys(entry, gun) if len(k) == 3 and " " not in k}
+    # ПМ: a Cyrillic 2-letter name
+    own2 = {k for k in (normalise(n) for n in ([*(entry.get("n") or [])[:40], *((entry.get("l") or {}).values())] if entry else [])) if re.fullmatch(r"[а-яё]{2}", k)}
     keys = {k for k in keys | own2 if k and (len(k) >= 4 or _digits(k) or k in own3 or k in own2)}
     keys = _without_type_words(keys, gun)  # (0.26, A3) type words are never part of a name, with or without a model number
     keys = _ppsh_rules(gun, keys)
-    if (weak := frozenset(k for k in keys if (k in own2 or (k in own3 and not _CYRILLIC.fullmatch(k))) and k not in PPSH_WORDS | PPSH_DESIGNER)):  # Latin short codes (AKM, RPD, FAL) and the 2-letter ПМ need a gun word; a 3-letter Cyrillic name (АКМ, РПД, ППШ) is the gun's usual name
+    # Latin short codes (AKM, RPD, FAL) and the 2-letter ПМ need a gun word; a 3-letter Cyrillic name (АКМ, РПД, ППШ) is the gun's usual
+    # name
+    if (weak := frozenset(k for k in keys if (k in own2 or (k in own3 and not _CYRILLIC.fullmatch(k))) and k not in PPSH_WORDS | PPSH_DESIGNER)):
         keys = KeySet(keys)
         keys.weak = weak
-    if entry and entry.get("gunword"):  # short-code guns (KS-23): the bare code needs a gun word or a longer name in the same text (0.24.1, note V.2)
+    # short-code guns (KS-23): the bare code needs a gun word or a longer name in the same text (0.24.1, note V.2)
+    if entry and entry.get("gunword"):
         weak = getattr(keys, "weak", frozenset())
         keys = KeySet(keys)
         keys.weak = weak
@@ -379,7 +401,8 @@ def _ppsh_rules(gun: str, keys: set[str]) -> set[str]:
 _PPS_BARE = re.compile(r"(?i)(?<![a-zšž])pps(?=[\s\-]?\d)")
 
 
-# Names that are the start of ANOTHER name (R26b item 10): "Rock Island Armory" (Armscor, Philippines) is not "Rock Island Auction" (the auction house whose pages carry the
+# Names that are the start of ANOTHER name (R26b item 10): "Rock Island Armory" (Armscor, Philippines) is not "Rock Island Auction" (the
+# auction house whose pages carry the
 # words on every page). The clashing phrase is taken out of the text before our names are looked for.
 NAME_CLASH = (("rock island", re.compile(r"rock[\s_-]*island[\s_-]*auctions?|rockislandauction", re.I)),)
 
@@ -400,7 +423,8 @@ class KeySet(set):
     """Our naming keys with a flag: `need_word` - a SHORT code (KS-23: a KS 23 licence plate, a KS23 crutch) names our gun only together with a gun word or one of the longer names."""
 
     need_word = False
-    weak: frozenset = frozenset()  # (0.24.4) 3-letter names of the gun itself (AKM, RPD): they name it only together with a gun word or a longer name
+    # (0.24.4) 3-letter names of the gun itself (AKM, RPD): they name it only together with a gun word or a longer name
+    weak: frozenset = frozenset()
 
 
 SHORT_KEY = config.RIVALS_SHORT_KEY
@@ -412,10 +436,12 @@ def names_ours(text: str, keys: set[str]) -> bool:
     for start, clash in NAME_CLASH:
         if any(k.startswith(start) for k in keys):
             text = clash.sub(" ", text)
-    if "ppsh 41" in keys:  # the PPSh-41 board: \"PPS-41\" / \"PPS 35\" written with a plain S and no h / z / ch is not our gun (PPŠ with its caron is)
+    # the PPSh-41 board: \"PPS-41\" / \"PPS 35\" written with a plain S and no h / z / ch is not our gun (PPŠ with its caron is)
+    if "ppsh 41" in keys:
         text = _PPS_BARE.sub("ppsx", text)
     padded = f" {normalise(text)} "
-    # a longer word that starts with our name still counts (kar 98 in kar 98k), but a longer NUMBER does not: "hk g 3" is not in "hk g 36" (R18a)
+    # a longer word that starts with our name still counts (kar 98 in kar 98k), but a longer NUMBER does not: "hk g 3" is not in "hk g 36"
+    # (R18a)
     hits = [k for k in keys if f" {k} " in padded or (len(k) >= 6 and re.search(re.escape(k) + (r"(?!\d)" if k[-1].isdigit() else ""), padded))]
     if not hits:
         hits = [k for k in keys if any(f" {f} " in padded for f in case_forms(k))]  # Russian case endings: "Сайги-12", "ружья Сайга-12К"
@@ -426,7 +452,8 @@ def names_ours(text: str, keys: set[str]) -> bool:
     return bool(hits)
 
 
-AGGREGATOR_HOSTS = tuple(_WORDS["aggregator_hosts"])  # (0.28) pages that only re-show pictures of other sites and whose titles / addresses just repeat the search words
+# (0.28) pages that only re-show pictures of other sites and whose titles / addresses just repeat the search words
+AGGREGATOR_HOSTS = tuple(_WORDS["aggregator_hosts"])
 
 
 def is_aggregator(c) -> bool:
@@ -468,7 +495,8 @@ def file_text(c) -> str:
     return clean_codes(PurePosixPath(unquote(urlparse(c.image_url or "").path)).stem.replace("_", " "))
 
 
-MAGNIFIER = re.compile(r"(?<![a-z0-9])(?:magnifiers?|g\s?[23][345]|увеличител\w*)(?![a-z0-9])", re.I)  # a magnifier on its own (EOTech G23 / G33 / G45) is not a sight
+# a magnifier on its own (EOTech G23 / G33 / G45) is not a sight
+MAGNIFIER = re.compile(r"(?<![a-z0-9])(?:magnifiers?|g\s?[23][345]|увеличител\w*)(?![a-z0-9])", re.I)
 
 
 def sibling_named(text: str, keys: set[str]) -> str | None:
@@ -494,7 +522,8 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
     if gun == "gun" or not config.GUN_RULES:
         return candidates, 0
     att = attachments.find(gun)
-    if att:  # an attachment board: "PSO-1 on an SVD" is a good title, but the SIBLING model (EXPS2 on an EXPS3 board) is another sight (0.20.6)
+    # an attachment board: "PSO-1 on an SVD" is a good title, but the SIBLING model (EXPS2 on an EXPS3 board) is another sight (0.20.6)
+    if att:
         entry = att[0] if isinstance(att, tuple) else att
         keys = attachments.keys(entry)
         kept = []
@@ -513,11 +542,13 @@ def drop_other_gun(candidates: list, gun: str, on_drop=None) -> tuple[list, int]
     kept = []
     for c in candidates:
         other = names_other_gun(candidate_text(c), gun)
-        if other is None:  # the PAGE names ours too (a review of two guns): the picture's own file name decides (0.20.6), and its alt text / caption (0.21.1)
+        # the PAGE names ours too (a review of two guns): the picture's own file name decides (0.20.6), and its alt text / caption (0.21.1)
+        if other is None:
             other = names_other_gun(file_text(c), gun, glued=True)
         if other is None and getattr(c, "alt", ""):
             other = names_other_gun(c.alt, gun)
-        if other is None and (both := listed_rival(candidate_text(c), gun, both=True)):  # (0.26, A6) a page that names two or more guns ("ППД, ППШ, ППС"): the picture's own file name or caption must name ours
+        # (0.26, A6) a page that names two or more guns ("ППД, ППШ, ППС"): the picture's own file name or caption must name ours
+        if other is None and (both := listed_rival(candidate_text(c), gun, both=True)):
             if not names_ours(file_text(c), keys_of_gun(gun)) and not names_ours(getattr(c, "alt", "") or "", keys_of_gun(gun)):
                 other = f"the page names {both} too and the picture's own file name / caption does not name ours"
         if other is None:

@@ -38,7 +38,8 @@ def mark(cands: list[Candidate]) -> int:
     return n
 
 
-OEMBED = "https://www.youtube.com/oembed"  # youtube.com/robots.txt (checked 2026-11-06) has no rule against /oembed; it answers with the channel's address and needs no key
+# youtube.com/robots.txt (checked 2026-11-06) has no rule against /oembed; it answers with the channel's address and needs no key
+OEMBED = "https://www.youtube.com/oembed"
 MAX_LOOKUPS = config.CHANNELS_MAX_LOOKUPS
 _VIDEO = re.compile(r"(?:[?&]v=|youtu\.be/|/vi/|/embed/)([\w-]{11})")
 

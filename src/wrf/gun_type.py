@@ -61,7 +61,8 @@ def text_points_elsewhere(cand, own: str) -> bool:
 def split(records: list[ImageRecord], own: str | None, gun: str, named=None) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(kept, other-type). Without an own type or without embeddings nothing is dropped. `named(record)`: the title names our gun - then the picture is kept
     unless the text also points to another type."""
-    if own not in KINDS or own == "shotgun" or not config.GUN_RULES:  # (R7: real SPAS-12s score "rifle" above "shotgun": the check is not trusted for shotguns until it is fixed)
+    # (R7: real SPAS-12s score "rifle" above "shotgun": the check is not trusted for shotguns until it is fixed)
+    if own not in KINDS or own == "shotgun" or not config.GUN_RULES:
         return records, []
     judged = [r for r in records if r.embedding is not None]
     if not judged:
@@ -81,7 +82,8 @@ def split(records: list[ImageRecord], own: str | None, gun: str, named=None) -> 
         for k, name in enumerate(KINDS):
             if name == own or not _differs(own, name):
                 continue
-            strict = LONG_GUNS.issuperset({own, name})  # shotgun vs rifle: SPAS / Saiga / folded AKs fool a small CLIP model, so a much bigger margin
+            # shotgun vs rifle: SPAS / Saiga / folded AKs fool a small CLIP model, so a much bigger margin
+            strict = LONG_GUNS.issuperset({own, name})
             if p[k] >= (config.OTHER_TYPE_STRICT if strict else config.OTHER_TYPE_MIN) and p[j] < (config.OWN_TYPE_STRICT if strict else config.OWN_TYPE_MAX):
                 gone.append(r)
                 break

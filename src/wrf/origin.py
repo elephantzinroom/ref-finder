@@ -48,11 +48,15 @@ class Origin:
     variants: list[str] = field(default_factory=list)  # other names of the same gun (variants, spellings)
     variant: str = ""  # letters the typed name adds to the matched gun's name (SR-3M: "M"); kept in the local names and the queries
     corrected: str = ""  # the typed name with a typo repaired ("kolibro model 2" -> "kolibri model 2"); "" when nothing was repaired
-    year: int | None = None  # design / introduction year from Wikidata (data/years.json); guns from before config.ERA_YEAR get era routing (G3)
+    # design / introduction year from Wikidata (data/years.json); guns from before config.ERA_YEAR get era routing (G3)
+    year: int | None = None
     attachment: dict | None = None  # the typed name is an attachment (PSO-1, Trijicon ACOG): its row of attachments.json (D4)
-    manuals: list[str] = field(default_factory=list)  # (0.27) the gun's official manual numbers ("TM 9-1005-222"): the Internet Archive add-on searches them
-    search: str = ""  # the table entry's own search name ("search" in origins_extra.json), when the generic rules would not find the right one
-    names: list[str] = field(default_factory=list)  # the matched table entry's own names (label first), for the search name (search_name.py)
+    # (0.27) the gun's official manual numbers ("TM 9-1005-222"): the Internet Archive add-on searches them
+    manuals: list[str] = field(default_factory=list)
+    # the table entry's own search name ("search" in origins_extra.json), when the generic rules would not find the right one
+    search: str = ""
+    # the matched table entry's own names (label first), for the search name (search_name.py)
+    names: list[str] = field(default_factory=list)
 
 
 # -- pure helpers --------------------------------------------------------------------
@@ -99,7 +103,8 @@ def normalise(text: str, fold: bool = True) -> str:
     """casefold, accents folded, punctuation -> single spaces, a space between letters and a following number: 'AK-74M' and 'ak74m' -> 'ak 74m'."""
     folded = unicodedata.normalize("NFKD", text.casefold())
     folded = "".join(c for c in folded if not unicodedata.combining(c))
-    # a letter run joined to a number is the same name with or without the separator: ar15 = ar-15 = ar 15, ak74m = ak-74m, mp5 = mp-5, g36 = g-36
+    # a letter run joined to a number is the same name with or without the separator: ar15 = ar-15 = ar 15, ak74m = ak-74m, mp5 = mp-5, g36
+    # = g-36
     folded = _AMPERSAND.sub(r'\1\2', folded)  # B&T = B+T = BT, H&K = HK
     toks = _TOKEN.findall(folded)
     if not fold:  # the script-sensitive form: Cyrillic АК-74 and Latin AK-74 stay two different spellings (the local-language queries)
@@ -154,7 +159,8 @@ class Table:
         self.by_token: dict[str, set[int]] = {}
         self.by_prefix: dict[str, set[int]] = {}  # the first words of a label: "ash 12" -> ASh-12.7 (a unique one is a match)
         self._maker_words: set[str] | None = None
-        self.by_suffix: dict[str, list[tuple[int, int]]] = {}  # the end of a label without its maker: "heckler koch p 7" -> "p 7" (P7 finds the HK P7)
+        # the end of a label without its maker: "heckler koch p 7" -> "p 7" (P7 finds the HK P7)
+        self.by_suffix: dict[str, list[tuple[int, int]]] = {}
         for i, entry in enumerate(self.entries):
             raw = (entry.get("n") or [""])[0]
             label = [] if "/" in raw else normalise(raw).split()  # "SIG 510 / Stgw.57" is two names in one label, not maker + model
@@ -183,10 +189,12 @@ class Table:
         names = entry.get("n", [])
         label = normalise(names[0]) if names else ""
         close = SequenceMatcher(None, gram, label).ratio() if gram and names else 0.0
-        # the entry whose OWN label is exactly the typed name wins (Glock 36 for "Glock 36"); then the one whose label ends with it, only the maker
+        # the entry whose OWN label is exactly the typed name wins (Glock 36 for "Glock 36"); then the one whose label ends with it, only
+        # the maker
         # in front ("Heckler & Koch G36" for "G36"): letter-digit joins make "g36" an alias of several guns, the typed name decides
         exact = 2 if gram and label == gram else 1 if gram and label.endswith(" " + gram) else 0
-        return (exact, -rank, 1 if entry.get("preferred") else 0, round(close, 1), entry.get("p", 0), round(close, 3), 1 if entry.get("c") else 0, len(names))  # "preferred": the better-known gun of an ambiguous short name (Daewoo K2)
+        # "preferred": the better-known gun of an ambiguous short name (Daewoo K2)
+        return (exact, -rank, 1 if entry.get("preferred") else 0, round(close, 1), entry.get("p", 0), round(close, 3), 1 if entry.get("c") else 0, len(names))
 
     def find(self, query: str) -> dict | None:
         return self.find_corrected(query)[0]
@@ -212,10 +220,12 @@ class Table:
             hits: list[tuple[int, int, str]] = []
             for start in range(len(tokens) - size + 1):
                 gram = tokens[start:start + size]
-                if size == 1 and ((len(gram[0]) < 3 and len(tokens) > 1) or gram[0] in GENERIC or gram[0].isdigit()):  # (a lone two-letter name like PM is allowed)
+                # (a lone two-letter name like PM is allowed)
+                if size == 1 and ((len(gram[0]) < 3 and len(tokens) > 1) or gram[0] in GENERIC or gram[0].isdigit()):
                     continue
                 rest = origin_rules.leftover(tokens, gram)
-                generic = origin_rules.is_generic_gram(gram) and bool(origin_rules.distinctive(rest))  # "model 2" explains nothing about "kolibro": only a maker named in the query may stand in for the rest
+                # "model 2" explains nothing about "kolibro": only a maker named in the query may stand in for the rest
+                generic = origin_rules.is_generic_gram(gram) and bool(origin_rules.distinctive(rest))
                 if origin_rules.maker_only_gram(self, gram, rest):
                     continue  # "glock 44x": the maker alone must not borrow the names of Glock 18C; the maker route takes it
                 key = " ".join(gram)
@@ -235,12 +245,15 @@ class Table:
         got = origin_rules.prefix_match(self, tokens)
         if got is not None:
             return got
-        # 1c) a model with variant letters (590A1 = 590 + A1): the same words without the letters after the number, when that is a known name
+        # 1c) a model with variant letters (590A1 = 590 + A1): the same words without the letters after the number, when that is a known
+        # name
         for k, tok in enumerate(tokens):
             m = re.fullmatch(r"(\d+)[a-z]+", tok)
             if m and k >= 1:
                 phrase = tokens[:k] + [m.group(1)]
-                got = [h for h in self.hits(phrase) if h[2] == " ".join(phrase)]  # the WHOLE phrase must be a known name (SR-3 + M, Mossberg 590 + A1); "taurus g 2" is only the end of "taurus ct g2": the G2C is not the G2 (R28: no guessing)
+                # the WHOLE phrase must be a known name (SR-3 + M, Mossberg 590 + A1); "taurus g 2" is only the end of "taurus ct g2": the
+                # G2C is not the G2 (R28: no guessing)
+                got = [h for h in self.hits(phrase) if h[2] == " ".join(phrase)]
                 if got:
                     idx, _, _ = max(got, key=lambda h: self._quality(self.entries[h[0]], h[1], h[2]))
                     return self.entries[idx]
@@ -261,7 +274,8 @@ def pick_variants(query: str, entry: dict, limit: int = 4) -> list[str]:
     typed = set(normalise(query).split())
     seen = {normalise(query)}
     out: list[str] = []
-    for name in entry.get("also_search", []):  # (0.21.2) names that are searched as variants whatever was typed: "m7" also asks for the "SIG MCX Spear" it is
+    # (0.21.2) names that are searched as variants whatever was typed: "m7" also asks for the "SIG MCX Spear" it is
+    for name in entry.get("also_search", []):
         if normalise(name) not in seen:
             seen.add(normalise(name))
             out.append(name)
@@ -304,7 +318,8 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
     table = table if table is not None else bundled_table()
     from wrf import attachments
 
-    att, att_variant = attachments.find_with_variant(query)  # a name, maker + name or a variant of one: a gun is never taken for an attachment
+    # a name, maker + name or a variant of one: a gun is never taken for an attachment
+    att, att_variant = attachments.find_with_variant(query)
     if att is not None and (att.get("c") or att.get("mc")):
         got = _from_entry(query, att, regions)
         got.source, got.attachment, got.variant = "attachment", att, att_variant
@@ -316,7 +331,8 @@ def lookup(query: str, *, regions: dict | None = None, table: Table | None = Non
             entry, corrected = table.find_corrected(" ".join(fixed))
             corrected = corrected or (" ".join(fixed) if entry is not None else "")
     if corrected and attachments.maker_words() & set(normalise(query).split()):
-        entry, corrected = None, ""  # "Zenitco PK-120": a typo repair (zenitco -> zenit) must not turn an attachment maker into a gun; the pre-check decides (D5)
+        # "Zenitco PK-120": a typo repair (zenitco -> zenit) must not turn an attachment maker into a gun; the pre-check decides (D5)
+        entry, corrected = None, ""
     if entry is not None and (entry.get("c") or entry.get("mc")):
         got = _from_entry(corrected or query, entry, regions)
         got.query, got.corrected = query, corrected

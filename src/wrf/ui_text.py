@@ -89,7 +89,8 @@ def summary(report: RunReport) -> str:
 
 # ---- the finish block of the window (0.24, note F): one fact per line, a grey label on the left and plain text on the right --------------------------------------------------
 
-GAME_ONLY_PLACED, GAME_ONLY_MIN, GAME_ONLY_RATIO = 15, 30, 3  # a board of at most 15 pictures, with at least 30 game pages / pictures dropped and 3 times as many as were placed
+# a board of at most 15 pictures, with at least 30 game pages / pictures dropped and 3 times as many as were placed
+GAME_ONLY_PLACED, GAME_ONLY_MIN, GAME_ONLY_RATIO = 15, 30, 3
 TIP_LINE = "Select any picture in PureRef and press Ctrl+Shift+O to open its page."
 
 
@@ -120,7 +121,8 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
             rows.append(("Filters off", ", ".join(filters.LABELS[f] for f in names) + (" (pictures may be graphic)" if "graphic" in names else "")))
     if getattr(report, "wikimedia_slowed", False):
         rows.append(("Wikimedia", wikimedia.NOTE))
-    engine = [] if (report.stopped_early or getattr(report, "offline", False)) else notices.engine_notices(report.engine_health)  # (0.28) a stopped or offline run never blames the engines
+    # (0.28) a stopped or offline run never blames the engines
+    engine = [] if (report.stopped_early or getattr(report, "offline", False)) else notices.engine_notices(report.engine_health)
     if engine:
         rows.append(("Search", " ".join(engine)))
     if getattr(report, "not_listed", ""):
@@ -138,8 +140,10 @@ def finish_rows(report: RunReport) -> tuple[str, list[tuple[str, str]]]:
     if report.board_cut:
         rows.append(("Extra", f"{report.board_cut} more good pictures are in the extra folder."))
     games = report.blocked_games + report.game_ocr + report.game_ui + report.game_image
-    real_like = report.placed + report.board_cut + report.wrong_gun + report.skipped_small + report.peek_small  # (0.26) pictures that were not games: the ones dropped as too small or as "not the right gun" count too, not only the placed ones
-    if report.placed <= GAME_ONLY_PLACED and games >= GAME_ONLY_MIN and games >= GAME_ONLY_RATIO * max(1, real_like):  # 0.24.1 (note Y.4c): an item that is nearly all video-game pages
+    # (0.26) pictures that were not games: the ones dropped as too small or as "not the right gun" count too, not only the placed ones
+    real_like = report.placed + report.board_cut + report.wrong_gun + report.skipped_small + report.peek_small
+    # 0.24.1 (note Y.4c): an item that is nearly all video-game pages
+    if report.placed <= GAME_ONLY_PLACED and games >= GAME_ONLY_MIN and games >= GAME_ONLY_RATIO * max(1, real_like):
         rows.append(("Note", "This item appears mostly in video games; few real photos were found."))
     if report.board_size and 0 < report.placed < report.board_size:
         rows.append(("Matches", f"Only {report.placed} confident matches found (of the {report.board_size} asked for; weak matches are never added)."))

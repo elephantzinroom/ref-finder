@@ -42,7 +42,8 @@ def _load_poison(cache_dir) -> dict[str, dict]:
     except (OSError, ValueError):
         return {}
     cutoff = time.time() - EXPIRE_DAYS * 86400
-    return {k: v for k, v in data.items() if isinstance(v, dict) and v.get("last", 0) >= cutoff}  # (entries older than 30 days are forgotten)
+    # (entries older than 30 days are forgotten)
+    return {k: v for k, v in data.items() if isinstance(v, dict) and v.get("last", 0) >= cutoff}
 
 
 def start(cache_dir) -> None:

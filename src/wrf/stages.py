@@ -21,7 +21,9 @@ from wrf.sites import candidate_is_mainstream
 def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_type: str | None = None, gun: str = "", keys: set[str] | None = None,
                   att_type: str | None = None) -> list[ImageRecord]:
     """Graphic content, collages, game/render look, airsoft look. Counters add up across calls."""
-    pages = [r for r in scored if r.candidate.source in ("pdf-diagram", "pdf-photo")]  # (0.28.6) pages of a document are not photos: no graphic, collage, game-screen or look checks, only the drawing detection they came through
+    # (0.28.6) pages of a document are not photos: no graphic, collage, game-screen or look checks, only the drawing detection they came
+    # through
+    pages = [r for r in scored if r.candidate.source in ("pdf-diagram", "pdf-photo")]
     if pages:
         return image_filters([r for r in scored if r not in pages], report, off, own_type, gun, keys, att_type) + pages
     scored, flagged = safety.split_unsafe(scored)
@@ -33,17 +35,20 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
         safety.discard_files(flagged)  # never keep flagged images on disk
         report.unsafe += len(flagged)
         remember(report, [(r, "graphic") for r in flagged])
-    subject_clip.score(scored)  # (early: the whole-gun score is read by the type and accessory filters below, and the debug report snapshot shows it)
+    # (early: the whole-gun score is read by the type and accessory filters below, and the debug report snapshot shows it)
+    subject_clip.score(scored)
     relevance.pair_scores(scored, gun, small_arms=own_type is not None, att_type=att_type)
     game_ui.ui_scores(scored, gun)  # (before the debug report takes its snapshot of the scores)
     trace.current().scores(scored)  # the debug report gets the gate scores of every picture, including the ones dropped below
     held: list = []
     entering = len(scored)
-    scored, unrelated_ = relevance.split(scored, keys, ambiguous=bool(getattr(report, "ambiguous", "")), held=held)  # electronics, appliances, clothing, medals ...: never on a board
+    # electronics, appliances, clothing, medals ...: never on a board
+    scored, unrelated_ = relevance.split(scored, keys, ambiguous=bool(getattr(report, "ambiguous", "")), held=held)
     look_cfg = relevance.look_settings()
     look_at = float(look_cfg.get("ambiguous_drop_at" if getattr(report, "ambiguous", "") else "drop_at", 0.9)) if look_cfg.get("enabled") else 2.0
     report.look_seen += entering
-    report.look_dropped += sum(1 for r in unrelated_ if r.scores.everyday >= look_at)  # (0.28.8) dropped because they do not look like a weapon
+    # (0.28.8) dropped because they do not look like a weapon
+    report.look_dropped += sum(1 for r in unrelated_ if r.scores.everyday >= look_at)
     report.look_held += len(held)
     if held:
         trace.current().log(f"weapon-look gate held back {len(held)} pictures (more than {look_cfg.get('valve_share')} of those that passed the name checks would have gone: ranked lower instead)")
@@ -51,12 +56,15 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     report.unrelated += len(unrelated_)
     _log(report, "unrelated", unrelated_)
     remember(report, [(r, "unrelated") for r in unrelated_])
-    scored, militaria_ = accessories.drop_militaria(scored) if launchers.find(gun) is None else (scored, [])  # (0.26, A9: grenade / rocket words are a launcher's own subject)  # medals, swords, grenades, uniforms ...: not gun accessories, dropped in both modes
+    # (0.26, A9: grenade / rocket words are a launcher's own subject)  # medals, swords, grenades, uniforms ...: not gun accessories,
+    # dropped in both modes
+    scored, militaria_ = accessories.drop_militaria(scored) if launchers.find(gun) is None else (scored, [])
     report.militaria += len(militaria_)
     trace.current().drop(militaria_, "accessory", "general militaria (not a gun accessory)")
     _log(report, "militaria", militaria_)
     remember(report, [(r, "unrelated") for r in militaria_])
-    scored, other_type_ = gun_type.split(scored, own_type, gun, named=(lambda r: rivals.names_ours(rivals.candidate_text(r.candidate), keys)) if keys else None)  # a clearly different TYPE (rifle on a pistol board); never by model
+    # a clearly different TYPE (rifle on a pistol board); never by model
+    scored, other_type_ = gun_type.split(scored, own_type, gun, named=(lambda r: rivals.names_ours(rivals.candidate_text(r.candidate), keys)) if keys else None)
     trace.current().drop(other_type_, "type", f"clearly another gun type than {own_type}")
     report.other_type += len(other_type_)
     _log(report, "other_type", other_type_)
@@ -79,7 +87,8 @@ def image_filters(scored: list[ImageRecord], report, off: frozenset[str], own_ty
     t_ocr = time.monotonic()
     scored, ocr_ = ocr_games.split(scored)  # a render whose logo bar names a game or studio
     report.game_ocr += len(ocr_)
-    scored, ui_ = game_ui.split(scored, attachment=att_type is not None)  # an inventory / stats screen without a game name: 2+ UI signs in its text
+    # an inventory / stats screen without a game name: 2+ UI signs in its text
+    scored, ui_ = game_ui.split(scored, attachment=att_type is not None)
     report.game_ui += len(ui_)
     report.timing_detail["clip: reading text in pictures"] = report.timing_detail.get("clip: reading text in pictures", 0.0) + time.monotonic() - t_ocr
     _log(report, "game_ui", ui_)
@@ -157,7 +166,8 @@ def consensus(scored: list[ImageRecord], report, gun: str, keys: set[str]) -> li
     for r, n in zip(scored, named):
         if n or r.scores.attach or r.embedding is None or r.candidate.source != "expand":
             kept.append(r)
-        elif listings.unspecific_page(r.candidate, keys):  # 0.24.1: a search page, a category page or a Pinterest pin that names no gun of ours
+        # 0.24.1: a search page, a category page or a Pinterest pin that names no gun of ours
+        elif listings.unspecific_page(r.candidate, keys):
             unspecific.append(r)
         elif (r.scores.rival < config.RIVAL_MARGIN_MIN and r.scores.closeup < config.CLOSEUP_MIN
               and r.scores.disassembled < config.DISASSEMBLED_MIN):
@@ -242,7 +252,8 @@ def expand_pass(
         results = download.fetch_all(cands, images_dir, **{"floor": checks.floor_for(off), **kwargs})  # the size peek here too
         repaired = recover.recover(results, images_dir, yandex, **polite)
         records = download.to_records(results) + repaired
-        # (C1, approved 2026-11-13) the file-safety step of the main search for these pictures too: opened in the helper process, refused when not a real or a safe
+        # (C1, approved 2026-11-13) the file-safety step of the main search for these pictures too: opened in the helper process, refused
+        # when not a real or a safe
         # picture, and re-saved as a clean copy (no camera data, no location) unless the user switched that off
         from wrf import imagesafe, runctl
 
@@ -254,7 +265,8 @@ def expand_pass(
             records, refused = [], []
         report.unsafe_files += len(refused)
         trace.current().drop_each([(r, f"file check: {why}") for r, why in refused], "size")
-        remember(report, [(ImageRecord(r.candidate), "small") for r in results if r.small])  # stopped after their first bytes: under the floor
+        # stopped after their first bytes: under the floor
+        remember(report, [(ImageRecord(r.candidate), "small") for r in results if r.small])
         report.failed += failures.drop_recovered(failures.from_results(results), repaired)
         kept, dropped_ = checks.basic(records, checks.floor_for(off), keep_blurry="blurry" in off)
         remember(report, [(d.record, d.reason) for d in dropped_ if d.reason in ("small", "blurry", "broken")])
@@ -263,7 +275,8 @@ def expand_pass(
     if (pdf_urls or pre_pdfs) and out_dir is not None:
         progress(f"reading {min(len(pdf_urls), documents.MAX_PDFS) + len(pre_pdfs or [])} PDF documents")
         pdfs = [*(pre_pdfs or []), *documents.download_pdfs(pdf_urls, out_dir, limit=documents.MAX_SAVED_PDFS if extra_pdfs else documents.MAX_PDFS, **polite)]
-        if source_flags.enabled("archive_docs") and not att_type:  # (0.26.1) a known manual address that is GONE (404 / 410), on a site that has not blocked us: its newest Wayback capture
+        # (0.26.1) a known manual address that is GONE (404 / 410), on a site that has not blocked us: its newest Wayback capture
+        if source_flags.enabled("archive_docs") and not att_type:
             from wrf import archive_docs, cooldown
 
             for dead in archive_docs.dead_known({u: s for u, s in documents.FAILED.items() if u in pdf_urls}, set(report.skipped_sites or {}), set(cooldown.active())):

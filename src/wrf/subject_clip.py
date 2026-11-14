@@ -85,7 +85,8 @@ def score(records: list[ImageRecord]) -> None:
     art = _softmax(feats, [ILLUSTRATION, PHOTO, TECHNICAL])[:, 0]
     main = _softmax(feats, [MAIN_PERSON, ALONE])[:, 0]
     whole = whole_gun_scores(feats)
-    apart = trained_scores(APART_FILE, feats)  # a gun taken apart, or a frame / receiver without its slide or barrel (data/taken_apart.json)
+    # a gun taken apart, or a frame / receiver without its slide or barrel (data/taken_apart.json)
+    apart = trained_scores(APART_FILE, feats)
     for r, p, s, a, m, wg, ta in zip(judged, person, suggestive, art, main, whole, apart):
         r.scores.person, r.scores.suggestive, r.scores.illustration, r.scores.main_person, r.scores.whole_gun, r.scores.taken_apart = float(p), float(s), float(a), float(m), float(wg), float(ta)
 
@@ -99,7 +100,8 @@ def reason(r: ImageRecord) -> str:
         return "person"
     if s.illustration >= config.ILLUSTRATION_MIN and s.drawing < config.DRAWING_MIN:  # a real technical drawing is a Diagrams picture
         return "illustration"
-    if s.illustration >= config.ILLUSTRATION_SOFT and max(s.person, s.main_person) >= config.ILLUSTRATION_SOFT and s.drawing < config.DRAWING_MIN:  # (0.28.6) an anime look together with a person as the subject: each alone was just under its limit
+    # (0.28.6) an anime look together with a person as the subject: each alone was just under its limit
+    if s.illustration >= config.ILLUSTRATION_SOFT and max(s.person, s.main_person) >= config.ILLUSTRATION_SOFT and s.drawing < config.DRAWING_MIN:
         return "illustration"
     return ""
 

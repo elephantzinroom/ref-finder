@@ -44,7 +44,8 @@ def is_mainstream(domain: str, sites: SiteList) -> bool:
     return any(_matches(d, m) for m in sites.mainstream)
 
 
-MARKETPLACES = ("wildberries.ru", "wildberries.by", "wildberries.kz", "aliexpress.com", "aliexpress.ru", "ozon.ru", "ozon.by", "temu.com")  # attachment boards: shop listings (often clones) rank below everything else
+# attachment boards: shop listings (often clones) rank below everything else
+MARKETPLACES = ("wildberries.ru", "wildberries.by", "wildberries.kz", "aliexpress.com", "aliexpress.ru", "ozon.ru", "ozon.by", "temu.com")
 
 
 def is_marketplace(domain: str) -> bool:

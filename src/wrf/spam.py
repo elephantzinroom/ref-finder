@@ -88,7 +88,8 @@ def hijack_reason(html: str, langs: list[str] | None = None, domain: str = "") -
     if strong:
         points += 2
         why.append("spam words: " + ", ".join(strong[:3]))
-    if len(weak) >= 2 and not _hits(head, ON_TOPIC):  # clothes words and nothing about guns in the title, description or headings (a tactical shop that also sells jackets has both)
+    # clothes words and nothing about guns in the title, description or headings (a tactical shop that also sells jackets has both)
+    if len(weak) >= 2 and not _hits(head, ON_TOPIC):
         points += 2
         why.append("shop words: " + ", ".join(weak[:3]))
     domain_words = [w for w in re.split(r"[^a-z0-9]+", domain.lower()) if len(w) >= 4 and w not in ("www", "com", "net", "org")]

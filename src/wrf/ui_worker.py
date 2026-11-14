@@ -17,10 +17,12 @@ def default_runner(gun: str, progress: Callable[[str], None], prefs: settings.Se
     from wrf import run_setup, runctl, supervised
 
     options = run_setup.run_options(prefs.board_size, prefs.allow, prefs.deep, prefs.debug, with_patents=prefs.patents in ("both", "only"), patents_only=prefs.patents == "only", pdf_link=prefs.pdf == "link")
-    with runctl.running(progress, runctl.budget_for(bool(prefs.deep))) as control:  # the window's Stop button cancels this control; the worker process is told
+    # the window's Stop button cancels this control; the worker process is told
+    with runctl.running(progress, runctl.budget_for(bool(prefs.deep))) as control:
         return supervised.run(gun, "builtin", options, progress, folders={"prefs": asdict(prefs)}, control=control)
 
-_RUNNING: set = set()  # a search thread is kept referenced until it has finished: Qt aborts the whole program if a running QThread is destroyed
+# a search thread is kept referenced until it has finished: Qt aborts the whole program if a running QThread is destroyed
+_RUNNING: set = set()
 
 
 class Worker(QThread):

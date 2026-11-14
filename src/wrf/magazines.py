@@ -20,9 +20,12 @@ from wrf import words
 
 _WORDS = words.load("magazines")  # this module's word lists: data/words_magazines.toml
 
-# Calibrated on real boards of 0.18.0: 29 whole-pistol pictures (PL-15), 20 pictures of an AK-74 "magazines" section and the 4 of a Glock 17 one, 9 of them real magazines.
-# The first prompt sets called half of the whole pistols magazines (median 0.80); this pair at 0.85: all 9 magazines found, 4 of 75 other pictures (stocks, a
-# muzzle, a rifle with its magazine) wrongly above 0.8. A first calibration on one afternoon of pictures: look at the Magazines section of a new board.
+# Calibrated on real boards of 0.18.0: 29 whole-pistol pictures (PL-15), 20 pictures of an AK-74 "magazines" section and the 4 of a Glock 17
+# one, 9 of them real magazines.
+# The first prompt sets called half of the whole pistols magazines (median 0.80); this pair at 0.85: all 9 magazines found, 4 of 75 other
+# pictures (stocks, a
+# muzzle, a rifle with its magazine) wrongly above 0.8. A first calibration on one afternoon of pictures: look at the Magazines section of a
+# new board.
 MAGAZINE = tuple(_WORDS["magazine"])
 NOT_MAGAZINE = tuple(_WORDS["not_magazine"])
 SCALE = config.MAGAZINES_SCALE
@@ -50,9 +53,13 @@ def magazine_text(text: str) -> bool:
     return bool(MAGAZINE_WORDS.search(text))
 
 
-SUPPRESS = False  # (0.28.7) set for a second sorting pass: no picture goes to Magazines (a revolver with fewer than MIN_REVOLVER_PICTURES cylinder / speedloader pictures has no such section)
+# (0.28.7) set for a second sorting pass: no picture goes to Magazines (a revolver with fewer than MIN_REVOLVER_PICTURES cylinder /
+# speedloader pictures has no such section)
+SUPPRESS = False
 MIN_REVOLVER_PICTURES = config.MAGAZINES_MIN_REVOLVER_PICTURES
-KIND = "box"  # (0.28.5) the feed of this run's gun: "box" (a magazine), "revolver" (cylinders, speedloaders, moon clips, loading gates), "none" (a break-action: no section)
+# (0.28.5) the feed of this run's gun: "box" (a magazine), "revolver" (cylinders, speedloaders, moon clips, loading gates), "none" (a
+# break-action: no section)
+KIND = "box"
 
 
 REVOLVER_WORDS = re.compile(r"(?i)(?<![^\W_])(?:" + "|".join(_WORDS["revolver_words"]) + r")(?![^\W_])")
@@ -138,15 +145,20 @@ def queries(gun: str, origin, regions: dict, home: str | None, local_name) -> li
     """The English query and, when the gun's home language is not English, its equivalent (at most two)."""
     from wrf import launchers
 
-    if launchers.find(gun, list(getattr(origin, "names", None) or [])) is not None:  # a launcher: the "magazines" are its rockets, grenades and rounds (0.24.1, note W.4)
-        lang_ru = (home or "") == "ru" or bool(launchers.find(gun, list(getattr(origin, "names", None) or [])).get("ru"))  # (0.24.4: RPG-7's home region came out as "us"; a launcher with a Russian name gets the Russian ammunition queries)
+    # a launcher: the "magazines" are its rockets, grenades and rounds (0.24.1, note W.4)
+    if launchers.find(gun, list(getattr(origin, "names", None) or [])) is not None:
+        # (0.24.4: RPG-7's home region came out as "us"; a launcher with a Russian name gets the Russian ammunition queries)
+        lang_ru = (home or "") == "ru" or bool(launchers.find(gun, list(getattr(origin, "names", None) or [])).get("ru"))
         return [Query(text, language=lang, region="ru" if lang == "ru" else "", kind="magazine") for text, lang in launchers.queries(gun, None, lang_ru)]
     belt = bool(BELT_FED.search(" ".join([gun, *(getattr(origin, "names", None) or [])[:12]])))
-    if belt and re.search(r"(?i)(?:m249|minimi|saw|mk\s?46|mk\s?48)", gun + " " + " ".join(getattr(origin, "names", None) or [])[:200]):  # (0.28.6) the broad "magazine drum belt box" query found little: ammunition boxes, pouches, link belts and the STANAG magazine in the magwell
+    # (0.28.6) the broad "magazine drum belt box" query found little: ammunition boxes, pouches, link belts and the STANAG magazine in the
+    # magwell
+    if belt and re.search(r"(?i)(?:m249|minimi|saw|mk\s?46|mk\s?48)", gun + " " + " ".join(getattr(origin, "names", None) or [])[:200]):
         return [Query(f"{gun} 200 round ammo box", kind="magazine"), Query(f"{gun} soft pouch link belt", kind="magazine"), Query(f"{gun} STANAG magazine magwell", kind="magazine")]
     if feed_kind(gun, origin) == "revolver":  # (0.28.5) a revolver's "magazines": speedloaders, moon clips, cylinders
         return [Query(f"{gun} speedloader moon clip cylinder", kind="magazine")]
-    out = [Query(f"{gun} magazine drum belt box" if belt else f"{gun} magazine", kind="magazine")]  # (0.24.1, note X.4: drums and belt boxes are the magazines of belt-fed and drum-fed guns)
+    # (0.24.1, note X.4: drums and belt boxes are the magazines of belt-fed and drum-fed guns)
+    out = [Query(f"{gun} magazine drum belt box" if belt else f"{gun} magazine", kind="magazine")]
     words = regions.get("magazine_terms", {})
     reg = regions.get("regions", {}).get(home or "", {})
     lang = (reg.get("langs") or ["en"])[0]

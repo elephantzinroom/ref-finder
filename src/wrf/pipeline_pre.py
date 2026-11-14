@@ -26,7 +26,8 @@ def close_names(typed: str, limit: int = 3) -> list[str]:
 
     out: list[str] = []
     for s in suggest.suggestions(typed, limit * 2):
-        near = SequenceMatcher(None, normalise(typed), normalise(s.run_as)).ratio() >= 0.7 or normalise(s.run_as).startswith(normalise(typed))  # a clearly close name, not just any list entry
+        # a clearly close name, not just any list entry
+        near = SequenceMatcher(None, normalise(typed), normalise(s.run_as)).ratio() >= 0.7 or normalise(s.run_as).startswith(normalise(typed))
         if s.run_as and s.run_as.casefold() != typed.casefold() and s.run_as not in out and s.kind != "version" and near:
             out.append(s.run_as)
     return out[:limit]
@@ -38,19 +39,23 @@ _ICON_URL = picture_checks.ICON_URL
 def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: RunReport):
     """(where, gun, regions_data): the origin of the name (a typo repaired, an unknown name checked by one search); sets the report's name fields."""
     where = origin_lookup.lookup(gun)  # offline: bundled table -> aliases -> Cyrillic -> both
-    if where.corrected and not asked:  # a typo was repaired (kolibro -> kolibri): search for the repaired name, the folder keeps what was typed
+    # a typo was repaired (kolibro -> kolibri): search for the repaired name, the folder keeps what was typed
+    if where.corrected and not asked:
         report.corrected_name, gun = where.corrected, where.corrected
-    report.name_known = where.source in ("table", "alias", "attachment") and not (where.attachment or {}).get("unlisted")  # (0.28) an attachment of a known maker whose model the list does not have is an unknown name
+    # (0.28) an attachment of a known maker whose model the list does not have is an unknown name
+    report.name_known = where.source in ("table", "alias", "attachment") and not (where.attachment or {}).get("unlisted")
     regions_data = origin_lookup.load_regions()
     kit = precheck.kit_words(gun)  # R37: "m1 abrams" holds a gun name (M1) but says tank: checked like an unknown name
     if (where.source == "default" or kit) and real_scorer and gun != "gun" and not asked and getattr(provider, "name", "") != "fixtures":
         progress("checking the name")  # a name the table does not know: one search says whether it is a gun at all, and where it is from
         pre = precheck.run(gun, provider)
         if pre.verdict == "not_gun":
-            raise precheck.NotAGun(typed, close_names(typed))  # not a gun (a vehicle, a missile, a banana): says why and what to do, with close names (0.28: item 21)
+            # not a gun (a vehicle, a missile, a banana): says why and what to do, with close names (0.28: item 21)
+            raise precheck.NotAGun(typed, close_names(typed))
         if where.source != "default":
             return where, gun, regions_data
-        if pre.verdict == "attachment":  # (D5) not in the tables and not a gun, but its pictures are sights / suppressors / lights: an unknown ATTACHMENT
+        # (D5) not in the tables and not a gun, but its pictures are sights / suppressors / lights: an unknown ATTACHMENT
+        if pre.verdict == "attachment":
             entry = {"n": [gun], "type": pre.kind, "m": "", "c": [pre.country] if pre.country else [], "fits": [], "v": "from the pre-check: not in the attachments table"}
             where = origin_lookup.Origin(gun, origin_lookup.bloc_for_country(pre.country, regions_data) if pre.country else "both", pre.country, None, {}, "precheck", attachment=entry)
             report.origin_note = f"from a quick search of the name (it looks like a {pre.kind}" + (f", {pre.country})" if pre.country else ")")
@@ -68,9 +73,11 @@ def resolve_origin(gun, typed, asked, provider, real_scorer, progress, report: R
 def vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, bl, report: RunReport, cache_dir, page_fetch, sites=None):
     """(queries, seed_pages, bl): the seeds read on their own pages, and the hijacked-domain check (once per release) over every seed / learned domain in use."""
     seed_pages = regions.direct_seeds(gun, where, regions_data, regions.is_old(where)) if (real_scorer and getattr(provider, "name", "") != "fixtures" and not asked and gun != "gun") else {}
-    if seed_pages or (real_scorer and getattr(provider, "name", "") != "fixtures" and not asked and gun != "gun"):  # R18b: sites with a search page of their own are read there, not by an engine "site:" query
+    # R18b: sites with a search page of their own are read there, not by an engine "site:" query
+    if seed_pages or (real_scorer and getattr(provider, "name", "") != "fixtures" and not asked and gun != "gun"):
         seed_pages = {**regions_direct.replacements([s.domain for s in (sites.sites if sites else [])], regions_data, where), **seed_pages}
-    if real_scorer and getattr(provider, "name", "") != "fixtures":  # the hijacked-domain check, once per release: no seed or learned domain that now serves spam is ever queried
+    # the hijacked-domain check, once per release: no seed or learned domain that now serves spam is ever queried
+    if real_scorer and getattr(provider, "name", "") != "fixtures":
         in_use = [q.site for q in queries if q.site and q.kind in ("seed", "learned")] + list(seed_pages)
         if in_use and page_fetch is not None:  # (a caller's own fetcher, the tests: checked at once, hijacked seeds are never queried)
             report.hijacked = seedcheck.vet(in_use, regions_data, (cache_dir or paths.cache_dir()) / "seed_check.json", fetch=page_fetch)
@@ -78,14 +85,18 @@ def vet_seeds(gun, where, asked, provider, real_scorer, queries, regions_data, b
                 bl = bl.with_hijacked(report.hijacked)
                 queries = [q for q in queries if not (q.site and q.site in report.hijacked)]
                 seed_pages = {d: t for d, t in seed_pages.items() if d not in report.hijacked}
-        elif in_use:  # (0.28) the check (its polite waits can take 20+ s) runs in the background: the search starts at once; finish_vet() joins it before anything is downloaded
+        # (0.28) the check (its polite waits can take 20+ s) runs in the background: the search starts at once; finish_vet() joins it before
+        # anything is downloaded
+        elif in_use:
             import threading
 
             holder: dict = {}
             path = (cache_dir or paths.cache_dir()) / "seed_check.json"
             thread = threading.Thread(target=lambda: holder.setdefault("r", seedcheck.vet(in_use, regions_data, path, fetch=page_fetch)), daemon=True)
             thread.start()
-            thread.join(timeout=3)  # a cached or quick answer is used at once (hijacked seeds are then never queried); a slow one (polite waits) finishes beside the search
+            # a cached or quick answer is used at once (hijacked seeds are then never queried); a slow one (polite waits) finishes beside
+            # the search
+            thread.join(timeout=3)
             if holder.get("r") is not None:
                 report.hijacked = holder["r"]
                 if report.hijacked:
@@ -120,7 +131,8 @@ def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_p
     tr = trace.current()
     dropped_by_site: dict[str, int] = {}
 
-    def site_drop(counter: str, why: str):  # a site: query result dropped when gathered: its page does not name the gun (the engines take the domain as a keyword)
+    # a site: query result dropped when gathered: its page does not name the gun (the engines take the domain as a keyword)
+    def site_drop(counter: str, why: str):
         def drop(cand, q) -> None:
             setattr(report, counter, getattr(report, counter) + 1)
             dropped_by_site[q.site] = dropped_by_site.get(q.site, 0) + 1
@@ -135,7 +147,8 @@ def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_p
     topic = (entry or {}).get("other") or (ambiguity.remembered(gun, cache_dir) if gun else "")
     if topic:  # on the collision list, or learned in an earlier run: ambiguous from the first query on
         report.ambiguous = topic
-        report.ambiguous_strict = bool((entry or {}).get("strict")) or not entry  # (a learned name is strict; a list entry only when it says so)
+        # (a learned name is strict; a list entry only when it says so)
+        report.ambiguous_strict = bool((entry or {}).get("strict")) or not entry
         suffix = ambiguity.suffixes(gun, where)
         report.ambiguous_suffix = suffix[0]
         tr.log(f"ambiguous name: also used for {topic}; the gun type '{suffix[0]}' is added to every query")
@@ -157,7 +170,8 @@ def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_p
                        on_unnamed=site_drop("site_unnamed", "the page is on the site but its title does not name the gun"))
     for lst in per_query:
         channels.mark(lst)  # the Serbian gun channel DumDum: its thumbnails rank high (note T)
-        channels.resolve(lst, gun_keys, misses_path.with_name("youtube_channels.json") if misses_path else None)  # (0.24.1: the oEmbed answer names the channel; flag dumdum_oembed)
+        # (0.24.1: the oEmbed answer names the channel; flag dumdum_oembed)
+        channels.resolve(lst, gun_keys, misses_path.with_name("youtube_channels.json") if misses_path else None)
     if not runctl.current().stop_requested():  # (a stopped run saw only part of the queries: no news)
         site_misses.after_run(misses_path, misses, queries, per_query, dropped_by_site)
     return per_query
@@ -176,7 +190,8 @@ def own_pages(per_query, gun, where, provider, bl, report: RunReport, seed_pages
         api_cands, report.api_sources = api_sources.run(gun, where)
         if api_cands:
             per_query.append(api_cands)
-    if real_scorer_index(provider):  # offline name indexes (C&Rsenal Arms Gallery, Prague Ranger gun pages): matched by name, no search page
+    # offline name indexes (C&Rsenal Arms Gallery, Prague Ranger gun pages): matched by name, no search page
+    if real_scorer_index(provider):
         index_cands, report.index_sites = site_index.run(gun, where, page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES), bl)
         if index_cands:
             per_query.append(index_cands)
@@ -216,7 +231,8 @@ def ambiguity_gate(per_query, gun, where, report: RunReport):
     return [picture_checks.CHECKS["ambiguous_name"](lst, ctx) for lst in per_query]
 
 
-HARD_FILTERS = ("bigger_version", "icons", "banned_words", "other_gun", "listing_page")  # the first five checks of picture_checks.SOURCES["search"]
+# the first five checks of picture_checks.SOURCES["search"]
+HARD_FILTERS = ("bigger_version", "icons", "banned_words", "other_gun", "listing_page")
 
 
 def hard_filters(per_query, gun, bl, report: RunReport):

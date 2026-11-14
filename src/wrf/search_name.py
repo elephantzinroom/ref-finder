@@ -27,7 +27,8 @@ _LEGAL = re.compile(r"\b(ges\.?\s?m\.?\s?b\.?\s?h\.?|gmbh|inc\.?|ltd\.?|llc|corp
 CATALOGUE_MAKERS = set(_WORDS["catalogue_makers"])
 # a short typed label (letters, a number, a variant letter): "m7", "mp7", "k2", "g3", "pm"
 BARE = re.compile(r"^[a-z]{1,3}\d{0,4}[a-z]{0,2}$")
-# designations that carry their own maker / designer, and names that need a hand-made form: searched as they are (typed text normalised -> the name)
+# designations that carry their own maker / designer, and names that need a hand-made form: searched as they are (typed text normalised ->
+# the name)
 OWN_DESIGNATION = set(_WORDS["own_designation"])
 EXCEPTIONS = dict(_WORDS["exceptions"])
 _GENERIC = set(_WORDS["generic"])
@@ -45,7 +46,8 @@ def short_maker(manufacturer: str | None) -> str:
     """'Heckler & Koch GmbH' -> 'HK'; 'Glock Ges.m.b.H.' -> 'Glock'; '' when there is nothing usable."""
     if not manufacturer:
         return ""
-    text = " ".join(_LEGAL.sub(" ", re.sub(r"\([^)]*\)", " ", manufacturer)).split())  # (a bracket is a brand or a licence note: "(Erika)" is another Pfannl pistol)
+    # (a bracket is a brand or a licence note: "(Erika)" is another Pfannl pistol)
+    text = " ".join(_LEGAL.sub(" ", re.sub(r"\([^)]*\)", " ", manufacturer)).split())
     text = shorten(text)
     return text if 0 < len(text.split()) <= 2 and text.isascii() else ""
 
@@ -103,7 +105,8 @@ def strip_display(name: str) -> str:
     return cut if len(cut.split()) >= 2 and any(c.isdigit() for c in cut) else name
 
 
-# Words for the TYPE of gun in the languages of the variant queries ("Strzelba KS-23", "Pistolet CZ 75", "Пистолет ТТ"): they are never part of a gun's name (0.24.1, notes V.1 / Y.2)
+# Words for the TYPE of gun in the languages of the variant queries ("Strzelba KS-23", "Pistolet CZ 75", "Пистолет ТТ"): they are never part
+# of a gun's name (0.24.1, notes V.1 / Y.2)
 TYPE_WORDS = frozenset(_WORDS["type_words"])
 
 
@@ -128,7 +131,8 @@ def lost_model(variant: str, gun: str) -> bool:
     """A variant name without any number while the gun's name has one is a maker + series only ("howa type" for "Howa Type 20"): it finds other products."""
     if not (any(c.isdigit() for c in gun) and not any(c.isdigit() for c in variant)):
         return False
-    rest = strip_type_words(variant).split()  # the words that are left after the type word ("sajga"): still the gun's name, cut short, when they are alike the gun's words
+    # the words that are left after the type word ("sajga"): still the gun's name, cut short, when they are alike the gun's words
+    rest = strip_type_words(variant).split()
     return set(normalise(variant).split()) <= set(normalise(gun).split()) or (bool(rest) and all(any(_alike(w, g) for g in normalise(gun).split() if not g.isdigit()) for w in rest))
 
 
@@ -142,11 +146,13 @@ def for_origin(typed: str, origin: Origin | None) -> str:
         return typed
     if " ".join(tokens) in EXCEPTIONS:
         return origin_rules.with_variant(EXCEPTIONS[" ".join(tokens)], getattr(origin, "variant", ""), "en")
-    if origin.search:  # the entry says which name finds it ("search" in origins_extra.json: PL-15 -> "Lebedev PL-15"; a typed variant letter is kept: PL-15K)
+    # the entry says which name finds it ("search" in origins_extra.json: PL-15 -> "Lebedev PL-15"; a typed variant letter is kept: PL-15K)
+    if origin.search:
         return origin_rules.with_variant(origin.search, origin.variant, "en")
     if origin.attachment and origin.attachment.get("search"):
         return origin.attachment["search"]  # the table says which name finds it ("search" in attachments.json: "Vortex AMG UH-1")
-    if origin.attachment:  # an attachment: its full name from attachments.json ("UH-1" -> "Vortex UH-1"), the maker being the attachment's own
+    # an attachment: its full name from attachments.json ("UH-1" -> "Vortex UH-1"), the maker being the attachment's own
+    if origin.attachment:
         maker_words = set(normalise(origin.attachment.get("m") or "").split())
         names = [n for n in origin.attachment.get("n", []) if n.isascii() and len(n) <= 40]
         found = [n for n in names if _prefixed(tokens, n, maker_words)]
@@ -156,7 +162,8 @@ def for_origin(typed: str, origin: Origin | None) -> str:
     versions = [n for n in names if normalise(n).split()[:len(tokens)] == tokens and 1 <= len(normalise(n).split()) - len(tokens) <= 2
                 and any(ch.isdigit() for tok in normalise(n).split()[len(tokens):] for ch in tok)]  # "FAMAS F1" (famas f 1), "FAMAS 5.56"
     if own == tokens and (len(tokens) > 1 or (tokens[0].isalpha() and len(tokens[0]) >= 5)) and versions:
-        return typed  # (0.28) the typed text IS a family name ("FAMAS": F1, F2, FELIN ...): searched as typed, never as one version ("FAMAS F1")
+        # (0.28) the typed text IS a family name ("FAMAS": F1, F2, FELIN ...): searched as typed, never as one version ("FAMAS F1")
+        return typed
     wider = [shorten(n) for n in names if _wider(typed.casefold().split(), n)]
     if wider:  # R29: "fn 150" is a short form of the gun's own longer name "FN Browning 150"
         return min(wider, key=lambda n: (len(normalise(n).split()), len(n)))
@@ -172,7 +179,9 @@ def for_origin(typed: str, origin: Origin | None) -> str:
         toks = normalise(n).split()
         if len(toks) > len(tokens) and toks[: len(tokens)] == tokens and len(toks) <= 3 and not set(toks) & _GENERIC:
             return n
-    return with_maker(typed, tokens, origin, words)  # (a catalogue maker is never guessed: "Kalashnikov pl-15" found every Kalashnikov product; the table's own names or a `search` name decide)
+    # (a catalogue maker is never guessed: "Kalashnikov pl-15" found every Kalashnikov product; the table's own names or a `search` name
+    # decide)
+    return with_maker(typed, tokens, origin, words)
 
 
 def is_bare(name: str) -> bool:

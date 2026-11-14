@@ -31,7 +31,8 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
     """(images_dir, candidates, kept, yandex, expand_pages): the pictures that passed the size and sharpness checks (plus the originals found for thumbnails)."""
     tr = trace.current()
     images_dir = cache_dir or paths.cache_dir() / "images"
-    candidates, report.skipped_known = cache.skip_known(candidates, images_dir, off)  # rejected in an earlier run, for a reason that still applies
+    # rejected in an earlier run, for a reason that still applies
+    candidates, report.skipped_known = cache.skip_known(candidates, images_dir, off)
     wanted = {c.image_url for c in candidates}
     tr.drop([c for lst in filtered for c in lst if c.image_url not in wanted], "cut", "over the run's picture limit / per-site cap, or rejected in an earlier run")
     progress(f"downloading {len(candidates)} images")
@@ -40,7 +41,8 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
         extra["on_result"] = good_counter(math.ceil(board_size * (1 + config.EARLY_MARGIN)), floor)
     try:
         results = download.fetch_all(candidates, images_dir, **{**extra, **(download_kwargs or {})})
-    except Exception:  # (0.28) Stop ends the helper processes: a download step that fails because of that hands back nothing, the run still writes its board
+    # (0.28) Stop ends the helper processes: a download step that fails because of that hands back nothing, the run still writes its board
+    except Exception:
         if not runctl.current().cancelled:
             raise
         results = []
@@ -48,7 +50,8 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
     report.downloaded = len(records)
     report.peek_small = sum(1 for r in results if r.small)
     report.early_skipped = sum(1 for r in results if r.enough)
-    report.not_fetched = sum(1 for r in results if not r.ok and not r.small and not r.enough and ("stopped" in (r.error or "").lower() or "wikimedia asked" in (r.error or "").lower()))  # (0.28) Stop / Wikimedia's slow-down: not fetched, not failed
+    # (0.28) Stop / Wikimedia's slow-down: not fetched, not failed
+    report.not_fetched = sum(1 for r in results if not r.ok and not r.small and not r.enough and ("stopped" in (r.error or "").lower() or "wikimedia asked" in (r.error or "").lower()))
     report.download_failed = len(results) - len(records) - report.peek_small - report.early_skipped - report.not_fetched
     thumbnails += [r.candidate for r in results if r.small]  # the page may have the original
     stages.remember(report, [(ImageRecord(r.candidate), "small") for r in results if r.small])
@@ -70,18 +73,23 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
     lap("download")
     progress("checking quality")
     try:
-        records, refused, used = imagesafe.vet_records(records, clean="clean" not in off)  # R27: type, size and pixel limits in a worker process; the clean re-save
-    except Exception:  # (0.28) Stop ended the check processes: pictures not checked yet are NOT used (an unchecked file is never opened here), the ones checked before stay
+        # R27: type, size and pixel limits in a worker process; the clean re-save
+        records, refused, used = imagesafe.vet_records(records, clean="clean" not in off)
+    # (0.28) Stop ended the check processes: pictures not checked yet are NOT used (an unchecked file is never opened here), the ones
+    # checked before stay
+    except Exception:
         if not runctl.current().cancelled:
             raise
         records, refused, used = [], [], False
     report.unsafe_files, report.worker_used = len(refused), used
     tr.drop_each([(r, f"file check: {why}") for r, why in refused], "size")
-    records, report.posters_cut = poster.cut_records(records)  # 0.21.1: a C&Rsenal poster becomes its separate views, each judged like any other picture
+    # 0.21.1: a C&Rsenal poster becomes its separate views, each judged like any other picture
+    records, report.posters_cut = poster.cut_records(records)
     kept, dropped = checks.basic(records, floor, keep_blurry="blurry" in off)
     report.dropped = dict(Counter(d.reason for d in dropped))
     if refused:
-        report.dropped["broken"] = report.dropped.get("broken", 0) + len(refused)  # (a refused or unreadable file is a broken picture in the funnel)
+        # (a refused or unreadable file is a broken picture in the funnel)
+        report.dropped["broken"] = report.dropped.get("broken", 0) + len(refused)
     if report.peek_small:
         report.dropped["small"] = report.dropped.get("small", 0) + report.peek_small  # stopped after their first bytes
     stages.remember(report, [(d.record, d.reason) for d in dropped if d.reason in ("small", "blurry", "broken")])

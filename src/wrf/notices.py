@@ -9,8 +9,10 @@ from __future__ import annotations
 from wrf import config
 
 GRAPHIC_NOTE = "⚠ Results may include graphic content."
-PUREREF_TIP = "Tip: in PureRef, select any picture and press Ctrl+Shift+O to open the page it came from."  # (checked by the user on a 0.10.0 board; every picture stores its page address, pur.source_of)
-BOARD_TIP = "Tip: select any picture and press Ctrl+Shift+O to open the page it came from."  # the line ON the board (already inside PureRef: no "in PureRef")
+# (checked by the user on a 0.10.0 board; every picture stores its page address, pur.source_of)
+PUREREF_TIP = "Tip: in PureRef, select any picture and press Ctrl+Shift+O to open the page it came from."
+# the line ON the board (already inside PureRef: no "in PureRef")
+BOARD_TIP = "Tip: select any picture and press Ctrl+Shift+O to open the page it came from."
 DEEP_WARNING = "⚠ Takes much longer and sends many more searches. Using it often can get you temporarily limited by search engines."
 LARGE_WARNING = "⚠ Large boards take longer and can use several hundred MB of disk space."
 LARGE_BOARD = config.NOTICES_LARGE_BOARD
@@ -42,7 +44,8 @@ def _who(names: list[str]) -> str:
 def engine_notices(health: dict | None) -> list[str]:
     """ONE sentence for all the search engines that were skipped this run because they limited us (captcha, HTTP 429, answers unrelated to the search):
     "Brave and Bing are limiting searches ...", and ONE for those left out because they returned nothing (R24). An empty list when none did."""
-    health = {e: s for e, s in (health or {}).items() if not str(s).lower().strip().endswith(": stopped")}  # (0.28) an engine that was only left because the user pressed Stop is no news
+    # (0.28) an engine that was only left because the user pressed Stop is no news
+    health = {e: s for e, s in (health or {}).items() if not str(s).lower().strip().endswith(": stopped")}
     limiting, empty = [], []
     for engine, status in (health or {}).items():
         s = str(status).lower()
@@ -52,14 +55,16 @@ def engine_notices(health: dict | None) -> list[str]:
             empty.append(ENGINE_NAMES.get(engine, engine.title()))
     out = []
     lost = "stopped answering" in str((health or {}).get("searxng", "")).lower()
-    health = {e: s for e, s in (health or {}).items() if e != "searxng"}  # (0.27) the extra engine is not one of the built-in ones: it never makes "no engine answered"
+    # (0.27) the extra engine is not one of the built-in ones: it never makes "no engine answered"
+    health = {e: s for e, s in (health or {}).items() if e != "searxng"}
     skipped = [e for e, s in (health or {}).items() if str(s).lower().startswith("skipped")]
     if health and len(skipped) == len(health):  # every engine is out (H2): say plainly why the board is thin
         out.append(NO_ENGINE)
     if limiting:
         out.append(ENGINE_LIMITING.format(engine=_who(limiting), verb="is" if len(limiting) == 1 else "are"))
     if empty:
-        out.append(ENGINE_EMPTY.format(engine=_who(empty), verb="returned", was="was" if len(empty) == 1 else "were"))  # (0.28: "Startpage and Bing ... were left out")
+        # (0.28: "Startpage and Bing ... were left out")
+        out.append(ENGINE_EMPTY.format(engine=_who(empty), verb="returned", was="was" if len(empty) == 1 else "were"))
     if lost:
         out.append(SEARXNG_LOST)
     return out

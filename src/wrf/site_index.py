@@ -20,7 +20,8 @@ from wrf.origin import Origin, normalise
 
 INDEX = Path(__file__).parent / "data" / "site_indexes.json"
 MAX_ROWS = config.SITE_INDEX_MAX_ROWS
-TYPE_WORDS = {"rifle", "pistol", "handgun", "shotgun", "carbine", "revolver", "gun", "smg", "machine", "submachine", "semiautomatic", "firearm", "model", "type", "mark", "mod"}  # rows read per site and gun
+# rows read per site and gun
+TYPE_WORDS = {"rifle", "pistol", "handgun", "shotgun", "carbine", "revolver", "gun", "smg", "machine", "submachine", "semiautomatic", "firearm", "model", "type", "mark", "mod"}
 
 
 @lru_cache(maxsize=1)
@@ -43,7 +44,8 @@ def _wanted(names: list[str]) -> list[set[str]]:
         toks = [t for t in normalise(name).split() if t]
         for cand in ({t for t in toks}, {re.sub(r"^[a-z]{1,2}(?=\d)", "", t) for t in toks if len(t) > 1 or t.isdigit()}):
             cand = {t for t in cand if t}
-            named = any(t.isalpha() and len(t) >= 2 and t not in TYPE_WORDS for t in cand) or any(len(t) >= 5 and not t.isdigit() and t not in TYPE_WORDS for t in cand)  # a name or maker word, not "rifle 1"
+            # a name or maker word, not "rifle 1"
+            named = any(t.isalpha() and len(t) >= 2 and t not in TYPE_WORDS for t in cand) or any(len(t) >= 5 and not t.isdigit() and t not in TYPE_WORDS for t in cand)
             if cand and named and not all(t.isdigit() for t in cand) and (len(cand) >= 2 or len(next(iter(cand))) >= 5) and cand not in out:
                 out.append(cand)
     return sorted(out, key=len, reverse=True)
@@ -58,7 +60,8 @@ def match(rows: list[dict], names: list[str]) -> list[dict]:
 def run(gun: str, origin: Origin | None, fetch=None, bl=None, *, sites: dict | None = None) -> tuple[list[Candidate], list[str]]:
     """(candidates, domains that gave something)."""
     sites = load() if sites is None else sites
-    names = direct.search_names(gun, origin) + [n for n in (origin.names[:10] if origin else []) if n]  # the table entry's own names too (Mosin Nagant for the search name Mosin-Nagant M91/30)
+    # the table entry's own names too (Mosin Nagant for the search name Mosin-Nagant M91/30)
+    names = direct.search_names(gun, origin) + [n for n in (origin.names[:10] if origin else []) if n]
     cands: list[Candidate] = []
     used: list[str] = []
     for domain, info in sites.items():
@@ -72,7 +75,8 @@ def run(gun: str, origin: Origin | None, fetch=None, bl=None, *, sites: dict | N
                 if not isinstance(page, str) or (bl is not None and guard.page_trips(page, bl)):
                     continue
                 images, _, title = expand.parse_page(page, row["p"])
-                images = [u for u in images if info.get("image_path", "") in u]  # only the site's own picture folder (Prague Ranger: /upload/), not its logos and flags
+                # only the site's own picture folder (Prague Ranger: /upload/), not its logos and flags
+                images = [u for u in images if info.get("image_path", "") in u]
                 cands += [Candidate(u, row["p"], domain, None, None, "index", title=title or row["t"], credit=info.get("credit", "")) for u in images]
         if len(cands) > before:
             used.append(domain)

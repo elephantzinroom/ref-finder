@@ -46,7 +46,8 @@ def local_name(gun: str, region: dict, origin: Origin | None) -> str:
     label = next((origin.labels[lang] for lang in region.get("langs", []) if lang in origin.labels), gun)
     words = label.split()
     label = short_code_with_type(label, gun)  # (0.28) a bare code (ТТ, ПМ, АПС, ПК) finds nothing: "пистолет ТТ"
-    if 1 < len(words) <= 3 and normalise(words[0], False) in search_name.TYPE_WORDS and any(c.isdigit() for c in " ".join(words[1:])) and len(" ".join(words[1:])) <= 12:  # 0.24.2: "Strzelba KS-23" - the type word finds every shotgun, the code is the name
+    # 0.24.2: "Strzelba KS-23" - the type word finds every shotgun, the code is the name
+    if 1 < len(words) <= 3 and normalise(words[0], False) in search_name.TYPE_WORDS and any(c.isdigit() for c in " ".join(words[1:])) and len(" ".join(words[1:])) <= 12:
         label = " ".join(words[1:])
     if label != gun and normalise(label, False) == normalise(gun, False):
         return gun  # (0.21.2, note H) "ČZ 75" in a German search: the same name with a caron is not a local name, the usual spelling is
@@ -55,7 +56,8 @@ def local_name(gun: str, region: dict, origin: Origin | None) -> str:
     label_words, gun_words = normalise(label, False).split(), normalise(gun, False).split()
     latin = [w for w in label_words if w.isascii()]
     if (latin and latin != label_words and set(latin) <= set(gun_words) and len(latin) <= 2 and any(w.isalpha() for w in latin)
-            and any(w.isalpha() and not w.isascii() and not has_cyrillic(w) for w in label_words)):  # a local label that is a short code with a local word ("K2 소총"): the maker in front, as in the search name
+            # a local label that is a short code with a local word ("K2 소총"): the maker in front, as in the search name
+            and any(w.isalpha() and not w.isascii() and not has_cyrillic(w) for w in label_words)):
         lead = [w for w in gun.split() if normalise(w, False) and not set(normalise(w, False).split()) <= set(label_words)]
         if lead and gun.split()[0] == lead[0]:
             return " ".join(lead[:1]) + " " + label
@@ -114,7 +116,8 @@ def region_candidates(
     if cyr and cyr != text and local:
         cyr_word = next((t for t in (forum_terms or []) if has_cyrillic(t)), "")
         local.insert(1, Query(f"{cyr} {cyr_word}".strip(), engines="yandex images", language="sr", region=region_name, kind="local"))
-    region_seeds = [s for s in region.get("seeds", []) if s.get("verified") and s["domain"] not in skip]  # (skip: read on their own search page, or muted: regions_direct / site_misses)
+    # (skip: read on their own search page, or muted: regions_direct / site_misses)
+    region_seeds = [s for s in region.get("seeds", []) if s.get("verified") and s["domain"] not in skip]
     if old:  # era routing (G3): this region's historical sources first
         region_seeds.sort(key=lambda s: 0 if s.get("historical") else 1)
     seeds = [Query(text, site=s["domain"], language=lang, region=region_name, kind="seed") for s in region_seeds]
@@ -133,6 +136,7 @@ def region_candidates(
     else:
         order = local[:head] + seeds[:1] + forum[:1] + seeds[1:] + picked + local[head:] + forum[1:]
     vk_terms = region.get("vk_terms") or []
-    if vk_terms:  # G2: the VK queries ("<name> фото vk.com") come last in the candidates; plan() gives them their share of the region's slots
+    # G2: the VK queries ("<name> фото vk.com") come last in the candidates; plan() gives them their share of the region's slots
+    if vk_terms:
         order += [Query(f"{text} {t}", site="vk.com", engines=engines[0].get("engines") if engines else None, language=lang, region=region_name, kind="vk") for t in vk_terms]
     return order

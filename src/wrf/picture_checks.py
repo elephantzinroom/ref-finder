@@ -75,7 +75,8 @@ def banned_words(cands: list, ctx: Context) -> list:
         report.blocked_text += counts.get(blocklist.AIRSOFT_DOMAIN, 0) + counts.get(blocklist.AIRSOFT_TEXT, 0)
         report.blocked_games += counts.get(blocklist.GAME_DOMAIN, 0) + counts.get(blocklist.GAME_TEXT, 0)
         report.blocked_text += counts.get(blocklist.UNLAWFUL, 0) + counts.get(blocklist.HIJACKED, 0)  # counted with the other text blocks
-        report.blocked_games += counts.get(blocklist.BANNED, 0)  # (banned words: anime, fan art, AI art ... counted with the game / render drops)
+        # (banned words: anime, fan art, AI art ... counted with the game / render drops)
+        report.blocked_games += counts.get(blocklist.BANNED, 0)
         report.not_gun += counts.get(blocklist.NOT_GUN, 0)
     return kept
 
@@ -156,11 +157,13 @@ CHECKS = {"bigger_version": bigger_version, "icons": icons, "banned_words": bann
 
 # Which checks each picture source runs, in this order. THE table: a check that is not listed for a source does not run there.
 SOURCES = {
-    # the results of every search query, and of everything that joins them before the checks: the sites' own search pages, museum pages, the keyless
+    # the results of every search query, and of everything that joins them before the checks: the sites' own search pages, museum pages, the
+    # keyless
     # APIs, the site indexes, saved pages and the archive galleries
     "search": ("bigger_version", "icons", "banned_words", "other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"),
     # the pictures found on expanded pages, in two steps: before the per-site cap and the "rejected in an earlier run" list ...
-    "expansion_found": ("bigger_version", "icons", "banned_words"),  # (C2, approved 2026-11-14) the icon / share-button / vector address filter here too
+    # (C2, approved 2026-11-14) the icon / share-button / vector address filter here too
+    "expansion_found": ("bigger_version", "icons", "banned_words"),
     # ... and after them, before the download
     "expansion_download": ("other_gun", "listing_page"),
     # full-size originals found for thumbnails: they keep the title and page of a result that already passed "search"

@@ -84,7 +84,9 @@ async def _page_urls(
     except Exception:  # a dead or hostile page just means no upgrade for this one
         return []
     finally:
-        throttle.finished(host)  # (0.21.2: a known image CDN host lets only CDN_PARALLEL requests in at once; without this the 4th page of such a host waited for ever)
+        # (0.21.2: a known image CDN host lets only CDN_PARALLEL requests in at once; without this the 4th page of such a host waited for
+        # ever)
+        throttle.finished(host)
 
 
 async def _collect(

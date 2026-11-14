@@ -72,7 +72,8 @@ def find_with_variant(query: str) -> tuple[dict | None, str]:
         return code, ""  # "UH-1" = Vortex AMG UH-1, "EXPS3" = EOTech EXPS3 (R18b)
     joined = "".join(tokens)
     for entry, name_keys in _joined_names():
-        if any(joined.startswith(k) and len(joined) > len(k) for k in name_keys):  # cheap test first: the typed name must continue one of the names
+        # cheap test first: the typed name must continue one of the names
+        if any(joined.startswith(k) and len(joined) > len(k) for k in name_keys):
             suffix = origin_rules.variant_suffix(tokens, entry)
             if suffix and origin_rules.digits_explained(tokens, entry):
                 return entry, suffix
@@ -81,7 +82,8 @@ def find_with_variant(query: str) -> tuple[dict | None, str]:
     return None, ""
 
 
-# (0.26, A5) Makers of optics / lights / suppressors: a name that starts with one of them and is not in any table is an UNLISTED attachment of that maker, never an unknown gun.
+# (0.26, A5) Makers of optics / lights / suppressors: a name that starts with one of them and is not in any table is an UNLISTED attachment
+# of that maker, never an unknown gun.
 OPTIC_MAKERS = set(_WORDS["optic_makers"])
 MAKER_TYPE = dict(_WORDS["maker_type"])
 MAKER_COUNTRY = dict(_WORDS["maker_country"])
@@ -232,7 +234,8 @@ def name_rule(text: str, domain: str, entry: dict, title: str | None = None) -> 
     maker = {w for w in _maker_words(entry) if len(w) >= 3}
     maker_hit = any(f" {w} " in flat for w in maker) or bool(SKU.search(text.casefold()))
     for lo, hi in re.findall(r"(?<!\d)(\d{1,2})\s?-\s?(\d{1,2})\s?x\s?\d{2}", (title if title is not None else text).casefold()):
-        if int(lo) < int(hi):  # "4-16x44" in the TITLE: a variable-power product, not this one (a slug like "bravo4-4x30" in the address is not a range)
+        # "4-16x44" in the TITLE: a variable-power product, not this one (a slug like "bravo4-4x30" in the address is not a range)
+        if int(lo) < int(hi):
             return False
     anchors = ANCHOR_WORDS.get(entry.get("type", ""), ())
     type_hit = any(f" {normalise(a)} " in flat for a in anchors if a)
@@ -254,7 +257,8 @@ def tag(records: list, entries: list[dict]) -> int:
     for e in entries:
         k = keys(e)
         weak = {x for x in k if is_weak(x, e) or bare_model(x)}
-        brand = {t for b in re.findall(r"\(([^)]*)\)", e.get("m", "")) for t in normalise(b).split()}  # "Jupiter Optics (Valday)": Valday names it too
+        # "Jupiter Optics (Valday)": Valday names it too
+        brand = {t for b in re.findall(r"\(([^)]*)\)", e.get("m", "")) for t in normalise(b).split()}
         named.append((e, k - weak, weak, set(normalise(e.get("m", "")).split()[:1]) | brand | {w for w in ANCHOR_WORDS.get(e.get("type", ""), ())}))
     n = 0
     for r in records:

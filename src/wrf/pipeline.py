@@ -140,7 +140,8 @@ def _run(
         s.candidates, s.filtered, s.thumbnails, s.provider, s.off, s.floor, s.bl, s.eff, s.report, s.progress, s.lap, cache_dir=s.cache_dir, download_kwargs=s.download_kwargs,
         expand_pages=s.expand_pages, upgrade_originals=s.upgrade_originals, board_size=s.board_size, deep=s.deep)
     s.ctx = variants.resolve(s.gun)  # (0.28.7) before the try: the finish step needs it even when a stage failed
-    s.unique, s.scored, s.board, s.tube = list(s.kept), [], {name: [] for name in SECTIONS}, False  # (what a failed stage leaves us to build a board from)
+    # (what a failed stage leaves us to build a board from)
+    s.unique, s.scored, s.board, s.tube = list(s.kept), [], {name: [] for name in SECTIONS}, False
     try:
         _stage_dedupe(s)
         _stage_score(s)
@@ -169,7 +170,8 @@ def _run(
 def _stage_name(s: RunState) -> None:
     """The typed name: refused names, wear conditions, the output folder, the report and its clocks."""
     s.sites = s.sites if s.sites is not None else config.load_sites()
-    breadcrumb.start(None if getattr(s.provider, "name", "") == "fixtures" else (s.cache_dir or paths.cache_dir()))  # (0.21.2: pictures that were in flight at two confirmed native crashes are never decoded again)
+    # (0.21.2: pictures that were in flight at two confirmed native crashes are never decoded again)
+    breadcrumb.start(None if getattr(s.provider, "name", "") == "fixtures" else (s.cache_dir or paths.cache_dir()))
     trace.current().log(breadcrumb.describe())  # (the poison list is part of every debug log)
     s.real_scorer = s.score_fn is None  # the real CLIP scorer (not a test double)
     if s.real_scorer:
@@ -215,13 +217,16 @@ def _stage_plan(s: RunState):
     """Where the gun is from, the learned sites, the filters that are off, and the planned queries. Returns the finished report of a "Patents only" run, else None."""
     report = s.report
     if s.patents_only and s.gun != "gun":
-        pipeline_patents.require_listed(s.gun, s.typed)  # (0.28.8) "Patents only" and none in the app's list: said at once, before any search (also the unknown-name check)
+        # (0.28.8) "Patents only" and none in the app's list: said at once, before any search (also the unknown-name check)
+        pipeline_patents.require_listed(s.gun, s.typed)
     s.where, s.gun, s.regions_data = pipeline_pre.resolve_origin(s.gun, s.typed, s.asked, s.provider, s.real_scorer, s.progress, report)
     where = s.where
     regions_base.set_name_words([s.typed, s.gun, *(where.names or [])])  # (0.28) query-learning keys never keep a form of the gun's name
-    s.searched = search_name.for_origin(s.gun, where)  # R18b: the sites' own search pages get the full name too, not the typed text (the local indexes and saved pages keep the typed one)
+    # R18b: the sites' own search pages get the full name too, not the typed text (the local indexes and saved pages keep the typed one)
+    s.searched = search_name.for_origin(s.gun, where)
     s.att_board = where.attachment  # the typed name is an attachment (D4): its own sections, only pictures that name it
-    s.att_entries = [s.att_board] if s.att_board else (attachments.typical(s.gun, 3) if s.gun != "gun" and not s.asked and "attachments" in s.allow else [])  # a gun board: its typical attachments
+    # a gun board: its typical attachments
+    s.att_entries = [s.att_board] if s.att_board else (attachments.typical(s.gun, 3) if s.gun != "gun" and not s.asked and "attachments" in s.allow else [])
     s.store_path = s.learned_path
     if s.store_path is None and getattr(s.provider, "name", "") != "fixtures":
         s.store_path = (s.cache_dir or paths.cache_dir()) / "learned_sites.json"
@@ -232,10 +237,13 @@ def _stage_plan(s: RunState):
         return pipeline_patents.only(report, gun=s.gun, typed=s.typed, searched=s.searched, where=where, sites=s.sites, out_dir=s.out_dir, cache_dir=s.cache_dir, download_kwargs=s.download_kwargs,
                                      board_size=s.board_size, progress=s.progress, lap=s.lap, seeds=s.seeds, store=s.store, store_path=s.store_path, page_fetch=s.page_fetch)
     bl = blocklist.load().with_blocked(d for d, why in s.store.blocked.items() if not learned.is_seed(d, s.seeds) and not str(why).startswith("hijacked"))
-    bl = bl.with_hijacked(d for d, why in s.store.blocked.items() if str(why).startswith("hijacked"))  # a hijacked domain is blocked even when it is a seed
+    # a hijacked domain is blocked even when it is a seed
+    bl = bl.with_hijacked(d for d, why in s.store.blocked.items() if str(why).startswith("hijacked"))
     user_off = frozenset(s.allow or ())  # filters the user switched off
     s.auto_small = "small" not in user_off and getattr(s.provider, "name", "") != "fixtures"  # (the offline fixtures keep the plain rules)
-    s.off = user_off | {"small"} if s.auto_small else user_off  # (0.26.1) every run looks down to 800 px; with the filter on, the small ones are cut again at the end unless few full-size pictures passed
+    # (0.26.1) every run looks down to 800 px; with the filter on, the small ones are cut again at the end unless few full-size pictures
+    # passed
+    s.off = user_off | {"small"} if s.auto_small else user_off
     s.floor = checks.floor_for(s.off)  # 1200 px, or 800 px with the small-pictures filter off
     report.filters_off = filters.off_names(user_off)
     report.pdf_link_only = "pdf_link" in s.off
@@ -244,7 +252,8 @@ def _stage_plan(s: RunState):
     if s.att_board:
         bl = bl.for_attachments()
     s.misses_path = None if getattr(s.provider, "name", "") == "fixtures" else (s.cache_dir or paths.cache_dir()) / "site_misses.json"
-    s.misses = site_misses.load(s.misses_path)  # site queries that only brought other sites' results in earlier runs (left out of this plan)
+    # site queries that only brought other sites' results in earlier runs (left out of this plan)
+    s.misses = site_misses.load(s.misses_path)
     s.eff = effort.for_count(s.board_size, s.deep)
     report.deep = s.deep
     report.board_size = s.board_size or None
@@ -259,7 +268,8 @@ def _stage_plan(s: RunState):
         )
     yield_path = None if getattr(s.provider, "name", "") == "fixtures" else (s.cache_dir or paths.cache_dir()) / "query_yield.json"
     if not s.asked:
-        queries, report.yield_notes = query_yield.apply(queries, yield_path, s.deep)  # 0.22 (note J): kinds of query that brought nothing in earlier runs are left out
+        # 0.22 (note J): kinds of query that brought nothing in earlier runs are left out
+        queries, report.yield_notes = query_yield.apply(queries, yield_path, s.deep)
     report.planned_patterns = Counter(query_pattern(q, queries[0].text) for q in queries) if queries else Counter()
     report.yield_path = yield_path
     queries, s.seed_pages, bl = pipeline_pre.vet_seeds(s.searched, where, s.asked, s.provider, s.real_scorer, queries, s.regions_data, bl, report, s.cache_dir, s.page_fetch, s.sites)
@@ -267,7 +277,8 @@ def _stage_plan(s: RunState):
     report.queries = len(queries)
     report.bloc, report.origin_source = where.bloc, where.source
     home = regions.home_region(where, s.regions_data)
-    report.home = (where.country or "", [x["domain"] for x in s.regions_data.get("regions", {}).get(home or "", {}).get("seeds", [])])  # for the native share (native.py)
+    # for the native share (native.py)
+    report.home = (where.country or "", [x["domain"] for x in s.regions_data.get("regions", {}).get(home or "", {}).get("seeds", [])])
     if where.source == "maker":
         report.origin_note = f"from maker {where.manufacturer} ({where.country})"
     report.queries_by_region = regions.summary(queries)
@@ -294,7 +305,8 @@ def _stage_search(s: RunState) -> None:
     pipeline_pre.own_pages(per_query, s.searched, where, s.provider, s.bl, report, s.seed_pages, s.regions_data, s.page_fetch, s.progress)
     s.pre_pdfs = []  # Internet Archive documents already downloaded (add-on AA)
     s.saved_pdfs = pipeline_pre.saved_and_archived(per_query, gun, where, s.provider, s.saved_pages, report)
-    if not s.att_board and gun != "gun" and s.real_scorer and getattr(s.provider, "name", "") != "fixtures" and source_flags.enabled("archive_docs"):  # Add-on AA (0.26.1): Internet Archive drawings and manuals
+    # Add-on AA (0.26.1): Internet Archive drawings and manuals
+    if not s.att_board and gun != "gun" and s.real_scorer and getattr(s.provider, "name", "") != "fixtures" and source_flags.enabled("archive_docs"):
         try:
             found_docs = archive_docs.find(gun, where)
         except Exception:  # a source never stops a run
@@ -319,9 +331,11 @@ def _stage_pick(s: RunState) -> None:
     report, gun, tr = s.report, s.gun, s.tr
     # Hard text/domain filters, before anything is downloaded: stock photo sites and
     # watermark markers; airsoft/replica/toy/prop words in title, URLs or domain.
-    gate = name_gate.for_gun(s.parsed.gun if s.asked else gun, s.where, report.name_known, s.gun_keys) if s.real_scorer else None  # (0.28) unknown / ordinary-word / short-numbered names: the title must hold the name
+    # (0.28) unknown / ordinary-word / short-numbered names: the title must hold the name
+    gate = name_gate.for_gun(s.parsed.gun if s.asked else gun, s.where, report.name_known, s.gun_keys) if s.real_scorer else None
     checks_ctx = picture_checks.context_for("search", gun=gun, bl=s.bl, report=report, gun_keys=s.gun_keys, where=s.where, att_board=s.att_board, real_scorer=s.real_scorer, gate=gate)
-    per_query = picture_checks.run_lists("search", s.per_query, checks_ctx)  # every check of the main search, in the order of picture_checks.SOURCES["search"]
+    # every check of the main search, in the order of picture_checks.SOURCES["search"]
+    per_query = picture_checks.run_lists("search", s.per_query, checks_ctx)
     filtered = []
     thumbnails: list[Candidate] = []  # reported too small: the page may have the original
     for lst in per_query:
@@ -336,7 +350,8 @@ def _stage_pick(s: RunState) -> None:
     candidates = interleave(filtered, s.max_images)
     candidates, report.host_capped = cap_per_host(candidates, host_cap_for(s.board_size), only=lambda c: low_value(c, s.sites))
     kept_urls = {c.image_url for c in candidates}
-    tr.drop([c for c in everything if c.image_url not in kept_urls], "cut", "not downloaded: over the search limit or the per-site cap (a site's pictures are capped so one site cannot decide the run)")  # (0.21.2: no row ends as "not reached")
+    # (0.21.2: no row ends as "not reached")
+    tr.drop([c for c in everything if c.image_url not in kept_urls], "cut", "not downloaded: over the search limit or the per-site cap (a site's pictures are capped so one site cannot decide the run)")
     report.candidates = len(candidates)
     s.per_query, s.filtered, s.thumbnails, s.candidates = per_query, filtered, thumbnails, candidates
 
@@ -366,7 +381,8 @@ def _stage_score(s: RunState) -> None:
         s.report.attach_tagged = attachments.tag(scored, s.att_entries)
     disassembled.apply_text(scored)
     ar_style.score(scored, gun)  # R10: modern / vintage AR-15 look (AR-15 searches only)
-    launcher = launchers.find(gun, list(getattr(where, "names", None) or []))  # (0.24.1, note W.4) a launcher's "magazines" are its rockets, grenades and rounds
+    # (0.24.1, note W.4) a launcher's "magazines" are its rockets, grenades and rounds
+    launcher = launchers.find(gun, list(getattr(where, "names", None) or []))
     magazines.set_kind(gun, where)  # (0.28.5) box magazine / revolver cylinders and speedloaders / none (break-action)
     magazines.score(scored, launcher=launcher is not None)  # R39: a magazine is the subject
     title_card.score(scored)  # R7b: big coloured titles on YouTube thumbnails (ranked lower, never removed)
@@ -385,7 +401,8 @@ def _stage_filters(s: RunState) -> None:
     report.page_capped += len(over_page) + len(cap_per_domain(s.scored, s.board_size))  # (and the surplus of a site: R7b)
     s.part("clip: consensus")
     s.lap("clip")
-    if "patents" in s.off and gun != "gun":  # E3: drawing sheets of the maker's patents (their own section; no photo scores); (0.28) attachments too
+    # E3: drawing sheets of the maker's patents (their own section; no photo scores); (0.28) attachments too
+    if "patents" in s.off and gun != "gun":
         s.scored = s.scored + patents.drawing_records(gun, getattr(s.where, "manufacturer", "") or "", s.images_dir, report, s.download_kwargs, s.progress, (s.searched, *s.where.names))
         s.lap("patents")
 
@@ -403,23 +420,33 @@ def _stage_sort(s: RunState) -> None:
     s.fetch_pages = s.page_fetch or guard.PageFetcher(max_bytes=expand.PAGE_BYTES, skip_over=None if s.deep else config.LONG_CRAWL_DELAY)
     if s.expand_pages:  # priority photographers' Commons files: read the credit on the file page
         report.priority_credits = credits.mark(s.scored, s.fetch_pages)
-    s.reject_added = picture_checks.reference_reject(gun, s.bl, gun_keys)  # (0.26, A6) the text checks of a picture that only LOOKS like the named ones
-    s.named_only = rivals.evidence_filter(s.scored, gun, report) if (gun != "gun" and s.real_scorer and not att_board) else None  # a gun the web has few NAMED pictures of: only named pictures
-    s.evidence = reference_match.extend(s.named_only, s.scored, report, reject=s.reject_added) if s.named_only else None  # ... and the pictures that look like them
-    bonus = None  # (0.28.7) a version of a family (CZ 75 Compact, 0.24) gets no rank bonus: the board is filled in tiers (select_board_tiered)
+    # (0.26, A6) the text checks of a picture that only LOOKS like the named ones
+    s.reject_added = picture_checks.reference_reject(gun, s.bl, gun_keys)
+    # a gun the web has few NAMED pictures of: only named pictures
+    s.named_only = rivals.evidence_filter(s.scored, gun, report) if (gun != "gun" and s.real_scorer and not att_board) else None
+    # ... and the pictures that look like them
+    s.evidence = reference_match.extend(s.named_only, s.scored, report, reject=s.reject_added) if s.named_only else None
+    # (0.28.7) a version of a family (CZ 75 Compact, 0.24) gets no rank bonus: the board is filled in tiers (select_board_tiered)
+    bonus = None
     s.ctx = variants.resolve(gun)
-    if not (s.ctx is not None and s.ctx.variant) and where.variant:  # another kind of variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
+    # another kind of variant was typed (SR-3M): pictures naming exactly that variant rank above ones that name only the base gun
+    if not (s.ctx is not None and s.ctx.variant) and where.variant:
         vkeys = {origin_lookup.normalise(gun)} | {origin_lookup.normalise(t) for t in where.labels.values()}
         bonus = lambda r: config.VARIANT_BONUS if rivals.names_ours(rivals.candidate_text(r.candidate), vkeys) else 0.0  # noqa: E731
-    s.named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None  # R7: Accessories and Wear pictures need the gun's name in the page's own title
+    # R7: Accessories and Wear pictures need the gun's name in the page's own title
+    s.named = (lambda r: rivals.names_ours(gather_page_text(r.candidate), gun_keys)) if gun_keys and not att_board else None
     passing = sum(1 for r in s.scored if r.scores.right_gun >= config.RIGHT_GUN_MIN)
-    s.sorter_min = right_gun_min_for(min(s.board_size, passing) if s.board_size else max(1, passing))  # R7: stricter as MORE pictures pass the base check (0.21.2: by the pictures there are, not by the board size asked: a gun with 60 of them keeps the base 0.30 even at Max)
+    # R7: stricter as MORE pictures pass the base check (0.21.2: by the pictures there are, not by the board size asked: a gun with 60 of
+    # them keeps the base 0.30 even at Max)
+    s.sorter_min = right_gun_min_for(min(s.board_size, passing) if s.board_size else max(1, passing))
     report.right_gun_min = s.sorter_min
     style = ar_style.want(gun)
     s.tube = rivals.is_tube_weapon(gun)
-    s.bonus = rank_bonus.make(bonus, style, s.typed)  # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
+    # R10 / R7b: what ranks a picture DOWN (other AR-15 style, page and site surplus, big thumbnail titles, movie props)
+    s.bonus = rank_bonus.make(bonus, style, s.typed)
     s.ammo = launchers.ammo_keys(gun, list(getattr(where, "names", None) or []))
-    s.ammo_named = (lambda r: launchers.ammo_named(gun, list(getattr(where, "names", None) or []), gather_page_text(r.candidate))) if s.ammo else None  # the launcher's ammunition names count for the Magazines section only
+    # the launcher's ammunition names count for the Magazines section only
+    s.ammo_named = (lambda r: launchers.ammo_named(gun, list(getattr(where, "names", None) or []), gather_page_text(r.candidate))) if s.ammo else None
     s.board = _sorted_board(s)
 
 
@@ -429,7 +456,8 @@ def _stage_expand(s: RunState) -> None:
     stop = runctl.current().stop_requested
     ctl = runctl.current()
     docs_only = ctl.phase_over("expand")  # (0.27) late: no more page reading, only the documents already downloaded
-    if s.pre_pdfs and stop() and ctl.grace(archive_docs.GRACE):  # the documents are always read, even when the time limit came first (then only they)
+    # the documents are always read, even when the time limit came first (then only they)
+    if s.pre_pdfs and stop() and ctl.grace(archive_docs.GRACE):
         docs_only = True
     if docs_only:
         s.pre_pdfs = s.pre_pdfs[:archive_docs.GRACE_DOCS]
@@ -440,7 +468,9 @@ def _stage_expand(s: RunState) -> None:
             keys=gun_keys, att_type=att_board.get("type") if att_board else None,
             effort=s.eff, yandex=s.yandex, extra_pdfs=s.saved_pdfs, pre_pdfs=s.pre_pdfs, docs_only=docs_only, known_urls={c.image_url for c in s.candidates} | {c.image_url for c in s.thumbnails}, out_dir=s.out_dir, download_kwargs=s.download_kwargs, progress=s.progress,
         )
-        if gun_keys and not att_board:  # (0.28) a page about SEVERAL guns ("Soviet pistols: Tokarev, Makarov, Stechkin") or another product page (a 1911 on a CZ 75 Compact board): its pictures must name OUR gun
+        # (0.28) a page about SEVERAL guns ("Soviet pistols: Tokarev, Makarov, Stechkin") or another product page (a 1911 on a CZ 75 Compact
+        # board): its pictures must name OUR gun
+        if gun_keys and not att_board:
             ctx = s.ctx
 
             def _leak(r) -> bool:
@@ -449,7 +479,8 @@ def _stage_expand(s: RunState) -> None:
             s.scored = [r for r in s.scored if r.candidate.source != "expand" or not _leak(r)]
         s.scored = stages.consensus(s.scored, report, gun, gun_keys)
         s.evidence = reference_match.extend(s.named_only, s.scored, report, reject=s.reject_added) if s.named_only else None
-        report.page_capped = len(cap_per_page(s.scored)[1]) + len(cap_per_domain(s.scored, s.board_size))  # (the expanded pages' pictures too; counted again over all)
+        # (the expanded pages' pictures too; counted again over all)
+        report.page_capped = len(cap_per_page(s.scored)[1]) + len(cap_per_domain(s.scored, s.board_size))
         ar_style.score(s.scored, gun)  # (the pictures of the expanded pages too)
         s.board = _sorted_board(s)
 
@@ -497,16 +528,19 @@ def run(gun: str, provider: Provider, *, debug: bool = False, **kwargs) -> RunRe
             kwargs["progress"] = lambda msg: (tr.log(msg), progress(msg))
         pacing_path = kwargs.pop("pacing_path", None)
         with runctl.running(kwargs.get("progress") or progress, budget):
-            if getattr(provider, "name", "") in ("builtin", "searxng") and not kwargs.get("patents_only"):  # a real search: more than 10 an hour makes the next one wait (the budget does not count the wait)
+            # a real search: more than 10 an hour makes the next one wait (the budget does not count the wait)
+            if getattr(provider, "name", "") in ("builtin", "searxng") and not kwargs.get("patents_only"):
                 runctl.current().budget += pacing.pace(bool(kwargs.get("deep")), kwargs.get("progress") or progress, pacing_path)
-                connectivity.check_start()  # (0.28) Windows says offline and no name resolves: the run does not start, "No internet connection"
+                # (0.28) Windows says offline and no name resolves: the run does not start, "No internet connection"
+                connectivity.check_start()
             try:
                 report = _run(gun, provider, **kwargs)
                 breadcrumb.finish()
             except (precheck.NotAGun, precheck.NoPatents, connectivity.NoInternet, KeyboardInterrupt):
                 breadcrumb.finish()
                 raise
-            except Exception as exc:  # the whole-run safety net: the traceback goes to the debug log, the window gets one plain sentence (never a library error)
+            # the whole-run safety net: the traceback goes to the debug log, the window gets one plain sentence (never a library error)
+            except Exception as exc:
                 import traceback
 
                 trace.current().log("run failed: " + traceback.format_exc())

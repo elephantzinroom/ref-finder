@@ -49,7 +49,8 @@ BLOOD_SAFE_PROMPTS = tuple(_WORDS["blood_safe_prompts"])
 # Measured on 59 airsoft-search images vs 232 real-gun images: this plain pair was the best
 # of 7 formulations (AUC 0.71); bigger prompt groups were biased by their size (AUC 0.58-0.61).
 # CLIP simply cannot see most airsoft guns apart from real ones: the text layer does the work.
-# 2026-10-22: "a CO2 air pistol replica" was removed. It scored real Makarovs and Walther PPKs 0.85-0.99 (CO2 copies look identical in photos), so
+# 2026-10-22: "a CO2 air pistol replica" was removed. It scored real Makarovs and Walther PPKs 0.85-0.99 (CO2 copies look identical in
+# photos), so
 # real pistols were lost; air guns are caught by the text rules (blocked.terms, [blocked.air]).
 FAKE_PROMPTS = tuple(_WORDS["fake_prompts"])
 REAL_PROMPTS = tuple(_WORDS["real_prompts"])
@@ -73,34 +74,40 @@ ASSEMBLED_PROMPTS = tuple(_WORDS["assembled_prompts"])
 ACCESSORY_PROMPTS = tuple(_WORDS["accessory_prompts"])
 GUN_SIDE_PROMPTS = tuple(_WORDS["gun_side_prompts"])
 
-# Drawings and scans: a technical drawing, a blueprint or a scanned book / manual page against a photograph of a real gun. These go to Diagrams.
+# Drawings and scans: a technical drawing, a blueprint or a scanned book / manual page against a photograph of a real gun. These go to
+# Diagrams.
 DRAWING_PROMPTS = tuple(_WORDS["drawing_prompts"])
 PHOTO_PROMPTS = tuple(_WORDS["photo_prompts"])
 
 
 # The universal gate (relevance.py): is the picture about firearms at all? Firearm side: guns, parts, drawings, manuals, accessories, people
-# holding a gun. Unrelated side: things that only share a name or a shop with a gun (electronics, appliances, clothing, medals, other weapons
+# holding a gun. Unrelated side: things that only share a name or a shop with a gun (electronics, appliances, clothing, medals, other
+# weapons
 # and militaria, vehicles, food, people with no gun, buildings). Loose on purpose: only clearly unrelated pictures are dropped.
 FIREARM_ANY_PROMPTS = tuple(_WORDS["firearm_any_prompts"])
 UNRELATED_PROMPTS = tuple(_WORDS["unrelated_prompts"])
 
 
-# Single unrelated prompts judged ONE AT A TIME against the firearm side (relevance.pair_scores): the mean over all of them hides a sword or an oil bottle.
+# Single unrelated prompts judged ONE AT A TIME against the firearm side (relevance.pair_scores): the mean over all of them hides a sword or
+# an oil bottle.
 UNRELATED_SPECIFIC = UNRELATED_PROMPTS + (
     "a bottle, tube or can of gun oil, lubricant or cleaning product",
     "an ornate sword or dagger in a scabbard, an edged weapon",
     "an advertisement banner or a product ad with a price",
 )
-# Only for small-arms searches (pistol / rifle / SMG / shotgun): things that are guns of a different kind or merely look like one (B4: a Flettner Kolibri
+# Only for small-arms searches (pistol / rifle / SMG / shotgun): things that are guns of a different kind or merely look like one (B4: a
+# Flettner Kolibri
 # helicopter, a scale-model tank, an angle grinder, a car exhaust and flashlights passed as an ASh-12 / Kolibri board).
 VEHICLE_PROMPTS = tuple(_WORDS["vehicle_prompts"])
-# R2: never exempt from the unrelated-picture gate, whatever the picture's text says and on every board (an attachment board too): a Flettner Kolibri helicopter on a
+# R2: never exempt from the unrelated-picture gate, whatever the picture's text says and on every board (an attachment board too): a
+# Flettner Kolibri helicopter on a
 # Kolibri board, a UH-1 helicopter on a "UH-1" sight board, a camera case on a lens-name board.
 NEVER_EXEMPT = tuple(_WORDS["never_exempt"])
 FIREARM_SIDE = tuple(p for p in FIREARM_ANY_PROMPTS if "bayonet" not in p) + ("a gun magazine, a holster or a gun sling", "a bayonet fixed on a rifle")
 
 
-# (0.26, A4) On an attachment board "is it a gun?" is asked as "is it a gun OR this kind of attachment?": the unrelated check must not throw out a thermal scope or a red dot sight.
+# (0.26, A4) On an attachment board "is it a gun?" is asked as "is it a gun OR this kind of attachment?": the unrelated check must not throw
+# out a thermal scope or a red dot sight.
 ATTACHMENT_SIDE = {k: tuple(v) for k, v in _WORDS["attachment_side"].items()}
 
 

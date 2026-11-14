@@ -66,7 +66,8 @@ def estimate_minutes(count: int | None, deep: bool = False) -> int:
     """A rough time for the whole run in whole minutes (searching is polite and slow)."""
     e = for_count(count, deep)
     n = DEFAULT_COUNT if count is None else (CEILING_COUNT if count <= 0 else count)
-    seconds = 90 + 14 * e.queries + 0.8 * min(n, 450) + 2 * e.expand_pages  # (0.21.2: a Max board is about 450 pictures at most in real runs: 17.7 min measured where this said 24)
+    # (0.21.2: a Max board is about 450 pictures at most in real runs: 17.7 min measured where this said 24)
+    seconds = 90 + 14 * e.queries + 0.8 * min(n, 450) + 2 * e.expand_pages
     if deep:  # long threads and slow sites: every extra page costs its Crawl-delay
         seconds += 6 * e.expand_pages * e.thread_pages
     return max(1, round(seconds / 60))

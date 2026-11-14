@@ -77,7 +77,8 @@ def signs(text: str) -> list[str]:
 
 def split(records: list[ImageRecord], read=ocr_games.read_text, attachment: bool = False) -> tuple[list[ImageRecord], list[ImageRecord]]:
     """(kept, dropped): pictures with at least MIN_SIGNS game-UI signs in their text are dropped."""
-    sure = [] if attachment else [r for r in records if r.scores.ui >= config.UI_SURE]  # (0.26, A4: on an attachment board the look alone never drops a product photo: it needs game words / UI text read in the picture)
+    # (0.26, A4: on an attachment board the look alone never drops a product photo: it needs game words / UI text read in the picture)
+    sure = [] if attachment else [r for r in records if r.scores.ui >= config.UI_SURE]
     # a game HUD / inventory look: no reading needed
     for r in sure:
         r.scores.ui_signs = f"looks like a game HUD / inventory screen (CLIP {r.scores.ui:.2f})"

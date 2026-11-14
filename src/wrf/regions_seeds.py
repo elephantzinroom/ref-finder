@@ -73,7 +73,8 @@ def direct_seeds(gun: str, origin: Origin | None, regions: dict, old: bool) -> d
     picks.sort(key=lambda g: bool(g.get("low")))  # low-priority seeds (Cody) are read last
     from wrf import extra_sites
 
-    return {**{g["domain"]: g["direct"] for g in picks}, **extra_sites.pages(gun, origin)}  # maker / enthusiast / range / country sites (R23, R26)
+    # maker / enthusiast / range / country sites (R23, R26)
+    return {**{g["domain"]: g["direct"] for g in picks}, **extra_sites.pages(gun, origin)}
 
 
 def direct_limits(regions: dict) -> dict[str, int]:
@@ -90,7 +91,8 @@ def global_picks(gun: str, origin: Origin | None, seeds: list[dict], old: bool, 
     ok = [g for g in seeds if g.get("verified") and g["domain"] not in skip and not g.get("direct") and (g.get("historical") or not historical)
           and seed_applies(g, gun, origin, old) and (deep or not (g.get("only_old") or g.get("only_for")))]
     specific = [g for g in ok if g.get("only_for")]
-    olds = [g for g in ok if g.get("only_old")]  # the antique-arms auctions / aggregators: two of them per old gun, a different pair for different guns
+    # the antique-arms auctions / aggregators: two of them per old gun, a different pair for different guns
+    olds = [g for g in ok if g.get("only_old")]
     start = sum(ord(c) for c in gun.lower())
     olds = [olds[(start + i) % len(olds)] for i in range(min(2, len(olds)))] if olds else []
     general = [g for g in ok if not g.get("only_for") and not g.get("only_old")]

@@ -25,7 +25,8 @@ _JUNK = re.compile("|".join(_WORDS["junk"]), re.IGNORECASE)
 # Pictures inside them belong to OTHER guns (an auction lot page lists a dozen unrelated lots), so they are not collected.
 _SKIP_BLOCK = re.compile("|".join(_WORDS["skip_block"]), re.IGNORECASE)
 
-# 0.20.6: when a page has an article (an <article> element or a content-body class), only pictures INSIDE it are taken: never the sidebar, the ad boxes or the other
+# 0.20.6: when a page has an article (an <article> element or a content-body class), only pictures INSIDE it are taken: never the sidebar,
+# the ad boxes or the other
 # items around it (the Canik ad on tacretailer.com). A page without such a block is read as before.
 _BODY_BLOCK = re.compile(r"entry[-_]content|post[-_]content|article[-_]?(body|content|text)|post[-_]body|single[-_]content|content[-_]body|story[-_]body|td-post-content|node__content", re.I)
 _HAS_BODY = re.compile(r"<article\b|(?:class|id)\s*=\s*[\"'][^\"']*(?:entry[-_]content|post[-_]content|article[-_]?(?:body|content|text)|post[-_]body|single[-_]content|content[-_]body|story[-_]body|td-post-content|node__content)", re.I)
@@ -185,7 +186,8 @@ def parse_page(html: str, base_url: str, stats: dict | None = None) -> tuple[lis
         pass
     if stats is not None:
         stats["skipped"] = stats.get("skipped", 0) + parser.skipped
-    if parser.base:  # (0.28) for-gun.ru: "public/images/a.jpg" with <base href="/"> is /public/images/a.jpg, not a path under the page's folder
+    # (0.28) for-gun.ru: "public/images/a.jpg" with <base href="/"> is /public/images/a.jpg, not a path under the page's folder
+    if parser.base:
         base_url = join_url(base_url, parser.base)
     out: list[str] = []
     for raw in parser.images:

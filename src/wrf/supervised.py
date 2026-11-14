@@ -67,7 +67,8 @@ def _child(conn, gun: str, provider_name: str, options: dict, folders: dict, att
             os._exit(1)  # (test hook: a worker that is killed, not crashed: exit code 1 and no crash trace)
         if os.environ.get("WRF_TEST_CRASH"):
             options["_test_crash"] = True
-        if options.pop("_test_crash", False) and attempt == 1:  # tests of the supervisor: the first worker dies the way an access violation kills it, WRF_TEST_CRASH_AFTER seconds into the run
+        # tests of the supervisor: the first worker dies the way an access violation kills it, WRF_TEST_CRASH_AFTER seconds into the run
+        if options.pop("_test_crash", False) and attempt == 1:
             def crash() -> None:
                 breadcrumb.start(cache)
                 breadcrumb.mark(Path(cache) / "images" / ("0" * 40 + ".jpg"))  # a picture "being decoded"
@@ -136,7 +137,8 @@ def run(gun: str, provider_name: str, options: dict, progress: Callable[[str], N
     try:
         for attempt in range(1, MAX_CRASHES + 3):
             parent, child = ctx.Pipe()
-            proc = ctx.Process(target=_child, args=(child, gun, provider_name, dict(options), folders or {}, attempt, run_id))  # (not a daemon: the picture checks start their own helper processes)
+            # (not a daemon: the picture checks start their own helper processes)
+            proc = ctx.Process(target=_child, args=(child, gun, provider_name, dict(options), folders or {}, attempt, run_id))
             proc.start()
             child.close()
             job = jobobject.Job()  # the worker and every helper it starts: ended together when this lets go (also when this program dies)
@@ -162,7 +164,9 @@ def run(gun: str, provider_name: str, options: dict, progress: Callable[[str], N
                 if control is not None and control.kill_at is not None and time.monotonic() > control.kill_at and proc.is_alive():
                     proc.terminate()  # (0.28) the window was closed: the worker is ended now, not after the current stage
                 if stop_sent and time.monotonic() - stop_at > STOP_GRACE and proc.is_alive():
-                    proc.terminate()  # (Stop must end the worker and its helpers: a worker that has not finished its partial board in STOP_GRACE seconds is ended)
+                    # (Stop must end the worker and its helpers: a worker that has not finished its partial board in STOP_GRACE seconds is
+                    # ended)
+                    proc.terminate()
                 if not proc.is_alive() and not parent.poll(0):
                     break
             proc.join(timeout=30)
@@ -176,7 +180,8 @@ def run(gun: str, provider_name: str, options: dict, progress: Callable[[str], N
                     if attempt > 1:
                         payload.partial = True  # "Some pictures could not be processed; the board was built from the rest."
                         payload.crash_recovered = True
-                        payload.restart_seconds = round(time.monotonic() - restart_began) if restart_began else 0  # how long the restarted worker needed
+                        # how long the restarted worker needed
+                        payload.restart_seconds = round(time.monotonic() - restart_began) if restart_began else 0
                     return payload
                 if kind == "raise":
                     raise payload
@@ -185,7 +190,8 @@ def run(gun: str, provider_name: str, options: dict, progress: Callable[[str], N
             if (control is not None and control.cancelled) or not confirmed_crash(proc.exitcode, cache):
                 raise RunFailed(PLAIN_FAILURE)  # (Stop, a kill, a power cut ...: nothing is counted against any picture)
             crashes += 1
-            breadcrumb.save_crash_note(cache, proc.exitcode)  # for "Save debug files": what the crash trace said and which pictures were being decoded
+            # for "Save debug files": what the crash trace said and which pictures were being decoded
+            breadcrumb.save_crash_note(cache, proc.exitcode)
             counted = breadcrumb.record_crash(cache, breadcrumb.inflight(cache))
             if crashes > MAX_CRASHES:
                 raise RunFailed(PLAIN_FAILURE)

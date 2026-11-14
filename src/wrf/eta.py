@@ -14,7 +14,8 @@ import statistics
 from wrf import effort
 
 STAGES = ("searching", "downloading", "checking", "looking", "removing", "classifying", "sorting", "writing")
-SHARE = {"searching": 0.0, "downloading": 0.30, "checking": 0.42, "looking": 0.45, "removing": 0.57, "classifying": 0.58, "sorting": 0.78, "writing": 0.93}  # share of the total at which a stage begins (rough, first run)
+# share of the total at which a stage begins (rough, first run)
+SHARE = {"searching": 0.0, "downloading": 0.30, "checking": 0.42, "looking": 0.45, "removing": 0.57, "classifying": 0.58, "sorting": 0.78, "writing": 0.93}
 HISTORY_MAX = config.ETA_HISTORY_MAX
 SPREAD = (0.8, 1.25)  # the low and the high end of the range
 
@@ -42,7 +43,8 @@ def guess_seconds(board: int, deep: bool, history: list[dict]) -> float:
     """The total time to expect, in seconds."""
     runs = similar(history, board, deep)
     if runs:
-        return statistics.median(h["seconds"] * ((board or 300) / (h["board"] or 300)) ** 0.5 for h in runs)  # (a bigger board costs less than proportionally: searching is the same)
+        # (a bigger board costs less than proportionally: searching is the same)
+        return statistics.median(h["seconds"] * ((board or 300) / (h["board"] or 300)) ** 0.5 for h in runs)
     seconds = effort.estimate_minutes(board, deep) * 60.0
     return seconds
 
@@ -82,7 +84,8 @@ class Eta:
         total = self.total
         expected = self.share.get(self.stage, 0.0) * self.total
         if self.stage and expected > 30 and self.stage in self.stage_start:
-            total = self.total * max(0.5, min(3.0, self.stage_start[self.stage] / expected))  # the stage began later / earlier than usual: the rest takes as much longer / shorter
+            # the stage began later / earlier than usual: the rest takes as much longer / shorter
+            total = self.total * max(0.5, min(3.0, self.stage_start[self.stage] / expected))
         left = max(30.0, total - elapsed)
         return left * SPREAD[0], left * SPREAD[1]
 

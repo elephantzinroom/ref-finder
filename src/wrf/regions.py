@@ -37,8 +37,10 @@ _PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
 
-# Names that are short or carry no gun word collide with other things (Stgw 57 = an IGBT transistor, PPK = a company, FAL = a word): for these
-# the plan asks "<name> firearm" and "<name> <gun word in the home language>" and always gives the origin table's full name (Sturmgewehr 57) a slot.
+# Names that are short or carry no gun word collide with other things (Stgw 57 = an IGBT transistor, PPK = a company, FAL = a word): for
+# these
+# the plan asks "<name> firearm" and "<name> <gun word in the home language>" and always gives the origin table's full name (Sturmgewehr 57)
+# a slot.
 _GUN_WORDS = set(_WORDS["gun_words"])
 _NOT_NAMES = set(_WORDS["not_names"])
 HOME_GUN_WORD = dict(_WORDS["home_gun_word"])
@@ -50,10 +52,12 @@ def is_ambiguous(gun: str) -> bool:
     if any(t in _GUN_WORDS for t in tokens):
         return False
     words = [t for t in tokens if t not in _NOT_NAMES]
-    return bool(words) and all(len(t) <= 4 for t in words)  # every word is short: no maker or long name (Walther, Zastava, Glock) to anchor it
+    # every word is short: no maker or long name (Walther, Zastava, Glock) to anchor it
+    return bool(words) and all(len(t) <= 4 for t in words)
 
 
-# a local view query ("pohled zepředu", "widok z przodu") finds buildings, churches and locomotives from Wikimedia unless it also says WHAT is seen (0.20.6, PPSh-41 run)
+# a local view query ("pohled zepředu", "widok z przodu") finds buildings, churches and locomotives from Wikimedia unless it also says WHAT
+# is seen (0.20.6, PPSh-41 run)
 GUN_WORD = {k: tuple(v) for k, v in _WORDS["gun_word"].items()}
 
 
@@ -208,7 +212,9 @@ def plan(
     else:
         gun = search_name.for_origin(gun, origin)  # R18a: every query below uses the full name ("HK G3"), never the bare typed text ("g3")
     queries: list[Query] = [Query(gun, kind="plain")]
-    if not att and budget >= 12:  # query styles under test (0.22, note C): the exact-name and the minus-words versions, added next to the plain query when their flags are on
+    # query styles under test (0.22, note C): the exact-name and the minus-words versions, added next to the plain query when their flags
+    # are on
+    if not att and budget >= 12:
         if source_flags.enabled("query_exact"):
             queries.append(Query(f'"{gun}"', kind="exact"))
         if source_flags.enabled("query_minus"):
@@ -219,7 +225,8 @@ def plan(
         detail_terms = [t for t in detail_terms if "strip" not in t.lower() and "disassembl" not in t.lower()]
 
     seeds_all = regions.get("global_seeds", [])
-    # R18b: no engine "site:" query for a site that has a search page of its own (it is read there) or whose site query only brought other sites' results (`muted`)
+    # R18b: no engine "site:" query for a site that has a search page of its own (it is read there) or whose site query only brought other
+    # sites' results (`muted`)
     no_engine = set(muted) | regions_direct.covered([s.domain for s in sites.sites] + regions_direct.seed_domains(regions, origin), regions)
     no_engine |= {g["domain"] for g in seeds_all if any(x in no_engine for x in [g["domain"], *g.get("also", [])])}
     ordered = sorted((s for s in sites.sites if s.domain not in no_engine), key=lambda s: _PRIORITY_ORDER[s.priority])
@@ -230,30 +237,37 @@ def plan(
     queries += [Query(gun, site=s.domain, kind="site") for s in high[:n_high]]
     left -= n_high
 
-    if not att and is_ambiguous(gun) and budget >= 8:  # a short name collides with other things: also ask with a gun word (one slot, two with room)
+    # a short name collides with other things: also ask with a gun word (one slot, two with room)
+    if not att and is_ambiguous(gun) and budget >= 8:
         home_lang = (regions.get("regions", {}).get(home_region(origin, regions) or "", {}).get("langs") or [None])[0]
         words = ["firearm"] + ([HOME_GUN_WORD[home_lang]] if home_lang in HOME_GUN_WORD and budget >= 12 else [])
         queries += [Query(f"{gun} {w}", kind="variant") for w in words]
         left -= len(words)
 
-    if budget >= 10 and not att:  # straight views for the Orthos section: English ones, then one in the language of a region (the gun's home first)
+    # straight views for the Orthos section: English ones, then one in the language of a region (the gun's home first)
+    if budget >= 10 and not att:
         views = view_queries(gun, origin, regions, budget)
         queries += views
         left -= len(views)
     old = is_old(origin)
-    if old and left >= 4:  # era routing (G3): museums and archives with historical material come before the detail queries and are more of them
+    # era routing (G3): museums and archives with historical material come before the detail queries and are more of them
+    if old and left >= 4:
         hist = global_picks(gun, origin, seeds_all, old, config.HISTORICAL_GLOBAL, historical=True, skip=no_engine, deep=budget >= DEEP_QUERIES)
-        n_hist = min(len(hist), max(3, left // 2))  # at least 3, so the share is larger than the 2 museum seeds a normal run has even at 12 queries
+        # at least 3, so the share is larger than the 2 museum seeds a normal run has even at 12 queries
+        n_hist = min(len(hist), max(3, left // 2))
         queries += [Query(gun, site=g["domain"], kind="seed") for g in hist[:n_hist]]
         left -= n_hist
-    if not att and with_attachments and budget >= 8 and left >= 3:  # a gun board with "Include attachments" (R8): also look for the attachments typical for this gun (PSO-1 on the SVD)
+    # a gun board with "Include attachments" (R8): also look for the attachments typical for this gun (PSO-1 on the SVD)
+    if not att and with_attachments and budget >= 8 and left >= 3:
         typ = [Query(f"{gun} {e['n'][0]}", kind="attachment") for e in attachments.typical(gun, 2 if budget >= 16 else 1)]
         queries += typ
         left -= len(typ)
     n_detail = min(len(detail_terms), left, max(1, round(budget * DETAIL_SHARE)) if left >= 3 else 0)
-    if not att and budget >= 10 and left >= 4 and magazines.feed_kind(gun, origin) != "none":  # R39: a magazine query in English and one in the home language, out of the detail queries' share (the rest of the plan stays as it was)
+    # R39: a magazine query in English and one in the home language, out of the detail queries' share (the rest of the plan stays as it was)
+    if not att and budget >= 10 and left >= 4 and magazines.feed_kind(gun, origin) != "none":
         mags = magazines.queries(gun, origin, regions, home_region(origin, regions), local_name)
-        mags = mags[: max(1, n_detail - 1)] if not _launcher(gun, origin) else mags[:5]  # (a launcher's ammunition queries - 0.24.4 - get their own allowance)
+        # (a launcher's ammunition queries - 0.24.4 - get their own allowance)
+        mags = mags[: max(1, n_detail - 1)] if not _launcher(gun, origin) else mags[:5]
         queries += mags
         left -= len(mags)
         n_detail = max(1, n_detail - len(mags))
@@ -264,10 +278,14 @@ def plan(
     n_global = min(len(verified_global), left) if left >= 4 else 0  # museums: after the detail queries
     queries += [Query(gun, site=g["domain"], kind="seed") for g in verified_global[:n_global]]
     left -= n_global
-    strict_code = bool((bundled_table().find(gun) or {}).get("gunword"))  # a short-code gun (KS-23): its variant "Strzelba KS-23" is the code plus a type word that finds every shotgun
-    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v) and not search_name.lost_model(v, gun) and not (strict_code and search_name.strip_type_words(v) == search_name.strip_type_words(gun))][:2]  # (0.24.2: "Strzelba KS-23" is the code plus a type word that finds every shotgun; never a bare "PPSh": it finds pumps, saws and plasma cutters)
+    # a short-code gun (KS-23): its variant "Strzelba KS-23" is the code plus a type word that finds every shotgun
+    strict_code = bool((bundled_table().find(gun) or {}).get("gunword"))
+    # (0.24.2: "Strzelba KS-23" is the code plus a type word that finds every shotgun; never a bare "PPSh": it finds pumps, saws and plasma
+    # cutters)
+    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v) and not search_name.lost_model(v, gun) and not (strict_code and search_name.strip_type_words(v) == search_name.strip_type_words(gun))][:2]
     n_var = min(len(variants), 0 if left < 5 else 1 if left < 8 else 2)  # other names of the same gun, when there is room
-    queries += [Query(f"{v} firearm" if search_name.respelling(v, gun) else v, kind="variant") for v in variants[:n_var]]  # (0.24.1: a mere respelling of the name carries a gun word)
+    # (0.24.1: a mere respelling of the name carries a gun word)
+    queries += [Query(f"{v} firearm" if search_name.respelling(v, gun) else v, kind="variant") for v in variants[:n_var]]
     left -= n_var
 
     # regional slots: reserve the leftover user sites only when they would otherwise be starved
@@ -288,7 +306,9 @@ def plan(
             slots[donor] -= 1
             slots[home] += 1
     chosen: dict[str, list[Query]] = {r: cands[r][: slots[r]] for r, _ in shares}
-    for r, picked in chosen.items():  # G2: a region with VK words gives VK its share of the slots (at least one when it has four or more, so a small budget keeps its local query, seed and forum query), taken from the end
+    # G2: a region with VK words gives VK its share of the slots (at least one when it has four or more, so a small budget keeps its local
+    # query, seed and forum query), taken from the end
+    for r, picked in chosen.items():
         share = float(regions["regions"][r].get("vk_share", 0.25)) if regions["regions"][r].get("vk_terms") else 0.0
         if share and len(picked) >= 4:
             want = max(1, round(len(picked) * share)) - sum(1 for q in picked if q.kind == "vk")

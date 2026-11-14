@@ -53,7 +53,8 @@ def choices(query: str, table: origin.Table | None = None, limit: int = MAX_CHOI
     table = table or origin.bundled_table()
     tokens = origin.normalise(query).split()
     hits = table.hits(tokens) if tokens else []
-    hits = [h for h in hits if h[2] == " ".join(tokens)]  # only when the WHOLE typed name is the ambiguous one ("AR-15 rifle" / "AR-15 oil" are specific enough)
+    # only when the WHOLE typed name is the ambiguous one ("AR-15 rifle" / "AR-15 oil" are specific enough)
+    hits = [h for h in hits if h[2] == " ".join(tokens)]
     if not hits:
         return []
     by_entry: dict[int, tuple[int, str]] = {}
@@ -68,13 +69,15 @@ def choices(query: str, table: origin.Table | None = None, limit: int = MAX_CHOI
     families = [f for f, n in count.items() if n >= 2]  # two or more members of one family carry the typed name
     if families:  # all members of the family, the default first
         fam = sorted(families)[0]
-        members = [e for e in table.entries if e.get("family") == fam and any(table.entries[i] is e for i in by_entry)]  # (only the members that carry the typed name: "Zastava M70" does not offer the Winchester)
+        # (only the members that carry the typed name: "Zastava M70" does not offer the Winchester)
+        members = [e for e in table.entries if e.get("family") == fam and any(table.entries[i] is e for i in by_entry)]
         members.sort(key=lambda e: (0 if "default" in e.get("pick", "") else 1, -_documented(e)))
         return [_choice(e) for e in members][:limit]
 
     levels = {i: table._quality(e, by_entry[i][0], by_entry[i][1])[:2] for i, e in entries.items()}
     best = max(levels.values(), key=lambda q: (q[0] == 2, q[0] == 1, q[1]))
-    # a label that IS the typed name, or the only label made of maker + typed name (HK G36 for "G36"), clearly wins; equal exact labels tie (PMM, Vepr)
+    # a label that IS the typed name, or the only label made of maker + typed name (HK G36 for "G36"), clearly wins; equal exact labels tie
+    # (PMM, Vepr)
     top = [i for i, q in levels.items() if q[0] == best[0] and q[1] == best[1]]
     tied = [entries[i] for i in top] if best[0] == 2 else ([entries[top[0]]] if len(top) == 1 and best[0] == 1 else [entries[i] for i in top])
     unique: dict[tuple[str, str], dict] = {}

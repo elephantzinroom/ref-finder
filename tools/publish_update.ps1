@@ -13,6 +13,8 @@ param(
     [string]$Notes = "",
     [string]$Url = "https://gumroad.com/library",
     [string]$Description = "ref-finder updates",
+    # (2026-11-14, the user: buyers must never be sent to GitHub) empty = the app opens its own CHANGELOG_URL (the Gumroad product page)
+    [string]$ChangelogUrl = "",
     [switch]$DryRun
 )
 $ErrorActionPreference = "Stop"
@@ -65,9 +67,10 @@ $json = [ordered]@{
     date          = $date
     whats_new     = $Notes
     url           = $Url
-    changelog_url = "https://gist.github.com/$($gist.owner)/$($gist.id)"
     data          = [ordered]@{ gun_table = $data.gun_table; site_list = $data.site_list; blocklist = $data.blocklist }
-} | ConvertTo-Json -Depth 3
+}
+if ($ChangelogUrl) { $json["changelog_url"] = $ChangelogUrl }
+$json = $json | ConvertTo-Json -Depth 3
 [IO.File]::WriteAllText($verFile, $json, $utf8)
 $raw = "https://gist.githubusercontent.com/$($gist.owner)/$($gist.id)/raw/version.json"
 

@@ -388,14 +388,14 @@ def test_a_new_version_is_a_bar_at_the_bottom_and_the_manual_check_asks_or_says_
     w._finish_manual_check(updates.compare('{"version": "0.0.1"}'))
     assert w._update_message.startswith("You're using the latest version (")
     # a new version is a bar at the bottom of the window, not while a run is in progress, never a popup
-    update = updates.Update("0.99.0", "2026-12-01", "More guns", "https://x.example/d")
+    update = updates.Update("99.0.0", "2026-12-01", "More guns", "https://x.example/d")  # (always newer than this build)
     w._busy = True
     w._show_update(update)
     assert w.update_bar.isHidden() and w.update_bar.text() == "An update is available!"
     w._busy = False
     w._show_update(update)
     assert not w.update_bar.isHidden()
-    w._finish_manual_check(updates.compare('{"version": "0.99.0", "url": "https://x.example/d", "changelog_url": "https://x.example/c"}'))
+    w._finish_manual_check(updates.compare('{"version": "99.0.0", "url": "https://x.example/d", "changelog_url": "https://x.example/c"}'))
     assert w._update_dialog.windowTitle() == "Update is available"
     assert sorted(b.text() for b in w._update_dialog.findChildren(type(w.go))) == ["No", "Yes"]
     # at most one automatic check a day

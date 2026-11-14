@@ -28,7 +28,7 @@ MAX_PDFS = config.DOCUMENTS_MAX_PDFS
 MAX_SAVED_PDFS = config.DOCUMENTS_MAX_SAVED_PDFS
 MAX_BYTES = config.DOCUMENTS_MAX_BYTES
 from wrf.archive_docs import RIGHTS, TITLES  # noqa: E402  (the rights and names of Internet Archive documents)
-from wrf import words
+from wrf import gun_words, words
 
 _WORDS = words.load("documents")  # this module's word lists: data/words_documents.toml
 VIA: dict[str, str] = {}  # document address -> how it was fetched ("archive.org" / "wayback")
@@ -74,7 +74,7 @@ def title_of(pdf: Path, url: str = "") -> str:
     return " ".join(re.sub(r"[_\\-]+", " ", stem or pdf.stem).split())[:120] or "document"
 
 
-FIREARM_WORD = re.compile(r"(?i)(?<![^\W_])(?:" + "|".join(_WORDS["firearm_word"]) + r")(?![^\W_])")
+FIREARM_WORD = re.compile(r"(?i)(?<![^\W_])(?:" + gun_words.pattern(gun_words.WEAPON_AND_AMMO, _WORDS["firearm_extra"]) + r")(?![^\W_])")
 
 
 def has_firearm_word(*texts: str) -> bool:

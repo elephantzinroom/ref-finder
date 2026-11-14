@@ -12,11 +12,11 @@ from __future__ import annotations
 import re
 
 from wrf import origin
-from wrf import words
+from wrf import gun_words, words
 
 _WORDS = words.load("name_gate")  # this module's word lists: data/words_name_gate.toml
 
-GUN_WORDS = re.compile(r"(?<![^\W_])(?:" + "|".join(_WORDS["gun_words"]) + r")(?![^\W_])", re.IGNORECASE)
+GUN_WORDS = re.compile(r"(?<![^\W_])(?:" + gun_words.pattern() + r")(?![^\W_])", re.IGNORECASE)
 COMMON = frozenset(_WORDS["common"])
 OTHER_THINGS = re.compile(r"(?<![^\W_])(?:" + "|".join(_WORDS["other_things"]) + r")(?![^\W_])", re.IGNORECASE)
 _SPLIT = re.compile(r"[\s\-–—_/.,:;()\[\]\"'«»]+")

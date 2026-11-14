@@ -2,14 +2,6 @@
 # To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
 # Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
 
-# name_gate.GUN_WORDS (pattern pieces, in this order)
-gun_words = [
-  'pistols?', 'pistole', 'pistola', 'pistolet', 'rifles?', 'revolvers?', 'carbines?', 'shotguns?', 'firearms?', 'handguns?', 'machine\s?guns?',
-  'submachine', 'smg', 'sidearm', 'guns?', 'gewehr', 'flinte', 'büchse', 'fusil', 'fucile', 'fusile', 'escopeta', 'rifle', 'karabin', 'pistolety',
-  'пистолет\w*', 'винтовк\w*', 'ружь\w*', 'ружьё', 'ружье', 'револьвер\w*', 'автомат\w*', 'карабин\w*', 'оружи\w*', 'пулемёт\w*', 'пулемет\w*', '拳銃',
-  '手枪', '步枪', '小銃', 'ピストル', '라이플', '권총',
-]
-
 # name_gate.COMMON
 common = [
   'kolibri', 'colibri', 'kolibry', 'hummingbird', 'bravo', 'romeo', 'python', 'cobra', 'viper', 'scorpion', 'hornet', 'eagle', 'falcon', 'hawk',

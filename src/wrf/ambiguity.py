@@ -17,11 +17,11 @@ from collections import Counter
 from pathlib import Path
 
 from wrf.origin import normalise
-from wrf import words
+from wrf import gun_words, words
 
 _WORDS = words.load("ambiguity")  # this module's word lists: data/words_ambiguity.toml
 
-WEAPON_WORD = re.compile(r"(?<![^\W_])(?:" + "|".join(_WORDS["weapon_word"]) + r")(?![^\W_])", re.IGNORECASE)
+WEAPON_WORD = re.compile(r"(?<![^\W_])(?:" + gun_words.pattern(gun_words.WEAPON_AND_AMMO, _WORDS["weapon_extra"]) + r")(?![^\W_])", re.IGNORECASE)
 NEUTRAL = frozenset(_WORDS["neutral"])
 _STOP = frozenset(_WORDS["stop"])
 TYPE_EN = dict(_WORDS["type_en"])

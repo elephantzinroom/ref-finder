@@ -1,0 +1,19 @@
+# The gun words that several checks share (src/wrf/gun_words.py), read once when the app starts (wrf/words.py). Since cleanup step C7.
+# To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
+# The entries are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
+
+# gun_words.KINDS: words for a KIND of gun. A text with one of them "has a gun word" for the name gate (name_gate.GUN_WORDS),
+# the ambiguous-name gate (ambiguity.WEAPON_WORD) and the document check (documents.FIREARM_WORD).
+kinds = [
+  'pistols?', 'pistole\w*', 'pistola', 'pistolet', 'rifles?', 'revolvers?', 'carbines?', 'shotguns?', 'firearms?', 'handguns?', 'machine\s?guns?',
+  'submachine', 'smg', 'sidearm', 'guns?', 'muskets?', 'gewehr\w*', 'flinte', 'büchse', 'fusil\w*', 'fucile', 'fusile',
+  'escopeta', 'rifle', 'karabin', 'pistolety', 'пистолет\w*', 'винтовк\w*', 'ружь\w*', 'ружьё', 'ружье', 'револьвер\w*', 'автомат\w*', 'карабин\w*',
+  'оружи\w*', 'пулемёт\w*', 'пулемет\w*', '拳銃', '手枪', '步枪', '小銃', 'ピストル', '라이플', '권총',
+]
+
+# gun_words.WEAPON_AND_AMMO: the bare word "weapon", and ammunition, grenade and launcher words. They count for the ambiguous-name gate and the document check, NOT for the name
+# gate: an ink cartridge or an app launcher next to an ordinary-word name is not a gun, and "weapons training" in a file name let an unrelated
+# photo through the short-number rule in the trial of 2026-11-14 (RG-6).
+weapon_and_ammo = [
+  'weapons?', 'waffe\w*', 'ammunition', 'cartridges?', 'grenades?', 'launchers?', 'granatwerfer\w*', 'гранатомёт\w*', 'гранатомет\w*', 'патрон\w*', 'ствол\w*',
+]

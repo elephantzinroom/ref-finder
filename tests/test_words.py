@@ -53,6 +53,20 @@ def test_words_keep_their_script_and_their_pattern_marks():
     assert "казино" in spam.STRONG and "casa d'aste" in spam.ON_TOPIC and spam.FAMILY["cs"] == {"sk"}
 
 
+def test_the_three_gun_word_checks_share_one_list_and_keep_their_own_words():
+    """(C7) A kind-of-gun word is known to the name gate, the ambiguous-name gate and the document check; ammunition and launcher words are not gun words for the name gate."""
+    from wrf import ambiguity, documents, gun_words, name_gate
+
+    for text in ("a flintlock musket", "zwei Gewehre", "Пистолет Макарова", "拳銃"):
+        assert name_gate.GUN_WORDS.search(text) and ambiguity.WEAPON_WORD.search(text) and documents.FIREARM_WORD.search(text), text
+    for text in ("an ink cartridge", "the app launcher", "ammunition box", "weapons training", "Waffen"):
+        assert not name_gate.GUN_WORDS.search(text) and ambiguity.WEAPON_WORD.search(text) and documents.FIREARM_WORD.search(text), text
+    assert ambiguity.WEAPON_WORD.search("a leather holster") and not documents.FIREARM_WORD.search("a leather holster")  # a word of one check only
+    assert documents.FIREARM_WORD.search("armourer's manual") and not name_gate.GUN_WORDS.search("armourer's manual")
+    assert not any(check.search("a begun task, a magazine rack") for check in (name_gate.GUN_WORDS, documents.FIREARM_WORD))
+    assert set(gun_words.KINDS).isdisjoint(gun_words.WEAPON_AND_AMMO)
+
+
 def test_a_missing_word_file_is_an_error():
     with pytest.raises(OSError):
         words.load("no_such_module")

@@ -2,13 +2,9 @@
 # To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
 # Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
 
-# ambiguity.WEAPON_WORD (pattern pieces, in this order)
-weapon_word = [
-  'pistols?', 'pistole', 'pistola', 'pistolet', 'rifles?', 'revolvers?', 'carbines?', 'shotguns?', 'firearms?', 'handguns?', 'machine\s?guns?',
-  'submachine', 'smg', 'sidearm', 'guns?', 'weapons?', 'gewehr', 'flinte', 'fusil', 'grenades?', 'launchers?', 'rocket', 'rpg', 'ammunition', 'ammo',
-  'cartridges?', 'magazines?', 'holsters?', 'granatwerfer\w*', 'waffe\w*', 'пистолет\w*', 'винтовк\w*', 'ружь\w*', 'ружьё', 'револьвер\w*',
-  'автомат\w*', 'карабин\w*', 'оружи\w*', 'пулемёт\w*', 'пулемет\w*', 'гранатомёт\w*', 'гранатомет\w*', 'граната\w*', 'выстрел\w*', 'патрон\w*',
-  'ствол\w*', '拳銃', '手枪', '步枪', '小銃', 'ピストル', '라이플', '권총',
+# ambiguity.WEAPON_WORD, the part of its own (pattern pieces): the shared gun words (data/words_gun_words.toml: kinds, ammo_and_launchers) come first
+weapon_extra = [
+  'rocket', 'rpg', 'ammo', 'magazines?', 'holsters?', 'граната\w*', 'выстрел\w*',
 ]
 
 # ambiguity.NEUTRAL

@@ -2,12 +2,9 @@
 # To add a word: add it to the right list, in single quotes, with a comma after it. Keep the file in UTF-8.
 # Entries of a list that the module turns into a search pattern (marked "pattern pieces") are pattern pieces: s? = an optional s, \w* = any ending, \s = a space.
 
-# documents.FIREARM_WORD (pattern pieces, in this order)
-firearm_word = [
-  'rifles?', 'pistols?', 'revolvers?', 'carbines?', 'shotguns?', 'firearms?', 'handguns?', 'machine\s?guns?', 'submachine', 'weapons?', 'grenades?',
-  'launchers?', 'ammunition', 'cartridges?', 'armou?rers?', 'small\s+arms', 'muskets?', 'ordnance', 'munition\w*', 'gewehr\w*', 'pistole\w*',
-  'waffe\w*', 'granatwerfer\w*', 'fusil\w*', 'гранатомёт\w*', 'гранатомет\w*', 'оружи\w*', 'винтовк\w*', 'пистолет\w*', 'револьвер\w*', 'автомат\w*',
-  'карабин\w*', 'патрон\w*', 'затвор\w*', 'ствол\w*',
+# documents.FIREARM_WORD, the part of its own (pattern pieces): the shared gun words (data/words_gun_words.toml: kinds, ammo_and_launchers) come first
+firearm_extra = [
+  'armou?rers?', 'small\s+arms', 'ordnance', 'munition\w*', 'затвор\w*',
 ]
 
 # documents.FIREARM_WORDS

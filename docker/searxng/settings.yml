@@ -29,3 +29,10 @@ engines:
     disabled: false
   - name: yandex images
     disabled: false
+  # (2026-11-15, the user) real photos: Flickr has many collectors' and museums' gun pictures
+  - name: flickr
+    disabled: false
+  - name: qwant images
+    disabled: false
+  - name: openverse
+    disabled: false

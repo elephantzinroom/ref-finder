@@ -55,7 +55,7 @@ def test_the_malyuk_has_no_volcano_names_and_its_other_meanings_are_dropped():
 
 
 def test_malyuk_titles_with_vulkan_or_bullpup_are_kept_and_uzbek_formula_dropped():
-    # (1.0.1) the user's second Malyuk run: 60 titles like 'Автомат Малюк (Вулкан)' and 109 like 'Malyuk bullpup' were dropped
+    # (2026-11-15) the user's second Malyuk run: 60 titles like 'Автомат Малюк (Вулкан)' and 109 like 'Malyuk bullpup' were dropped
     entry = ambiguity.collision_for("Malyuk")
     where = origin.lookup("Malyuk")
     local = {v for v in where.labels.values() if v and origin.has_cyrillic(v)}

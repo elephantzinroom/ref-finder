@@ -54,5 +54,31 @@ def test_the_malyuk_has_no_volcano_names_and_its_other_meanings_are_dropped():
     assert "Вулкан" not in plan_view.text("Malyuk", 60, False)
 
 
+def test_malyuk_titles_with_vulkan_or_bullpup_are_kept_and_uzbek_formula_dropped():
+    # (1.0.1) the user's second Malyuk run: 60 titles like 'Автомат Малюк (Вулкан)' and 109 like 'Malyuk bullpup' were dropped
+    entry = ambiguity.collision_for("Malyuk")
+    where = origin.lookup("Malyuk")
+    local = {v for v in where.labels.values() if v and origin.has_cyrillic(v)}
+    for title in ("Автомат Малюк (Вулкан) - YouTube", "Vulcan / Malyuk: Ukraine's Bullpup - The Armourers Bench", "Malyuk bullpup out of the Ukraine"):
+        assert not ambiguity.collision_hit(title, entry), title
+        assert ambiguity.title_ok(title, set(), local), title
+    for title in ("Bolalar quruq sutli aralashmasi Malyuk Standart 4", 'Südlü qarışıq "Malyuk-1" 0-6 aylıq 350 q'):
+        assert ambiguity.collision_hit(title, entry), title
+    # people who share the name are still dropped: no weapon word in the title
+    assert not ambiguity.title_ok("Malyuk, Mariya P. - Samara University", set(), local)
+
+
+def test_a_strict_ambiguous_name_always_needs_the_name_on_the_board():
+    from types import SimpleNamespace
+
+    def rec(title):
+        return SimpleNamespace(candidate=SimpleNamespace(title=title, page_url="https://example.org/a", image_url="https://example.org/a.jpg", domain="example.org"))
+
+    records = [rec(f"IPI Malyuk bullpup photo {i}") for i in range(40)] + [rec("Blunt Hand Weapons - Medieval Armoury")]
+    named = rivals.evidence_filter(records, "Malyuk", SimpleNamespace(ambiguous_strict=True, named_pictures=0))
+    assert named is not None and not named(records[-1]) and named(records[0])
+    assert rivals.evidence_filter(records, "Malyuk", SimpleNamespace(ambiguous_strict=False, named_pictures=0)) is None
+
+
 def test_a_removed_name_stays_removed_even_when_a_synonym_has_it():
     assert "Вулкан (автомат)" not in origin.lookup("Malyuk").names

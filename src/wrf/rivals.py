@@ -116,6 +116,10 @@ def evidence_filter(records: list, gun: str, report=None):
     count = sum(1 for r in records if named(r))
     if report is not None:
         report.named_pictures = count
+    # (1.0.1) a strict ambiguous name (the Malyuk: also the SBU chief and baby food): only pictures that name it, however many do. The user's
+    # Malyuk run had enough named pictures to switch this off, and CLIP, which does not know the rifle, filled the board with maces and revolvers
+    if getattr(report, "ambiguous_strict", False):
+        return named
     return None if count >= config.NAMED_ENOUGH and not strict else named
 
 

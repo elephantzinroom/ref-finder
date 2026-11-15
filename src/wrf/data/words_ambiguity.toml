@@ -5,6 +5,8 @@
 # ambiguity.WEAPON_WORD, the part of its own (pattern pieces): the shared gun words (data/words_gun_words.toml: kinds, ammo_and_launchers) come first
 weapon_extra = [
   'rocket', 'rpg', 'ammo', 'magazines?', 'holsters?', 'граната\w*', 'выстрел\w*',
+  # (1.0.1) the user's Malyuk run: "Malyuk bullpup", "Vulcan / Malyuk: Ukraine's Bullpup" were dropped as having no weapon word
+  'bull-?pups?', 'бу[л]+пап\w*', 'fuzil',
 ]
 
 # ambiguity.NEUTRAL

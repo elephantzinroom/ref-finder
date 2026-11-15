@@ -27,7 +27,7 @@ By installing or using Weapon Reference Finder ("the app") you agree to this lic
    The app includes open-source libraries and a model under their own licenses, listed in THIRD_PARTY_NOTICES.txt in the app's
    folder. Nothing in this license limits the rights those licenses give you, including your right to replace the Qt libraries.
 
-6. UPDATES AND ENDING
-   This license also covers updates you receive. It ends if you break it; you must then delete the app.
+6. UPDATES
+   This license also applies to any updates of the app.
 
 Contact: xdqw12@protonmail.com

@@ -58,7 +58,11 @@ class AboutMixin:
         notices = QPushButton("Third-party notices")
         notices.clicked.connect(lambda: self._about_link("licenses"))
         self._about_notices_button = notices
+        licence = QPushButton("License")
+        licence.clicked.connect(lambda: self._about_link("license"))
+        self._about_license_button = licence
         bottom = QHBoxLayout()
+        bottom.addWidget(licence)
         bottom.addWidget(notices)
         bottom.addStretch(1)
         bottom.addWidget(close)
@@ -72,5 +76,7 @@ class AboutMixin:
     def _about_link(self, target: str) -> None:
         if target == "licenses":
             launch.open_file(about.notices_file())
+        elif target == "license":
+            launch.open_file(about.license_file())
         else:
             launch.open_url(target)

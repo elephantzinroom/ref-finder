@@ -19,6 +19,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\WeaponReferenceFinder.exe
 SetupIconFile=..\src\wrf\data\app_icon.ico
+; (2026-11-15, the user) the single-user license: "I accept" before installing; also copied into the app's folder
+LicenseFile=LICENSE.txt
 ; a running copy is closed (the wizard asks; a silent install closes it by itself) instead of the install failing with "unable to close all applications"
 CloseApplications=force
 RestartApplications=no
@@ -30,6 +32,7 @@ Type: files; Name: "{app}\_internal\PySide6\opengl32sw.dll"
 Type: filesandordirs; Name: "{app}\_internal\PySide6\translations"
 [Files]
 Source: "..\dist\WeaponReferenceFinder\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"; Tasks: desktopicon

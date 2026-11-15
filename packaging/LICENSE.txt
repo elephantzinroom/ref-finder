@@ -1,0 +1,33 @@
+WEAPON REFERENCE FINDER - SINGLE-USER LICENSE (personal and commercial use)
+
+Copyright (c) 2026 Janko Milic. All rights reserved.
+
+By installing or using Weapon Reference Finder ("the app") you agree to this license. If you do not agree, do not install it.
+
+1. WHAT YOU MAY DO
+   - Install and use the app on any computers that you personally use.
+   - Use the boards and pictures the app collects as reference for your own work, including paid and commercial work.
+
+2. WHAT YOU MAY NOT DO
+   - Share, resell, rent or upload the app or its installer, or give it to anyone else.
+   - Let other people use your copy. Every person who uses the app needs their own copy; a studio needs one copy per artist.
+
+3. THE PICTURES BELONG TO THEIR OWNERS
+   The app finds pictures that are publicly available on the web. It does not own them and cannot give you any rights to them.
+   Each picture belongs to its photographer or website. Use the pictures as reference only: do not publish, sell or include them in
+   your finished work. The page each picture came from is listed in the board's sources.csv file. You are responsible for how you
+   use the pictures.
+
+4. NO WARRANTY
+   The app is provided "as is", without any warranty. Search results depend on websites and search engines outside the app's control:
+   a board may contain wrong pictures or miss some, and a site may block or limit searches. To the extent the law allows, the author
+   is not liable for any damage or loss that comes from using the app.
+
+5. OPEN-SOURCE PARTS
+   The app includes open-source libraries and a model under their own licenses, listed in THIRD_PARTY_NOTICES.txt in the app's
+   folder. Nothing in this license limits the rights those licenses give you, including your right to replace the Qt libraries.
+
+6. UPDATES AND ENDING
+   This license also covers updates you receive. It ends if you break it; you must then delete the app.
+
+Contact: xdqw12@protonmail.com

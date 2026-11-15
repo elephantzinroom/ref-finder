@@ -31,7 +31,7 @@ Qt for Python (PySide6, Shiboken6, Qt 6) - LGPL-3.0
   Source code: https://code.qt.io/cgit/pyside/pyside-setup.git/  and  https://download.qt.io/official_releases/qt/
   The full LGPL-3.0 and GPL-3.0 texts are below.
 
-Certifi, tqdm - MPL-2.0 (unmodified; source: https://github.com/certifi/python-certifi, https://github.com/tqdm/tqdm)
+Certifi - MPL-2.0 (unmodified; source: https://github.com/certifi/python-certifi)
 
 CLIP model (ViT-B/32, OpenAI weights, stored as ONNX files in the 'models\\clip' folder) - MIT
   Copyright (c) 2021 OpenAI. The text is below. The model is run with onnxruntime (MIT); the tokenizer vocabulary (wrf\\data\\clip_bpe_vocab.txt.gz)
@@ -113,6 +113,14 @@ def _top_names(d) -> set[str]:
     except OSError:
         text = ""
     names = {t.strip().lower() for t in text.split() if t.strip()}
+    # (2026-11-15) no top_level.txt: the package's own top folders from its file list. protobuf installs 'google', PyWavelets 'pywt',
+    # so the package name alone left both out of the notices although both ship
+    for f in d.files or []:
+        top = f.parts[0] if f.parts else ""
+        if top and not top.endswith((".dist-info", ".data")) and top not in ("..", "__pycache__") and "." not in top:
+            names.add(top.lower())
+        elif top.endswith((".py", ".pyd")) and len(f.parts) == 1:
+            names.add(top.split(".")[0].lower())
     return names or {(d.metadata["Name"] or "").lower().replace("-", "_")}
 
 

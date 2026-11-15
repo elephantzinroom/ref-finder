@@ -22,6 +22,17 @@ def notices_file() -> Path:
     return Path(__file__).resolve().parents[2] / "build" / "licenses" / NOTICES_NAME
 
 
+LICENSE_NAME = "LICENSE.txt"
+
+
+def license_file() -> Path:
+    """(2026-11-15) the app's own single-user license: next to the installed program (the installer puts it there); in a source checkout
+    packaging/LICENSE.txt."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / LICENSE_NAME
+    return Path(__file__).resolve().parents[2] / "packaging" / LICENSE_NAME
+
+
 def about_html() -> str:
     """Right of the logo, only: the name (bold), the version, the owner, the contact e-mail link and the Gumroad profile link. The notices open from a button of the window."""
     from wrf import config

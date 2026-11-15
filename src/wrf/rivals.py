@@ -100,6 +100,16 @@ def gun_type(gun: str, table: origin.Table | None = None) -> str | None:
     return kinds.pop() if len(kinds) == 1 else None
 
 
+NAME_REQUIRED = frozenset(_WORDS["name_required"])
+
+
+def name_required(gun: str) -> bool:
+    """(2026-11-15) A gun of a family of near-identical variants (AK-308, AK-74, RPK-16): its board takes only pictures that name it."""
+    entry = origin.bundled_table().find(gun)
+    names = [gun] + ([entry.get("label") or ""] + (entry.get("n") or [])[:6] if entry else [])
+    return any(t in NAME_REQUIRED for n in names for t in normalise(n).split())
+
+
 def evidence_filter(records: list, gun: str, report=None):
     """None when plenty of the pictures name the gun (config.NAMED_ENOUGH or more): the normal rules apply. Otherwise the web has little on this gun
     (an unknown name, an obscure pistol): a function telling whether a picture's title / address names it, so that unnamed pictures (a S&W revolver on a
@@ -107,7 +117,11 @@ def evidence_filter(records: list, gun: str, report=None):
     nk = naming_keys(gun)
     # a short-code gun (KS-23): only pictures that name it, however many do (0.24.2: the KS-23 board was 86 of 110 unnamed pictures)
     strict = bool(getattr(nk, "need_word", False))
-    keys = KeySet(k for k in (set(nk) | {normalise(gun), *origin_rules.distinctive(normalise(gun).split())}) if k)
+    family = name_required(gun)
+    # (2026-11-15) an AK-family gun: only its real names count. The single words of a long typed name ("Kalashnikov AK-308 assault rifle
+    # (Russia)" -> kalashnikov, assault, russia) let every Kalashnikov or Russia page count as naming the AK-308
+    extra = set() if family else {normalise(gun), *origin_rules.distinctive(normalise(gun).split())}
+    keys = KeySet(k for k in (set(nk) | extra) if k)
     keys.need_word = strict
 
     def named(r) -> bool:
@@ -118,7 +132,7 @@ def evidence_filter(records: list, gun: str, report=None):
         report.named_pictures = count
     # (2026-11-15) a strict ambiguous name (the Malyuk: also the SBU chief and baby food): only pictures that name it, however many do. The user's
     # Malyuk run had enough named pictures to switch this off, and CLIP, which does not know the rifle, filled the board with maces and revolvers
-    if getattr(report, "ambiguous_strict", False):
+    if getattr(report, "ambiguous_strict", False) or family:
         return named
     return None if count >= config.NAMED_ENOUGH and not strict else named
 

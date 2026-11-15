@@ -2169,6 +2169,27 @@
     "rg 14"
    ]
   },
+  "MF:ak-308-2": {
+   "names": [
+    "AK-308",
+    "AK 308",
+    "AK308",
+    "АК-308",
+    "АК 308",
+    "АК308",
+    "Kalashnikov AK-308",
+    "Калашников АК-308"
+   ],
+   "label": "AK-308",
+   "m": "Kalashnikov Concern",
+   "mc": [
+    "RU"
+   ],
+   "l": {
+    "ru": "АК-308"
+   },
+   "search": "AK-308"
+  },
   "MF:bofors-ak5-eng": {
    "names": [
     "Ak 5",

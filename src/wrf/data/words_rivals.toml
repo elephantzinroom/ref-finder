@@ -5,6 +5,11 @@
 # rivals.COMMON
 common = ['AR-15 rifle', 'AK-47 rifle', 'Glock 17 pistol', 'Remington 870 pump-action shotgun', 'M1911 pistol', 'Mosin-Nagant rifle']
 
+# rivals.NAME_REQUIRED (2026-11-15, the user's AK-308 run): families of near-identical variants. CLIP cannot tell them apart (an AKM
+# scored 0.99 on the AK-308 board), so a gun whose name holds one of these words only gets pictures whose title / address names it.
+# Whole words of the normalised name ("ak 308", "aks 74u", "rpk 16").
+name_required = ['ak', 'aks', 'akm', 'akms', 'rpk', 'rpks', 'ak74', 'ak47']
+
 # rivals._NOT_MODERN
 not_modern = ['colt', 'sp1', 'sp 1', 'armalite', 'vintage', 'm16', 'xm16', 'm4', 'a1', 'a2', 'sporter', '1960s', '1964', '1950s', 'military']
 
@@ -109,3 +114,4 @@ prompts = [
   'AR-15 rifle', 'AK-47 rifle', 'M16 rifle', 'FN FAL rifle', 'Heckler & Koch G3 rifle', 'Heckler & Koch MR762 rifle', 'M14 rifle', 'SKS carbine',
   'StG 44', 'Steyr AUG', 'FAMAS', 'SIG SG 550', 'FN SCAR rifle', 'Galil rifle', 'M1 Garand', 'AR-15 pistol',
 ]
+

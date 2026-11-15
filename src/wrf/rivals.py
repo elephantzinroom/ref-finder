@@ -133,6 +133,7 @@ def evidence_filter(records: list, gun: str, report=None):
     # (2026-11-15) a strict ambiguous name (the Malyuk: also the SBU chief and baby food): only pictures that name it, however many do. The user's
     # Malyuk run had enough named pictures to switch this off, and CLIP, which does not know the rifle, filled the board with maces and revolvers
     if getattr(report, "ambiguous_strict", False) or family:
+        named.name_required = True
         return named
     return None if count >= config.NAMED_ENOUGH and not strict else named
 

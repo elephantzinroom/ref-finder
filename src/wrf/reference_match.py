@@ -43,6 +43,10 @@ def find_similar(records: list, is_named, *, seeds: int | None = None, minimum: 
 
 def extend(is_named, records: list, report=None, reject=None):
     """`is_named` plus the pictures that look clearly like the named ones. Returns `is_named` itself when nothing is added."""
+    # (2026-11-15) the name is required (an AK-family gun, a strict ambiguous name): a look-alike is exactly what must stay out
+    # (the user's AK-308 run: every other AK looks like the AK-308)
+    if getattr(is_named, "name_required", False):
+        return is_named
     found, refs = find_similar(records, is_named, reject=reject)
     tr = trace.current()
     tr.log(f"reference match: {refs} named pictures as references, {len(found)} similar pictures added")

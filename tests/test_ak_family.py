@@ -37,3 +37,24 @@ def test_an_ak_board_needs_the_name_however_many_pictures_have_it():
     assert named is not None and named(records[0])
     assert not any(named(r) for r in records[-3:])
     assert named(_rec("Новый автомат АК-308 на выставке"))
+
+
+def test_civilian_308_aks_are_dropped_and_the_real_ak308_kept():
+    from wrf import ambiguity
+
+    entry = ambiguity.collision_for("AK-308")
+    assert entry and not entry.get("strict")
+    for title in ("RAK308-C - Riley Defense", "Карабин Сайга-308-1 7,62х51 исп.47", "Molot Vepr AK308 .308 Win Semi-Automatic Rifle",
+                  "Zastava - PAPM77 AK 308 Win 19.7\" Barrel"):
+        assert ambiguity.collision_hit(title, entry), title
+    for title in ("Концерн \"Калашников\" представил новый опытный автомат АК-308", "AK-308, the new Kalashnikov in 7.62x51mm",
+                  "Russia to start production of new AK-308 automatic rifle"):
+        assert not ambiguity.collision_hit(title, entry), title
+
+
+def test_no_look_alike_top_up_when_the_name_is_required():
+    from wrf import reference_match
+
+    named = rivals.evidence_filter([_rec("AK-308 photo")], LONG, SimpleNamespace(ambiguous_strict=False, named_pictures=0))
+    assert getattr(named, "name_required", False)
+    assert reference_match.extend(named, [], None) is named

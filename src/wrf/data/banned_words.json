@@ -2143,6 +2143,39 @@
     "ппо"
    ],
    "strict": true
+  },
+  {
+   "names": [
+    "ak 308",
+    "ak308",
+    "ак 308",
+    "ак308",
+    "kalashnikov ak 308"
+   ],
+   "other": "civilian .308 AK-style rifles (Saiga, Vepr, Riley, Zastava)",
+   "words": [
+    "saiga",
+    "сайга",
+    "сайги",
+    "vepr",
+    "вепрь",
+    "molot",
+    "молот",
+    "riley",
+    "rak308",
+    "rak 308",
+    "zastava",
+    "застава",
+    "m77",
+    "pap m77",
+    "m2010",
+    "fime",
+    "izhmash",
+    "ижмаш",
+    "сварог",
+    "tr3",
+    "ма-136"
+   ]
   }
  ]
 }

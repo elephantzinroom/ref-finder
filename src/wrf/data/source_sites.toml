@@ -1,15 +1,17 @@
-# Source sites (2026-11-16): collector dealers, auction houses, model forums, reference sites, gunsmiths, gun magazines, museums and shops, by country.
-# Started from the picture addresses in a 3D artist's hand-made Colt M1911A1 reference board, widened with similar sites of other countries.
-# Every site was looked at once on 2026-11-16 (robots.txt, the front page, the app's hijacked-domain check).
+# Source sites (2026-11-16): collector dealers, auction houses, model forums, reference sites, gunsmiths, gun magazines, museums
+# and shops, by country. Started from the picture addresses in a 3D artist's hand-made Colt M1911A1 reference board, widened with
+# similar sites of other countries. Every site was looked at once on 2026-11-16 (robots.txt, the front page, the app's
+# hijacked-domain check).
 #
-# `country`: the site's country (regions.toml [country_region] gives the region). `kind`: dealer | auction | forum | reference | gunsmith | magazine | museum |
-# retailer | maker | social. `covers`: eras the site has (antique, ww, coldwar, modern; none = all). `for_makers`: only for that maker's guns.
+# `country`: the site's country (regions.toml [country_region] gives the region).
+# `kind`: dealer | auction | forum | reference | gunsmith | magazine | museum | retailer | maker | social.
+# `covers`: eras the site has (antique, ww, coldwar, modern; none = all). `for_makers`: only for that maker's guns.
 # `only_for`: only when the gun's name holds one of the words (a model forum).
 #
-# [main]: sites a program can read. A gun's home-country sites join that region's seed queries ("<gun> site:<domain>") in every run.
-# [searxng]: sites that answer "blocked" to programs, and the social platforms. They are asked ONLY through the buyer's own SearXNG, as extra
-# queries on top of the plan; the app never opens these sites' own pages (a picture is taken from the address the search engine gives).
-# A result counts only when its title / caption names the gun.
+# [main]: sites a program can read. A gun's home-country sites join that region's seed queries ("<gun> site:<domain>").
+# [searxng]: sites that answer "blocked" to programs, and the social platforms. They are asked ONLY through the buyer's own
+# SearXNG, as extra queries on top of the plan; the app never opens these sites' own pages (a picture is taken from the address
+# the search engine gives). A result counts only when its title / caption names the gun.
 
 [main]
 sites = [

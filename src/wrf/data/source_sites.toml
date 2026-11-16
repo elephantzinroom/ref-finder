@@ -85,7 +85,6 @@ sites = [
   { domain = "awm.gov.au", country = "AU", kind = "museum", covers = ["antique", "ww", "coldwar"], note = "front page read 2026-11-16, robots.txt allows" },
   { domain = "lithgowsafmuseum.org.au", country = "AU", kind = "museum", covers = ["antique", "ww", "coldwar"], note = "front page read 2026-11-16, robots.txt allows" },
   { domain = "collections.tepapa.govt.nz", country = "NZ", kind = "museum", covers = ["antique", "ww", "coldwar"], note = "front page read 2026-11-16, robots.txt allows" },
-  { domain = "vdb-waffen.de", country = "DE", kind = "auction", note = "front page read 2026-11-16, robots.txt allows" },
   { domain = "frankonia-kleinanzeigen.de", country = "DE", kind = "auction", note = "front page read 2026-11-16, robots.txt allows" },
   { domain = "waffengebraucht.at", country = "AT", kind = "auction", note = "front page read 2026-11-16, robots.txt allows" },
   { domain = "frankonia.de", country = "DE", kind = "retailer", covers = ["modern"], note = "front page read 2026-11-16, robots.txt allows" },

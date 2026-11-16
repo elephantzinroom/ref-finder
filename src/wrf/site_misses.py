@@ -56,10 +56,13 @@ def after_run(path: Path | None, misses: dict[str, dict], queries, per_query, ot
     if path is None:
         return
     own: dict[str, int] = {}
+    # (2026-11-16) the queries only the buyer's SearXNG answers are not counted: when its engines are suspended they bring nothing of the site,
+    # and two such runs would mute Instagram, X and the model forums for 14 days for every gun
+    extra = {q.site for q in queries if q.kind == "sxsite"}
     for q, lst in zip(queries, per_query):
-        if q.site:
+        if q.site and q.site not in extra:
             own[q.site] = own.get(q.site, 0) + len(lst)
-    save(path, record(misses, own, other))
+    save(path, record(misses, own, {d: n for d, n in other.items() if d not in extra}))
 
 
 def note(misses: dict[str, dict], direct_pages) -> list[str]:

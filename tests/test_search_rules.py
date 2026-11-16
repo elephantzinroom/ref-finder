@@ -284,7 +284,9 @@ def test_europeana_and_hermann_historica_are_asked_the_search_name():
     assert "MP 40" in direct.search_names("MP40", None)  # (the spaced form: the regex had control characters in it)
 
 
-def test_the_g3_plan_has_the_two_user_site_queries_and_no_direct_ones():
+def test_the_g3_plan_has_the_two_user_site_queries_and_no_direct_ones(monkeypatch):
+    # (the plan of a clean PC: the sites this PC's own runs have muted are not left out)
+    monkeypatch.setattr(plan_view, "muted_sites", lambda: frozenset())
     sites = [q.site for q in plan("g3")[3] if q.kind == "site"]
     assert sites == ["smugmug.com", "rockislandauction.com"]
 

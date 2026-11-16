@@ -136,3 +136,13 @@ def test_a_social_post_counts_only_when_its_caption_names_the_gun():
                  on_unnamed=lambda c, q: dropped.append(c.title))
     assert [c.title for c in out[0]] == ["Trying a new mount on the ZEV FDP"]
     assert dropped == ["Sunset at the range"]
+
+
+def test_searxng_only_queries_never_mute_a_site(tmp_path):
+    from wrf import site_misses
+
+    path = tmp_path / "site_misses.json"
+    queries = [Query("Welrod", site="instagram.com", engines=SEARXNG_ONLY, kind="sxsite"), Query("Welrod", site="shop.example", kind="seed")]
+    for _ in range(3):
+        site_misses.after_run(path, site_misses.load(path), queries, [[], []], {"instagram.com": 13, "shop.example": 9})
+    assert site_misses.muted(site_misses.load(path)) == {"shop.example"}

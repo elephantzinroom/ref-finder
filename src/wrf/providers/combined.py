@@ -11,7 +11,7 @@ import logging
 
 from wrf.models import Candidate
 from wrf.providers.searxng import SearXNGProvider, SearXNGUnavailable
-from wrf.source_sites import SEARXNG_ONLY
+from wrf.source_sites import SEARXNG_ONLY, SOCIAL
 
 log = logging.getLogger(__name__)
 FAILS_ALLOWED = config.COMBINED_FAILS_ALLOWED
@@ -43,6 +43,9 @@ class CombinedProvider:
         extra: list[Candidate] = []
         try:
             self._requests += 1
+            # a social platform's name as a plain keyword finds anything ("x.com" brought cake recipes in a live test): its query uses "site:"
+            if only and site in SOCIAL:
+                query, site = f"{query} site:{site}", None
             extra = self._searx.search(query, site=site, limit=limit, language=kwargs.get("language"), pages=1 if only else 2)
             self._fails = 0
         except SearXNGUnavailable as exc:

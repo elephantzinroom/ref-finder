@@ -22,6 +22,7 @@ MODERN_YEAR = 1992
 KINDS_MODERN = ("magazine", "retailer", "maker", "forum", "reference", "dealer", "auction", "gunsmith", "museum")
 KINDS_OLD = ("reference", "dealer", "auction", "museum", "forum", "magazine", "gunsmith", "maker", "retailer")
 ENGLISH = ("US", "GB", "CA", "AU", "NZ")
+SOCIAL = ("instagram.com", "x.com")
 
 
 @lru_cache(maxsize=1)

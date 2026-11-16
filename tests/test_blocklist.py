@@ -414,6 +414,10 @@ def test_a_maker_blocks_only_together_with_an_air_gun_word():
     assert blocklist.check(cand(title="Gamo pellets")) == blocklist.AIRSOFT_TEXT
     assert blocklist.check(cand(title="Makarov blowback")) is None
     assert blocklist.check(cand(title="Deactivated Gletcher PM CO2 blowback")) is None  # the allow-list (deactivated / training / cutaway) still wins
+    # (2026-11-16, the live Welrod and Groza runs) a toy cap gun video; a handmade-craft marketplace sells made-to-order models
+    assert blocklist.check(cand(title="The Welrod Pistol Shell Ejecting Cap Gun BB 6mm - YouTube")) == blocklist.AIRSOFT_TEXT
+    assert blocklist.check(cand(title="Welrod Mk IIA percussion cap and ball comparison")) is None
+    assert blocklist.check(cand(title="OTs-14 Groza", domain="livemaster.ru", page="https://www.livemaster.ru/item/1-groza")) is not None
 
 
 def test_the_clip_replica_prompt_is_not_in_the_fake_question():

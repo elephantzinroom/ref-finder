@@ -115,7 +115,9 @@ def test_a_searxng_only_query_never_reaches_the_built_in_search():
     both = CombinedProvider(builtin, searx)
     assert both.has_searxng
     got = both.search("Magpul FDP-9", site="instagram.com", engines=SEARXNG_ONLY)
-    assert builtin.asked == [] and searx.asked == [("Magpul FDP-9", "instagram.com", 1)]
+    assert builtin.asked == [] and searx.asked == [("Magpul FDP-9 site:instagram.com", None, 1)]
+    both.search("Colt Python", site="coltforum.com", engines=SEARXNG_ONLY)
+    assert builtin.asked == [] and searx.asked[-1] == ("Colt Python", "coltforum.com", 1)
     assert [c.image_url for c in got] == ["https://b.example/2.jpg"]
     both.search("Magpul FDP-9")
     assert builtin.asked == [("Magpul FDP-9", None)] and searx.asked[-1] == ("Magpul FDP-9", None, 2)

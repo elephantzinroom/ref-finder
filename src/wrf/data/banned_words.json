@@ -182,6 +182,10 @@
     "bb guns",
     "toy gun",
     "toy guns",
+    "cap gun",
+    "cap guns",
+    "shell ejecting",
+    "bb 6mm",
     "prop gun",
     "prop guns",
     "cosplay",
@@ -1724,6 +1728,8 @@
    ]
   },
   "airsoft_domains": [
+   "livemaster.ru",
+   "livemaster.com",
    "evike.com",
    "airsoftgi.com",
    "redwolfairsoft.com",

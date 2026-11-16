@@ -2,7 +2,7 @@ WEAPON REFERENCE FINDER - SINGLE-USER LICENSE (personal and commercial use)
 
 Copyright (c) 2026 Janko Milic. All rights reserved.
 
-By installing or using Weapon Reference Finder ("the app") you agree to this license. If you do not agree, do not install it.
+By installing or using Weapon Reference Finder ("the app") you agree to this license. If you don't agree, please don't install it.
 
 1. WHAT YOU MAY DO
    - Install and use the app on any computers that you personally use.
@@ -28,6 +28,7 @@ By installing or using Weapon Reference Finder ("the app") you agree to this lic
    folder. Nothing in this license limits the rights those licenses give you, including your right to replace the Qt libraries.
 
 6. UPDATES
-   This license also applies to any updates of the app.
+   This license also applies to any updates of the app. If the terms above are not followed, the license no longer applies and
+   the app may no longer be used.
 
 Contact: xdqw12@protonmail.com

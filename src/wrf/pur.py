@@ -4,7 +4,7 @@ The binary layout (header, PNG blobs, GraphicsImageItem/GraphicsTextItem records
 reference table, MD5 checksum) follows the reverse-engineered PureRef 1.10 format from
 FyorDev/PureRef-format (MIT License, Copyright (c) 2023 Fyor, https://github.com/FyorDev/PureRef-format).
 This is a reduced re-implementation: one transform per image, text labels, no reader.
-PureRef 2.x compatibility is unverified; the sorted folders are the fallback (DECISIONS).
+PureRef 2.1.3 opens these boards (the user, 2026-11-15); the sorted folders are the fallback (DECISIONS).
 """
 
 from __future__ import annotations

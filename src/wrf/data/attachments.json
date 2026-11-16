@@ -4706,8 +4706,7 @@
    "q": "A226",
    "n": [
     "PU scope",
-    "PU 3.5x",
-    "PE scope"
+    "PU 3.5x"
    ],
    "type": "optic",
    "m": "Soviet state optical plants",
@@ -4911,33 +4910,20 @@
    "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
   },
   {
-   "q": "A236",
-   "n": [
-    "1P43",
-    "1П43"
-   ],
-   "type": "optic",
-   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
-   "c": [
-    "RU"
-   ],
-   "fits": [
-    "SVD",
-    "Dragunov"
-   ],
-   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
-  },
-  {
    "q": "A237",
    "n": [
-    "1P59 Hyperon",
+    "1P59 Giperon",
     "1P59",
+    "1П59",
     "1П59 Гиперон",
-    "1P70 Hyperon",
-    "1P70"
+    "Гиперон 1П59",
+    "1P59 Hyperon",
+    "1P70 Giperon",
+    "1P70",
+    "1П70"
    ],
    "type": "optic",
-   "m": "NPZ / Zenit",
+   "m": "KMZ (Krasnogorsk plant named after S. A. Zverev)",
    "c": [
     "RU"
    ],
@@ -4952,10 +4938,13 @@
    "n": [
     "1P69",
     "1П69",
+    "1P69 Giperon",
+    "1П69 Гиперон",
+    "KMZ 1P69",
     "1P69 Hyperon"
    ],
    "type": "optic",
-   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
+   "m": "KMZ (Krasnogorsk plant named after S. A. Zverev)",
    "c": [
     "RU"
    ],
@@ -4973,9 +4962,9 @@
     "ПОСП 8x42"
    ],
    "type": "optic",
-   "m": "Shvabe",
+   "m": "Zenit-BelOMO",
    "c": [
-    "RU"
+    "BY"
    ],
    "fits": [
     "SVD",

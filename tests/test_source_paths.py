@@ -102,7 +102,8 @@ def test_main_search_drops_button_and_vector_addresses():
                     "https://forum.example/logo.svg"):
         kept, report, verdict = hard(cand("Glock 17 photo", image=address))
         assert not kept, address
-        assert verdict == {} and (report.blocked_text, report.other_gun) == (0, 0)  # (today this drop has no counter and no line in the debug table)
+        # (2026-11-16) the debug table says why; the drop still has no counter
+        assert list(verdict) == ["cut"] and "icon" in verdict["cut"] and (report.blocked_text, report.other_gun) == (0, 0)
 
 
 def test_main_search_name_gate_drops_a_title_without_an_unknown_name():
@@ -476,3 +477,12 @@ def test_gap_expansion_text_drops_leave_no_line_in_the_debug_table(tmp_path, mon
     assert table == {"a1.jpg": {}}  # the three dropped pictures are not in the debug table at all (the main search writes the reason of each: the tests above)
     assert (report.other_gun, report.listing_pages) == (1, 1)  # the summary counts the other-gun and listing drops ...
     assert (report.blocked_text, report.blocked_games, report.blocked_stock) == (0, 0, 0)  # ... but not the banned-words drop of expansion
+
+
+def test_a_guns_ru_member_photo_is_not_an_icon():
+    """(2026-11-16, the 1P21 Minuta run) forum.guns.ru keeps every member photo under /forums/icons/forum_pictures/: all 27 named pictures were thrown away."""
+    from wrf.picture_checks import ICON_URL
+
+    assert not ICON_URL.search("https://i3.guns.ru/forums/icons/forum_pictures/005833/5833542.jpg")
+    assert not ICON_URL.search("https://i3.guns.ru/forums/icons/forum_pictures/019516/thm/19516184.jpg")
+    assert ICON_URL.search("https://i3.guns.ru/forums/icons/smile.gif") and ICON_URL.search("https://forum.example/icons/share-facebook.png")

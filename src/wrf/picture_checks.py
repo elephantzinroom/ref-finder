@@ -23,7 +23,8 @@ from wrf import origin as origin_lookup
 
 BLOCK_STAGE = {blocklist.STOCK: "stock", blocklist.WATERMARK: "stock", blocklist.AIRSOFT_DOMAIN: "airsoft", blocklist.AIRSOFT_TEXT: "airsoft",
                blocklist.GAME_DOMAIN: "game", blocklist.GAME_TEXT: "game", blocklist.UNLAWFUL: "safety", blocklist.NOT_GUN: "gate", blocklist.HIJACKED: "safety", blocklist.BANNED: "game"}
-ICON_URL = re.compile(r"(?i)\.(?:svg|ico)(?:[?#]|$)|/(?:icons?|sprites?|share|social)[/_-]|(?:share|social|favicon|sprite)[-_.]")
+# (2026-11-16) forum.guns.ru keeps every member photo under /forums/icons/forum_pictures/: that folder is not an icon folder (the 1P21 run lost all 27)
+ICON_URL = re.compile(r"(?i)\.(?:svg|ico)(?:[?#]|$)|/(?:icons?|sprites?|share|social)[/_-](?!forum_pictures/)|(?:share|social|favicon|sprite)[-_.]")
 
 
 class _Silent:
@@ -63,7 +64,11 @@ def bigger_version(cands: list, ctx: Context) -> list:
 
 def icons(cands: list, ctx: Context) -> list:
     """(0.28.6) Vector images, icons and share buttons are never pictures of a gun."""
-    return [c for c in cands if not ICON_URL.search(c.image_url or "")]
+    kept = [c for c in cands if not ICON_URL.search(c.image_url or "")]
+    if ctx.traced and len(kept) < len(cands):
+        # the debug table says why (before, such a row ended as "not reached")
+        ctx.tr.drop([c for c in cands if ICON_URL.search(c.image_url or "")], "cut", "the address is an icon, a share button or a vector image")
+    return kept
 
 
 def banned_words(cands: list, ctx: Context) -> list:

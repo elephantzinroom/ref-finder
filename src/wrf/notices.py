@@ -6,6 +6,8 @@ Plain text only (no Qt), so the window, the command line and the run summary use
 
 from __future__ import annotations
 
+import re
+
 from wrf import config
 
 GRAPHIC_NOTE = "⚠ Results may include graphic content."
@@ -31,6 +33,9 @@ ENGINE_NAMES = {"searxng": "SearXNG", "yandex": "Yandex", "bing": "Bing", "start
 ENGINE_EMPTY = "{engine} {verb} nothing for the first searches and {was} left out of this one."
 ENGINE_LIMITING = "{engine} {verb} limiting searches from your connection. Results may be thinner for a while, so try again later."
 SEARXNG_LOST = "SearXNG stopped answering during this search, so the rest of it used only the built-in search."
+# (2026-11-16) the engines inside the buyer's SearXNG that were suspended or blocked for most of the run
+SEARXNG_QUIET = ("Inside your SearXNG, {engines} did not answer for most of this search (suspended or blocked), so it added less than usual. "
+                 "This usually clears after an hour or more without searches.")
 PARTIAL = "Some pictures could not be processed; the board was built from the rest."
 NO_ENGINE = ("No search engine answered this time, so this board comes only from the sites the app reads directly and is much thinner than usual. "
              "Try again later; nothing is wrong with your copy of the app.")
@@ -65,7 +70,8 @@ def engine_notices(health: dict | None) -> list[str]:
         elif s.startswith("skipped") and "no results" in s:
             empty.append(ENGINE_NAMES.get(engine, engine.title()))
     out = []
-    lost = "stopped answering" in str((health or {}).get("searxng", "")).lower()
+    searx = str((health or {}).get("searxng", ""))
+    lost = "stopped answering" in searx.lower()
     # (0.27) the extra engine is not one of the built-in ones: it never makes "no engine answered"
     health = {e: s for e, s in (health or {}).items() if e != "searxng"}
     skipped = [e for e, s in (health or {}).items() if str(s).lower().startswith("skipped")]
@@ -78,6 +84,9 @@ def engine_notices(health: dict | None) -> list[str]:
         out.append(ENGINE_EMPTY.format(engine=_who(empty), verb="returned", was="was" if len(empty) == 1 else "were"))
     if lost:
         out.append(SEARXNG_LOST)
+    quiet = re.search(r"engines that did not answer: ([^)]+)", searx)
+    if quiet and not lost:
+        out.append(SEARXNG_QUIET.format(engines=_who([e.strip().title() for e in quiet.group(1).split(",")])))
     return out
 
 

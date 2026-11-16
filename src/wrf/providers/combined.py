@@ -62,7 +62,10 @@ class CombinedProvider:
 
     def health(self) -> dict[str, str]:
         out = dict(self._builtin.health())
-        out[KEY] = (f"ok ({self._requests} requests, {self._results} results)" if self._alive
+        # (2026-11-16) "ok" said nothing about a SearXNG whose engines were suspended for the whole run (the FDP-9 run: Google, DuckDuckGo, Qwant, Yandex)
+        out_of = getattr(self._searx, "suspended", lambda: [])()
+        quiet = f"; engines that did not answer: {', '.join(out_of)}" if out_of else ""
+        out[KEY] = (f"ok ({self._requests} requests, {self._results} results{quiet})" if self._alive
                     else f"skipped for this run: stopped answering{' (' + self._why + ')' if self._why else ''}")
         return out
 

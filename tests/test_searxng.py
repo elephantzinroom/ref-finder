@@ -105,3 +105,36 @@ def test_base_url_from_env_default(monkeypatch):
     assert SearXNGProvider().base_url == "http://localhost:8888"
     monkeypatch.setattr("wrf.providers.searxng.config.load_env", lambda: {"SEARXNG_URL": "http://h:1/"})
     assert SearXNGProvider().base_url == "http://h:1"
+
+
+def test_engines_suspended_inside_searxng_are_counted_and_said_plainly():
+    """(2026-11-16) The user's FDP-9 run said "searxng ok" while Google, DuckDuckGo, Qwant and Yandex were suspended for all 53 queries."""
+    import httpx
+
+    from wrf import notices
+    from wrf.providers.combined import CombinedProvider
+    from wrf.providers.searxng import SearXNGProvider
+
+    def handler(request):
+        page = int(request.url.params.get("pageno", "1"))
+        results = [{"img_src": f"https://a.example/{page}_{i}.jpg", "url": f"https://a.example/{page}", "title": "Glock 17"} for i in range(3)] if page < 3 else []
+        down = [["google images", "Suspended: access denied"], ["duckduckgo images", "Suspended: access denied"]] + ([["brave.images", "timeout"]] if page == 1 else [])
+        return httpx.Response(200, json={"results": results, "unresponsive_engines": down})
+
+    searx = SearXNGProvider(base_url="http://searx.example", transport=httpx.MockTransport(handler))
+    for _ in range(3):
+        searx.search("Glock 17", pages=3)
+    assert searx.pages_asked == 9 and searx.unresponsive == {"google images": 9, "duckduckgo images": 9, "brave.images": 3}
+    assert searx.suspended() == ["google", "duckduckgo"]
+
+    class Builtin:
+        query_delay = 0.0
+
+        def health(self):
+            return {"yandex": "ok (3 requests, 9 results)"}
+
+    health = CombinedProvider(Builtin(), searx).health()
+    assert health["searxng"].endswith("engines that did not answer: google, duckduckgo)")
+    notes = notices.engine_notices(health)
+    assert len(notes) == 1 and notes[0].startswith("Inside your SearXNG, Google and Duckduckgo did not answer for most of this search")
+    assert notices.engine_notices({"yandex": "ok (3 requests, 9 results)", "searxng": "ok (3 requests, 9 results)"}) == []

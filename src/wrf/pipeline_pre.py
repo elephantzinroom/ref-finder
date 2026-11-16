@@ -165,6 +165,8 @@ def search(provider, queries, eff, gun_keys, report: RunReport, misses, misses_p
         tr.log(f"ambiguous name (found by the titles of the first query): also used for '{found}'; the gun type '{words[0]}' is added to every other query")
         return words
 
+    if gun_keys and hasattr(provider, "set_name_check"):  # (2026-11-16) no more result pages of a query once two in a row do not name the gun
+        provider.set_name_check(lambda c: rivals.names_ours(rivals.candidate_text(c), gun_keys))
     per_query = gather(provider, queries, per_query_limit=eff.per_query, pages=eff.pages, names=gun_keys, suffix=suffix, after_first=None if suffix else after_first,
                        on_other_site=site_drop("site_other", "the page is on another site and its title does not name the gun"),
                        on_unnamed=site_drop("site_unnamed", "the page is on the site but its title does not name the gun"))

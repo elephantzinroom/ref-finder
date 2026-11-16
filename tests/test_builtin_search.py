@@ -295,3 +295,34 @@ def test_the_debug_zip_holds_exactly_the_five_files_of_the_last_run(tmp_path):
     assert target.name == "colt-1911_2026-10-31_debug-files.zip"
     assert names == sorted(f"colt-1911_2026-10-31{s}" for s in ("_summary.txt", "_debug-log.txt", "_failed-sites.txt", "_debug.csv", "_sources.csv"))
     assert debug_zip.make(tmp_path / "nothing", tmp_path / "docs") is None
+
+
+def test_a_query_is_not_paged_further_once_two_pages_in_a_row_do_not_name_the_gun():
+    """(2026-11-16) The user's Magpul FDP-9 run: 533 Yandex requests, 2 % of the results named the gun."""
+    from wrf.models import Candidate
+
+    def paged(titles_by_page):
+        p = provider(lambda request: httpx.Response(200, text=""), engines=("yandex",))
+        asked = []
+
+        def fetch(engine, q, page, language, check_query=None, judge=True):
+            asked.append(page)
+            return [Candidate(f"https://a.example/{page}_{i}.jpg", f"https://a.example/{page}", "a.example", None, None, "builtin:yandex", title=t)
+                    for i, t in enumerate(titles_by_page.get(page, ["Magpul MBUS sight"]))]
+
+        p._fetch = fetch
+        return p, asked
+
+    named = lambda c: "fdp" in c.title.lower()  # noqa: E731
+    p, asked = paged({1: ["Magpul FDP-9 folded"], 2: ["ZEV FDP on the bench"]})
+    p.set_name_check(named)
+    p.search("Magpul FDP-9", pages=10, limit=500)
+    assert asked == [1, 2, 3, 4] and p.pages_saved == 6  # pages 3 and 4 name nothing: the other six are not asked
+    p, asked = paged({5: ["FDP-9 again"]})
+    p.set_name_check(named)
+    p.search("Magpul FDP-9", pages=10, limit=500)
+    assert asked == [1, 2]
+    # without the check (no gun keys) every page is asked, as before
+    p, asked = paged({})
+    p.search("Magpul FDP-9", pages=6, limit=500)
+    assert asked == [1, 2, 3, 4, 5, 6] and p.pages_saved == 0

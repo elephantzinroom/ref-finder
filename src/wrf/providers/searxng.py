@@ -65,6 +65,10 @@ class SearXNGProvider:
         self.engines = engines  # e.g. "yandex images,google images"
         self.language = language  # e.g. "ru"
         self.max_pages = max_pages
+        # engine -> result pages on which SearXNG said it did not answer (suspended, captcha, access denied), of `pages_asked`
+        self.unresponsive: dict[str, int] = {}
+        self.pages_asked = 0
+        self._told: set[tuple[str, str]] = set()
         self._client = httpx.Client(
             headers={"User-Agent": config.USER_AGENT},
             timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT),
@@ -117,8 +121,12 @@ class SearXNGProvider:
                 # the named engines are suspended or empty: fall back to the default engines for this query
                 log.warning("engines %s returned nothing for %r; using the default engines", engines or self.engines, q)
                 data = self._page(q, pageno, "", language)
-            for engine, reason in data.get("unresponsive_engines", []):
-                log.warning("SearXNG engine %s did not answer: %s", engine, reason)
+            self.pages_asked += 1
+            for engine, reason in {e: r for e, r in data.get("unresponsive_engines", [])}.items():
+                if (engine, reason) not in self._told:  # (2026-11-16) said once per engine and reason: the FDP-9 log had 700 of these lines
+                    self._told.add((engine, reason))
+                    log.warning("SearXNG engine %s did not answer: %s", engine, reason)
+                self.unresponsive[engine] = self.unresponsive.get(engine, 0) + 1
             fresh = [c for c in parse_results(data, self.name) if c.image_url not in seen]
             if not fresh:
                 break
@@ -128,6 +136,12 @@ class SearXNGProvider:
             if len(out) >= limit:
                 break
         return out[:limit]
+
+    def suspended(self) -> list[str]:
+        """The engines that did not answer on at least half of the result pages asked ("google", "duckduckgo" ...), most often first."""
+        need = max(2, self.pages_asked / 2)
+        names = [e for e, n in sorted(self.unresponsive.items(), key=lambda t: -t[1]) if n >= need]
+        return list(dict.fromkeys(e.replace(".images", "").replace(" images", "") for e in names))
 
     def close(self) -> None:
         self._client.close()

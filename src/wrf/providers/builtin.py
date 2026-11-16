@@ -30,6 +30,7 @@ ENGINE_DELAY = config.BUILTIN_ENGINE_DELAY
 RETRY_PAUSE = config.BUILTIN_RETRY_PAUSE
 MIN_RELEVANT = config.BUILTIN_MIN_RELEVANT
 EMPTY_AFTER = config.BUILTIN_EMPTY_AFTER
+QUIET_PAGES = 2  # result pages in a row without a result naming the gun, after which a query is not paged further
 UNRELATED_LIMIT = config.BUILTIN_UNRELATED_LIMIT
 _BING_ITEM = re.compile(r'class="iusc"[^>]*\sm="([^"]+)"')
 _BING_SIZE = re.compile(r'class="img_info[^"]*"><span class="nowrap">(\d+)(?:&#215;|x|×)(\d+)</span>')
@@ -175,6 +176,13 @@ class BuiltinProvider:
         self._health: dict[str, dict] = {k: {"status": "ok", "requests": 0, "results": 0, "asked": 0} for k in engines}
         self.bigger_left = recover.MAX_BIGGER  # VK pictures of this run that may still get a bigger copy (recover.use_bigger_copies)
         self.bigger_used = 0
+        self._names = None  # tells whether a result names the run's gun (set_name_check)
+        self.pages_saved = 0
+
+    def set_name_check(self, names) -> None:
+        """(2026-11-16) With it, an engine is not asked for more result pages of a query once QUIET_PAGES pages in a row brought no result that
+        names the gun (the FDP-9 run: 533 Yandex requests, 2 % of the results named it; the later pages were other Magpul products)."""
+        self._names = names
 
     # -- helpers --------------------------------------------------------------------------------
     def _selected(self, hint: str | None) -> list[str]:
@@ -256,14 +264,19 @@ class BuiltinProvider:
             if health["status"] != "ok":
                 continue  # skipped for the rest of the run
             got: list[Candidate] = []
+            quiet, last = 0, pages or self.max_pages
             try:
-                for page in range(1, (pages or self.max_pages) + 1):
+                for page in range(1, last + 1):
                     items = self._fetch(engine, q, page, language, check_query=query, judge=judge)  # relevance without the site word
                     fresh = [c for c in items if c.image_url not in {g.image_url for g in got}]
                     if not fresh:
                         break
                     got += fresh
                     if len(got) >= limit:
+                        break
+                    quiet = 0 if (self._names is None or any(self._names(c) for c in fresh)) else quiet + 1
+                    if quiet >= QUIET_PAGES:
+                        self.pages_saved += last - page
                         break
             except Blocked as exc:
                 health["status"] = f"skipped for this run: {exc}"

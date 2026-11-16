@@ -58,3 +58,11 @@ def test_no_look_alike_top_up_when_the_name_is_required():
     named = rivals.evidence_filter([_rec("AK-308 photo")], LONG, SimpleNamespace(ambiguous_strict=False, named_pictures=0))
     assert getattr(named, "name_required", False)
     assert reference_match.extend(named, [], None) is named
+
+
+def test_the_fn_509_is_in_the_table():
+    # (2026-11-15, the user) the table had no FN 509
+    where = origin.lookup("FN 509 Tactical")
+    assert where.manufacturer == "FN Herstal" and "FN 509" in where.names
+    assert "search name: 'FN 509'" in plan_view.text("FN 509", 60, False)
+    assert rivals.names_other_gun("FN FNS-9 review", "FN 509") and not rivals.names_other_gun("FN 509 Tactical review", "FN 509")

@@ -3412,7 +3412,43 @@
     "Sparrow",
     "SilencerCo Sparrow"
    ]
-  }
+  },
+  {
+     "q": "X203",
+     "n": [
+      "FN 509",
+      "FN-509",
+      "FN509",
+      "FN 509 Tactical",
+      "FN 509 Compact",
+      "FN 509 Midsize",
+      "FN 509 LS Edge",
+      "FN 509 CC Edge",
+      "FN 509 Calibre",
+      "FN America 509",
+      "ФН 509"
+     ],
+     "c": [
+      "US"
+     ],
+     "mc": [
+      "US"
+     ],
+     "m": "FN Herstal",
+     "label": "FN 509",
+     "search": "FN 509",
+     "v": "2026-11-15, the user: the table had no FN 509 (made by FN America, USA); the other FN striker pistols are rivals",
+     "rivals": [
+      "FN FNS",
+      "FNS-9",
+      "FNS-40",
+      "FN FNS-9",
+      "FN Reflex",
+      "FN FNX-45",
+      "FNX-45",
+      "FN Five-seven"
+     ]
+    }
  ],
  "drop_name_patterns": [
   "(?i)[ _-](eng|rus|ger|fra|pol|cze|ukr)$"

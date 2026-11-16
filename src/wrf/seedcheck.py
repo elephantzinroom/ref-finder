@@ -75,4 +75,7 @@ def all_seed_domains(regions: dict) -> list[str]:
     from wrf import extra_sites, site_index  # the sites of Batches 16 / 17 (extra_sites.toml, site_indexes.json) are checked like the others
 
     out += extra_sites.domains() + site_index.domains()
+    from wrf import source_sites  # (2026-11-16) the readable source sites (the SearXNG-only ones answer "blocked" to programs: nothing to read)
+
+    out += source_sites.domains("main")
     return list(dict.fromkeys(out))

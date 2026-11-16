@@ -265,6 +265,7 @@ def _stage_plan(s: RunState):
         queries = regions.plan(
             s.gun, where, s.sites, s.eff.queries, s.regions_data,
             learned=learned.suggestions(s.store, s.sites, s.seeds), muted=site_misses.muted(s.misses), with_attachments="attachments" in s.allow,
+            searxng=bool(getattr(s.provider, "has_searxng", False)),
         )
     yield_path = None if getattr(s.provider, "name", "") == "fixtures" else (s.cache_dir or paths.cache_dir()) / "query_yield.json"
     if not s.asked:

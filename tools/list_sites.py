@@ -50,6 +50,12 @@ def load() -> dict[str, dict]:
             add(s["domain"], "regional seed", region=name, access="own search page" if s["domain"] in direct else "engine results only", covers=s.get("covers", []), note=s.get("note", ""))
     for s in extra:
         add(s["domain"], "extra site (" + s.get("kind", "") + ")", region=",".join(s.get("countries", [])), kind=s.get("kind", ""), access="own search page", covers=s.get("covers", []), note=s.get("note", ""))
+    # (2026-11-16) the source sites by country: the readable ones and the ones only the buyer's SearXNG is asked about
+    source = tomllib.loads((DATA / "source_sites.toml").read_text(encoding="utf-8"))
+    for name, access in (("main", "engine results only"), ("searxng", "SearXNG only")):
+        for s in source.get(name, {}).get("sites", []):
+            add(s["domain"], f"source site ({s.get('kind', '')})", region=s.get("country", ""), kind=s.get("kind", ""), access=access, covers=s.get("covers", []), note=s.get("note", ""))
+            trusted.add(s["domain"]) if s.get("kind") != "social" else None
     for domain in indexes:
         add(domain, "offline index", access="sitemap / offline index")
     for flag, tag in (("commons_categories", "commons.wikimedia.org"), ("met_api", "metmuseum.org")):

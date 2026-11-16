@@ -3464,7 +3464,22 @@
     "Magpul Folding Defensive Platform",
     "Folding Defensive Platform",
     "Magpul ZEV FDP",
-    "ZEV FDP-9"
+    "ZEV FDP-9",
+    "ZEV FDP",
+    "ZEV FDC",
+    "ZEV FDC-9",
+    "ZEV Technologies FDP",
+    "ZEV Tech FDP",
+    "ZEV FDP Carbine",
+    "ZEV FDP Pistol",
+    "Folding Defensive Pistol",
+    "Folding Defensive Carbine"
+   ],
+   "y": 2021,
+   "also_search": [
+    "ZEV FDP",
+    "ZEV FDP-9",
+    "Magpul FDC-9"
    ],
    "c": [
     "US"

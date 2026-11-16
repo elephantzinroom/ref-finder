@@ -97,29 +97,33 @@ def _default_folders():
 
 @pytest.fixture(autouse=True)
 def _no_extra_sites(tmp_path_factory, monkeypatch):
-    """Runs in tests do not read the shipped extra sites (extra_sites.toml) or the site name indexes (site_indexes.json): tests of those opt in with the `real_sources` fixture."""
-    from wrf import extra_sites, site_index
+    """Runs in tests do not read the shipped extra sites (extra_sites.toml), the site name indexes (site_indexes.json) or the source sites by country
+    (source_sites.toml): tests of those opt in with the `real_sources` fixture."""
+    from wrf import extra_sites, site_index, source_sites, trusted
 
     empty = tmp_path_factory.mktemp("no_extra")
-    extra_sites.load.cache_clear()
-    site_index.load.cache_clear()
+    caches = (extra_sites.load, site_index.load, source_sites.load, trusted.domains)
+    for cache in caches:
+        cache.cache_clear()
     monkeypatch.setattr(extra_sites, "DATA", empty / "none.toml")
     monkeypatch.setattr(site_index, "INDEX", empty / "none.json")
+    monkeypatch.setattr(source_sites, "DATA_FILE", empty / "none_sources.toml")
     yield
     monkeypatch.undo()
-    extra_sites.load.cache_clear()
-    site_index.load.cache_clear()
+    for cache in caches:
+        cache.cache_clear()
 
 
 @pytest.fixture
 def real_sources(monkeypatch):
     """The shipped extra sites and name indexes, for the tests that check them."""
-    from wrf import extra_sites, site_index
+    from wrf import extra_sites, site_index, source_sites, trusted
 
     monkeypatch.setattr(extra_sites, "DATA", Path(extra_sites.__file__).parent / "data" / "extra_sites.toml")
     monkeypatch.setattr(site_index, "INDEX", Path(site_index.__file__).parent / "data" / "site_indexes.json")
-    extra_sites.load.cache_clear()
-    site_index.load.cache_clear()
+    monkeypatch.setattr(source_sites, "DATA_FILE", Path(source_sites.__file__).parent / "data" / "source_sites.toml")
+    for cache in (extra_sites.load, site_index.load, source_sites.load, trusted.domains):
+        cache.cache_clear()
 
 
 @pytest.fixture(autouse=True)

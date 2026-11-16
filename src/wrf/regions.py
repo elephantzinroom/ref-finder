@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from wrf import attachments, config, launchers, magazines, query_plan, source_flags, regions_direct, regions_home, search_name
+from wrf import attachments, config, launchers, magazines, query_plan, source_flags, source_sites, regions_direct, regions_home, search_name
 from wrf.config import SiteList
 from wrf.origin import Origin, bundled_table, has_cyrillic, load_regions, normalise, sr_latin  # noqa: F401  (re-exported: tests monkeypatch / import them here)
 from wrf.regions_base import Query, allocate  # noqa: F401  (re-exported: callers and tests use regions.<name>)
@@ -202,6 +202,7 @@ def plan(
     learned: dict[str, list[str]] | None = None,
     muted: frozenset[str] = frozenset(),
     with_attachments: bool = False,
+    searxng: bool = False,
 ) -> list[Query]:
     """Build the query list for one run; never longer than `budget` (at least 1)."""
     regions = regions if regions is not None else load_regions()
@@ -229,6 +230,10 @@ def plan(
     # sites' results (`muted`)
     no_engine = set(muted) | regions_direct.covered([s.domain for s in sites.sites] + regions_direct.seed_domains(regions, origin), regions)
     no_engine |= {g["domain"] for g in seeds_all if any(x in no_engine for x in [g["domain"], *g.get("also", [])])}
+    # (2026-11-16) a modern gun: no museum or archive seeds (the FDP-9 run asked the Vienna museum and Russian antique shops)
+    modern = source_sites.is_modern(origin)
+    if modern:
+        no_engine |= source_sites.historical_seeds(regions)
     ordered = sorted((s for s in sites.sites if s.domain not in no_engine), key=lambda s: _PRIORITY_ORDER[s.priority])
     high = [s for s in ordered if s.priority == "high"]
     rest = [s for s in ordered if s.priority != "high"]
@@ -282,8 +287,16 @@ def plan(
     strict_code = bool((bundled_table().find(gun) or {}).get("gunword"))
     # (0.24.2: "Strzelba KS-23" is the code plus a type word that finds every shotgun; never a bare "PPSh": it finds pumps, saws and plasma
     # cutters)
-    variants = [v for v in (origin.variants if origin else []) if v.casefold() != gun.casefold() and not search_name.is_bare(v) and not search_name.lost_model(v, gun) and not (strict_code and search_name.strip_type_words(v) == search_name.strip_type_words(gun))][:2]
-    n_var = min(len(variants), 0 if left < 5 else 1 if left < 8 else 2)  # other names of the same gun, when there is room
+    # (2026-11-16) a name the table says is always searched (`also_search`: "ZEV FDP" for the Magpul FDP-9) is asked as it is
+    also = {v.casefold() for v in ((bundled_table().find(gun) or {}).get("also_search") or [])}
+    variants = [
+        v for v in (origin.variants if origin else [])
+        if v.casefold() != gun.casefold() and (v.casefold() in also or (
+            not search_name.is_bare(v) and not search_name.lost_model(v, gun)
+            and not (strict_code and search_name.strip_type_words(v) == search_name.strip_type_words(gun))))
+    ]
+    # other names of the same gun, when there is room: two, and four in a big search (the FDP-9 run asked one name of five)
+    n_var = min(len(variants), 0 if left < 5 else 1 if left < 8 else 2 if budget < DEEP_QUERIES else 4)
     # (0.24.1: a mere respelling of the name carries a gun word)
     queries += [Query(f"{v} firearm" if search_name.respelling(v, gun) else v, kind="variant") for v in variants[:n_var]]
     left -= n_var
@@ -294,11 +307,17 @@ def plan(
     shares = [(r, s) for r, s in shares if r in regions.get("regions", {})]
     home = home_region(origin, regions)
     shares = with_balkan(with_home(shares, home, regions), origin, regions)
+    # the source sites of each region that fit the gun join its seeds (more of them at home and in a big search); a modern gun asks the sites
+    # learned in earlier runs only at home; a western gun gets one VK query at most
+    n_home, n_other = (8, 2) if budget >= DEEP_QUERIES else (3, 1)
     cands = {
-        r: region_candidates(r, r, regions["regions"][r], gun, origin, (learned or {}).get(r),
-                             _forum_terms(regions, regions["regions"][r]), home=(r == home), old=old, skip=no_engine)
+        r: region_candidates(r, r, regions["regions"][r], gun, origin, None if (modern and r != home) else (learned or {}).get(r),
+                             _forum_terms(regions, regions["regions"][r]), home=(r == home), old=old, skip=no_engine,
+                             more_seeds=None if att else source_sites.region_seeds(gun, origin, regions, r, home, n_home if r == home else n_other, no_engine))
         for r, _ in shares
     }
+    if origin and origin.bloc == "western":
+        cands = {r: source_sites.one_vk(c) for r, c in cands.items()}
     slots = allocate(left, shares)
     if home in slots and slots[home] < 2 <= left:  # the home region gets its seed AND its local-engine query
         donor = max((r for r in slots if r != home), key=lambda r: slots[r], default=None)
@@ -345,4 +364,8 @@ def plan(
     queries = one_per_site(queries)
     if att:
         queries = attachments.keep_maker(queries, att)
-    return assign_engines(query_plan.trim(queries[:budget], deep=budget >= DEEP_QUERIES), origin.bloc if origin else "both")
+    queries = assign_engines(query_plan.trim(queries[:budget], deep=budget >= DEEP_QUERIES), origin.bloc if origin else "both")
+    if searxng and not att:  # on top of the plan: the sites only the buyer's own SearXNG is asked about (source_sites.toml [searxng])
+        asked = {q.site for q in queries if q.site}
+        queries += source_sites.searxng_queries(gun, origin, regions, home, budget, set(no_engine) | asked)
+    return queries

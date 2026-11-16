@@ -75,6 +75,7 @@ def region_candidates(
     home: bool = False,
     old: bool = False,
     skip: frozenset[str] | set[str] = frozenset(),
+    more_seeds: tuple[list[str], list[str]] | None = None,
 ) -> list[Query]:
     """All queries a region could run, best first.
 
@@ -118,6 +119,10 @@ def region_candidates(
         local.insert(1, Query(f"{cyr} {cyr_word}".strip(), engines="yandex images", language="sr", region=region_name, kind="local"))
     # (skip: read on their own search page, or muted: regions_direct / site_misses)
     region_seeds = [s for s in region.get("seeds", []) if s.get("verified") and s["domain"] not in skip]
+    # (2026-11-16) the source sites that fit this gun (source_sites.toml): its model forum / maker site first, the region's sites after its seeds
+    first, more = more_seeds or ([], [])
+    known = {s["domain"] for s in region_seeds}
+    region_seeds = [{"domain": d} for d in first if d not in known] + region_seeds + [{"domain": d} for d in more if d not in known]
     if old:  # era routing (G3): this region's historical sources first
         region_seeds.sort(key=lambda s: 0 if s.get("historical") else 1)
     seeds = [Query(text, site=s["domain"], language=lang, region=region_name, kind="seed") for s in region_seeds]

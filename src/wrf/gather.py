@@ -41,7 +41,7 @@ def on_site(page_url: str | None, site: str) -> bool:
     return host == want or host.endswith("." + want)
 
 
-NAMED_KINDS = ("site", "seed", "learned")  # the "<name> site:domain" queries: their results must NAME the gun (R18c)
+NAMED_KINDS = ("site", "seed", "learned", "sxsite")  # the "<name> site:domain" queries: their results must NAME the gun (R18c)
 
 
 def page_text(c: Candidate) -> str:

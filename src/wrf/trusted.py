@@ -16,7 +16,10 @@ def domains() -> tuple[str, ...]:
         data = tomllib.loads(DATA_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ()
-    return tuple(dict.fromkeys(d.lower() for group in data.values() for d in group.get("domains", [])))
+    from wrf import source_sites  # (2026-11-16) the source sites are photo sites too: dealers, auctions, forums, magazines, museums, shops
+
+    listed = [d for group in data.values() for d in group.get("domains", [])] + source_sites.photo_domains()
+    return tuple(dict.fromkeys(d.lower() for d in listed))
 
 
 def host_trusted(host: str) -> bool:

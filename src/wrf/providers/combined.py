@@ -11,6 +11,7 @@ import logging
 
 from wrf.models import Candidate
 from wrf.providers.searxng import SearXNGProvider, SearXNGUnavailable
+from wrf.source_sites import SEARXNG_ONLY
 
 log = logging.getLogger(__name__)
 FAILS_ALLOWED = config.COMBINED_FAILS_ALLOWED
@@ -19,6 +20,7 @@ KEY = "searxng"
 
 class CombinedProvider:
     name = "builtin"  # the pipeline treats it as the built-in search (query count, pacing)
+    has_searxng = True  # the plan may add the queries that only SearXNG answers
 
     def __init__(self, builtin, searx: SearXNGProvider):
         self._builtin, self._searx = builtin, searx
@@ -33,13 +35,15 @@ class CombinedProvider:
         return getattr(self._builtin, name)
 
     def search(self, query: str, site: str | None = None, limit: int = 50, **kwargs) -> list[Candidate]:
-        main = self._builtin.search(query, site=site, limit=limit, **kwargs)
+        # (2026-11-16) a query for SearXNG alone (source_sites.toml [searxng]: sites that block programs, Instagram, X): the built-in search is not asked
+        only = kwargs.get("engines") == SEARXNG_ONLY
+        main = [] if only else self._builtin.search(query, site=site, limit=limit, **kwargs)
         if not self._alive:
             return main
         extra: list[Candidate] = []
         try:
             self._requests += 1
-            extra = self._searx.search(query, site=site, limit=limit, language=kwargs.get("language"), pages=2)
+            extra = self._searx.search(query, site=site, limit=limit, language=kwargs.get("language"), pages=1 if only else 2)
             self._fails = 0
         except SearXNGUnavailable as exc:
             self._fails += 1

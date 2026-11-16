@@ -152,6 +152,9 @@ def evidence_filter(records: list, gun: str, report=None):
     # (2026-11-16) plenty in number but a small share of what was found (the Magpul FDP-9: 46 of 795): the engines answered with
     # something else, and CLIP, which does not know the gun, would fill the board with it (254 of 285 pictures were Magpul stocks and sights)
     thin = count < config.NAMED_SHARE * len(records)
+    if thin and count >= config.NAMED_ENOUGH:
+        # ... and no look-alike top-up either: in the live FDP-9 run it added an airsoft copy and two Magpul stocks
+        named.name_required = True
     return None if count >= config.NAMED_ENOUGH and not strict and not thin else named
 
 

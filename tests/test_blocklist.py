@@ -417,6 +417,10 @@ def test_a_maker_blocks_only_together_with_an_air_gun_word():
     # (2026-11-16, the live Welrod and Groza runs) a toy cap gun video; a handmade-craft marketplace sells made-to-order models
     assert blocklist.check(cand(title="The Welrod Pistol Shell Ejecting Cap Gun BB 6mm - YouTube")) == blocklist.AIRSOFT_TEXT
     assert blocklist.check(cand(title="Welrod Mk IIA percussion cap and ball comparison")) is None
+    assert blocklist.check(cand(title="MAGPUL PTS FPG by KWA review")) == blocklist.AIRSOFT_TEXT
+    # Reddit's picture host is named "preview": not a stock preview
+    assert blocklist.check(cand(image="https://preview.redd.it/zev-fdp-v0-abc.jpeg?width=640&auto=webp", page="https://www.reddit.com/r/GunPorn/comments/1/zev_fdp/")) is None
+    assert blocklist.check(cand(image="https://preview.free3d.com/img/2016/08/a.jpg")) == blocklist.WATERMARK
     assert blocklist.check(cand(title="OTs-14 Groza", domain="livemaster.ru", page="https://www.livemaster.ru/item/1-groza")) is not None
 
 

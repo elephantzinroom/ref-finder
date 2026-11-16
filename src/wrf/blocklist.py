@@ -260,6 +260,9 @@ def _check_rules(cand: Candidate, bl: Blocklist | None = None) -> str | None:
         if any(domain_matches(host, d) for d in bl.stock_domains):
             return STOCK
     for url in (cand.image_url, cand.page_url):
+        # (2026-11-16) Reddit's own picture host is called "preview": not a stock site's preview (the live FDP-9 run lost 20 owner photos)
+        if host_of(url).endswith("preview.redd.it"):
+            continue
         flat = _flat(url)
         if any(p.search(flat) for p in bl.watermark):
             return WATERMARK

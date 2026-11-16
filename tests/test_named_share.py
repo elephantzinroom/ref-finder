@@ -40,5 +40,6 @@ def test_plenty_of_named_pictures_that_are_a_small_share_still_need_the_name():
     assert 40 >= config.NAMED_ENOUGH and 40 < config.NAMED_SHARE * 440
     named = rivals.evidence_filter(named_ones + others, "Magpul FDP-9", _report())
     assert named is not None and named(named_ones[0]) and not named(others[0])
+    assert named.name_required  # no look-alike top-up either
     # the same 40 among 100: a well covered gun, the normal rules
     assert rivals.evidence_filter(named_ones + others[:60], "Magpul FDP-9", _report()) is None

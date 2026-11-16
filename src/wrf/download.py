@@ -187,10 +187,15 @@ async def _get_polite(client, url, cache_dir, max_bytes, throttle, floor=None) -
 
 
 class Gate:
-    """Early stop: `on_result(FetchResult) -> bool` is told about every finished picture; once it says "enough", pictures not started yet are skipped."""
+    """Early stop: `on_result(FetchResult) -> bool` is told about every finished picture; once it says "enough", pictures not started yet are skipped.
+    (2026-11-16) Never one that `always(candidate)` accepts: a picture whose text names the gun is fetched whatever arrived before it (the live
+    Kahles ZF69 run skipped 18 of its 38 named pictures after 120 sharp pictures of other things, and the board had 9)."""
 
-    def __init__(self, on_result=None):
-        self.on_result, self.enough = on_result, False
+    def __init__(self, on_result=None, always=None):
+        self.on_result, self.enough, self.always = on_result, False, always
+
+    def skips(self, cand) -> bool:
+        return self.enough and not (self.always is not None and self.always(cand))
 
     def done(self, res: FetchResult) -> None:
         if self.on_result is not None and not self.enough and res.ok and self.on_result(res):
@@ -222,7 +227,7 @@ async def _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, fl
     hit = cached_path(url, cache_dir)
     if hit:
         return FetchResult(cand, path=hit)
-    if gate is not None and gate.enough:
+    if gate is not None and gate.skips(cand):
         return FetchResult(cand, error="skipped: enough good pictures had arrived already", enough=True)
     scheme = urlparse(url).scheme.lower()
     host = urlparse(url).hostname or ""
@@ -248,7 +253,8 @@ async def _fetch_one_inner(client, cand, cache_dir, throttle, sem, max_bytes, fl
                 wiki_lock.release()
             raise
         try:
-            if gate is not None and gate.enough:  # waited for its turn, and meanwhile enough pictures arrived: do not ask the site
+            # waited for its turn, and meanwhile enough pictures arrived: do not ask the site
+            if gate is not None and gate.skips(cand):
                 return FetchResult(cand, error="skipped: enough good pictures had arrived already", enough=True)
             try:
                 path = await asyncio.wait_for(_get_polite(client, url, cache_dir, max_bytes, throttle, floor), config.FILE_DEADLINE)
@@ -290,12 +296,13 @@ async def fetch_all_async(
     skip_over: float | None = config.LONG_CRAWL_DELAY,
     floor: int | None = None,  # size peek: stop a download whose header says the long side is below this
     on_result=None,  # early stop: callable(FetchResult) -> bool, True = enough good pictures (see Gate)
+    always=None,  # ... callable(Candidate) -> bool, True = fetched even after the early stop (it names the gun)
 ) -> list[FetchResult]:
     cache_dir.mkdir(parents=True, exist_ok=True)
     throttle = DomainThrottle(delay, skip_over)
     download_plan.skip_long_waits(candidates, throttle)
     sem = asyncio.Semaphore(concurrency)
-    gate = Gate(on_result)
+    gate = Gate(on_result, always)
     async with httpx.AsyncClient(
         headers={"User-Agent": config.USER_AGENT},
         timeout=httpx.Timeout(config.REQUEST_TIMEOUT, connect=config.CONNECT_TIMEOUT),

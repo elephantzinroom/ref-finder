@@ -27,7 +27,7 @@ def good_counter(target: int, floor: int):
 
 
 def download_and_check(candidates, filtered, thumbnails: list[Candidate], provider, off, floor, bl, eff, report, progress, lap, *, cache_dir, download_kwargs,
-                       expand_pages, upgrade_originals, board_size=None, deep=False):
+                       expand_pages, upgrade_originals, board_size=None, deep=False, named=None):
     """(images_dir, candidates, kept, yandex, expand_pages): the pictures that passed the size and sharpness checks (plus the originals found for thumbnails)."""
     tr = trace.current()
     images_dir = cache_dir or paths.cache_dir() / "images"
@@ -39,6 +39,7 @@ def download_and_check(candidates, filtered, thumbnails: list[Candidate], provid
     extra = {"floor": floor}  # size peek: a picture whose header says it is under the floor is dropped after its first bytes
     if board_size and not deep and "blurry" not in off:  # early stop (not for Max, the Deeper search or kept blurry pictures)
         extra["on_result"] = good_counter(math.ceil(board_size * (1 + config.EARLY_MARGIN)), floor)
+        extra["always"] = named  # a picture that names the gun is never skipped by the early stop
     try:
         results = download.fetch_all(candidates, images_dir, **{**extra, **(download_kwargs or {})})
     # (0.28) Stop ends the helper processes: a download step that fails because of that hands back nothing, the run still writes its board

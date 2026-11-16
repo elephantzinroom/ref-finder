@@ -143,6 +143,21 @@ def test_pictures_not_started_are_skipped_once_the_good_ones_are_enough(tmp_path
     assert all(r.error.startswith("skipped:") for r in res if r.enough)
 
 
+def test_a_picture_that_names_the_gun_is_fetched_even_after_the_early_stop(tmp_path):
+    """(2026-11-16) The live Kahles ZF69 run: 18 of its 38 named pictures were skipped after 120 sharp pictures of other things."""
+    cands = FixturesProvider().search("Glock 17")[:10]
+    wanted = {cands[7].image_url, cands[9].image_url}
+    seen = []
+
+    def on_result(res):
+        seen.append(res)
+        return len(seen) >= 3
+
+    res = download.fetch_all(cands, tmp_path, on_result=on_result, always=lambda c: c.image_url in wanted)
+    assert all(r.ok for r in res if r.candidate.image_url in wanted)
+    assert sum(r.ok for r in res) == 5 and sum(r.enough for r in res) == 5
+
+
 def _run(tmp_path, **kw):
     return pipeline.run("Glock 17", FixturesProvider(), sites=config.load_sites(), cache_dir=tmp_path / "c", output_root=tmp_path / "o", score_fn=fixture_scorer(), **kw)
 

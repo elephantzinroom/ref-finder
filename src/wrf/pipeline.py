@@ -138,7 +138,8 @@ def _run(
     _stage_pick(s)
     s.images_dir, s.candidates, s.kept, s.yandex, s.expand_pages = pipeline_get.download_and_check(
         s.candidates, s.filtered, s.thumbnails, s.provider, s.off, s.floor, s.bl, s.eff, s.report, s.progress, s.lap, cache_dir=s.cache_dir, download_kwargs=s.download_kwargs,
-        expand_pages=s.expand_pages, upgrade_originals=s.upgrade_originals, board_size=s.board_size, deep=s.deep)
+        expand_pages=s.expand_pages, upgrade_originals=s.upgrade_originals, board_size=s.board_size, deep=s.deep,
+        named=(lambda c: rivals.names_ours(rivals.candidate_text(c), s.gun_keys)) if getattr(s, "gun_keys", None) else None)
     s.ctx = variants.resolve(s.gun)  # (0.28.7) before the try: the finish step needs it even when a stage failed
     # (what a failed stage leaves us to build a board from)
     s.unique, s.scored, s.board, s.tube = list(s.kept), [], {name: [] for name in SECTIONS}, False

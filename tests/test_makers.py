@@ -10,7 +10,7 @@ from wrf.ui_text import summary
 
 
 def test_a_model_the_table_does_not_know_is_routed_by_its_maker():
-    for typed, country in [("Taurus G2C", "BR"), ("Canik TP9", "TR"), ("Sarsılmaz SAR9", "TR"), ("Tisaş Zigana", "TR"), ("Glock 43X", "AT"), ("FN 509", "BE"),
+    for typed, country in [("Taurus G2C", "BR"), ("Canik TP9", "TR"), ("Sarsılmaz SAR9", "TR"), ("Tisaş Zigana", "TR"), ("Glock 43X", "AT"), ("FN 503", "BE"),
                            ("Zastava M70", "RS"), ("IWI Tavor X95", "IL"), ("Denel NTW-20", "ZA"), ("POF Wah rifle", "PK"), ("HS Produkt XD", "HR")]:
         got = origin.lookup(typed)
         assert got.country == country, (typed, got.country)

@@ -80,9 +80,9 @@ def test_the_answer_is_cached_for_30_days(tmp_path):
     path = tmp_path / "c.json"
     prov = Provider(sample())
     first = precheck.run("banana", prov, path, fetch=lambda u: jpeg(), judge=lambda p: [0.0] * len(p), now=1_000_000)
-    again = precheck.run("banana", prov, path, now=1_000_000 + 29 * 86400)
+    again = precheck.run("banana", prov, path, now=1_000_000 + 20 * 3600)
     assert not first.cached and again.cached and again.verdict == "not_gun" and len(prov.calls) == 1
-    later = precheck.run("banana", prov, path, fetch=lambda u: jpeg(), judge=lambda p: [0.0] * len(p), now=1_000_000 + 31 * 86400)
+    later = precheck.run("banana", prov, path, fetch=lambda u: jpeg(), judge=lambda p: [0.0] * len(p), now=1_000_000 + 2 * 86400)
     assert not later.cached and len(prov.calls) == 2  # expired
     assert "banana" in json.loads(path.read_text(encoding="utf-8"))
 

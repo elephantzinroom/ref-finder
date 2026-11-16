@@ -437,7 +437,8 @@ PATENTS_MIN_SIDE = 600  # a drawing sheet is smaller than a photo: the usual 120
 PIPELINE_END_FEW_FULL_SIZE = 30
 
 # ---- precheck.py ----
-PRECHECK_CACHE_DAYS = 30
+# (2026-11-16, the user) one day, not 30: a verdict from a day of blocked engines must not stay
+PRECHECK_CACHE_DAYS = 1
 PRECHECK_MIN_PICTURES = 5  # fewer readable pictures than this: no verdict (the run goes on as for any unknown name)
 PRECHECK_GUN_SHARE_MIN = 0.30
 PRECHECK_SAMPLE = 12
@@ -511,7 +512,8 @@ SITE_INDEX_MAX_ROWS = 4
 
 # ---- site_misses.py ----
 SITE_MISSES_MUTE_AFTER = 2
-SITE_MISSES_MUTE_DAYS = 14
+# (2026-11-16, the user) one day, not 14: a thin search must not cost every gun a site for two weeks
+SITE_MISSES_MUTE_DAYS = 1
 
 # ---- sites.py ----
 SITES_UNLISTED = 0.5

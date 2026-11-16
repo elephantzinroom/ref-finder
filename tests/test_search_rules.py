@@ -298,7 +298,7 @@ def test_two_runs_in_a_row_with_only_other_sites_results_mute_a_site_query():
     m = site_misses.record(m, {"smugmug.com": 3}, {"rockislandauction.com": 4}, t0 + 10)
     assert site_misses.muted(m, t0 + 10) == frozenset({"rockislandauction.com"}) and "smugmug.com" not in m
     assert site_misses.record(m, {}, {}, t0 + 20) == m  # a query without any result says nothing
-    assert site_misses.muted(m, t0 + 15 * 86400) == frozenset()  # tried again after 14 days
+    assert site_misses.muted(m, t0 + 2 * 86400) == frozenset()  # tried again after a day
     assert site_misses.record(m, {"rockislandauction.com": 1}, {"rockislandauction.com": 9}, t0 + 30) == {}  # one result of its own starts again
 
 

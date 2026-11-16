@@ -2,7 +2,7 @@
 (D5: pictures that are not guns but look like an attachment - a sight, a suppressor, a light, a grip - make it an unknown ATTACHMENT, not "no gun found".)
 
 1. Where is it from? The search results' domains (.com.tr, .rs, .cz ...), the script of their titles (Cyrillic, Turkish letters) and maker names in the titles vote
-   for a country; only a clear majority counts. The answer is cached per name in the data folder for 30 days.
+   for a country; only a clear majority counts. The answer is cached per name in the data folder for one day (config.PRECHECK_CACHE_DAYS).
 2. Is it a gun at all? The first pictures of the results (one per site, the first 300 KB, no full downloads) are judged by CLIP: weapon against everything else
    (fruit, food, animals, people, buildings, vehicles, electronics ...). When fewer than 30 % look like weapons the run stops before it starts:
    "No gun called '<name>' found. Check the spelling", with up to 3 close names from the table.

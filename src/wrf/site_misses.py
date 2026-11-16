@@ -57,7 +57,7 @@ def after_run(path: Path | None, misses: dict[str, dict], queries, per_query, ot
         return
     own: dict[str, int] = {}
     # (2026-11-16) the queries only the buyer's SearXNG answers are not counted: when its engines are suspended they bring nothing of the site,
-    # and two such runs would mute Instagram, X and the model forums for 14 days for every gun
+    # and two such runs would mute Instagram, X and the model forums for every gun
     extra = {q.site for q in queries if q.kind == "sxsite"}
     for q, lst in zip(queries, per_query):
         if q.site and q.site not in extra:

@@ -66,3 +66,15 @@ def test_the_fn_509_is_in_the_table():
     assert where.manufacturer == "FN Herstal" and "FN 509" in where.names
     assert "search name: 'FN 509'" in plan_view.text("FN 509", 60, False)
     assert rivals.names_other_gun("FN FNS-9 review", "FN 509") and not rivals.names_other_gun("FN 509 Tactical review", "FN 509")
+
+
+def test_magpul_line_and_military_optics_are_found():
+    # (2026-11-16, the user) every Magpul product line, the FDP-9 and the most famous military scopes
+    from wrf import attachments
+
+    for name, kind in (("Leupold Mark 8", "optic"), ("Magpul MBUS Pro", "optic"), ("Magpul STR stock", "stock"), ("SUSAT", "optic"),
+                       ("PK-A", "optic"), ("Vortex XM157", "optic"), ("Magpul MIAD", "grip"), ("Elcan M145", "optic")):
+        hit = attachments.find(name)
+        assert hit and hit["type"] == kind and not str(hit.get("q", "")).startswith("?"), name
+    assert attachments.find("Magpul FDP-9") is None
+    assert origin.lookup("FDC-9").manufacturer == "Magpul"

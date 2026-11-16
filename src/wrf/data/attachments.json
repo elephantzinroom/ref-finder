@@ -3811,6 +3811,1230 @@
     "SCAR"
    ],
    "v": "clip-on Close Quarters Thermal by Steiner Optics (user test 0.25.1)"
+  },
+  {
+   "q": "A183",
+   "n": [
+    "Magpul STR",
+    "Magpul STR stock",
+    "Magpul STR carbine stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A184",
+   "n": [
+    "Magpul ACS",
+    "Magpul ACS-L",
+    "Magpul ACS stock",
+    "Magpul ACS-L stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A185",
+   "n": [
+    "Magpul MOE SL-K",
+    "Magpul MOE SL-K stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A186",
+   "n": [
+    "Magpul MOE SL-S",
+    "Magpul MOE SL-S stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A187",
+   "n": [
+    "Magpul PRS Lite",
+    "Magpul PRS Lite stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "AR-10",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A188",
+   "n": [
+    "Magpul SGA",
+    "Magpul SGA stock",
+    "Magpul SGA 870"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "Remington 870",
+    "Mossberg 500"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A189",
+   "n": [
+    "Magpul Hunter 700",
+    "Magpul Hunter 700 stock",
+    "Magpul Hunter 110",
+    "Magpul Hunter X-22"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "Remington 700",
+    "Savage 110",
+    "Ruger 10/22"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A190",
+   "n": [
+    "Magpul Pro 700",
+    "Magpul Pro 700 chassis",
+    "Magpul Pro 700L"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "Remington 700"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A191",
+   "n": [
+    "Magpul CZ Scorpion EVO stock",
+    "Magpul Scorpion stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "CZ Scorpion EVO 3"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A192",
+   "n": [
+    "Magpul MIAD",
+    "Magpul MIAD grip",
+    "Magpul MIAD Gen 1.1"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A193",
+   "n": [
+    "Magpul K2",
+    "Magpul K2+",
+    "Magpul MOE-K2",
+    "Magpul MOE-K",
+    "Magpul K2 grip"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A194",
+   "n": [
+    "Magpul MOE AK grip",
+    "Magpul MOE AK+ grip"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AK-74",
+    "AKM",
+    "AK-47",
+    "AK-74M",
+    "AKS-74U"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A195",
+   "n": [
+    "Magpul MVG",
+    "Magpul MOE vertical grip",
+    "Magpul M-LOK MVG"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A196",
+   "n": [
+    "Magpul M-LOK hand stop",
+    "Magpul hand stop",
+    "Magpul XTM hand stop"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A197",
+   "n": [
+    "Magpul MOE handguard",
+    "Magpul MOE M-LOK handguard",
+    "Magpul MOE SL handguard",
+    "Magpul MOE AR handguard"
+   ],
+   "type": "mount",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A198",
+   "n": [
+    "Magpul MBUS",
+    "Magpul MBUS 3",
+    "Magpul MBUS Gen 2",
+    "Magpul MBUS sights"
+   ],
+   "type": "optic",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A199",
+   "n": [
+    "Magpul MBUS Pro",
+    "Magpul MBUS Pro LR",
+    "Magpul MBUS Pro sights"
+   ],
+   "type": "optic",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A200",
+   "n": [
+    "Magpul bipod",
+    "Magpul M-LOK bipod",
+    "Magpul 1913 bipod"
+   ],
+   "type": "bipod",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A201",
+   "n": [
+    "Magpul RVG M-LOK",
+    "Magpul AFG M-LOK"
+   ],
+   "type": "grip",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A202",
+   "n": [
+    "Leupold Mark 8",
+    "Leupold Mark 8 CQBSS",
+    "Leupold Mark 8 1.1-8x24",
+    "Mark 8 CQBSS"
+   ],
+   "type": "optic",
+   "m": "Leupold & Stevens",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A203",
+   "n": [
+    "Leupold Mark 6",
+    "Leupold Mark 6 1-6x20",
+    "Leupold Mark 6 3-18x44"
+   ],
+   "type": "optic",
+   "m": "Leupold & Stevens",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A204",
+   "n": [
+    "Leupold Mark 4 M3A",
+    "M3A scope",
+    "Leupold M3A"
+   ],
+   "type": "optic",
+   "m": "Leupold & Stevens",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M24",
+    "M40"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A205",
+   "n": [
+    "Leupold Mark 4 MR/T",
+    "Leupold MR/T",
+    "Leupold Mark 4 MRT"
+   ],
+   "type": "optic",
+   "m": "Leupold & Stevens",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A206",
+   "n": [
+    "Schmidt & Bender Short Dot",
+    "S&B Short Dot",
+    "Schmidt & Bender PM II ShortDot",
+    "S&B 1.1-4x20 Short Dot"
+   ],
+   "type": "optic",
+   "m": "Schmidt & Bender",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "G36",
+    "G28"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A207",
+   "n": [
+    "Schmidt & Bender PM II 3-20x50 Ultra Short",
+    "S&B PM II Ultra Short",
+    "S&B 3-20x50 Ultra Short"
+   ],
+   "type": "optic",
+   "m": "Schmidt & Bender",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "M24",
+    "SR-25",
+    "M110",
+    "Mk 13",
+    "M2010"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A208",
+   "n": [
+    "Schmidt & Bender PM II 1-8x24",
+    "S&B PM II 1-8x24",
+    "S&B ShortDot Dual CC"
+   ],
+   "type": "optic",
+   "m": "Schmidt & Bender",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A209",
+   "n": [
+    "Nightforce NX8",
+    "Nightforce NX8 1-8x24",
+    "Nightforce NX8 2.5-20x50"
+   ],
+   "type": "optic",
+   "m": "Nightforce Optics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A210",
+   "n": [
+    "Nightforce BEAST",
+    "Nightforce B.E.A.S.T.",
+    "Nightforce BEAST 5-25x56"
+   ],
+   "type": "optic",
+   "m": "Nightforce Optics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A211",
+   "n": [
+    "Trijicon VCOG",
+    "Trijicon VCOG 1-6x24",
+    "Trijicon VCOG 1-8x28"
+   ],
+   "type": "optic",
+   "m": "Trijicon",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A212",
+   "n": [
+    "Trijicon TARS",
+    "Trijicon Tenmile",
+    "Trijicon TARS 3-15x50"
+   ],
+   "type": "optic",
+   "m": "Trijicon",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A213",
+   "n": [
+    "Trijicon ACOG TA648",
+    "ACOG TA648",
+    "L129A1 ACOG"
+   ],
+   "type": "optic",
+   "m": "Trijicon",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "L129A1",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A214",
+   "n": [
+    "Elcan SpecterTR",
+    "Elcan Specter TR"
+   ],
+   "type": "optic",
+   "m": "Elcan Optical Technologies",
+   "c": [
+    "CA"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A215",
+   "n": [
+    "SUSAT",
+    "SUSAT L9A1",
+    "Sight Unit Small Arms Trilux"
+   ],
+   "type": "optic",
+   "m": "Avimo / United Scientific Instruments",
+   "c": [
+    "GB"
+   ],
+   "fits": [
+    "L85",
+    "L85A1",
+    "L86"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A216",
+   "n": [
+    "Hensoldt ZF 3x4",
+    "Hensoldt ZF 3x4°",
+    "G36 optic",
+    "G36 scope"
+   ],
+   "type": "optic",
+   "m": "Hensoldt",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "G36",
+    "G36K"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A217",
+   "n": [
+    "Hensoldt ZO 4x30",
+    "Hensoldt ZO 4x30i",
+    "Zeiss ZO 4x30"
+   ],
+   "type": "optic",
+   "m": "Hensoldt",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "G36",
+    "HK416"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A218",
+   "n": [
+    "Hensoldt ZF 3.5-26x56",
+    "Hensoldt 3.5-26x56"
+   ],
+   "type": "optic",
+   "m": "Hensoldt",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "M24",
+    "SR-25",
+    "M110",
+    "G28"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A219",
+   "n": [
+    "Zeiss ZF 4x",
+    "Zeiss Zielvier",
+    "ZF39",
+    "ZF 39"
+   ],
+   "type": "optic",
+   "m": "Carl Zeiss",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "Kar98k"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A220",
+   "n": [
+    "ZF4",
+    "ZF 4 scope",
+    "Zf 4 Gewehr 43"
+   ],
+   "type": "optic",
+   "m": "Voigtländer / Opticotechna",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "Gewehr 43",
+    "G43",
+    "Kar98k"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A221",
+   "n": [
+    "Kahles ZF69",
+    "ZF69",
+    "Kahles ZF 95",
+    "ZF 95"
+   ],
+   "type": "optic",
+   "m": "Kahles",
+   "c": [
+    "AT"
+   ],
+   "fits": [
+    "Steyr SSG 69"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A222",
+   "n": [
+    "Swarovski ZF 6x42",
+    "Swarovski Habicht ZF"
+   ],
+   "type": "optic",
+   "m": "Swarovski Optik",
+   "c": [
+    "AT"
+   ],
+   "fits": [
+    "Steyr SSG 69",
+    "Steyr SSG 04"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A223",
+   "n": [
+    "Unertl 10x",
+    "Unertl sniper scope",
+    "Unertl 8x",
+    "USMC Unertl"
+   ],
+   "type": "optic",
+   "m": "John Unertl Optical",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M40A1",
+    "M40A3",
+    "M1903A1"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A224",
+   "n": [
+    "Redfield ART",
+    "Redfield Accu-Range",
+    "ART scope",
+    "Leatherwood ART"
+   ],
+   "type": "optic",
+   "m": "Redfield / Leatherwood",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M21",
+    "M14"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A225",
+   "n": [
+    "M84 scope",
+    "M84 telescope",
+    "Lyman Alaskan",
+    "M73 scope",
+    "M82 scope"
+   ],
+   "type": "optic",
+   "m": "Lyman / Weaver",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M1C",
+    "M1D",
+    "M1903A4"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A226",
+   "n": [
+    "PU scope",
+    "PU 3.5x",
+    "PE scope"
+   ],
+   "type": "optic",
+   "m": "Soviet state optical plants",
+   "c": [
+    "SU"
+   ],
+   "fits": [
+    "Mosin-Nagant",
+    "SVT-40"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A227",
+   "n": [
+    "US Optics SN-3",
+    "USO SN-3",
+    "US Optics MR-10"
+   ],
+   "type": "optic",
+   "m": "U.S. Optics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "M24",
+    "SR-25",
+    "M110",
+    "M40A3"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A228",
+   "n": [
+    "Vortex XM157",
+    "XM157",
+    "XM157 fire control",
+    "Vortex NGSW fire control"
+   ],
+   "type": "optic",
+   "m": "Vortex Optics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "XM7",
+    "M7",
+    "XM250",
+    "SIG MCX Spear"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A229",
+   "n": [
+    "Vortex Razor HD Gen III",
+    "Vortex Razor Gen III 1-10x24",
+    "Razor HD Gen III"
+   ],
+   "type": "optic",
+   "m": "Vortex Optics",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A230",
+   "n": [
+    "Steiner M5Xi",
+    "Steiner M5Xi 5-25x56",
+    "Steiner T6Xi",
+    "Steiner P4Xi"
+   ],
+   "type": "optic",
+   "m": "Steiner",
+   "c": [
+    "DE"
+   ],
+   "fits": [
+    "AR-15",
+    "M4",
+    "M16",
+    "M4A1",
+    "HK416",
+    "SCAR",
+    "M24",
+    "SR-25",
+    "M110"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A231",
+   "n": [
+    "Meprolight M21",
+    "Mepro M21",
+    "Mepro 21"
+   ],
+   "type": "optic",
+   "m": "Meprolight",
+   "c": [
+    "IL"
+   ],
+   "fits": [
+    "Tavor",
+    "TAR-21",
+    "Galil"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A232",
+   "n": [
+    "Meprolight MOR",
+    "Mepro MOR"
+   ],
+   "type": "optic",
+   "m": "Meprolight",
+   "c": [
+    "IL"
+   ],
+   "fits": [
+    "Tavor",
+    "TAR-21",
+    "M4"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A233",
+   "n": [
+    "ITL MARS",
+    "MARS reflex sight"
+   ],
+   "type": "optic",
+   "m": "ITL Optronics",
+   "c": [
+    "IL"
+   ],
+   "fits": [
+    "Tavor",
+    "M4"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A234",
+   "n": [
+    "PK-A",
+    "BelOMO PK-A",
+    "ПК-А"
+   ],
+   "type": "optic",
+   "m": "BelOMO (Belarusian Optical and Mechanical Association)",
+   "c": [
+    "BY"
+   ],
+   "fits": [
+    "AK-74",
+    "AKM",
+    "AK-47",
+    "AK-74M",
+    "AKS-74U"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A235",
+   "n": [
+    "1P21 Minuet",
+    "1P21",
+    "1П21"
+   ],
+   "type": "optic",
+   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "SVD",
+    "Dragunov"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A236",
+   "n": [
+    "1P43",
+    "1П43"
+   ],
+   "type": "optic",
+   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "SVD",
+    "Dragunov"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A237",
+   "n": [
+    "1P59 Hyperon",
+    "1P59",
+    "1П59 Гиперон",
+    "1P70 Hyperon",
+    "1P70"
+   ],
+   "type": "optic",
+   "m": "NPZ / Zenit",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "SVD",
+    "SV-98"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A238",
+   "n": [
+    "1P69",
+    "1П69",
+    "1P69 Hyperon"
+   ],
+   "type": "optic",
+   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "SV-98",
+    "ORSIS T-5000"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A239",
+   "n": [
+    "POSP 8x42",
+    "POSP 12x50",
+    "ПОСП 8x42"
+   ],
+   "type": "optic",
+   "m": "Shvabe",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "SVD",
+    "Dragunov",
+    "SV-98"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A240",
+   "n": [
+    "PSO-1M2-1",
+    "PSO-1M2 1"
+   ],
+   "type": "optic",
+   "m": "NPZ (Novosibirsk Instrument-Making Plant)",
+   "c": [
+    "RU"
+   ],
+   "fits": [
+    "SVD",
+    "Dragunov"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
+  },
+  {
+   "q": "A241",
+   "n": [
+    "Magpul MOE AK stock",
+    "Magpul MOE AK+ stock"
+   ],
+   "type": "stock",
+   "m": "Magpul",
+   "c": [
+    "US"
+   ],
+   "fits": [
+    "AK-74",
+    "AKM",
+    "AK-47",
+    "AK-74M",
+    "AKS-74U"
+   ],
+   "v": "added 2026-11-16 on the user's request (every Magpul product line); from the Magpul catalogue as known, not web-checked"
+  },
+  {
+   "q": "A242",
+   "n": [
+    "Elcan M145",
+    "M145 MGO",
+    "M145 machine gun optic"
+   ],
+   "type": "optic",
+   "m": "Elcan Optical Technologies",
+   "c": [
+    "CA"
+   ],
+   "fits": [
+    "M249",
+    "M240",
+    "C9",
+    "C7"
+   ],
+   "v": "added 2026-11-16 on the user's request (famous military optics / the Magpul catalogue); from general knowledge, not web-checked"
   }
  ]
 }

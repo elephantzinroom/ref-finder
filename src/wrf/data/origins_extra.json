@@ -3448,7 +3448,35 @@
       "FNX-45",
       "FN Five-seven"
      ]
-    }
+    },
+  {
+   "q": "X204",
+   "n": [
+    "Magpul FDP-9",
+    "FDP-9",
+    "Magpul FDC-9",
+    "FDC-9",
+    "Magpul FDP",
+    "Magpul FDP-C",
+    "Magpul FDP-P",
+    "FDP-C",
+    "FDP-P",
+    "Magpul Folding Defensive Platform",
+    "Folding Defensive Platform",
+    "Magpul ZEV FDP",
+    "ZEV FDP-9"
+   ],
+   "c": [
+    "US"
+   ],
+   "mc": [
+    "US"
+   ],
+   "m": "Magpul",
+   "label": "Magpul FDP-9",
+   "search": "Magpul FDP-9",
+   "v": "2026-11-16, the user: the Magpul x ZEV Technologies 9 mm folding pistol / carbine (magpul.com/fdp-fdc); the FMG-9 is its 2008 concept"
+  }
  ],
  "drop_name_patterns": [
   "(?i)[ _-](eng|rus|ger|fra|pol|cze|ukr)$"

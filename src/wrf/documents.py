@@ -218,6 +218,9 @@ def download_pdfs(urls: list[str], out_dir: Path, *, delay: float = config.DOMAI
                 continue
             docs.mkdir(parents=True, exist_ok=True)
             name = re.sub(r"[^\w.\-]+", "_", Path(unquote(urlparse(url).path)).name)[:80] or "document.pdf"
+            # (2026-11-16) a file store's address has no ending (cdn.example/54455fe8-...)
+            if not name.lower().endswith(".pdf"):
+                name += ".pdf"
             path = docs / name
             if path.exists():
                 path = docs / f"{hashlib.sha1(url.encode()).hexdigest()[:8]}_{name}"

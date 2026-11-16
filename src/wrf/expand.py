@@ -62,12 +62,15 @@ def is_feed_page(url: str) -> bool:
 
 
 def choose_pages(board: dict[str, list[ImageRecord]], sites: SiteList, bl: blocklist.Blocklist,
-                 limit: int = EXPAND_PAGES, per_domain: int = PER_DOMAIN) -> list[Candidate]:
-    """Source pages of the best-ranked images, round-robin over the sections, best first."""
+                 limit: int = EXPAND_PAGES, per_domain: int = PER_DOMAIN, named: Callable[[ImageRecord], bool] | None = None) -> list[Candidate]:
+    """Source pages of the best-ranked images, round-robin over the sections, best first. With `named` (does this picture's text name the gun), the
+    pages of the pictures that name it come first (2026-11-16: the FDP-9 run dug into 80 pages of Magpul stocks and never opened a page about the gun)."""
     sections = [v for v in board.values() if v]
     ordered: list[ImageRecord] = []
     for rank in range(max((len(v) for v in sections), default=0)):
         ordered += [v[rank] for v in sections if rank < len(v)]
+    if named is not None:
+        ordered.sort(key=lambda rec: not named(rec))
     chosen: list[Candidate] = []
     seen_pages: set[str] = set()
     per: dict[str, int] = {}
@@ -92,13 +95,33 @@ def choose_pages(board: dict[str, list[ImageRecord]], sites: SiteList, bl: block
     return chosen
 
 
+_LINK = re.compile(r"""<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>(.*?)</a>""", re.IGNORECASE | re.DOTALL)
+_WEB_PAGE = re.compile(r"\.(?:html?|php|aspx?|jsp|cfm)$|/$", re.IGNORECASE)
+_NOT_A_MANUAL = re.compile(r"privacy|legal|cookie|terms|copyright|returns?|shipping|warranty", re.IGNORECASE)
+MANUAL_LINKS = 2  # links per page followed because their words say "manual", although the address does not end in .pdf
+
+
 def parse_pdfs(html: str, base_url: str) -> list[str]:
-    """Absolute URLs of PDF files linked from a page, in page order."""
+    """Absolute URLs of PDF files linked from a page, in page order: the addresses that end in .pdf, then (2026-11-16) up to MANUAL_LINKS links whose own
+    words say manual / instructions and whose address is not a web page (a maker's file store: cdn.example/54455fe8-..., the FDP-9 manual). Only a file
+    that answers as a PDF is ever kept (documents.download_pdfs)."""
     out: list[str] = []
     for raw in re.findall(r"""href\s*=\s*["']([^"'#]+\.pdf(?:\?[^"'#]*)?)(?:#[^"']*)?["']""", html or "", re.IGNORECASE):
         url = urljoin(base_url, raw.replace("&amp;", "&"))
         if urlparse(url).scheme in ("http", "https") and url not in out:
             out.append(url)
+    from wrf import documents
+
+    extra = 0
+    for raw, inner in _LINK.findall(html or ""):
+        words = " ".join(re.sub(r"<[^>]+>", " ", inner).split())
+        url = urljoin(base_url, raw.replace("&amp;", "&"))
+        path = urlparse(url).path
+        if (extra >= MANUAL_LINKS or url in out or urlparse(url).scheme not in ("http", "https") or path in ("", "/") or _WEB_PAGE.search(path)
+                or len(words) > 80 or not documents.MANUAL_WORDS.search(words) or _NOT_A_MANUAL.search(words)):
+            continue
+        out.append(url)
+        extra += 1
     return out
 
 

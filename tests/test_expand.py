@@ -327,3 +327,13 @@ def test_profile_and_feed_pages_are_not_expanded():
     for url in ("https://forum.guns.ru/forummessage/359/2825732.html", "https://www.all4shooters.com/en/shooting/shotguns/franchi-spas-12/",
                 "https://forum.example/threads/spas-12-pics.123/page-2", "https://x.example/gallery/page/2/"):
         assert not expand.is_feed_page(url), url
+
+
+def test_pages_of_pictures_that_name_the_gun_are_dug_into_first():
+    """(2026-11-16) The FDP-9 run dug into 80 pages of Magpul stocks and sights and never opened a page about the gun."""
+    board = {"side": [rec("a", "https://stocks.example/ctr", domain="stocks.example"), rec("b", "https://sights.example/mbus", domain="sights.example"),
+                      rec("c", "https://review.example/zev-fdp", domain="review.example")]}
+    plain = [c.page_url for c in expand.choose_pages(board, SITES, blocklist.load(), limit=2)]
+    assert plain == ["https://stocks.example/ctr", "https://sights.example/mbus"]
+    named = [c.page_url for c in expand.choose_pages(board, SITES, blocklist.load(), limit=2, named=lambda r: "fdp" in r.candidate.page_url)]
+    assert named == ["https://review.example/zev-fdp", "https://stocks.example/ctr"]

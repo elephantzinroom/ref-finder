@@ -216,7 +216,8 @@ def expand_pass(
     New pictures are filtered, downloaded, checked, de-duplicated against everything already
     scored, scored, and put through the same image filters. Counters on `report` add up.
     """
-    pages = [] if docs_only else expand.choose_pages(board, sites, bl, **({"limit": effort.expand_pages, "per_domain": effort.per_domain} if effort else {}))
+    names = (lambda rec: rivals.names_ours(rivals.candidate_text(rec.candidate), keys)) if keys else None
+    pages = [] if docs_only else expand.choose_pages(board, sites, bl, named=names, **({"limit": effort.expand_pages, "per_domain": effort.per_domain} if effort else {}))
     if not pages and not extra_pdfs and not pre_pdfs:
         return scored
     t0 = time.monotonic()

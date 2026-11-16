@@ -133,3 +133,21 @@ def test_pdf_on_an_expanded_page_end_to_end(tmp_path):
     assert "https://s.example" not in html and "/docs/stgw57-manual.pdf" in html and "Diagrams%20%26%20manuals/stgw57%20manual.pdf" in html and "1 drawing pages" in html
     assert report.manuals_html == runfiles.find(report.out_dir, "documents") and report.manuals[0].saved_name == "stgw57 manual.pdf"
     assert report.funnel[-1].left == report.placed
+
+
+def test_a_manual_link_without_pdf_in_its_address_is_found_by_its_words(tmp_path):
+    """(2026-11-16) The FDP-9 manual is at a file store address with no ending (cdn.example/54455fe8-...): the link's own words say what it is."""
+    html = ('<a href="https://cdn.example/54455fe8-a0f5-421b"><span>Owner\'s Manual</span></a> <a href="/support/instructions">Instructions</a>'
+            '<a href="/manuals.html">Manuals</a> <a href="/legal">Legal notice</a> <a href="/third">Parts list</a> <a href="/x.pdf">Catalog</a>')
+    got = expand.parse_pdfs(html, "https://maker.example/fdp")
+    # the .pdf address first; then at most two links by their words; never a web page, a legal notice or a third one
+    assert got == ["https://maker.example/x.pdf", "https://cdn.example/54455fe8-a0f5-421b", "https://maker.example/support/instructions"]
+    data = make_pdf(tmp_path / "src.pdf")
+
+    def handler(request):
+        if request.url.host == "cdn.example":
+            return httpx.Response(200, content=data, headers={"content-type": "application/pdf"})
+        return httpx.Response(200, text="<html>a page</html>", headers={"content-type": "text/html"})
+
+    done = documents.download_pdfs(got[1:], tmp_path, delay=0, transport=httpx.MockTransport(handler))
+    assert [u for u, _ in done] == ["https://cdn.example/54455fe8-a0f5-421b"] and done[0][1].name.endswith(".pdf")

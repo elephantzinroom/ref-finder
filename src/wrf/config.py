@@ -54,6 +54,8 @@ STYLE_MIN = 0.65  # ar_style.py: this much "the other AR-15 style" ranks a pictu
 STYLE_PENALTY = 0.5  # rank score taken off it (below every picture of the right style)
 VARIANT_BONUS = 0.35  # rank score added to a picture whose title / address names the exact variant that was typed (SR-3M, AK-74M, MP7A1)
 NAMED_ENOUGH = 30  # pictures naming the gun in their title / address from which a gun counts as well covered (rivals.evidence_filter)
+# ... and the share of the scored pictures that must name it; below it the engines answered with something else (rivals.evidence_filter)
+NAMED_SHARE = 0.20
 # for an unknown or obscure name: the gun score a picture needs when its title / address does not name the gun. CLIP cannot tell guns apart
 # (a S&W revolver scored 0.87 on a Kolibri board), so in practice the name must be there: never pad a board with weak matches
 RIGHT_GUN_UNKNOWN = 0.97

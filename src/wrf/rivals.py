@@ -110,6 +110,20 @@ def name_required(gun: str) -> bool:
     return any(t in NAME_REQUIRED for n in names for t in normalise(n).split())
 
 
+def _name_words(gun: str) -> list[str]:
+    """The single words of the typed name that say WHICH gun it is. (2026-11-16) None for a gun of the table: its names are known, and
+    a word left over is its maker (the user's Magpul FDP-9 run: "magpul" alone let every Magpul stock and sight count as naming the gun).
+    For an unknown name the words stay, without the makers' names (the gun table's and the attachment list's)."""
+    table = origin.bundled_table()
+    if table.find(gun):
+        return []
+    from wrf import attachments
+
+    makers = origin_rules.maker_words(table) | attachments.maker_words()
+    words = origin_rules.distinctive(normalise(gun).split())
+    return [w for w in words if w not in makers] or words
+
+
 def evidence_filter(records: list, gun: str, report=None):
     """None when plenty of the pictures name the gun (config.NAMED_ENOUGH or more): the normal rules apply. Otherwise the web has little on this gun
     (an unknown name, an obscure pistol): a function telling whether a picture's title / address names it, so that unnamed pictures (a S&W revolver on a
@@ -120,7 +134,7 @@ def evidence_filter(records: list, gun: str, report=None):
     family = name_required(gun)
     # (2026-11-15) an AK-family gun: only its real names count. The single words of a long typed name ("Kalashnikov AK-308 assault rifle
     # (Russia)" -> kalashnikov, assault, russia) let every Kalashnikov or Russia page count as naming the AK-308
-    extra = set() if family else {normalise(gun), *origin_rules.distinctive(normalise(gun).split())}
+    extra = set() if family else {normalise(gun), *_name_words(gun)}
     keys = KeySet(k for k in (set(nk) | extra) if k)
     keys.need_word = strict
 
@@ -135,7 +149,10 @@ def evidence_filter(records: list, gun: str, report=None):
     if getattr(report, "ambiguous_strict", False) or family:
         named.name_required = True
         return named
-    return None if count >= config.NAMED_ENOUGH and not strict else named
+    # (2026-11-16) plenty in number but a small share of what was found (the Magpul FDP-9: 46 of 795): the engines answered with
+    # something else, and CLIP, which does not know the gun, would fill the board with it (254 of 285 pictures were Magpul stocks and sights)
+    thin = count < config.NAMED_SHARE * len(records)
+    return None if count >= config.NAMED_ENOUGH and not strict and not thin else named
 
 
 # ---- name check ---------------------------------------------------------------------------------------------

@@ -319,7 +319,10 @@ def candidates_from(pdfs: list[tuple[str, Path]], work_dir: Path, sources: dict[
         if finger:
             seen_text.add(finger)
         # (a scanned manual has no text: its name and address decide)
-        if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {(sources or {}).get(url, '')}", gun_keys, strict)):
+        # (2026-11-16) of the page it was found on only the path counts: a search page's address holds the typed name in its query
+        # (egun.de/search?query=Kolibri made the site's EU export form "name" the Kolibri, and its picture went on the board)
+        found_on = unquote(urlparse((sources or {}).get(url, "")).path)
+        if not looks_like_manual(title, url, doc_text) or (gun_keys is not None and not text_names_gun(f"{doc_text} {title} {unquote(urlparse(url).path)} {found_on}", gun_keys, strict)):
             if manuals is not None:
                 manuals.append(Manual(title, url, (sources or {}).get(url, ""), None, "", 0, 0, relevant=False))
             continue

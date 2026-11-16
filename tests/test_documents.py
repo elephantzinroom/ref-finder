@@ -151,3 +151,16 @@ def test_a_manual_link_without_pdf_in_its_address_is_found_by_its_words(tmp_path
 
     done = documents.download_pdfs(got[1:], tmp_path, delay=0, transport=httpx.MockTransport(handler))
     assert [u for u, _ in done] == ["https://cdn.example/54455fe8-a0f5-421b"] and done[0][1].name.endswith(".pdf")
+
+
+def test_a_search_pages_address_does_not_make_a_document_name_the_gun(tmp_path):
+    """(2026-11-16) The live Kolibri run: egun.de's EU export form (found on egun.de/search?query=Kolibri) "named" the gun through the search
+    page's address, and its picture went on the board as a diagram."""
+    make_manual(tmp_path / "manual.pdf")
+    url = "https://shop.example/downloads/operating-manual.pdf"
+    keys = {"kolibri", "pfannl kolibri"}
+    from_search = documents.candidates_from([(url, tmp_path / "manual.pdf")], tmp_path / "w1", {url: "https://shop.example/search?query=Kolibri"}, gun_keys=keys)
+    assert from_search == []
+    # found on the gun's own page (its path names the gun): the document counts, as before
+    from_item = documents.candidates_from([(url, tmp_path / "manual.pdf")], tmp_path / "w2", {url: "https://shop.example/pistols/pfannl-kolibri"}, gun_keys=keys)
+    assert from_item

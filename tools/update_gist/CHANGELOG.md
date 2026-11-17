@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-11-17)
+
+- Fewer wrong pictures, 200+ new sources, more results for obscure guns and scopes.
+
 ## 1.0.0 (2026-11-15)
 
 - The first release. Better Ak 5 and Malyuk boards.

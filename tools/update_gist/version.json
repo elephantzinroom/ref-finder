@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.0",
-    "date":  "2026-11-15",
-    "whats_new":  "The first release. Better Ak 5 and Malyuk boards.",
+    "version":  "1.0.1",
+    "date":  "2026-11-17",
+    "whats_new":  "Fewer wrong pictures, 200+ new sources, more results for obscure guns and scopes.",
     "url":  "https://gumroad.com/library",
     "data":  {
                  "gun_table":  "2026-11-06",

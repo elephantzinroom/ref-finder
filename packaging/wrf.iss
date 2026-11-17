@@ -36,7 +36,12 @@ Type: filesandordirs; Name: "{app}\_internal\PySide6\translations"
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\models"
 [Files]
-Source: "..\dist\WeaponReferenceFinder\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\dist\WeaponReferenceFinder\*"; DestDir: "{app}"; Excludes: "\config\sites.toml"; Flags: recursesubdirs createallsubdirs ignoreversion
+; (2026-11-17, the user) the site list a buyer may edit survives an update: it is replaced only when the buyer never changed it
+; (it still equals the list the last install shipped, kept beside it as sites.default.toml). The order of these two lines matters:
+; the check reads the OLD sites.default.toml before the next line replaces it. An install without that copy (1.0.0) keeps its list.
+Source: "..\dist\WeaponReferenceFinder\config\sites.toml"; DestDir: "{app}\config"; Flags: ignoreversion; Check: SiteListUnchanged
+Source: "..\dist\WeaponReferenceFinder\config\sites.toml"; DestDir: "{app}\config"; DestName: "sites.default.toml"; Flags: ignoreversion
 Source: "LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"
@@ -45,3 +50,19 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"; T
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 [Run]
 Filename: "{app}\WeaponReferenceFinder.exe"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
+[Code]
+// True = install the shipped site list: there is none yet, or the buyer's one is still the list the last install shipped
+function SiteListUnchanged(): Boolean;
+var
+  Mine, Shipped: String;
+  A, B: AnsiString;
+begin
+  Mine := ExpandConstant('{app}\config\sites.toml');
+  Shipped := ExpandConstant('{app}\config\sites.default.toml');
+  if not FileExists(Mine) then
+    Result := True
+  else if not FileExists(Shipped) then
+    Result := False
+  else
+    Result := LoadStringFromFile(Mine, A) and LoadStringFromFile(Shipped, B) and (A = B);
+end;

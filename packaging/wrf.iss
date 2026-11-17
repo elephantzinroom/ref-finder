@@ -30,6 +30,11 @@ Type: files; Name: "{app}\_internal\cv2\opencv_videoio_*.dll"
 Type: files; Name: "{app}\licenses\*.txt"
 Type: files; Name: "{app}\_internal\PySide6\opengl32sw.dll"
 Type: filesandordirs; Name: "{app}\_internal\PySide6\translations"
+; (2026-11-17, the user) an update leaves nothing of the older version behind: the program's own folders are emptied before the new
+; files are copied, so the installed size never grows from update to update. Only program files live there: settings, the picture
+; cache and the boards are in the user's own folders, and config\sites.toml (user-editable) is not touched here
+Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\models"
 [Files]
 Source: "..\dist\WeaponReferenceFinder\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion

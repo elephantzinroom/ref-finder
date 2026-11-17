@@ -124,7 +124,7 @@ def test_a_rare_gun_picture_whose_title_names_it_is_placed_even_when_clip_does_n
     named = lambda r: rivals.names_ours(rivals.candidate_text(r.candidate), keys)  # noqa: E731
     items = [rec(1, "Пистолет Форт-12Р", 0.003), rec(2, "Some other pistol", 0.05), rec(3, "Some other pistol", 0.99)]
     placed = {r.candidate.image_url[-5:] for sec in sorter.sort_records(items, cfg.SiteList(sites=[]), name_evidence=named).values() for r in sec}
-    assert placed == {"1.jpg", "3.jpg"}  # named: placed; unnamed and weak: not; unnamed and near certain: placed
+    assert placed == {"1.jpg"}  # named: placed; unnamed: never on its gun score alone (2026-11-17, the Magpul FDP-9 run)
     placed = {r.candidate.image_url[-5:] for sec in sorter.sort_records(items, cfg.SiteList(sites=[])).values() for r in sec}
     assert placed == {"3.jpg"}  # a well known gun (no evidence rule): the normal bar
 

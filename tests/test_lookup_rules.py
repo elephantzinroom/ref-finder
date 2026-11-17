@@ -66,7 +66,9 @@ def test_unknown_names_never_pad_the_board_with_weak_pictures():
     items = [rec(1, 0.4), rec(2, 0.4, "The Zorblax pistol"), rec(3, 0.99), rec(4, 0.9)]
     board = sorter.sort_records(items, config.SiteList(sites=[]), name_evidence=evidence)
     kept = {r.candidate.image_url[-5:] for sec in board.values() for r in sec}
-    assert kept == {"2.jpg", "3.jpg"}  # the named one and the (near certain) one; the two others are not placed
+    # only the named one (2026-11-17, the user's Magpul FDP-9 run: the maker's word in the name made CLIP score every Magpul sight and
+    # stock above 0.97, so "near certain" pictures were 10 of the 25 on the board)
+    assert kept == {"2.jpg"}
     board = sorter.sort_records([rec(5, 0.4)], config.SiteList(sites=[]))  # a known gun: the normal bar
     assert sum(len(v) for v in board.values()) == 1
 

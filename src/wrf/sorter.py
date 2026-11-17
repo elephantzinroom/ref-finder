@@ -301,7 +301,7 @@ def sort_records(
     # launchers (launchers.py): callable(record) -> bool: the page names the launcher's AMMUNITION; counts as the name for the Magazines
     # section only
     ammo_named=None,
-    # unknown gun name: callable(record) -> does its text name the gun? Pictures without it need a high gun score (config.RIGHT_GUN_UNKNOWN)
+    # unknown gun name: callable(record) -> does its text name the gun? Pictures without it are not placed
     name_evidence=None,
 ) -> dict[str, list[ImageRecord]]:
     """Drop wrong-gun images, assign sections, rank, and set `placement` on every kept record.
@@ -341,7 +341,10 @@ def sort_records(
         elif not magazines.SUPPRESS and magazines.KIND != "revolver" and rec.scores.magazine >= config.MAGAZINE_MIN and rec.scores.whole_gun < config.WHOLE_GUN_MIN and not attachments_board and not ammo_strict:
             rec.placement = None  # a magazine whose page does not name the gun: never padded in as another section
             continue
-        elif name_evidence is not None and not name_evidence(rec) and rec.scores.right_gun < config.RIGHT_GUN_UNKNOWN:
+        # (2026-11-17, the user's Magpul FDP-9 run) no way in on the gun score alone: the maker's word in the gun's name makes CLIP
+        # score every Magpul sight, stock and magazine above 0.97 (10 of 25 board pictures). Pictures that LOOK like the named ones
+        # are already in name_evidence (reference_match.extend)
+        elif name_evidence is not None and not name_evidence(rec):
             rec.placement = None
             continue
         # a rare gun: CLIP does not know it, so a picture whose title names it is trusted (the gate and type checks already ran)

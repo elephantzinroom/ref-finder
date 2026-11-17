@@ -56,9 +56,6 @@ VARIANT_BONUS = 0.35  # rank score added to a picture whose title / address name
 NAMED_ENOUGH = 30  # pictures naming the gun in their title / address from which a gun counts as well covered (rivals.evidence_filter)
 # ... and the share of the scored pictures that must name it; below it the engines answered with something else (rivals.evidence_filter)
 NAMED_SHARE = 0.20
-# for an unknown or obscure name: the gun score a picture needs when its title / address does not name the gun. CLIP cannot tell guns apart
-# (a S&W revolver scored 0.87 on a Kolibri board), so in practice the name must be there: never pad a board with weak matches
-RIGHT_GUN_UNKNOWN = 0.97
 RIGHT_GUN_MIN = 0.3  # below this the image is not the requested gun (6-way softmax)
 CLOSEUP_MIN = 0.7  # "close-up of part of the gun" probability
 # Disassembled / field-stripped / parts laid out (CLIP mean-prompt 2-way, classify.DISASSEMBLED_PROMPTS). On 48 search

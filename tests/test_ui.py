@@ -397,8 +397,21 @@ def test_a_new_version_is_a_bar_at_the_bottom_and_the_manual_check_asks_or_says_
     assert not w.update_bar.isHidden()
     w._finish_manual_check(updates.compare('{"version": "99.0.0", "url": "https://x.example/d", "changelog_url": "https://x.example/c"}'))
     assert w._update_dialog.windowTitle() == "Update is available"
-    assert sorted(b.text() for b in w._update_dialog.findChildren(type(w.go))) == ["No", "Yes"]
-    # at most one automatic check a day
+    # (2026-12-16) Download (this copy cannot install itself: it runs from the source code) or Skip
+    assert sorted(b.text() for b in w._update_dialog.findChildren(type(w.go))) == ["Download", "Skip"]
+    # an installed copy with a signed notice gets Install
+    monkeypatch.setattr(updates, "can_install", lambda *a, **k: True)
+    w._ask_download("99.0.0", "", "", "https://github.com/elephantzinroom/ref-finder/releases/download/v99.0.0/WeaponReferenceFinder-Setup-99.0.0.exe", "a" * 64)
+    assert sorted(b.text() for b in w._update_dialog.findChildren(type(w.go))) == ["Install", "Skip"]
+    w._ask_download("99.0.0", "", "", "", "")  # (an unsigned notice: no installer)
+    assert sorted(b.text() for b in w._update_dialog.findChildren(type(w.go))) == ["Download", "Skip"]
+    # (2026-12-16) the automatic check runs at every start, also when it already ran today (like KeePass)
+    started = []
+    monkeypatch.setattr(updates, "newer", lambda skipped: started.append(skipped))
     w.prefs.last_update_check = time.strftime("%Y-%m-%d")
     w._testing_no_exec = False
-    w._check_updates()  # (already checked today: nothing is started)
+    w._check_updates()
+    from wrf import ui_update
+    for thread in list(ui_update._RUNNING):
+        thread.wait(5000)
+    assert started == [w.prefs.skipped_version]

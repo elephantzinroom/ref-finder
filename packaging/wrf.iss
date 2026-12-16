@@ -51,7 +51,15 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"; T
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 [Run]
 Filename: "{app}\WeaponReferenceFinder.exe"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
+; (2026-12-16) an update installed from the app (Install in its update prompt: /SILENT /FROMAPP=1) starts the new version when it is done
+Filename: "{app}\WeaponReferenceFinder.exe"; Flags: nowait postinstall skipifnotsilent runasoriginaluser; Check: FromApp
 [Code]
+// True when the app's own Install button started this installer
+function FromApp(): Boolean;
+begin
+  Result := ExpandConstant('{param:FROMAPP|0}') = '1';
+end;
+
 // True = install the shipped site list: there is none yet, or the buyer's one is still the list the last install shipped
 function SiteListUnchanged(): Boolean;
 var

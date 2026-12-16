@@ -1,8 +1,10 @@
 """The update notifier (0.21.1). Never forced, never silent about nothing: at start the app asks ONE small public file (version.json) whether a newer version exists.
 
 A plain GET with the normal User-Agent, a short timeout, no account, key, ID or personal data. Offline, a timeout or any error: nothing is said and the app carries on.
-Nothing is downloaded or installed by itself: the answer is only a message and a button that opens the download page in the browser.
-The file: {"version": "0.22.0", "date": "2026-11-02", "whats_new": "one line", "url": "https://..."}. Where it lives (VERSION_URL in config.py) is decided before the release.
+Nothing is downloaded or installed by itself: the answer is a prompt, and only a click on Install downloads the installer (2026-12-16).
+The file: {"version": "0.22.0", "date": "2026-11-02", "whats_new": "one line", "url": "https://...", "installer": "https://github.com/.../X.exe",
+"sha256": "...", "signature": "..."}. Install is offered only when the file is signed with the owner's key (Ed25519, like KeePass signs its version
+file), the installer link points into the project's GitHub repository, and the downloaded file has exactly the SHA-256 the signed file names.
 """
 
 from __future__ import annotations
@@ -27,6 +29,8 @@ class Update:
     date: str
     whats_new: str
     url: str
+    installer: str = ""  # (2026-12-16) the installer's link, only from a signed file ("" = no Install button)
+    sha256: str = ""
 
 
 def as_tuple(text: str) -> tuple[int, ...] | None:
@@ -60,7 +64,39 @@ def parse(raw: str) -> Update | None:
     url = str(data.get("url") or "")
     if not trusted_link(url):
         url = ""
-    return Update(ver.strip().lstrip("v"), str(data.get("date") or "")[:20], " ".join(str(data.get("whats_new") or "").split())[:200], url)
+    installer, sha = installer_of(data)
+    return Update(ver.strip().lstrip("v"), str(data.get("date") or "")[:20], " ".join(str(data.get("whats_new") or "").split())[:200], url, installer, sha)
+
+
+# (2026-12-16) the public half of the owner's update key; the private half is on the owner's PC only (tools/sign_update.py)
+PUBLIC_KEY = "4936806fa7a3a0bfbf154cfd41eabf5d13f7de04948b316910a95d1067096c17"
+
+
+def signed_bytes(data: dict) -> bytes:
+    """What the signature covers: every field but the signature, as compact JSON with sorted keys."""
+    rest = {k: v for k, v in data.items() if k != "signature"}
+    return json.dumps(rest, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def signed(data: dict, public_key: str | None = None) -> bool:
+    from wrf import ed25519
+
+    try:
+        sig = bytes.fromhex(str(data.get("signature") or ""))
+        key = bytes.fromhex(public_key or PUBLIC_KEY)
+    except ValueError:
+        return False
+    return ed25519.verify(key, signed_bytes(data), sig)
+
+
+def installer_of(data: dict, public_key: str | None = None) -> tuple[str, str]:
+    """(installer link, sha256), or ("", "") unless the file is signed with the owner's key, the link is a .exe in the project's GitHub
+    repository and the sha256 is 64 hex digits."""
+    url = str(data.get("installer") or "").strip()
+    sha = str(data.get("sha256") or "").strip().lower()
+    if not (trusted_link(url) and urlparse(url).path.lower().endswith(".exe") and re.fullmatch(r"[0-9a-f]{64}", sha) and signed(data, public_key)):
+        return "", ""
+    return url, sha
 
 
 NOT_SET, OFFLINE_CAUSE, NOT_FOUND, TIMED_OUT, SERVER_ERROR, BAD_ANSWER = "not_set", "offline", "not_found", "timed_out", "server_error", "bad_answer"
@@ -140,6 +176,8 @@ class Check:
     reached: bool  # False: nothing could be read (offline, a bad file, a slow server)
     cause: str = ""  # why not (the names above; "" when it was read)
     detail: str = ""  # the actual error, for the Details line
+    installer: str = ""  # (2026-12-16) see installer_of
+    sha256: str = ""
 
     @property
     def problem(self) -> str:
@@ -190,7 +228,9 @@ def compare(raw: str | None, installed: dict[str, str] | None = None, cause: str
         url = str(data.get(name) or "")
         return url if trusted_link(url) else fallback
 
-    return Check(tuple(rows), link("url", config.DOWNLOAD_URL), link("changelog_url", config.CHANGELOG_URL), " ".join(str(data.get("whats_new") or "").split())[:200], True)
+    installer, sha = installer_of(data)
+    return Check(tuple(rows), link("url", config.DOWNLOAD_URL), link("changelog_url", config.CHANGELOG_URL), " ".join(str(data.get("whats_new") or "").split())[:200], True,
+                 installer=installer, sha256=sha)
 
 
 def check_now(transport: httpx.BaseTransport | None = None, installed: dict[str, str] | None = None, url: str | None = None) -> Check:
@@ -200,5 +240,88 @@ def check_now(transport: httpx.BaseTransport | None = None, installed: dict[str,
 
 
 def due_today(last: str, today: str) -> bool:
-    """The automatic check runs at most once a day."""
+    """(Until 2026-12-16 the automatic check ran at most once a day; it now runs at every start, like KeePass.)"""
     return str(last or "")[:10] != str(today)[:10]
+
+
+# ---- Install (2026-12-16): download the installer, check it, start it --------------------------------------------------------------------------------------------
+
+DOWNLOAD_HOSTS = ("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")  # GitHub's release downloads redirect to these
+INSTALLER_MAX_BYTES = 1_500_000_000  # the installer is about 400 MB; anything over this is not downloaded
+
+
+class InstallFailed(Exception):
+    """Its text is the plain sentence the window shows."""
+
+
+class Cancelled(Exception):
+    pass
+
+
+def can_install(executable: str | None = None, frozen: bool | None = None) -> bool:
+    """True for an installed copy: the packaged app with the installer's uninstaller beside it. The portable zip and a copy run from the
+    source code have nothing to install over, so they keep the download page."""
+    import sys
+
+    if not (getattr(sys, "frozen", False) if frozen is None else frozen):
+        return False
+    folder = Path(executable or sys.executable).parent
+    return any(folder.glob("unins*.exe"))
+
+
+def download_installer(url: str, sha256: str, folder: Path, progress=None, cancelled=None, transport: httpx.BaseTransport | None = None) -> Path:
+    """The installer saved in `folder` once its SHA-256 matches; anything else raises InstallFailed (nothing is left behind) or Cancelled.
+    progress(done_bytes, total_bytes or 0) is called while it downloads; cancelled() -> True stops it."""
+    import hashlib
+
+    if not trusted_link(url) or not re.fullmatch(r"[0-9a-f]{64}", sha256 or ""):
+        raise InstallFailed("The update notice has no usable installer link.")
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(urlparse(url).path).name) or "update.exe"
+    folder.mkdir(parents=True, exist_ok=True)
+    target, part = folder / name, folder / (name + ".part")
+    digest, done = hashlib.sha256(), 0
+    try:
+        with httpx.Client(headers={"User-Agent": config.USER_AGENT}, timeout=httpx.Timeout(30.0, connect=10.0), follow_redirects=True, transport=transport) as client:
+            with client.stream("GET", url) as resp:
+                if (resp.url.host or "") not in DOWNLOAD_HOSTS:
+                    raise InstallFailed("The installer link went to an unexpected site, so nothing was downloaded.")
+                if resp.status_code != 200:
+                    raise InstallFailed(f"Couldn't download the update: the server answered with an error (HTTP {resp.status_code}).")
+                total = int(resp.headers.get("content-length") or 0)
+                if total > INSTALLER_MAX_BYTES:
+                    raise InstallFailed("The update is larger than expected, so it was not downloaded.")
+                with open(part, "wb") as out:
+                    for chunk in resp.iter_bytes(1 << 20):
+                        if cancelled is not None and cancelled():
+                            raise Cancelled()
+                        done += len(chunk)
+                        if done > INSTALLER_MAX_BYTES:
+                            raise InstallFailed("The update is larger than expected, so it was not downloaded.")
+                        digest.update(chunk)
+                        out.write(chunk)
+                        if progress is not None:
+                            progress(done, total)
+        if digest.hexdigest() != sha256:
+            raise InstallFailed("The downloaded update did not match the published file, so it was deleted and not installed.")
+        target.unlink(missing_ok=True)
+        part.replace(target)
+        return target
+    except httpx.TimeoutException:
+        raise InstallFailed("Couldn't download the update: the server took too long to answer.") from None
+    except httpx.TransportError:
+        raise InstallFailed("Couldn't download the update: no internet connection.") from None
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def installer_command(installer: Path) -> list[str]:
+    """Inno Setup without questions but with its progress window; /FROMAPP=1 makes the installer start the new version when it is done."""
+    return [str(installer), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FROMAPP=1"]
+
+
+def start_installer(installer: Path) -> None:
+    """Start the installer on its own: it outlives this program, which closes right after."""
+    import subprocess
+
+    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    subprocess.Popen(installer_command(installer), close_fds=True, creationflags=flags)

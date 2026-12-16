@@ -197,7 +197,8 @@ CONTACT_URL = "https://github.com/elephantzinroom/ref-finder"
 # ... and where the update notifier looks for version.json (updates.py; a small public file: latest version, date, one line "what's new",
 # the download page). A GitHub Gist (tools/publish_update.ps1 updates it).
 VERSION_URL = "https://gist.githubusercontent.com/elephantzinroom/4ffe780da6d9c45f575568c230bf4416/raw/version.json"
-# (2026-12-16, the user) About's contact link: GitHub Issues instead of an e-mail address
+# (2026-12-16, the user) About's contact: the owner's e-mail address and the GitHub Issues link
+CONTACT_EMAIL = "xdqw12@protonmail.com"
 ISSUES_URL = "https://github.com/elephantzinroom/ref-finder/issues"
 # (2026-12-16, the user) open source under GPL-3.0 and free: About links to the source code
 SOURCE_URL = "https://github.com/elephantzinroom/ref-finder"

@@ -28,4 +28,5 @@ OPEN-SOURCE PARTS
    The app includes open-source libraries and a model under their own licenses, listed in THIRD_PARTY_NOTICES.txt in the app's
    folder. Nothing in this license limits the rights those licenses give you, including your right to replace the Qt libraries.
 
+Contact: xdqw12@protonmail.com
 Questions and problems: https://github.com/elephantzinroom/ref-finder/issues

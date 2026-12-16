@@ -262,7 +262,7 @@ def test_the_left_to_right_tile_is_the_top_to_bottom_picture_turned_a_quarter(ap
 
 def test_the_about_window_says_who_owns_it_and_warns(app, tmp_path):
     text = about.about_html()
-    assert "© 2026 Janko Milic" in text and config.SOURCE_URL in text and "GPL-3.0" in text and "Gumroad" not in text and config.ISSUES_URL in text and "mailto:" not in text and "Finds weapon reference photos" not in text and "Safety" not in text  # (0.28.7) the minimal About
+    assert "© 2026 Janko Milic" in text and config.SOURCE_URL in text and "GPL-3.0" in text and "Gumroad" not in text and config.ISSUES_URL in text and getattr(config, "CONTACT_EMAIL", "mailto:") in text and "Finds weapon reference photos" not in text and "Safety" not in text  # (0.28.7) the minimal About
     assert "Updates:" not in text and "always check references" not in text and "Guide" not in text and "⚠" not in text  # (0.28) About is not a guide
     assert "@" not in about.COPYRIGHT and about.notices_file().name == "THIRD_PARTY_NOTICES.txt"
     w = window(tmp_path)

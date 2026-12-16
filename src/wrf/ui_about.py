@@ -42,7 +42,7 @@ class AboutMixin:
         dialog = QDialog(self)
         dialog.setWindowTitle("About")
         dialog.resize(460, 190)
-        text = QLabel(about.about_html())  # (0.28.7) only the name, version, owner, GitHub Issues and source code links right of the logo
+        text = QLabel(about.about_html())  # (0.28.7) only the name, version, owner, e-mail, GitHub Issues and source code links right of the logo
         text.setTextFormat(Qt.RichText)
         text.setOpenExternalLinks(False)
         text.setAlignment(Qt.AlignTop | Qt.AlignLeft)

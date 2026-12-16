@@ -34,14 +34,16 @@ def license_file() -> Path:
 
 
 def about_html() -> str:
-    """Right of the logo, only: the name (bold), the version, the owner, the GitHub Issues link and the source code link. The notices open from a button of the window."""
+    """Right of the logo, only: the name (bold), the version, the owner, the contact e-mail, the GitHub Issues link and the source code link. The notices open from a button of the window."""
     from wrf import config
 
     e = html.escape
+    mail = getattr(config, "CONTACT_EMAIL", "")
     return "".join([
         f"<p style='margin:0'><b style='font-size:14pt'>{e(version.NAME)}</b></p>",
         f"<p style='margin:4px 0 0 0'>Version {e(version.version())}</p>",
         f"<p style='margin:2px 0'>{e(COPYRIGHT)}</p>",
-        f"<p style='margin:6px 0 0 0'><a href=\"{e(config.ISSUES_URL)}\">Questions and problems</a> (GitHub)</p>",
+        f"<p style='margin:6px 0 0 0'><a href=\"mailto:{e(mail)}\">{e(mail)}</a></p>" if mail else "",
+        f"<p style='margin:2px 0'><a href=\"{e(config.ISSUES_URL)}\">Questions and problems</a> (GitHub)</p>",
         f"<p style='margin:2px 0'><a href=\"{e(config.SOURCE_URL)}\">Source code</a> (GPL-3.0)</p>",
     ])

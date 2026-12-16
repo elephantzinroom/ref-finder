@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-12-16)
+
+- Now free and open source. Downloads and updates come from GitHub.
+
 ## 1.0.1 (2026-11-17)
 
 - Fewer wrong pictures, 200+ new sources, more results for obscure guns and scopes.

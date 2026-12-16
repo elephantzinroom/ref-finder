@@ -1,8 +1,8 @@
 {
-    "version":  "1.0.1",
-    "date":  "2026-11-17",
-    "whats_new":  "Fewer wrong pictures, 200+ new sources, more results for obscure guns and scopes.",
-    "url":  "https://gumroad.com/library",
+    "version":  "1.0.2",
+    "date":  "2026-12-16",
+    "whats_new":  "Now free and open source. Downloads and updates come from GitHub.",
+    "url":  "https://github.com/elephantzinroom/ref-finder/releases/latest",
     "data":  {
                  "gun_table":  "2026-11-06",
                  "site_list":  "2026-11-06",

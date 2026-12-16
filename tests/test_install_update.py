@@ -121,8 +121,8 @@ def test_the_signing_tool_writes_a_file_the_app_accepts(tmp_path, monkeypatch):
     installer = tmp_path / "WeaponReferenceFinder-Setup-9.9.9.exe"
     installer.write_bytes(BLOB)
     monkeypatch.setattr(updates, "PUBLIC_KEY", PUBLIC)
-    data = sign_update.build(SECRET, installer, "  More   guns. ", "9.9.9", "2026-12-20")
-    assert data["installer"] == LINK and data["sha256"] == SHA and data["whats_new"] == "More guns."
+    data = sign_update.build(SECRET, installer, "  More   guns. ", "9.9.9", "2026-12-20", {"site_list": "2026-12-16"})
+    assert data["installer"] == LINK and data["sha256"] == SHA and data["whats_new"] == "More guns." and data["data"] == {"site_list": "2026-12-16"}
     assert updates.installer_of(json.loads(json.dumps(data))) == (LINK, SHA)
     monkeypatch.setattr(updates, "PUBLIC_KEY", "00" * 32)
     with pytest.raises(SystemExit, match="does not belong"):

@@ -6,7 +6,7 @@ The other test files check each rule alone. These push hand-made results through
   * page expansion: stages.expand_pass with made-up pages and downloads, and the "must name our gun" rule after it;
   * the reference match: reference_match.extend with the reject rule of pipeline._run.
 The last part states TODAY'S gaps (the table "Which checks each picture source runs" in docs/ARCHITECTURE.md): checks that page expansion does NOT run.
-Closing a gap is a decision of the user (docs/CLEANUP_PLAN.md C1 to C6) and then changes exactly one test here.
+Closing a gap is a decision of the user (C1 to C6) and then changes exactly one test here.
 
 No test uses the network. Test names hold no gun name and no banned word: a test's name is part of its temporary folder, and so of the picture addresses.
 """
@@ -384,7 +384,7 @@ def test_reference_match_never_adds_what_the_text_checks_would_drop():
 
 
 def test_the_table_of_checks_per_source_is_what_was_agreed():
-    """(B5) THE table. A change here changes which pictures are kept: it needs the user's decision (docs/CLEANUP_PLAN.md C1 to C6) and then this test changes with it."""
+    """(B5) THE table. A change here changes which pictures are kept: it needs the user's decision (C1 to C6) and then this test changes with it."""
     assert picture_checks.SOURCES == {
         "search": ("bigger_version", "icons", "banned_words", "other_gun", "listing_page", "ambiguous_name", "source_gate", "name_gate"),
         "expansion_found": ("bigger_version", "icons", "banned_words"),  # icons: C2, approved 2026-11-14

@@ -1,4 +1,4 @@
-r"""DEVELOPER-ONLY: record one real run, replay it offline, and prove that a code change altered no decision (docs/CLEANUP_PLAN.md steps B1 / B2).
+r"""DEVELOPER-ONLY: record one real run, replay it offline, and prove that a code change altered no decision.
 
     python tools\record_run.py record "SPAS-12"            one LIVE search (ask the user first); everything it receives is saved
     python tools\record_run.py baseline "SPAS-12"          replay it offline and keep the decisions as the baseline

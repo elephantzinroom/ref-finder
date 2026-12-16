@@ -66,7 +66,6 @@ Then `wrf "Glock 17 Gen 4"` runs a search, and `wrf-gui` opens the window.
 
 ## For contributors
 
-`docs/` has the details:
 [ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how a run flows, [HOW_TO.md](docs/HOW_TO.md) has recipes,
 and [RULES.md](docs/RULES.md) lists the rules every change must keep. `docs/archive/` is finished history.
 

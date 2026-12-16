@@ -1,4 +1,4 @@
-"""The developer's record / replay tape (tools/replay_tape.py, docs/CLEANUP_PLAN.md step B1): what is recorded comes back the same, replay never uses the network,
+"""The developer's record / replay tape (tools/replay_tape.py): what is recorded comes back the same, replay never uses the network,
 and the comparison of two runs' decisions names every difference."""
 
 from __future__ import annotations

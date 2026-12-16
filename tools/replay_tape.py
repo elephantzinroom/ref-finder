@@ -1,4 +1,4 @@
-"""DEVELOPER-ONLY: a tape of everything a run receives from the network, and the comparison of two runs' decisions (docs/CLEANUP_PLAN.md step B1).
+"""DEVELOPER-ONLY: a tape of everything a run receives from the network, and the comparison of two runs' decisions.
 
 Every request the app makes goes through the httpx library. `install("record", tape)` puts a recorder under every httpx client: each answer (status, headers, the bytes as they
 arrived) is saved in a folder. `install("replay", tape)` answers every request from that folder and never touches the network; a request that is not on the tape fails like a

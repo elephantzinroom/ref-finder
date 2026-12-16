@@ -8,7 +8,7 @@ To ADD a check: write the function, give it a name in CHECKS, and put that name 
 that leaves a check out says so by not listing it: the list is the whole truth (tests/test_source_paths.py holds a copy of the table, so changing it is
 always a deliberate change of one test).
 
-Sources that do NOT run every check today (docs/CLEANUP_PLAN.md, C1 to C6: closing a gap changes which pictures are kept, so each is the user's decision):
+Sources that do NOT run every check today (C1 to C6: closing a gap changes which pictures are kept, so each is the user's decision):
 page expansion writes no line into the debug table for what it drops here, and does not count its banned-words drops.
 (Since C2 to C5, 2026-11-14, it runs every text check of the main search.)
 """

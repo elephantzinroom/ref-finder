@@ -1,4 +1,4 @@
-r"""DEVELOPER-ONLY (0.23, note R): writes docs\SITES.md, the ONE readable list of every site the app knows, generated from the data files at every build (so it never goes stale).
+r"""DEVELOPER-ONLY (0.23, note R): writes build\SITES.md, the ONE readable list of every site the app knows, generated from the data files at every build (so it never goes stale).
 
     python tools\list_sites.py
 
@@ -74,7 +74,8 @@ def write() -> Path:
     for d in sorted(rows):
         r = rows[d]
         lines.append(f"| {d} | {', '.join(dict.fromkeys(r['where']))} | {', '.join(sorted(r['region']))} | {r['kind']} | {r['access'] or 'engine results only'} | {', '.join(sorted(r['covers']))} | {'yes' if r['trusted'] else ''} | {'yes' if r['blocked'] else ''} | {r['note'][:90].replace('|', '/')} |")
-    out = ROOT / "docs" / "SITES.md"
+    out = ROOT / "build" / "SITES.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out
 

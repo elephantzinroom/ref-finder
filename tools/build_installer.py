@@ -26,7 +26,7 @@ def run(cmd, **kw):
 
 def main() -> int:
     t0 = time.time()
-    subprocess.run([sys.executable, str(ROOT / "tools" / "list_sites.py")], cwd=ROOT, check=False)  # docs/SITES.md is regenerated at every build (0.23, note R)
+    subprocess.run([sys.executable, str(ROOT / "tools" / "list_sites.py")], cwd=ROOT, check=False)  # build/SITES.md is regenerated at every build (0.23, note R)
     # a release never ships a hijacked seed: every seed's front page is read once (tools/check_seeds.py; spam.py); a hijacked one stops the build
     checked = subprocess.run([sys.executable, str(ROOT / "tools" / "check_seeds.py"), "--fail"], cwd=ROOT)
     if checked.returncode:

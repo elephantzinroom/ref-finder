@@ -1,12 +1,12 @@
 r"""DEVELOPER-ONLY (0.23, note R): promote the user's LEARNED sites to built-in known sites, through a pick table. The learned file itself is never shipped.
 
-    python tools\promote_learned.py [docs\learned_sites.json] [--min-runs 2] [--min-score 0.2]
+    python tools\promote_learned.py [cache\learned_sites.json] [--min-runs 2] [--min-score 0.2]
 
 For every domain the user's runs learned that is good enough (seen in at least --min-runs runs, score at least --min-score, not mainstream, not already known, not blocked):
 robots.txt (guard.PageFetcher: the app's own reader, 1 s per host, Crawl-delay), the hijack check, the airsoft / replica / game word sample of the stored sample pages, and the
 picture size of up to 4 pictures of those pages. A domain that passes goes to src/wrf/data/known_sites.json with its region and ACCESS METHOD "engine results only" (these sites
 have no search page the app reads; they get NO queries of their own, only a ranking boost when they turn up) and its COVERS tags (none = everything). The table of every decision
-(promoted and rejected, with the reason) is docs/LEARNED_PROMOTION.md.
+(promoted and rejected, with the reason) is build/LEARNED_PROMOTION.md.
 
 The user's learned BLOCK list is merged into the blocklist the same way (data/regions.toml [blocked.learned]): only the entries with a real reason (airsoft / replica / game words,
 spam words). The ones that say "hijacked: title says nothing about firearms ... page language is not one of ..." are the old language guard, which also caught real gun sites
@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from wrf import blocklist, config, expand, guard, learned, sites, spam  # noqa: E402
 
 OUT = ROOT / "src" / "wrf" / "data" / "known_sites.json"
-TABLE = ROOT / "docs" / "LEARNED_PROMOTION.md"
+TABLE = ROOT / "build" / "LEARNED_PROMOTION.md"
 SHIP_BLOCKS = {"krakatoa.gg", "popadiv10.ru", "gunsbroker.ru"}  # chosen by hand from the user's learned block list: airsoft / game / spam sites. NOT shipped: the "title says nothing about firearms" ones (old language guard; memo-randum.net, gunszip.org are real gun sites) and dsarms.com / magnumresearch.com (real makers whose pages the word check tripped on)
 BLOCKS_OUT = ROOT / "src" / "wrf" / "data" / "learned_blocks.json"
 
@@ -87,7 +87,7 @@ def check(domain: str, pages: list[str], bl) -> tuple[bool, str]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("file", nargs="?", default=str(ROOT / "docs" / "learned_sites.json"))
+    ap.add_argument("file", nargs="?", default=str(ROOT / "cache" / "learned_sites.json"))
     ap.add_argument("--min-runs", type=int, default=2)
     ap.add_argument("--min-score", type=float, default=0.2)
     args = ap.parse_args(argv)
@@ -125,6 +125,7 @@ def main(argv=None) -> int:
     for dom, why in data.get("blocked", {}).items():
         lines.append(f"| {dom} | {str(why)[:110].replace('|', '/')} | {'yes (learned_blocks.json)' if dom in SHIP_BLOCKS else 'NO: looks like a real gun site or maker (the old guard may have been wrong); the user decides'} |")
     BLOCKS_OUT.write_text(json.dumps(sorted(d for d in data.get("blocked", {}) if d in SHIP_BLOCKS), indent=1) + chr(10), encoding="utf-8")
+    TABLE.parent.mkdir(parents=True, exist_ok=True)
     TABLE.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(TABLE, "-", len(known), "known sites")
     return 0

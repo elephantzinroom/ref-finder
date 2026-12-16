@@ -64,11 +64,6 @@ The picture checks need the CLIP model in `models/clip`. Export it once with
 Then `wrf "Glock 17 Gen 4"` runs a search, and `wrf-gui` opens the window.
 `wrf "Glock 17" --provider fixtures` is an offline run that uses no network. Tests: `python -m pytest -q`.
 
-## For contributors
-
-[ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how a run flows, [HOW_TO.md](docs/HOW_TO.md) has recipes,
-and [RULES.md](docs/RULES.md) lists the rules every change must keep. `docs/archive/` is finished history.
-
 ## License
 
 Copyright (C) 2026 Janko Milic. Weapon Reference Finder is free software: you can redistribute it and/or

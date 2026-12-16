@@ -29,7 +29,7 @@ GUNS = ["CZ 75", "Zastava M70", "Sako TRG", "Beretta 92", "Howa Type 20", "Vekto
 BASE = ROOT / "tests" / "panel" / "query_budget"
 COVER = 0.975  # of the board pictures the CURRENT Max plan's query groups cover in the pool (0.92 would cut two thirds of the Max queries)
 PLAN_FILE = ROOT / "src" / "wrf" / "data" / "query_plan.json"
-REPORT = ROOT / "docs" / "QUERY_BUDGET.md"
+REPORT = ROOT / "build" / "QUERY_BUDGET.md"
 MODES = {"pool": ["--deep"], "max_old": [], "max_api": [], "max_new": []}
 FLAGS = {"max_api": "commons_categories,met_api"}  # the on / off comparison of the API sources: same plan as max_old, the two flags on
 
@@ -131,6 +131,7 @@ def write_plan() -> str:
              f"Greedy cover to {COVER:.0%}: {len(chosen)} of {len(stats)} patterns kept.", "", "| pattern | queries | seconds | first | board (first) | unique on board | covers | kept |", "|---|---|---|---|---|---|---|---|"]
     for p, s in sorted(stats.items(), key=lambda kv: -len(kv[1]["covers"])):
         lines.append(f"| `{p}` | {s['queries']} | {s['seconds']:.0f} | {s['first']} | {s['board_first']} | {s['unique']} | {len(s['covers'])} | {'yes' if p in chosen else 'CUT'} |")
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return f"{len(chosen)} kept, {len(cut)} cut, covering {len(set().union(*(stats[p]['covers'] for p in chosen)))} of {len(board)} board pictures"
 
@@ -158,6 +159,7 @@ def write_comparison() -> str:
                 lines.append(f"| {gun} | {mode} | {s['queries']} | {s['board']} | {s['full']} | {s['seconds']} | {', '.join(f'{k} {v}' for k, v in sorted(s['sections'].items()))} |")
     text = REPORT.read_text(encoding="utf-8") if REPORT.exists() else ""
     text = text.split("\n## Step 4")[0].rstrip("\n") + "\n" + "\n".join(lines) + "\n"
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(text, encoding="utf-8")
     return str(REPORT)
 

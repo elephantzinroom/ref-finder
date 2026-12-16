@@ -32,19 +32,6 @@ Free and open source under the GNU General Public License v3 (see [LICENSE](LICE
 ## Requirements
 - [PureRef](https://www.pureref.com/) to view the boards (free). Without it you still get all pictures sorted into folders.
 
-## Changelog
-
-### 1.0.2
-- Free and open source (GPL-3.0)
-- Downloads and updates now come from GitHub
-
-### 1.0.1
-- 200+ new sources
-- New guns and optics added
-- Obscure guns and scopes return more pictures
-- Fixed unrelated accessories on some gun boards
-- Fixed photos from some sites going missing
-
 The pictures belong to their photographers and websites. Use them as reference only.
 
 ## Run from source (Windows, Python 3.12)

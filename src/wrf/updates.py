@@ -34,6 +34,20 @@ def as_tuple(text: str) -> tuple[int, ...] | None:
     return tuple(int(x) for x in m.groups()) if m else None
 
 
+def trusted_link(url: str) -> bool:
+    """(2026-12-16) A download or changelog link from version.json is only used when it points into the project's own GitHub
+    repository (https, github.com, no user name or port): a tampered version.json cannot send users to another site."""
+    try:
+        parts = urlparse(str(url or "").strip())
+        port = parts.port
+    except ValueError:
+        return False
+    repo = urlparse(config.SOURCE_URL).path.rstrip("/").lower()
+    path = parts.path.lower()
+    return (parts.scheme == "https" and (parts.hostname or "") == "github.com" and port is None and parts.username is None
+            and "\\" not in parts.netloc and (path == repo or path.startswith(repo + "/")))
+
+
 def parse(raw: str) -> Update | None:
     """The Update in the file's text, or None when it is not a well-formed version.json."""
     try:
@@ -44,7 +58,7 @@ def parse(raw: str) -> Update | None:
     if as_tuple(ver) is None:
         return None
     url = str(data.get("url") or "")
-    if urlparse(url).scheme not in ("http", "https"):
+    if not trusted_link(url):
         url = ""
     return Update(ver.strip().lstrip("v"), str(data.get("date") or "")[:20], " ".join(str(data.get("whats_new") or "").split())[:200], url)
 
@@ -174,7 +188,7 @@ def compare(raw: str | None, installed: dict[str, str] | None = None, cause: str
 
     def link(name: str, fallback: str) -> str:
         url = str(data.get(name) or "")
-        return url if urlparse(url).scheme in ("http", "https") else fallback
+        return url if trusted_link(url) else fallback
 
     return Check(tuple(rows), link("url", config.DOWNLOAD_URL), link("changelog_url", config.CHANGELOG_URL), " ".join(str(data.get("whats_new") or "").split())[:200], True)
 

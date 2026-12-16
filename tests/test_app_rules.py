@@ -572,6 +572,23 @@ def test_a_newer_version_is_offered_a_skipped_or_older_one_is_not():
     assert updates.message(updates.Update("0.30.0", "", "Better boards.", "")) == "Version 0.30.0 is available: Better boards."  # one full stop, not two
     assert updates.newer("0.22.0", "0.21.1", raw) is None and updates.newer("", "0.22.0", raw) is None and updates.newer("", "0.21.1", "junk") is None
     assert updates.parse(json.dumps({"version": "0.22.0", "url": "javascript:alert(1)"})).url == ""
+    assert updates.parse(json.dumps({"version": "0.22.0", "url": "https://shop.example/library"})).url == ""
+
+
+def test_update_links_are_only_trusted_inside_the_projects_github_repository():
+    for good in ("https://github.com/elephantzinroom/ref-finder/releases/latest", "https://github.com/elephantzinroom/ref-finder",
+                 "https://GitHub.com/elephantzinroom/Ref-Finder/releases/download/v1.0.3/WeaponReferenceFinder-Setup-1.0.3.exe"):
+        assert updates.trusted_link(good), good
+    for bad in ("http://github.com/elephantzinroom/ref-finder/releases",  # not https
+                "https://github.com/elephantzinroom/ref-finder-fake/releases",  # another repository with the same start
+                "https://github.com/someone/ref-finder/releases",
+                "https://github.com.evil.example/elephantzinroom/ref-finder",
+                "https://github.com@evil.example/elephantzinroom/ref-finder",  # a user name: the real host is evil.example
+                "https://github.com:8443/elephantzinroom/ref-finder",
+                "https://evil.example/github.com/elephantzinroom/ref-finder",
+                "https://github.com\\@evil.example/elephantzinroom/ref-finder",
+                "javascript:alert(1)", "", "https://github.com:bad/elephantzinroom/ref-finder"):
+        assert not updates.trusted_link(bad), bad
 
 
 def test_the_update_question_is_one_plain_get_and_any_failure_is_silent():
@@ -670,12 +687,17 @@ def test_the_update_check_table_up_to_date_newer_and_older_build():
 
     same = updates.check_now(_answer({"version": "0.24.1", "data": {"gun_table": "2026-11-06"}}), HAVE, url="https://v.example/version.json")
     assert same.reached and [r.status for r in same.rows] == [updates.UP_TO_DATE] * 4 and not same.new_anywhere and [r.component for r in same.rows][0] == "Weapon Reference Finder"
-    newer = updates.check_now(_answer({"version": "0.25.0", "date": "2026-12-01", "whats_new": "More guns.", "url": "https://shop.example/library", "changelog_url": "https://v.example/log",
+    newer = updates.check_now(_answer({"version": "0.25.0", "date": "2026-12-01", "whats_new": "More guns.", "url": "https://github.com/elephantzinroom/ref-finder/releases/tag/v0.25.0",
+                                       "changelog_url": "https://github.com/elephantzinroom/ref-finder/releases",
                                        "data": {"gun_table": "2026-12-01", "site_list": "2026-11-06"}}), HAVE, url="https://v.example/version.json")
     status = {r.component: (r.status, r.installed, r.available) for r in newer.rows}
     assert status["Weapon Reference Finder"] == (updates.NEW, "0.24.1", "0.25.0") and status["Gun table"] == (updates.NEW, "2026-11-06", "2026-12-01")
     assert status["Site list"][0] == updates.UP_TO_DATE and status["Blocklist"][0] == updates.UP_TO_DATE  # (not in the file: nothing new)
-    assert newer.download_url == "https://shop.example/library" and newer.changelog_url == "https://v.example/log" and newer.whats_new == "More guns." and newer.new_anywhere
+    assert newer.download_url.endswith("/ref-finder/releases/tag/v0.25.0") and newer.changelog_url.endswith("/ref-finder/releases")
+    assert newer.whats_new == "More guns." and newer.new_anywhere
+    elsewhere = updates.check_now(_answer({"version": "0.25.0", "url": "https://shop.example/library", "changelog_url": "https://v.example/log"}),
+                                  HAVE, url="https://v.example/version.json")
+    assert elsewhere.download_url == config.DOWNLOAD_URL and elsewhere.changelog_url == config.CHANGELOG_URL
     dev = updates.check_now(_answer({"version": "0.23.0"}), HAVE, url="https://v.example/version.json")  # a developer build that is ahead of the published file
     assert dev.rows[0].status == updates.UP_TO_DATE and dev.rows[0].available == "0.23.0"
 

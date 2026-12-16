@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 (2026-12-16)
+
+- Updates install from inside the app, and boards keep generations and models apart.
+
 ## 1.0.2 (2026-12-16)
 
 - Now free and open source. Downloads and updates come from GitHub.

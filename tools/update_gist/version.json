@@ -1,11 +1,14 @@
 {
-    "version":  "1.0.2",
-    "date":  "2026-12-16",
-    "whats_new":  "Now free and open source. Downloads and updates come from GitHub.",
-    "url":  "https://github.com/elephantzinroom/ref-finder/releases/latest",
-    "data":  {
-                 "gun_table":  "2026-11-06",
-                 "site_list":  "2026-11-06",
-                 "blocklist":  "2026-11-06"
-             }
+ "version": "1.0.3",
+ "date": "2026-12-16",
+ "whats_new": "Updates install from inside the app, and boards keep generations and models apart.",
+ "url": "https://github.com/elephantzinroom/ref-finder/releases/latest",
+ "installer": "https://github.com/elephantzinroom/ref-finder/releases/download/v1.0.3/WeaponReferenceFinder-Setup-1.0.3.exe",
+ "sha256": "88e359f1407e32b98f7e4c07aff4abef8b57eba7cab2c7e0657abff9ee7db5d5",
+ "data": {
+  "gun_table": "2026-11-06",
+  "site_list": "2026-11-06",
+  "blocklist": "2026-11-06"
+ },
+ "signature": "3c12b66af684494cfa0f34dd736d55bd7fe4b260e9fd07f87cd14f93d08d82c90290725e728f56a17f32d4f9f82cddfb5a5144b5c255889053375be9a9920c01"
 }

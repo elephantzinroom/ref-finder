@@ -212,3 +212,33 @@ def test_a_typed_version_fills_the_board_in_tiers_parent_only_pictures_take_the_
 def test_a_file_name_that_names_another_gun_is_a_rival_drop_even_when_the_page_names_ours():
     pic = Candidate("https://alternathistory.example/img/browning_m1919_machine_gun.jpg", "https://alternathistory.example/m249-saw-article", "alternathistory.example", None, None, "t", title="M249 SAW: the squad automatic weapon")
     assert not rivals.drop_other_gun([pic], "M249 SAW")[0]
+
+
+# ---- (2026-12-16) the Galil and Galil ACE split (the user's Galil ACE run) and the guns that come in generations ------------------------
+
+
+@pytest.mark.parametrize("gun,title", [
+    ("Galil ACE", "Galil wooden stock, deactivated assault rifle"), ("Galil ACE", "IMI Galil ARM 5.56"), ("Galil ACE", "Автомат Галиль"),
+    ("Galil ACE Gen 2", "IWI Galil ACE Gen 1 rifle"), ("Galil ACE Gen 1", "Galil ACE Gen II 7.62x39"), ("Galil ACE Gen 1", "IWI GAR37"), ("Galil ACE Gen 1", "iwi-galil-ace-g2-7-62"), ("Galil ACE Gen 2", "iwi-gen-1-galil-ace-pistol-545x39"), ("Galil ACE Gen 1", "iwi-galil-aceg2-sbr-762x39"), ("Galil ACE Gen 1", "karabinek-iwi-galil-ace-sbr-gen-2-30nb"), ("Galil ACE Gen 1", "galil-ace-5-56-gen-2"), ("Galil ACE Gen 2", "Galil ACE 7.62 Gen 1 pistol"), ("Galil", "File:ACE_GAP55613RNLSB.jpg"), ("Galil", "IWI GAP39 pistol"),
+    ("Galil", "IWI Galil ACE 32"), ("Galil", "Галиль АСЕ 32"), ("Galil SAR", "Micro Galil MAR"),
+    ("Glock 17 Gen 4", "Glock 17 Gen5 MOS"), ("Desert Eagle Mark XIX", "Desert Eagle Mark VII .44"), ("Steyr AUG A3", "Steyr AUG A1 rifle"),
+    ("MP5A5", "HK MP5A3 retractable stock"), ("M&P Shield", "M&P Shield Plus 9mm"), ("Tavor X95", "IWI TAR-21 IDF"), ("FN Five-seveN MK3", "Five-seveN MK2"),
+])
+def test_another_generation_or_the_other_galil_is_dropped(gun, title):
+    assert not rivals.drop_other_gun([c(title)], gun)[0]
+
+
+@pytest.mark.parametrize("gun,title", [
+    ("Galil ACE", "IWI Galil ACE Gen 2 rifle"), ("Galil ACE", "Галиль АСЕ 32"), ("Galil ACE Gen 2", "IWI GAR37 7.62x39"), ("Galil ACE Gen 2", "Galil ACE review"),
+    ("Galil", "Galil rifle"), ("Glock 17 Gen 4", "Glock 17 pistol"), ("MP5A5", "MP5 A5"), ("M&P Shield", "Smith & Wesson M&P Shield"),
+])
+def test_the_own_generation_and_the_family_name_stay(gun, title):
+    assert rivals.drop_other_gun([c(title)], gun)[0]
+
+
+def test_every_version_of_a_family_finds_its_guns_entry():
+    from wrf import origin, variants
+
+    table = origin.bundled_table()
+    assert [v["name"] for f in variants.families() for v in f["variants"] if table.find(v["name"]) is None] == []
+    assert origin.lookup("M&P Shield Plus").country == "US" and origin.lookup("Tavor SAR").country == "IL"

@@ -308,6 +308,8 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
     if entry is None:
         return None  # a name we do not know (an alias such as Stgw 57): cannot tell what is "another" gun, so nothing is dropped
     ctx = variants.resolve(gun)
+    if ctx is not None and (hit := variants.other_gun(toks, ctx.family)):
+        return hit  # (2026-12-16) the family's own rules (Galil / Galil ACE)
     # a version of a family was typed (0.24): its own name keeps a picture, another version's name drops it, the family alone is judged as
     # before
     if ctx is not None and ctx.variant:
@@ -322,6 +324,8 @@ def names_other_gun(text: str, gun: str, table: origin.Table | None = None, *, g
         for g in sorted(vgrams, key=len, reverse=True):
             if g in ctx.other_keys:
                 return g
+        if hit := variants.loose_other_version(toks, ctx):
+            return hit  # (2026-12-16) "Galil ACE 5.56 Gen 2"
     specific = {o for o in own if _digits(o) or " " in o}  # a bare brand ("glock") does not name OUR model
     plain = {" ".join(toks[i:i + n]) for n in (1, 2, 3, 4) for i in range(len(toks) - n + 1)}
     # (0.24.4) a listed rival is judged on the words as written: "M1A" is not "M1" + suffix A

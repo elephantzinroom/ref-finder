@@ -54,7 +54,7 @@ def resolve(typed: str):
     if not text:
         return None
     for fam in families():
-        if text in {normalise(fam["family"]), normalise(fam.get("general", ""))}:
+        if text in {normalise(fam["family"]), normalise(fam.get("general", ""))} | {normalise(n) for n in fam.get("names", [])}:
             return Context(fam["family"], fam.get("general", ""))
         for var in fam["variants"]:
             own = _keys(var)
@@ -64,7 +64,41 @@ def resolve(typed: str):
     return None
 
 
+def other_gun(toks: list, family: str) -> str | None:
+    """(2026-12-16) The family's own rules for another gun, on any board of the family (the family or a version typed). `other_guns`: names of
+    guns that CONTAIN the family's name (the Galil ACE on a Galil board). `bare_word`: a text naming the word without any of `unless` shows the
+    gun `means` (a picture that says Galil but not ACE is the original Galil, not a Galil ACE). Whole words, like every name here."""
+    fam = next((f for f in families() if f["family"] == family), None)
+    if fam is None or not toks:
+        return None
+    grams = {" ".join(toks[i:i + n]) for n in range(1, 5) for i in range(len(toks) - n + 1)}
+    for name in fam.get("other_guns", []):
+        if normalise(name) in grams:
+            return normalise(name)
+    bare = fam.get("bare_word")
+    if bare and any(normalise(w) in grams for w in bare["words"]) and not any(normalise(u) in grams for u in bare["unless"]):
+        return normalise(bare["means"])
+    return None
+
+
 def family_for(label: str):
     """The family whose name is this table label (autocomplete: the entry 'CZ 75' gets its general line and its versions)."""
     key = normalise(label)
-    return next((f for f in families() if normalise(f["family"]) == key), None)
+    return next((f for f in families() if key in {normalise(f["family"])} | {normalise(n) for n in f.get("names", [])}), None)
+
+def loose_other_version(toks: list, ctx) -> str | None:
+    """(2026-12-16) A family's `loose_versions`: a version word anywhere in a text that names the family ("Galil ACE 5.56 Gen 2" on the Gen 1
+    board), when the text has no word of the typed version. None: nothing to say."""
+    fam = next((f for f in families() if f["family"] == ctx.family), None)
+    loose = (fam or {}).get("loose_versions")
+    if not loose or not ctx.variant or ctx.variant not in loose or not toks:
+        return None
+    grams = {" ".join(toks[i:i + n]) for n in range(1, 4) for i in range(len(toks) - n + 1)}
+    if not any(normalise(w) in grams for w in loose.get("needs", [])):
+        return None
+    if any(normalise(w) in grams for w in loose[ctx.variant]):
+        return None
+    for name, words in loose.items():
+        if name not in (ctx.variant, "needs", "_note") and (hit := next((normalise(w) for w in words if normalise(w) in grams), None)):
+            return hit
+    return None

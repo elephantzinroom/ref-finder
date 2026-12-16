@@ -314,7 +314,7 @@ def test_g3_shows_the_g3_and_its_versions_and_never_the_g43_and_mp5_never_the_mp
 
 def test_the_order_is_exact_then_starts_with_then_whole_word_and_the_better_known_gun_first():
     lines = suggest.suggestions("glock 17")
-    assert lines[0].run_as == "Glock 17"
+    assert lines[0].run_as == "Glock 17 (all models)"  # (2026-12-16) Glock 17 has generations now, like the Glock 19
     tiers = []
     for t in ("ak", "kolibri"):
         for s in suggest.suggestions(t):

@@ -212,6 +212,13 @@ class Table:
             entry = self._find_tokens(fixed)
             if entry is not None:
                 return entry, " ".join(fixed)
+        from wrf import variants  # (2026-12-16) a version of a family the table has no name for ("M&P Shield Plus", "Tavor SAR"): the family's entry
+
+        ctx = variants.resolve(query)
+        if ctx is not None and normalise(ctx.family) != " ".join(tokens):
+            entry = self._find_tokens(normalise(ctx.family).split())
+            if entry is not None:
+                return entry, ""
         return None, ""
 
     def hits(self, tokens: list[str]) -> list[tuple[int, int, str]]:

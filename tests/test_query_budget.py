@@ -199,7 +199,7 @@ def test_a_version_typed_drops_pictures_naming_another_version_and_keeps_the_fam
     from wrf import rivals, variants
 
     ctx = variants.resolve("cz 75 compact")
-    assert ctx.variant == "CZ 75 Compact" and "cz 75 pcr" in ctx.own_keys and "cz 75 shadow 2" in ctx.other_keys and variants.resolve("Glock 17") is None
+    assert ctx.variant == "CZ 75 Compact" and "cz 75 pcr" in ctx.own_keys and "cz 75 shadow 2" in ctx.other_keys and variants.resolve("Makarov PM") is None  # (2026-12-16) Glock 17 has its generations now
     assert variants.resolve("CZ 75 (all models)").variant is None and variants.strip_general("CZ 75 (all models)") == "CZ 75"
     assert rivals.names_other_gun("CZ 75 SP-01 Shadow review", "CZ 75 Compact")
     assert rivals.names_other_gun("CZ 75 Compact PCR", "CZ 75 Compact") is None and rivals.names_other_gun("CZ 75 pistol", "CZ 75 Compact") is None  # (the family alone stays)

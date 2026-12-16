@@ -317,6 +317,914 @@
      ]
     }
    ]
+  },
+  {
+   "family": "Galil",
+   "general": "Galil (all models)",
+   "names": [
+    "IMI Galil",
+    "IWI Galil",
+    "Galil rifle"
+   ],
+   "_note": "(2026-12-16, the user's Galil ACE run) the original IMI Galil; the Galil ACE is its own family. A picture naming the ACE is another gun here.",
+   "other_guns": [
+    "Galil ACE",
+    "IWI ACE",
+    "ACE 21",
+    "ACE 22",
+    "ACE 23",
+    "ACE 31",
+    "ACE 32",
+    "ACE 52",
+    "ACE 53",
+    "ACE N",
+    "ACE-N 52",
+    "GAR27",
+    "GAR37",
+    "GAR55",
+    "GAR71",
+    "ACE GAP",
+    "ACE GAR",
+    "GAP556",
+    "GAP39",
+    "GAP51",
+    "GAP545",
+    "GAR1651",
+    "GAR1639",
+    "GAR1655",
+    "GAR1645"
+   ],
+   "variants": [
+    {
+     "name": "Galil AR",
+     "aliases": [
+      "IMI Galil AR"
+     ]
+    },
+    {
+     "name": "Galil ARM",
+     "aliases": [
+      "IMI Galil ARM"
+     ]
+    },
+    {
+     "name": "Galil SAR",
+     "aliases": [
+      "IMI Galil SAR",
+      "Glilon"
+     ]
+    },
+    {
+     "name": "Micro Galil",
+     "aliases": [
+      "Galil MAR",
+      "Galil Micro",
+      "Micro-Galil"
+     ]
+    },
+    {
+     "name": "Galatz",
+     "aliases": [
+      "Galil Sniper",
+      "IMI Galatz"
+     ]
+    },
+    {
+     "name": "Golani Sporter",
+     "aliases": [
+      "Century Golani",
+      "Golani"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Galil ACE",
+   "general": "Galil ACE (all models)",
+   "names": [
+    "IWI Galil ACE",
+    "IWI ACE"
+   ],
+   "_note": "(2026-12-16, the user's Galil ACE run) a picture that says Galil but not ACE (or an ACE model / Gen 2 catalogue number) shows the original Galil and is dropped. Gen 2 (2020 on): M-LOK handguard, AR-style buffer tube and stock, no iron sights; US catalogue numbers GAR27, GAR37, GAR55, GAR71 (IMFDB).",
+   "bare_word": {
+    "words": [
+     "Galil",
+     "Галиль",
+     "Галил",
+     "גליל"
+    ],
+    "unless": [
+     "ACE",
+     "АСЕ",
+     "эйс",
+     "אייס",
+     "GAR27",
+     "GAR37",
+     "GAR55",
+     "GAR71"
+    ],
+    "means": "Galil"
+   },
+   "variants": [
+    {
+     "name": "Galil ACE Gen 1",
+     "aliases": [
+      "Galil ACE Gen1",
+      "Galil ACE Gen I",
+      "Galil ACE first generation",
+      "Galil ACE 1st gen",
+      "ACE Gen 1",
+      "ACE Gen1",
+      "ACE Gen I",
+      "Galil ACE G1",
+      "ACE G1",
+      "Gen 1 Galil ACE",
+      "Gen 1 ACE",
+      "ACEG1",
+      "Galil ACEG1"
+     ]
+    },
+    {
+     "name": "Galil ACE Gen 2",
+     "aliases": [
+      "Galil ACE Gen2",
+      "Galil ACE Gen II",
+      "Galil ACE second generation",
+      "Galil ACE 2nd gen",
+      "ACE Gen 2",
+      "ACE Gen2",
+      "ACE Gen II",
+      "GAR27",
+      "GAR37",
+      "GAR55",
+      "GAR71",
+      "Galil ACE G2",
+      "ACE G2",
+      "Gen 2 Galil ACE",
+      "Gen 2 ACE",
+      "ACEG2",
+      "Galil ACEG2"
+     ]
+    }
+   ],
+   "loose_versions": {
+    "_note": "(2026-12-16) a generation word anywhere in a text that names the ACE (\"Galil ACE 5.56 Gen 2\", \"ACE SBR gen 2\")",
+    "needs": [
+     "ACE",
+     "АСЕ",
+     "אייס"
+    ],
+    "Galil ACE Gen 1": [
+     "Gen 1",
+     "Gen I",
+     "G1",
+     "1st gen",
+     "first gen",
+     "first generation",
+     "generation 1"
+    ],
+    "Galil ACE Gen 2": [
+     "Gen 2",
+     "Gen II",
+     "G2",
+     "2nd gen",
+     "second gen",
+     "second generation",
+     "generation 2"
+    ]
+   }
+  },
+  {
+   "family": "Glock 17",
+   "general": "Glock 17 (all models)",
+   "names": [
+    "G17"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Glock 17 Gen 1",
+     "aliases": [
+      "Glock 17 Gen1",
+      "Glock 17 Gen I",
+      "Glock 17 first generation"
+     ]
+    },
+    {
+     "name": "Glock 17 Gen 2",
+     "aliases": [
+      "Glock 17 Gen2",
+      "Glock 17 Gen II",
+      "Glock 17 second generation"
+     ]
+    },
+    {
+     "name": "Glock 17 Gen 3",
+     "aliases": [
+      "Glock 17 Gen3",
+      "Glock 17 Gen III",
+      "Glock 17 third generation"
+     ]
+    },
+    {
+     "name": "Glock 17 Gen 4",
+     "aliases": [
+      "Glock 17 Gen4",
+      "Glock 17 Gen IV",
+      "Glock 17 fourth generation"
+     ]
+    },
+    {
+     "name": "Glock 17 Gen 5",
+     "aliases": [
+      "Glock 17 Gen5",
+      "Glock 17 Gen V",
+      "Glock 17 fifth generation",
+      "Glock 17 Gen 5 MOS"
+     ]
+    },
+    {
+     "name": "Glock 17L",
+     "aliases": [
+      "Glock 17 L",
+      "G17L"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Glock 22",
+   "general": "Glock 22 (all models)",
+   "names": [
+    "G22"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Glock 22 Gen 2",
+     "aliases": [
+      "Glock 22 Gen2",
+      "Glock 22 Gen II",
+      "Glock 22 second generation"
+     ]
+    },
+    {
+     "name": "Glock 22 Gen 3",
+     "aliases": [
+      "Glock 22 Gen3",
+      "Glock 22 Gen III",
+      "Glock 22 third generation"
+     ]
+    },
+    {
+     "name": "Glock 22 Gen 4",
+     "aliases": [
+      "Glock 22 Gen4",
+      "Glock 22 Gen IV",
+      "Glock 22 fourth generation"
+     ]
+    },
+    {
+     "name": "Glock 22 Gen 5",
+     "aliases": [
+      "Glock 22 Gen5",
+      "Glock 22 Gen V",
+      "Glock 22 fifth generation"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Glock 23",
+   "general": "Glock 23 (all models)",
+   "names": [
+    "G23"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Glock 23 Gen 2",
+     "aliases": [
+      "Glock 23 Gen2",
+      "Glock 23 Gen II",
+      "Glock 23 second generation"
+     ]
+    },
+    {
+     "name": "Glock 23 Gen 3",
+     "aliases": [
+      "Glock 23 Gen3",
+      "Glock 23 Gen III",
+      "Glock 23 third generation"
+     ]
+    },
+    {
+     "name": "Glock 23 Gen 4",
+     "aliases": [
+      "Glock 23 Gen4",
+      "Glock 23 Gen IV",
+      "Glock 23 fourth generation"
+     ]
+    },
+    {
+     "name": "Glock 23 Gen 5",
+     "aliases": [
+      "Glock 23 Gen5",
+      "Glock 23 Gen V",
+      "Glock 23 fifth generation"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Glock 26",
+   "general": "Glock 26 (all models)",
+   "names": [
+    "G26"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Glock 26 Gen 2",
+     "aliases": [
+      "Glock 26 Gen2",
+      "Glock 26 Gen II",
+      "Glock 26 second generation"
+     ]
+    },
+    {
+     "name": "Glock 26 Gen 3",
+     "aliases": [
+      "Glock 26 Gen3",
+      "Glock 26 Gen III",
+      "Glock 26 third generation"
+     ]
+    },
+    {
+     "name": "Glock 26 Gen 4",
+     "aliases": [
+      "Glock 26 Gen4",
+      "Glock 26 Gen IV",
+      "Glock 26 fourth generation"
+     ]
+    },
+    {
+     "name": "Glock 26 Gen 5",
+     "aliases": [
+      "Glock 26 Gen5",
+      "Glock 26 Gen V",
+      "Glock 26 fifth generation"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Glock 34",
+   "general": "Glock 34 (all models)",
+   "names": [
+    "G34"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Glock 34 Gen 3",
+     "aliases": [
+      "Glock 34 Gen3",
+      "Glock 34 Gen III",
+      "Glock 34 third generation"
+     ]
+    },
+    {
+     "name": "Glock 34 Gen 4",
+     "aliases": [
+      "Glock 34 Gen4",
+      "Glock 34 Gen IV",
+      "Glock 34 fourth generation"
+     ]
+    },
+    {
+     "name": "Glock 34 Gen 5",
+     "aliases": [
+      "Glock 34 Gen5",
+      "Glock 34 Gen V",
+      "Glock 34 fifth generation",
+      "Glock 34 Gen 5 MOS"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Desert Eagle",
+   "general": "Desert Eagle (all models)",
+   "names": [
+    "IWI Desert Eagle",
+    "Magnum Research Desert Eagle"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Desert Eagle Mark I",
+     "aliases": [
+      "Desert Eagle Mk I",
+      "Desert Eagle Mark 1",
+      "Desert Eagle MkI"
+     ]
+    },
+    {
+     "name": "Desert Eagle Mark VII",
+     "aliases": [
+      "Desert Eagle Mk VII",
+      "Desert Eagle Mark 7",
+      "Desert Eagle MkVII"
+     ]
+    },
+    {
+     "name": "Desert Eagle Mark XIX",
+     "aliases": [
+      "Desert Eagle Mk XIX",
+      "Desert Eagle Mark 19",
+      "Desert Eagle MkXIX"
+     ]
+    },
+    {
+     "name": "Desert Eagle L5",
+     "aliases": [
+      "Magnum Research Desert Eagle L5",
+      "Desert Eagle L 5"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Steyr AUG",
+   "general": "Steyr AUG (all models)",
+   "names": [
+    "AUG"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Steyr AUG A1",
+     "aliases": [
+      "AUG A1",
+      "Steyr AUGA1"
+     ]
+    },
+    {
+     "name": "Steyr AUG A2",
+     "aliases": [
+      "AUG A2",
+      "Steyr AUGA2"
+     ]
+    },
+    {
+     "name": "Steyr AUG A3",
+     "aliases": [
+      "AUG A3",
+      "Steyr AUGA3",
+      "AUG A3 M1",
+      "Steyr AUG A3 M1",
+      "AUG A3 M2"
+     ]
+    },
+    {
+     "name": "Steyr AUG 9mm",
+     "aliases": [
+      "Steyr AUG 9 mm",
+      "AUG 9mm",
+      "AUG Para",
+      "Steyr AUG Para"
+     ]
+    },
+    {
+     "name": "Steyr AUG F88",
+     "aliases": [
+      "F88 Austeyr",
+      "Austeyr F88",
+      "F88"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "KRISS Vector",
+   "general": "KRISS Vector (all models)",
+   "names": [
+    "TDI Vector",
+    "Kriss Vector"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "KRISS Vector Gen 1",
+     "aliases": [
+      "KRISS Vector Gen1",
+      "KRISS Vector Gen I",
+      "KRISS Vector first generation",
+      "Vector Gen 1",
+      "Vector Gen I"
+     ]
+    },
+    {
+     "name": "KRISS Vector Gen 2",
+     "aliases": [
+      "KRISS Vector Gen2",
+      "KRISS Vector Gen II",
+      "KRISS Vector second generation",
+      "Vector Gen 2",
+      "Vector Gen II",
+      "Vector Gen2"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "FN Five-seven",
+   "general": "FN Five-seveN (all models)",
+   "names": [
+    "FN Five-seveN",
+    "Five-seveN",
+    "FN 5.7"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "FN Five-seveN MK1",
+     "aliases": [
+      "Five-seveN MK1",
+      "Five-seveN Mk I",
+      "FN Five-seveN Mk I",
+      "Five-seveN USG",
+      "Five-seveN IOM"
+     ]
+    },
+    {
+     "name": "FN Five-seveN MK2",
+     "aliases": [
+      "Five-seveN MK2",
+      "Five-seveN Mk II",
+      "FN Five-seveN Mk II"
+     ]
+    },
+    {
+     "name": "FN Five-seveN MK3",
+     "aliases": [
+      "Five-seveN MK3",
+      "Five-seveN Mk III",
+      "FN Five-seveN Mk III",
+      "Five-seveN MK3 MRD",
+      "FN Five-seveN MRD"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Walther PPQ",
+   "general": "Walther PPQ (all models)",
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Walther PPQ M1",
+     "aliases": [
+      "PPQ M1",
+      "Walther PPQ Classic",
+      "PPQ Classic"
+     ]
+    },
+    {
+     "name": "Walther PPQ M2",
+     "aliases": [
+      "PPQ M2"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "FAMAS",
+   "general": "FAMAS (all models)",
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "FAMAS F1",
+     "aliases": [
+      "FAMAS F 1"
+     ]
+    },
+    {
+     "name": "FAMAS G2",
+     "aliases": [
+      "FAMAS G 2"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Heckler & Koch MP5",
+   "general": "Heckler & Koch MP5 (all models)",
+   "names": [
+    "HK MP5",
+    "H&K MP5",
+    "MP5"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "MP5A1",
+     "aliases": [
+      "MP5 A1",
+      "HK MP5A1",
+      "HK MP5 A1"
+     ]
+    },
+    {
+     "name": "MP5A2",
+     "aliases": [
+      "MP5 A2",
+      "HK MP5A2",
+      "HK MP5 A2"
+     ]
+    },
+    {
+     "name": "MP5A3",
+     "aliases": [
+      "MP5 A3",
+      "HK MP5A3",
+      "HK MP5 A3"
+     ]
+    },
+    {
+     "name": "MP5A4",
+     "aliases": [
+      "MP5 A4",
+      "HK MP5A4",
+      "HK MP5 A4"
+     ]
+    },
+    {
+     "name": "MP5A5",
+     "aliases": [
+      "MP5 A5",
+      "HK MP5A5",
+      "HK MP5 A5"
+     ]
+    },
+    {
+     "name": "MP5K",
+     "aliases": [
+      "MP5 K",
+      "HK MP5K",
+      "MP5K PDW",
+      "MP5K-PDW",
+      "MP5 Kurz"
+     ]
+    },
+    {
+     "name": "MP5SD",
+     "aliases": [
+      "MP5 SD",
+      "HK MP5SD",
+      "MP5SD3",
+      "MP5SD6",
+      "MP5 SD3",
+      "MP5 SD6"
+     ]
+    },
+    {
+     "name": "HK SP5",
+     "aliases": [
+      "SP5",
+      "Heckler & Koch SP5"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Smith & Wesson M&P",
+   "general": "Smith & Wesson M&P (all models)",
+   "names": [
+    "S&W M&P",
+    "Smith & Wesson Military & Police"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "M&P M2.0",
+     "aliases": [
+      "M&P9 M2.0",
+      "M&P 2.0",
+      "M&P9 2.0",
+      "Smith & Wesson M&P M2.0",
+      "S&W M&P M2.0"
+     ]
+    },
+    {
+     "name": "M&P Shield",
+     "aliases": [
+      "M&P9 Shield",
+      "Smith & Wesson M&P Shield",
+      "S&W Shield"
+     ]
+    },
+    {
+     "name": "M&P Shield M2.0",
+     "aliases": [
+      "Shield M2.0",
+      "M&P9 Shield M2.0",
+      "Shield 2.0",
+      "M&P Shield 2.0"
+     ]
+    },
+    {
+     "name": "M&P Shield Plus",
+     "aliases": [
+      "Shield Plus",
+      "M&P9 Shield Plus"
+     ]
+    },
+    {
+     "name": "M&P Shield EZ",
+     "aliases": [
+      "Shield EZ",
+      "M&P9 Shield EZ",
+      "M&P380 Shield EZ"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Springfield XD",
+   "general": "Springfield XD (all models)",
+   "names": [
+    "HS2000",
+    "HS 2000"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "XD Mod.2",
+     "aliases": [
+      "XD Mod 2",
+      "Springfield XD Mod.2",
+      "Springfield XD Mod 2"
+     ]
+    },
+    {
+     "name": "XD-M",
+     "aliases": [
+      "Springfield XD-M",
+      "XDM"
+     ]
+    },
+    {
+     "name": "XD-M Elite",
+     "aliases": [
+      "Springfield XD-M Elite",
+      "XDM Elite"
+     ]
+    },
+    {
+     "name": "XD-S",
+     "aliases": [
+      "Springfield XD-S",
+      "XDS",
+      "XD-S Mod.2"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "IWI Tavor",
+   "general": "IWI Tavor (all models)",
+   "names": [
+    "Tavor"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "TAR-21",
+     "aliases": [
+      "Tavor TAR-21",
+      "IWI TAR-21"
+     ]
+    },
+    {
+     "name": "CTAR-21",
+     "aliases": [
+      "Tavor CTAR-21"
+     ]
+    },
+    {
+     "name": "Tavor X95",
+     "aliases": [
+      "X95",
+      "IWI X95",
+      "MTAR-21",
+      "Micro Tavor",
+      "Tavor MTAR-21"
+     ]
+    },
+    {
+     "name": "Tavor SAR",
+     "aliases": [
+      "IWI Tavor SAR"
+     ]
+    },
+    {
+     "name": "Tavor 7",
+     "aliases": [
+      "IWI Tavor 7"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "IMI Uzi",
+   "general": "Uzi (all models)",
+   "names": [
+    "Uzi",
+    "IWI Uzi"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Mini Uzi",
+     "aliases": [
+      "IMI Mini Uzi",
+      "Mini-Uzi"
+     ]
+    },
+    {
+     "name": "Micro Uzi",
+     "aliases": [
+      "IMI Micro Uzi",
+      "Micro-Uzi"
+     ]
+    },
+    {
+     "name": "Uzi Pro",
+     "aliases": [
+      "IWI Uzi Pro",
+      "UZI PRO"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "CZ Scorpion Evo 3",
+   "general": "CZ Scorpion EVO 3 (all models)",
+   "names": [
+    "CZ Scorpion EVO 3",
+    "Scorpion EVO 3",
+    "Skorpion EVO III"
+   ],
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "CZ Scorpion EVO 3 S1",
+     "aliases": [
+      "Scorpion EVO 3 S1",
+      "Scorpion EVO S1",
+      "EVO 3 S1"
+     ]
+    },
+    {
+     "name": "CZ Scorpion EVO 3 A1",
+     "aliases": [
+      "Scorpion EVO 3 A1",
+      "EVO 3 A1"
+     ]
+    },
+    {
+     "name": "CZ Scorpion 3+",
+     "aliases": [
+      "Scorpion 3+",
+      "Scorpion 3 Plus",
+      "CZ Scorpion 3 Plus"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Ruger LCP",
+   "general": "Ruger LCP (all models)",
+   "_note": "(2026-12-16, the user asked for guns with generations)",
+   "variants": [
+    {
+     "name": "Ruger LCP II",
+     "aliases": [
+      "LCP II",
+      "LCP 2",
+      "Ruger LCP 2"
+     ]
+    },
+    {
+     "name": "Ruger LCP MAX",
+     "aliases": [
+      "LCP MAX",
+      "LCP Max"
+     ]
+    }
+   ]
   }
  ]
 }

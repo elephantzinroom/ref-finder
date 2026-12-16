@@ -19,8 +19,8 @@ DATA_FILE = Path(__file__).parent / "data" / "source_sites.toml"
 SEARXNG_ONLY = "@searxng"
 MODERN_YEAR = 1992
 # which kinds of site come first: a new gun is in magazines and shops, an old one at dealers, auctions and museums
-KINDS_MODERN = ("magazine", "retailer", "maker", "forum", "reference", "dealer", "auction", "gunsmith", "museum")
-KINDS_OLD = ("reference", "dealer", "auction", "museum", "forum", "magazine", "gunsmith", "maker", "retailer")
+KINDS_MODERN = ("magazine", "retailer", "maker", "forum", "reference", "dealer", "auction", "gunsmith", "museum", "range")
+KINDS_OLD = ("reference", "dealer", "auction", "museum", "forum", "magazine", "gunsmith", "maker", "retailer", "range")  # (2026-12-16) shooting ranges last
 ENGLISH = ("US", "GB", "CA", "AU", "NZ")
 SOCIAL = ("instagram.com", "x.com")
 

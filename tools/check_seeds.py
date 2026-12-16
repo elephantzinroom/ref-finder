@@ -22,6 +22,7 @@ from wrf import config, origin, paths, seedcheck  # noqa: E402
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # (2026-12-16) a hijack reason in Cyrillic crashed the table on a Windows console
     regions = origin.load_regions()
     domains = seedcheck.all_seed_domains(regions)
     path = paths.cache_dir() / "seed_check.json"

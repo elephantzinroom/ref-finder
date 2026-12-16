@@ -1,22 +1,53 @@
 # Weapon Reference Finder
 
-A desktop tool for 3D weapon artists. You type the name of a real gun, and it finds the best reference
-photos of that exact gun and sorts them into a [PureRef](https://www.pureref.com/) board: side views,
-angles, close-ups, the gun taken apart, and manual pages.
+Weapon Reference Finder speeds up collecting reference pictures of real guns. Type a gun's name, and it finds,
+filters and sorts the pictures into a PureRef board for you.
 
+**Download:** [Windows installer, latest release](https://github.com/elephantzinroom/ref-finder/releases/latest).
 Free and open source under the GNU General Public License v3 (see [LICENSE](LICENSE)).
 
-## Download
+## Features
 
-Windows installer: [the latest release](https://github.com/elephantzinroom/ref-finder/releases/latest).
+### The board
+- **Sections** — Left and right side profiles, other angles, close-ups, disassembled shots, magazines, wear and finish.
+- **Sources** — Select a picture in PureRef and press Ctrl+Shift+O to open the page it came from. Every picture's page
+  and credit is also listed in `sources.csv`.
+- **Manuals and patents** — Exploded views from owner's manuals, and the drawings from the gun's patents, when they can be found.
+- **Attachments** — The typical optics, suppressors and lights for the gun, in their own section.
 
-## What it does
+### Filtering
+- **Switchable filters** — Allow blurry shots, smaller pictures or accessories when you need more pictures.
 
-- Searches the web in the gun's home languages, plus forums, museums, auction sites and maker sites
-  (see [docs/SITES.md](docs/SITES.md)). Search is built in: no keys, no accounts, nothing else to install.
-- Checks that each picture really shows the right gun and drops toys, airsoft, renders, look-alikes and duplicates.
-- Sorts what is left by angle into a board you open in PureRef.
-- Optional: patents and PDF manuals for the gun, a deeper search, and your own SearXNG as an extra engine.
+### Search
+- **Board size** — Choose how many pictures you want on the board.
+- **Deeper search** — More sites and more pages for rare guns, at the cost of a longer search.
+- **Patents only** — Just the patent drawings for guns in the app's patent list.
+- **No account, no key** — Search is built in. Nothing to sign up for, nothing else to install.
+
+### Safety
+- **Real pictures only** — Files are checked by their content: only real JPEG, PNG, WebP and GIF files are accepted.
+- **Separate process** — Every picture is opened in its own process, with limits on time, file size and pixel count.
+- **Clean copies** — Every picture is re-saved by default, removing hidden data such as camera and location details.
+
+## Requirements
+- [PureRef](https://www.pureref.com/) to view the boards (free). Without it you still get all pictures sorted into folders.
+
+## Windows warning
+For budget reasons, the installer isn't code-signed, so Windows may warn you the first time you run it.
+Click **More info → Run anyway**.
+
+## Changelog
+
+### 1.0.2
+- Free and open source (GPL-3.0)
+- Downloads and updates now come from GitHub
+
+### 1.0.1
+- 200+ new sources
+- New guns and optics added
+- Obscure guns and scopes return more pictures
+- Fixed unrelated accessories on some gun boards
+- Fixed photos from some sites going missing
 
 The pictures belong to their photographers and websites. Use them as reference only.
 
@@ -30,13 +61,8 @@ pip install -e ".[dev,ui]"
 
 The picture checks need the CLIP model in `models/clip`. Export it once with
 `pip install -e ".[torch]"` and `python tools/export_clip_onnx.py`.
-
-```powershell
-wrf "Glock 17 Gen 4"
-```
-
-`wrf-gui` opens the window. `wrf "Glock 17" --provider fixtures` is an offline run that uses no network.
-Tests: `python -m pytest -q`.
+Then `wrf "Glock 17 Gen 4"` runs a search, and `wrf-gui` opens the window.
+`wrf "Glock 17" --provider fixtures` is an offline run that uses no network. Tests: `python -m pytest -q`.
 
 ## For contributors
 

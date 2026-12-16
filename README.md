@@ -62,6 +62,6 @@ Then `wrf "Glock 17 Gen 4"` runs a search, and `wrf-gui` opens the window.
 
 ## License
 
-Copyright (C) 2026 Janko Milic. Weapon Reference Finder is free software: you can redistribute it and/or
+Copyright (C) 2026 elephantzinroom. Weapon Reference Finder is free software: you can redistribute it and/or
 modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version.
 Bundled third-party libraries keep their own licenses (MIT, BSD, Apache-2.0, and LGPL for Qt).

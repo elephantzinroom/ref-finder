@@ -1,40 +1,30 @@
 # Weapon Reference Finder
 
-Weapon Reference Finder speeds up collecting reference pictures of real guns. Type a gun's name, and it finds,
-filters and sorts the pictures into a PureRef board for you.
+Weapon Reference Finder is a Windows app for 3D artists that collects reference photos of real guns. Type a gun's name,
+and it searches the web, filters out wrong and poor pictures, and sorts the rest into a [PureRef](https://www.pureref.com/) board.
 
-**Download:** [Windows installer, latest release](https://github.com/elephantzinroom/ref-finder/releases/latest).
-Free and open source under the GNU General Public License v3 (see [LICENSE](LICENSE)).
+## Download
+
+Get the installer or the portable zip from the [latest release](https://github.com/elephantzinroom/ref-finder/releases/latest).
+PureRef (free) opens the boards; without it, the pictures are still sorted into folders.
 
 ## Features
 
-### The board
-- **Sections** — Left and right side profiles, other angles, close-ups, disassembled shots, magazines, wear and finish.
-- **Sources** — Select a picture in PureRef and press Ctrl+Shift+O to open the page it came from. Every picture's page
-  and credit is also listed in `sources.csv`.
-- **Manuals and patents** — Exploded views from owner's manuals, and the drawings from the gun's patents, when they can be found.
-- **Attachments** — The typical optics, suppressors and lights for the gun, in their own section.
-
-### Filtering
-- **Switchable filters** — Allow blurry shots, smaller pictures or accessories when you need more pictures.
-
-### Search
-- **Board size** — Choose how many pictures you want on the board.
-- **Deeper search** — More sites and more pages for rare guns, at the cost of a longer search.
-- **Patents only** — Just the patent drawings for guns in the app's patent list.
-- **No account, no key** — Search is built in. Nothing to sign up for, nothing else to install.
-
-### Safety
-- **Real pictures only** — Files are checked by their content: only real JPEG, PNG, WebP and GIF files are accepted.
-- **Separate process** — Every picture is opened in its own process, with limits on time, file size and pixel count.
-- **Clean copies** — Every picture is re-saved by default, removing hidden data such as camera and location details.
-
-## Requirements
-- [PureRef](https://www.pureref.com/) to view the boards (free). Without it you still get all pictures sorted into folders.
+* Sorts the pictures into board sections: left and right profiles, other angles, close-ups, disassembled, magazines, wear and finish
+* Lists each picture's source page and credit in `sources.csv`; in PureRef, Ctrl+Shift+O opens the page a picture came from
+* Adds exploded views from owner's manuals and drawings from the gun's patents when it finds them
+* Optional section with the gun's typical optics, suppressors and lights
+* Board size from a slider, or Max for every picture that passes the filters
+* Filters you can switch off: sensitive content, stock photo sites, blurry pictures, small pictures, accessories
+* Deeper search: more sites and pages for rare guns, at the cost of a longer search
+* Search modes: photos and patents, photos only, or patents only (from the app's built-in patent list)
+* Saves every picture as a clean copy without camera and location data (can be switched off)
 
 The pictures belong to their photographers and websites. Use them as reference only.
 
-## Run from source (Windows, Python 3.12)
+## Building from source
+
+Windows and Python 3.12:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -42,10 +32,13 @@ py -3.12 -m venv .venv
 pip install -e ".[dev,ui]"
 ```
 
-The picture checks need the CLIP model in `models/clip`. Export it once with
-`pip install -e ".[torch]"` and `python tools/export_clip_onnx.py`.
-Then `wrf "Glock 17 Gen 4"` runs a search, and `wrf-gui` opens the window.
-`wrf "Glock 17" --provider fixtures` is an offline run that uses no network. Tests: `python -m pytest -q`.
+The picture checks need the CLIP model in `models/clip`. Export it once with `pip install -e ".[torch]"` and
+`python tools/export_clip_onnx.py`. Then `wrf "Glock 17 Gen 4"` runs a search and `wrf-gui` opens the window.
+`wrf "Glock 17" --provider fixtures` runs offline with made-up pictures. Tests: `python -m pytest -q`.
+
+## Questions and problems
+
+Open an [issue](https://github.com/elephantzinroom/ref-finder/issues).
 
 ## License
 

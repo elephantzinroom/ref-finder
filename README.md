@@ -32,10 +32,6 @@ Free and open source under the GNU General Public License v3 (see [LICENSE](LICE
 ## Requirements
 - [PureRef](https://www.pureref.com/) to view the boards (free). Without it you still get all pictures sorted into folders.
 
-## Windows warning
-For budget reasons, the installer isn't code-signed, so Windows may warn you the first time you run it.
-Click **More info → Run anyway**.
-
 ## Changelog
 
 ### 1.0.2

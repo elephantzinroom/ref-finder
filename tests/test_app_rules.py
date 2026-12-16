@@ -262,7 +262,7 @@ def test_the_left_to_right_tile_is_the_top_to_bottom_picture_turned_a_quarter(ap
 
 def test_the_about_window_says_who_owns_it_and_warns(app, tmp_path):
     text = about.about_html()
-    assert "© 2026 Janko Milic" in text and "Gumroad" in text and config.CONTACT_EMAIL in text and "Finds weapon reference photos" not in text and "Safety" not in text  # (0.28.7) the minimal About
+    assert "© 2026 Janko Milic" in text and config.SOURCE_URL in text and "GPL-3.0" in text and "Gumroad" not in text and config.CONTACT_EMAIL in text and "Finds weapon reference photos" not in text and "Safety" not in text  # (0.28.7) the minimal About
     assert "Updates:" not in text and "always check references" not in text and "Guide" not in text and "⚠" not in text  # (0.28) About is not a guide
     assert "@" not in about.COPYRIGHT and about.notices_file().name == "THIRD_PARTY_NOTICES.txt"
     w = window(tmp_path)
@@ -487,7 +487,8 @@ def test_the_user_agent_contact_is_one_constant_and_the_developer_tools_use_it()
         assert "example.invalid" not in tool.read_text(encoding="utf-8") or tool.name == "_ua.py", tool.name  # (the address lives in config.py only)
     src = "".join(p.read_text(encoding="utf-8") for p in ROOT.joinpath("src", "wrf").glob("*.py"))
     assert src.count("example.invalid") == 0  # (2026-11-14) the six real addresses are in config.py; no placeholder is left
-    assert "@" not in config.USER_AGENT and "github" not in (config.CHANGELOG_URL + config.DOWNLOAD_URL).lower()  # no email sent to sites; buyers never sent to GitHub
+    # no email sent to sites; (2026-12-16) open source: downloads and "What's new" are the GitHub releases
+    assert "@" not in config.USER_AGENT and "gumroad" not in (config.CONTACT_URL + config.CHANGELOG_URL + config.DOWNLOAD_URL).lower()
 
 
 def test_the_pacing_values_cannot_be_set_by_the_user():

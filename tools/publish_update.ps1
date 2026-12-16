@@ -1,5 +1,5 @@
 <#
-Publish an update notice to the secret GitHub Gist the app reads (version.json + CHANGELOG.md). Nothing else goes there: the installer is only on Gumroad.
+Publish an update notice to the GitHub Gist the app reads (version.json + CHANGELOG.md). The installer itself is a GitHub release.
 
     .\tools\publish_update.ps1 -Version 0.29.0 -Notes "One line about what's new"
     .\tools\publish_update.ps1 -Version 0.29.0 -Notes "..." -DryRun     # writes the files in tools\update_gist\ and shows them, uploads nothing
@@ -11,9 +11,9 @@ The app reads: https://gist.githubusercontent.com/<owner>/<id>/raw/version.json 
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Notes = "",
-    [string]$Url = "https://gumroad.com/library",
+    [string]$Url = "https://github.com/elephantzinroom/ref-finder/releases/latest",
     [string]$Description = "ref-finder updates",
-    # (2026-11-14, the user: buyers must never be sent to GitHub) empty = the app opens its own CHANGELOG_URL (the Gumroad product page)
+    # empty = the app opens its own CHANGELOG_URL (the GitHub releases page)
     [string]$ChangelogUrl = "",
     [switch]$DryRun
 )

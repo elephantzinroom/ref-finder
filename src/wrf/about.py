@@ -26,7 +26,7 @@ LICENSE_NAME = "LICENSE.txt"
 
 
 def license_file() -> Path:
-    """(2026-11-15) the app's own single-user license: next to the installed program (the installer puts it there); in a source checkout
+    """(2026-12-16) the app's license notice (GPL-3.0, and a note on the pictures): next to the installed program (the installer puts it there); in a source checkout
     packaging/LICENSE.txt."""
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent / LICENSE_NAME
@@ -34,7 +34,7 @@ def license_file() -> Path:
 
 
 def about_html() -> str:
-    """Right of the logo, only: the name (bold), the version, the owner, the contact e-mail link and the Gumroad profile link. The notices open from a button of the window."""
+    """Right of the logo, only: the name (bold), the version, the owner, the contact e-mail link and the source code link. The notices open from a button of the window."""
     from wrf import config
 
     e = html.escape
@@ -43,5 +43,5 @@ def about_html() -> str:
         f"<p style='margin:4px 0 0 0'>Version {e(version.version())}</p>",
         f"<p style='margin:2px 0'>{e(COPYRIGHT)}</p>",
         f"<p style='margin:6px 0 0 0'><a href=\"mailto:{e(config.CONTACT_EMAIL)}\">{e(config.CONTACT_EMAIL)}</a></p>",
-        f"<p style='margin:2px 0'><a href=\"{e(config.GUMROAD_URL)}\">Gumroad</a></p>",
+        f"<p style='margin:2px 0'><a href=\"{e(config.SOURCE_URL)}\">Source code</a> (GPL-3.0)</p>",
     ])

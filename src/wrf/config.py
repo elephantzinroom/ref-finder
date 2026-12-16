@@ -193,12 +193,13 @@ from wrf import version as _version  # noqa: E402
 
 # THE one place to change before the release: the project address every request tells the sites it comes from (a project page, never an
 # email or a person).
-CONTACT_URL = "https://jansmoke.gumroad.com/l/reference-finder"
+CONTACT_URL = "https://github.com/elephantzinroom/ref-finder"
 # ... and where the update notifier looks for version.json (updates.py; a small public file: latest version, date, one line "what's new",
-# the download page). A secret GitHub Gist (tools/publish_update.ps1 updates it; buyers are never sent there).
+# the download page). A GitHub Gist (tools/publish_update.ps1 updates it).
 VERSION_URL = "https://gist.githubusercontent.com/elephantzinroom/4ffe780da6d9c45f575568c230bf4416/raw/version.json"
 CONTACT_EMAIL = "xdqw12@protonmail.com"  # the product's contact address shown in About (given by the user, 2026-11-14); never in the User-Agent
-GUMROAD_URL = "https://jansmoke.gumroad.com"  # the Gumroad profile
+# (2026-12-16, the user) open source under GPL-3.0 and free: About links to the source code
+SOURCE_URL = "https://github.com/elephantzinroom/ref-finder"
 # (0.28) test override: the update check asks this address instead (tools/update_test_server.py serves one on this PC)
 VERSION_URL_ENV = "WRF_VERSION_URL"
 
@@ -208,9 +209,9 @@ def version_url() -> str:
     import os
 
     return os.environ.get(VERSION_URL_ENV, "").strip() or VERSION_URL
-# the buyer's library (Gumroad: a signed-in buyer sees what they bought); version.json may carry another "url"
-DOWNLOAD_URL = "https://gumroad.com/library"
-CHANGELOG_URL = "https://jansmoke.gumroad.com/l/reference-finder"  # "What's new": the product page, never GitHub (the user, 2026-11-14); version.json may carry "changelog_url"
+# (2026-12-16) the newest installer and "What's new" are GitHub releases; version.json may carry another "url" / "changelog_url"
+DOWNLOAD_URL = "https://github.com/elephantzinroom/ref-finder/releases/latest"
+CHANGELOG_URL = "https://github.com/elephantzinroom/ref-finder/releases"
 # Wikimedia (and other sites) refuse the old "WeaponRefFinder/0.1": a name with the real version and the contact address
 USER_AGENT = f"WeaponReferenceFinder/{_version.version()} (+{CONTACT_URL}; reference-photo tool for 3D artists)"
 

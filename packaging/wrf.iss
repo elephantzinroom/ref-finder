@@ -19,7 +19,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\WeaponReferenceFinder.exe
 SetupIconFile=..\src\wrf\data\app_icon.ico
-; (2026-11-15, the user) the single-user license: "I accept" before installing; also copied into the app's folder
+; (2026-12-16, the user) the license notice (GPL-3.0) is shown before installing; also copied into the app's folder
 LicenseFile=LICENSE.txt
 ; a running copy is closed (the wizard asks; a silent install closes it by itself) instead of the install failing with "unable to close all applications"
 CloseApplications=force
@@ -43,6 +43,7 @@ Source: "..\dist\WeaponReferenceFinder\*"; DestDir: "{app}"; Excludes: "\config\
 Source: "..\dist\WeaponReferenceFinder\config\sites.toml"; DestDir: "{app}\config"; Flags: ignoreversion; Check: SiteListUnchanged
 Source: "..\dist\WeaponReferenceFinder\config\sites.toml"; DestDir: "{app}\config"; DestName: "sites.default.toml"; Flags: ignoreversion
 Source: "LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "licenses\GPL-3.0.txt"; DestDir: "{app}"; DestName: "COPYING.txt"; Flags: ignoreversion
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\WeaponReferenceFinder.exe"; Tasks: desktopicon

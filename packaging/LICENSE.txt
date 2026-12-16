@@ -1,34 +1,31 @@
-WEAPON REFERENCE FINDER - SINGLE-USER LICENSE (personal and commercial use)
+WEAPON REFERENCE FINDER - LICENSE
 
-Copyright (c) 2026 Janko Milic. All rights reserved.
+Copyright (C) 2026 Janko Milic
 
-By installing or using Weapon Reference Finder ("the app") you agree to this license. If you don't agree, please don't install it.
+Weapon Reference Finder ("the app") is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version.
 
-1. WHAT YOU MAY DO
-   - Install and use the app on any computers that you personally use.
-   - Use the boards and pictures the app collects as reference for your own work, including paid and commercial work.
+The app is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-2. WHAT YOU MAY NOT DO
-   - Share, resell, rent or upload the app or its installer, or give it to anyone else.
-   - Let other people use your copy. Every person who uses the app needs their own copy; a studio needs one copy per artist.
+You should have received a copy of the GNU General Public License along with the app (COPYING.txt in the app's folder).
+If not, see <https://www.gnu.org/licenses/>.
 
-3. THE PICTURES BELONG TO THEIR OWNERS
+Source code: https://github.com/elephantzinroom/ref-finder
+
+THE PICTURES BELONG TO THEIR OWNERS
    The app finds pictures that are publicly available on the web. It does not own them and cannot give you any rights to them.
    Each picture belongs to its photographer or website. Use the pictures as reference only: do not publish, sell or include them in
    your finished work. The page each picture came from is listed in the board's sources.csv file. You are responsible for how you
-   use the pictures.
+   use the pictures. The license above covers the app, never the pictures it finds.
 
-4. NO WARRANTY
-   The app is provided "as is", without any warranty. Search results depend on websites and search engines outside the app's control:
-   a board may contain wrong pictures or miss some, and a site may block or limit searches. To the extent the law allows, the author
-   is not liable for any damage or loss that comes from using the app.
+SEARCH RESULTS
+   Search results depend on websites and search engines outside the app's control: a board may contain wrong pictures or miss
+   some, and a site may block or limit searches.
 
-5. OPEN-SOURCE PARTS
+OPEN-SOURCE PARTS
    The app includes open-source libraries and a model under their own licenses, listed in THIRD_PARTY_NOTICES.txt in the app's
    folder. Nothing in this license limits the rights those licenses give you, including your right to replace the Qt libraries.
-
-6. UPDATES
-   This license also applies to any updates of the app. If the terms above are not followed, the license no longer applies and
-   the app may no longer be used.
 
 Contact: xdqw12@protonmail.com
